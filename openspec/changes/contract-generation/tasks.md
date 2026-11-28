@@ -141,8 +141,8 @@ Notas sobre as regras:
 
 ## 9. Fase 9 — Contrato do motorista (`feat/VAN-31-m9-driver-contract`)
 
-- [ ] 9.1 Criar a branch a partir da `feat/VAN-31-m8-contract-document`
-- [ ] 9.2 Testes primeiro: o mapeador e a página no lado do motorista ("Aguardando Paula assinar", "Alunos" com a tabela de dias e horários de cada aluno, nota do endereço completo, "Motorista · você", sem as ações do responsável, PDF sem a caixa); "Ver contrato" numa proposta `ACCEPTED` do motorista. Depois implementar
+- [x] 9.1 Criar a branch a partir da `feat/VAN-31-m8-contract-document`
+- [x] 9.2 Testes primeiro: o mapeador e a página no lado do motorista ("Aguardando Paula assinar", "Alunos" com a tabela de dias e horários de cada aluno, nota do endereço completo, "Motorista · você", sem as ações do responsável, PDF sem a caixa); "Ver contrato" numa proposta `ACCEPTED` do motorista. Depois implementar
 - [ ] 9.2a Testes de widget primeiro para o detalhe do motorista em `pending`, "demorando" e `failed` (9a/9b: aviso do motorista azul ou âmbar, sem a linha "Aguardando <nome> assinar" e com ela de volta quando fica `ready`, "Contrato completo em PDF" desabilitada com "Gerando…"/"Indisponível no momento", cláusulas liberadas, "Atualizar"). Depois implementar, com os textos pt/en do D17 no ARB
 - [ ] 9.3 Rodar `make lint` e `make test`; no aparelho: a família aceita, o motorista abre o contrato ainda `PENDING`, vê ficar pronto e abre o PDF; o `FAILED`; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29; de novo com o D17 em 2026-11-30*
 - [ ] 9.4 Abrir o PR (só depois de aprovação explícita)
