@@ -1,4 +1,5 @@
 import 'package:vanep_mobile/core/domain/document_type.dart';
+import 'package:vanep_mobile/core/domain/iso_calendar_date.dart';
 import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
 import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
@@ -54,3 +55,23 @@ List<Map<String, Object?>> readKnownRequirements(Object? raw) {
         Map<String, Object?>.from(entry),
   ];
 }
+
+DateTime readCalendarDate(Object? raw) {
+  final parsed = raw is String ? parseIsoCalendarDate(raw) : null;
+  return requireRead(parsed, 'date', raw);
+}
+
+int readInt(Object? raw) {
+  return requireRead(raw is num ? raw.toInt() : null, 'number', raw);
+}
+
+int readCents(Object? raw) {
+  return requireRead(readOptionalCents(raw), 'amount', raw);
+}
+
+int? readOptionalCents(Object? raw) {
+  return raw is num ? (raw * 100).round() : null;
+}
+
+DateTime? readOptionalCalendarDate(Object? raw) =>
+    raw == null ? null : readCalendarDate(raw);

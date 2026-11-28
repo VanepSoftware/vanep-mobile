@@ -1,5 +1,4 @@
 import 'package:vanep_mobile/core/data/json_readers.dart';
-import 'package:vanep_mobile/core/domain/iso_calendar_date.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/compliance_state.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_file.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/rejection_reason.dart';
@@ -13,15 +12,6 @@ SubmissionStatus readSubmissionStatus(Object? raw) =>
 
 RejectionReason? readOptionalRejectionReason(Object? raw) =>
     RejectionReason.fromApi(raw);
-
-DateTime readCalendarDate(Object? raw) => requireRead(
-  parseIsoCalendarDate(raw is String ? raw : null),
-  'calendar date',
-  raw,
-);
-
-DateTime? readOptionalCalendarDate(Object? raw) =>
-    raw == null ? null : readCalendarDate(raw);
 
 DocumentFile? readOptionalDocumentFile(Object? raw) {
   if (raw is! Map) return null;
