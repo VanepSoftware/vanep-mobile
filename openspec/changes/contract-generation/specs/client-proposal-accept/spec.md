@@ -1,0 +1,113 @@
+## Purpose
+
+Deixa o responsável aceitar a versão vigente da proposta com o consentimento parental que o back exige, confere o endereço antes, avisa quando o aceite está segurado pelos documentos do motorista, e explica cada recusa do aceite com o próximo passo dela. Canvas: Responsável · Estudo 1, 1b, 2a–2e.
+
+## ADDED Requirements
+
+### Requirement: O aceite manda o consentimento
+
+`AcceptProposal` SHALL exigir um `ChildDataConsent`, e a requisição SHALL mandar `{"childDataConsent": true}`. Não SHALL existir jeito de chamar o aceite sem ele.
+
+#### Scenario: Corpo do aceite
+
+- **WHEN** o responsável confirma o aceite
+- **THEN** o app faz `POST` de `{"childDataConsent": true}` em `/api/clients/me/proposals/{token}/accept`
+
+### Requirement: As duas entradas do aceite passam pela mesma folha
+
+O "Aceitar" do rodapé do detalhe da proposta e o "Aceitar" do cartão da proposta no chat SHALL levar ao mesmo fluxo: conferir o endereço (próximo requisito) e abrir a folha de consentimento. A entrada do chat SHALL abrir o detalhe da proposta com esse fluxo por cima e SHALL NOT aceitar sozinha ao abrir. `confirmProposalAcceptance`, `acceptsOnOpen` e `ProposalDetailCubit.loadAndAccept` SHALL ser removidos (R43).
+
+#### Scenario: Aceitar pelo chat
+
+- **WHEN** o responsável toca em "Aceitar" no cartão da proposta dentro da conversa
+- **THEN** o detalhe da proposta abre com a folha de consentimento, e nada é aceito até ele confirmar
+
+### Requirement: Endereço conferido antes do aceite
+
+Antes de abrir a folha de consentimento, o app SHALL consultar a prontidão contratual do responsável (`FindContractReadiness`). Com o gap `ADDRESS`, o app SHALL abrir direto a folha "Endereço obrigatório" (requisito "Recusas do aceite"), sem a folha de consentimento. Se a consulta falhar, o app SHALL seguir para a folha de consentimento e deixar o back decidir.
+
+#### Scenario: Sem endereço
+
+- **WHEN** o responsável sem endereço pessoal toca em "Aceitar"
+- **THEN** a folha "Endereço obrigatório" abre e nenhum aceite é enviado
+
+#### Scenario: Prontidão indisponível
+
+- **WHEN** a consulta da prontidão falha por rede
+- **THEN** a folha de consentimento abre normalmente
+
+### Requirement: Folha de consentimento
+
+A folha SHALL ter o título "Aceitar proposta" e: Motorista (nome), Valor ("12x de R$ 300"), Início ("1º fev 2027"), e a caixa "Autorizo o compartilhamento dos dados do <primeiro nome ou nomes> com o motorista" com a linha de apoio "Nome, escola e endereço de embarque, exclusivamente para a prestação do serviço (LGPD).". O "Aceitar" da folha SHALL ficar desabilitado até a caixa ser marcada; "Voltar" fecha a folha sem aceitar. Se o back responder `consentRequired` (400), a folha SHALL abrir de novo com a caixa desmarcada.
+
+#### Scenario: Caixa desmarcada
+
+- **WHEN** a folha abre
+- **THEN** a caixa está desmarcada e "Aceitar" está desabilitado
+
+#### Scenario: Dois filhos
+
+- **WHEN** a proposta é para o Pedro e a Ana
+- **THEN** a caixa diz "Autorizo o compartilhamento dos dados do Pedro e da Ana com o motorista"
+
+#### Scenario: Aceite com sucesso
+
+- **WHEN** a caixa está marcada, o responsável toca em "Aceitar" e o back aceita
+- **THEN** o app abre "Proposta aceita" com o contrato gerado
+
+#### Scenario: Back pede o consentimento
+
+- **WHEN** o back responde 400 `proposal.accept.consent_required`
+- **THEN** a folha abre de novo com a caixa desmarcada
+
+### Requirement: Proposta aguardando liberação
+
+Com `awaitingCredentials` verdadeiro, o detalhe da proposta SHALL mostrar no topo o aviso "Aguardando liberação" — "O motorista está regularizando a documentação. O aceite será liberado após a aprovação da Vanep." — e o "Aceitar" do rodapé e do cartão do chat SHALL ficar desabilitado. "Pedir ajuste" SHALL continuar liberado. O responsável SHALL NOT ver qual documento está pendente.
+
+#### Scenario: Proposta segurada
+
+- **WHEN** o responsável abre uma proposta `SENT` com `awaitingCredentials: true`
+- **THEN** o aviso aparece, "Aceitar" está desabilitado e "Pedir ajuste" funciona
+
+### Requirement: Recusas do aceite
+
+Um aceite recusado SHALL abrir uma folha por `AcceptRejection`, sobre a proposta, e recarregar a proposta quando a folha fecha. `<dd/mm>` é sempre o `validUntil` da proposta.
+
+| Recusa | Título | Texto | Ações |
+|---|---|---|---|
+| `slotTaken` | Horário já contratado | "O <nome> já possui contrato assinado em um dos dias e trechos desta proposta. Solicite ao motorista uma nova versão sem esses horários." Com mais de um filho: "Um dos alunos já possui…" | Fechar · Pedir ajuste |
+| `stale` | Proposta desatualizada | "Houve alterações desde o envio, como escola, endereço ou dias do <nome>, ou a van oferecida. Solicite uma nova versão ao motorista." | Fechar · Pedir ajuste |
+| `expired` | Proposta expirada | "A validade terminou em <dd/mm>. O pedido permanece aberto por mais 3 dias para o envio de uma nova versão." | Fechar · Abrir conversa |
+| `clientAddressRequired` | Endereço obrigatório | "O contrato identifica as partes pelo endereço. Cadastre o seu para concluir o aceite." | Agora não · Cadastrar |
+| `driverPending` | Aceite indisponível | "O motorista está regularizando a documentação. O aceite será liberado após a aprovação da Vanep. Se isso não ocorrer até <dd/mm>, a proposta expira." | Fechar · Abrir conversa |
+
+"Pedir ajuste" SHALL abrir a tela de ajuste que já existe. "Cadastrar" SHALL chamar o callback `openPersonalAddress` que o `app.dart` passa ao `client_proposals` (o formulário fica no `auth/presentation`, que o módulo não importa, R02) e, na volta, deixar o responsável na proposta, sem folha aberta. "Abrir conversa" SHALL abrir a conversa da negociação. Um código desconhecido SHALL manter o tratamento genérico de hoje, com o `detail` do back.
+
+#### Scenario: Horário já contratado, um filho
+
+- **WHEN** o back responde 409 `proposal.accept.slot_taken` para uma proposta do Pedro
+- **THEN** a folha "Horário já contratado" cita o Pedro
+
+#### Scenario: Vencida
+
+- **WHEN** o back responde 409 `proposal.expired` para uma proposta com `validUntil` em 21/10
+- **THEN** a folha "Proposta expirada" diz que a validade terminou em 21/10
+
+#### Scenario: Endereço cadastrado depois da recusa
+
+- **WHEN** o responsável toca em "Cadastrar", salva o endereço e volta
+- **THEN** a proposta aparece de novo e "Aceitar" abre a folha de consentimento com a caixa desmarcada
+
+#### Scenario: Código desconhecido
+
+- **WHEN** o back responde 409 com um código que o app não conhece
+- **THEN** o app mostra o `detail` do back, como hoje
+
+### Requirement: "Proposta aceita" abre o contrato
+
+"Revisar e assinar contrato" em "Proposta aceita" SHALL abrir o detalhe do contrato do `contractToken`. O detalhe de uma proposta `ACCEPTED` com `contractToken` SHALL mostrar "Ver contrato", que abre o mesmo detalhe.
+
+#### Scenario: Proposta aceita aberta de novo
+
+- **WHEN** o responsável abre uma proposta aceita em "Encerradas"
+- **THEN** "Ver contrato" abre o contrato dela
