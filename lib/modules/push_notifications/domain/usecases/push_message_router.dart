@@ -7,11 +7,14 @@ import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/pus
 
 typedef OpenPushTarget = void Function(PushNavigationTarget target);
 
+typedef ReadOpenConversationToken = String? Function();
+
 class PushMessageRouter {
   PushMessageRouter({
     required this.gateway,
     required this.display,
     required this.openTarget,
+    required this.readOpenConversationToken,
   });
 
   final PushMessagingGateway gateway;
@@ -19,6 +22,8 @@ class PushMessageRouter {
   final LocalNotificationDisplay display;
 
   final OpenPushTarget openTarget;
+
+  final ReadOpenConversationToken readOpenConversationToken;
 
   final List<StreamSubscription<Object?>> subscriptions = [];
 
@@ -35,7 +40,14 @@ class PushMessageRouter {
   }
 
   Future<void> showForegroundMessage(PushMessage message) async {
-    if (message.hasVisibleContent) await display.show(message);
+    if (!message.hasVisibleContent || isForOpenConversation(message)) return;
+    await display.show(message);
+  }
+
+  bool isForOpenConversation(PushMessage message) {
+    final target = pushNavigationTargetFrom(message.data);
+    return target is ChatPushTarget &&
+        target.conversationToken == readOpenConversationToken();
   }
 
   void openTargetFor(Map<String, Object?> data) {

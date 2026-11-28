@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:vanep_mobile/modules/conversations/domain/failures/conversation_failure.dart';
+import 'package:vanep_mobile/modules/conversations/domain/repositories/open_conversation_tracker.dart';
 import 'package:vanep_mobile/modules/conversations/domain/usecases/list_conversation_messages.dart';
+import 'package:vanep_mobile/modules/conversations/domain/usecases/list_conversation_messages_after.dart';
 import 'package:vanep_mobile/modules/conversations/domain/usecases/send_conversation_message.dart';
 import 'package:vanep_mobile/modules/conversations/domain/usecases/watch_conversation.dart';
 import 'package:vanep_mobile/modules/conversations/domain/value_objects/conversation_realtime_event.dart';
@@ -13,6 +16,8 @@ class ChatCubit extends Cubit<ChatState> {
     required this.listConversationMessages,
     required this.sendConversationMessage,
     required this.watchConversation,
+    required this.listConversationMessagesAfter,
+    required this.openConversationTracker,
     required this.conversationToken,
   }) : super(const ChatState());
 
@@ -20,10 +25,13 @@ class ChatCubit extends Cubit<ChatState> {
   final ListConversationMessages listConversationMessages;
   final SendConversationMessage sendConversationMessage;
   final WatchConversation watchConversation;
+  final ListConversationMessagesAfter listConversationMessagesAfter;
+  final OpenConversationTracker openConversationTracker;
 
   StreamSubscription<ConversationRealtimeEvent>? realtimeSubscription;
 
   Future<void> start() async {
+    openConversationTracker.markOpen(conversationToken);
     emit(state.copyWith(status: ChatStatus.loading, clearFailure: true));
     await loadLatestMessages();
     if (state.isReady) watchConversationEvents();
@@ -107,12 +115,36 @@ class ChatCubit extends Cubit<ChatState> {
           ),
         );
       case ConversationRealtimeReconnected():
-        unawaited(loadLatestMessages());
+        unawaited(syncMissedMessages());
+    }
+  }
+
+  Future<void> syncMissedMessages() async {
+    if (state.messages.isEmpty) return loadLatestMessages();
+    var anchor = state.messages.last.token;
+    while (true) {
+      final result = await listConversationMessagesAfter(
+        conversationToken: conversationToken,
+        afterMessageToken: anchor,
+      );
+      if (isClosed) return;
+      final failure = result.errorOrNull;
+      if (failure is ConversationNotFoundFailure) return loadLatestMessages();
+      if (failure != null) return emit(state.copyWith(failure: failure));
+      final missed = result.valueOrNull ?? const [];
+      emit(
+        state.copyWith(
+          messages: mergeConversationMessages(state.messages, missed),
+        ),
+      );
+      if (missed.length < conversationDeltaPageSize) return;
+      anchor = state.messages.last.token;
     }
   }
 
   @override
   Future<void> close() async {
+    openConversationTracker.markClosed(conversationToken);
     await realtimeSubscription?.cancel();
     return super.close();
   }
