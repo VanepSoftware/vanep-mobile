@@ -35,6 +35,16 @@ O montar proposta SHALL carregar o compliance do motorista (`LoadMyCompliance`) 
 - **WHEN** a requisição do compliance falha
 - **THEN** todas as vans continuam selecionáveis e o back decide no envio
 
+#### Scenario: Van da versão anterior ficou bloqueada
+
+- **WHEN** o motorista abre uma nova versão da proposta, a van da versão anterior está `blocked` e o compositor escolhe sozinho outra van liberada
+- **THEN** o topo do formulário mostra um aviso de atenção "A <van anterior> ficou indisponível (<motivo>). A proposta vai com a <van nova>.", com o nome da van no formato do seletor e o motivo pela mesma frase com gênero ("vistoria vencida")
+
+#### Scenario: Motorista escolhe outra van
+
+- **WHEN** o aviso de troca está na tela e o motorista escolhe outra van no seletor
+- **THEN** o aviso some
+
 ### Requirement: Aviso de credencial em análise
 
 Quando a van escolhida ou as credenciais do próprio motorista estão `awaitingReview`, o montar proposta SHALL mostrar no topo "<documento> em análise", sem o nome da van ("Vistoria em análise"), — "Você pode enviar. A família só poderá aceitar quando a Vanep liberar o documento." — e "Enviar proposta" SHALL continuar habilitado. Com mais de um documento em análise, o título SHALL ser "Documentos em análise".
