@@ -144,7 +144,10 @@ class ClientShellState extends State<ClientShell> {
               onConversationTapped: (conversation) =>
                   widget.openConversationChat(context, conversation),
             ),
-            const DependentsPage(),
+            DependentsPage(
+              onOpenContract: (contractToken) =>
+                  widget.openContract(context, contractToken),
+            ),
           ],
         ),
         bottomNavigationBar: ClientBottomNav(
@@ -252,7 +255,12 @@ class ClientShellState extends State<ClientShell> {
 
     Navigator.of(context).popUntil((route) => route.isFirst);
     selectShellTab(clientShellDependentsTabIndex);
-    await openDependentDetail(context, match.token);
+    await openDependentDetail(
+      context,
+      match.token,
+      onOpenContract: (contractToken) =>
+          widget.openContract(context, contractToken),
+    );
   }
 
   Dependent? _findMatchingDependent(

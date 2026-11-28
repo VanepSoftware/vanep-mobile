@@ -30,7 +30,11 @@ import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_r
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_school_week_bar.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
-Future<void> openDependentDetail(BuildContext context, String token) {
+Future<void> openDependentDetail(
+  BuildContext context,
+  String token, {
+  ValueChanged<String>? onOpenContract,
+}) {
   final dependents = context.read<DependentsCubit>();
   ClientVansCubit? vansCubit;
   try {
@@ -51,6 +55,7 @@ Future<void> openDependentDetail(BuildContext context, String token) {
         token,
         clientVansCubit: vansCubit,
         conversationsInboxCubit: inboxCubit,
+        onOpenContract: onOpenContract,
       ),
     ),
   );
@@ -61,6 +66,7 @@ Widget buildDependentDetail(
   String token, {
   ClientVansCubit? clientVansCubit,
   ConversationsInboxCubit? conversationsInboxCubit,
+  ValueChanged<String>? onOpenContract,
 }) {
   return MultiBlocProvider(
     providers: [
@@ -72,29 +78,39 @@ Widget buildDependentDetail(
           value: conversationsInboxCubit,
         ),
     ],
-    child: DependentDetailPage(token: token),
+    child: DependentDetailPage(token: token, onOpenContract: onOpenContract),
   );
 }
 
 class DependentDetailPage extends StatelessWidget {
-  const DependentDetailPage({required this.token, super.key});
+  const DependentDetailPage({
+    required this.token,
+    this.onOpenContract,
+    super.key,
+  });
 
   final String token;
+  final ValueChanged<String>? onOpenContract;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) =>
           getIt<DependentDetailCubit>(param1: token)..loadSchoolWeek(),
-      child: DependentDetailView(token: token),
+      child: DependentDetailView(token: token, onOpenContract: onOpenContract),
     );
   }
 }
 
 class DependentDetailView extends StatelessWidget {
-  const DependentDetailView({required this.token, super.key});
+  const DependentDetailView({
+    required this.token,
+    this.onOpenContract,
+    super.key,
+  });
 
   final String token;
+  final ValueChanged<String>? onOpenContract;
 
   @override
   Widget build(BuildContext context) {
@@ -133,7 +149,10 @@ class DependentDetailView extends StatelessWidget {
               ),
               VanepSection(
                 title: l10n.dependentDetailGroupVan,
-                child: _DependentVanSectionCard(dependent: dependent),
+                child: _DependentVanSectionCard(
+                  dependent: dependent,
+                  onOpenContract: onOpenContract,
+                ),
               ),
               VanepSection(
                 title: l10n.dependentDetailGroupRegistration,
@@ -307,9 +326,13 @@ Future<void> completeProfile(BuildContext context, Dependent dependent) async {
 }
 
 class _DependentVanSectionCard extends StatelessWidget {
-  const _DependentVanSectionCard({required this.dependent});
+  const _DependentVanSectionCard({
+    required this.dependent,
+    required this.onOpenContract,
+  });
 
   final Dependent dependent;
+  final ValueChanged<String>? onOpenContract;
 
   @override
   Widget build(BuildContext context) {
@@ -336,12 +359,20 @@ class _DependentVanSectionCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-            onTap: () => openLinkedVan(context, dependent),
+            onTap: () => openLinkedVan(
+              context,
+              dependent,
+              onOpenContract: onOpenContract,
+            ),
           ),
           VanepMenuItem(
             label: l10n.dependentRowContract,
             icon: Icons.description_outlined,
-            onTap: () => openLinkedVan(context, dependent),
+            onTap: () => openLinkedVan(
+              context,
+              dependent,
+              onOpenContract: onOpenContract,
+            ),
           ),
         ],
       );
@@ -388,7 +419,11 @@ ClientVan? findVanForDependent(List<ClientVan> vans, Dependent dependent) {
   return null;
 }
 
-Future<void> openLinkedVan(BuildContext context, Dependent dependent) async {
+Future<void> openLinkedVan(
+  BuildContext context,
+  Dependent dependent, {
+  ValueChanged<String>? onOpenContract,
+}) async {
   final vansCubit = _tryReadClientVansCubit(context);
   if (vansCubit == null) return;
 
@@ -405,6 +440,7 @@ Future<void> openLinkedVan(BuildContext context, Dependent dependent) async {
       van: matchingVan,
       onChatWithDriver: () =>
           openChatDirectlyForClientVan(context, matchingVan),
+      onContractTapped: onOpenContract,
       onDependentTapped: (vanDep) async {
         final isSameDependent =
             vanDep.token == dependent.token ||
@@ -423,7 +459,11 @@ Future<void> openLinkedVan(BuildContext context, Dependent dependent) async {
         for (final candidate in dependentsCubit.state.dependents) {
           if (candidate.token == vanDep.token ||
               candidate.name.trim().toLowerCase() == targetName) {
-            await openDependentDetail(context, candidate.token);
+            await openDependentDetail(
+              context,
+              candidate.token,
+              onOpenContract: onOpenContract,
+            );
             return;
           }
         }
