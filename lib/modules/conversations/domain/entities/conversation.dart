@@ -8,4 +8,6 @@ abstract class Conversation {
   String get clientName;
 
   DateTime? get lastMessageAt;
+
+  Conversation withLastMessageAt(DateTime lastMessageAt);
 }

@@ -54,6 +54,7 @@ dependencies:
   sidebarx: ^0.17.2
   image_picker: ^1.2.4
   stomp_dart_client: ^3.0.1
+  connectivity_plus: ^7.0.0
   share_plus: ^13.3.1
   package_info_plus: ^10.2.2
   cunning_document_scanner: ^3.1.0

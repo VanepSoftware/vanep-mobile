@@ -4,6 +4,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'package:vanep_mobile/core/network/paging_json.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation_message.dart';
+import 'package:vanep_mobile/modules/conversations/domain/value_objects/conversation_realtime_event.dart';
 
 part 'conversation_message_dto.freezed.dart';
 part 'conversation_message_dto.g.dart';
@@ -60,12 +61,33 @@ ConversationMessagePage readConversationMessagePage(Map<String, dynamic> json) {
   );
 }
 
-// A frame that is not a message is dropped: the REST history stays the source of truth.
-ConversationMessage? tryReadConversationMessageFrame(String? body) {
+List<ConversationMessage> readConversationMessages(List<dynamic>? payload) {
+  if (payload == null) {
+    throw const FormatException('Empty conversation messages payload.');
+  }
+  return payload
+      .whereType<Map<String, dynamic>>()
+      .map(readConversationMessage)
+      .toList();
+}
+
+// A frame that is not an event is dropped: the REST history stays the source of truth.
+ConversationMessageReceived? tryReadConversationEventFrame(String? body) {
   if (body == null) return null;
   try {
     final json = jsonDecode(body);
-    return json is Map<String, dynamic> ? readConversationMessage(json) : null;
+    if (json is! Map<String, dynamic>) return null;
+    final conversationToken = json['conversationToken'];
+    final message = json['message'];
+    if (conversationToken is! String ||
+        conversationToken.isEmpty ||
+        message is! Map<String, dynamic>) {
+      return null;
+    }
+    return ConversationMessageReceived(
+      conversationToken,
+      readConversationMessage(message),
+    );
   } on FormatException {
     return null;
   } on TypeError {
