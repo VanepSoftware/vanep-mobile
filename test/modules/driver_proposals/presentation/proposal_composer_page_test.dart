@@ -3,8 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/core/domain/document_situation.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/core/ui/vanep_week_legs_grid.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/entities/driver_compliance.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/compliance_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/proposal_composer_setup.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_state.dart';
@@ -16,6 +20,7 @@ import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 
 import '../../../core/ui/localized_harness.dart';
+import '../../driver_documents/driver_documents_fixture.dart';
 import '../../negotiations/negotiations_fixtures.dart';
 import '../driver_proposals_fixtures.dart';
 import '../driver_proposals_mocks.dart';
@@ -33,10 +38,14 @@ ProposalComposerState readyState({
   List<DriverVan> vans = const [masterVan],
   int? totalAmountCents,
   int? installments,
+  DriverCompliance? compliance,
+  PersonalAddressStatus personalAddress = PersonalAddressStatus.present,
 }) {
   final setup = ProposalComposerSetup.from(
     request: requestWithWednesdayOutbound,
     vans: vans,
+    compliance: compliance,
+    personalAddress: personalAddress,
   );
   return ProposalComposerState(
     today: today,
@@ -52,12 +61,16 @@ ProposalComposerState readyState({
 void main() {
   late MockProposalComposerCubit cubit;
   late int registeredVans;
+  late List<String> calls;
 
   setUp(() {
     cubit = MockProposalComposerCubit();
     registeredVans = 0;
+    calls = [];
     when(() => cubit.load()).thenAnswer((_) async {});
     when(() => cubit.refreshVans()).thenAnswer((_) async {});
+    when(() => cubit.refreshCompliance()).thenAnswer((_) async {});
+    when(() => cubit.refreshPersonalAddress()).thenAnswer((_) async {});
   });
 
   Future<void> pumpComposer(
@@ -80,6 +93,10 @@ void main() {
           child: ProposalComposerPage(
             actions: ProposalComposerActions(
               onRegisterVan: () async => registeredVans++,
+              onOpenPersonalAddress: () async => calls.add('address'),
+              onOpenPersonalDocuments: () async => calls.add('personal docs'),
+              onOpenVanDocuments: (van) async =>
+                  calls.add('van docs ${van.token}'),
             ),
           ),
         ),
@@ -406,5 +423,255 @@ void main() {
           .title,
       'Alice',
     );
+  });
+
+  group('the credentials and the address', () {
+    TestCompliance vanWith(String token, TestRequirement requirement) =>
+        TestCompliance(
+          vehicles: [
+            TestVehicle(
+              token: token,
+              plate: 'ABC1D23',
+              model: 'Sprinter',
+              requirements: [requirement],
+            ),
+          ],
+        );
+
+    final expiredSprinter = vanWith(
+      'van-sprinter',
+      TestRequirement(
+        type: DocumentType.vehicleInspection,
+        state: ComplianceState.expired,
+      ),
+    );
+
+    testWidgets('a blocked van is disabled with the reason and a fix', (
+      tester,
+    ) async {
+      when(() => cubit.chooseVehicle(any())).thenReturn(null);
+      await pumpComposer(
+        tester,
+        readyState(
+          vans: const [masterVan, sprinterVan],
+          compliance: expiredSprinter,
+        ),
+      );
+
+      expect(find.text('Vistoria vencida'), findsOneWidget);
+      expect(
+        find.text('Só vans com documentos em dia podem ir na proposta.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Sprinter 2021 · 18 lugares · ABC1D23'));
+      verifyNever(() => cubit.chooseVehicle('van-sprinter'));
+
+      await tester.tap(find.text('Resolver'));
+      await tester.pumpAndSettle();
+
+      expect(calls, ['van docs van-sprinter']);
+      verify(() => cubit.refreshCompliance()).called(1);
+    });
+
+    testWidgets('a single blocked van also shows the reason', (tester) async {
+      await pumpComposer(
+        tester,
+        readyState(vans: const [sprinterVan], compliance: expiredSprinter),
+      );
+
+      expect(find.text('Vistoria vencida'), findsOneWidget);
+      expect(find.text('Resolver'), findsOneWidget);
+    });
+
+    testWidgets('a document in review is announced and the send stays', (
+      tester,
+    ) async {
+      await pumpComposer(
+        tester,
+        readyState(
+          compliance: vanWith(
+            'van-master',
+            TestRequirement(
+              type: DocumentType.vehicleInspection,
+              state: ComplianceState.pending,
+            ),
+          ),
+          totalAmountCents: 744000,
+          installments: 12,
+        ),
+      );
+
+      expect(find.text('Vistoria em análise'), findsOneWidget);
+      expect(
+        find.text(
+          'Você pode enviar. A família só poderá aceitar quando a Vanep '
+          'liberar o documento.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Vistoria vencida'), findsNothing);
+    });
+
+    testWidgets('two documents in review get one title', (tester) async {
+      await pumpComposer(
+        tester,
+        readyState(
+          compliance: TestCompliance(
+            driverRequirements: [
+              TestRequirement(
+                type: DocumentType.criminalRecord,
+                state: ComplianceState.pending,
+              ),
+              TestRequirement(
+                type: DocumentType.driverLicense,
+                state: ComplianceState.pending,
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.text('Documentos em análise'), findsOneWidget);
+    });
+
+    testWidgets('without an address it asks for one and cannot send', (
+      tester,
+    ) async {
+      await pumpComposer(
+        tester,
+        readyState(personalAddress: PersonalAddressStatus.missing),
+      );
+
+      expect(find.text('Cadastre seu endereço para enviar'), findsOneWidget);
+      expect(
+        find.text('Ele vai no contrato para identificar você.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cadastrar endereço'));
+      await tester.pumpAndSettle();
+
+      expect(calls, ['address']);
+      verify(() => cubit.refreshPersonalAddress()).called(1);
+    });
+
+    testWidgets('with an address there is no address banner', (tester) async {
+      await pumpComposer(tester, readyState());
+
+      expect(find.text('Cadastre seu endereço para enviar'), findsNothing);
+    });
+
+    testWidgets('the reservation fee says it holds the seat', (tester) async {
+      await pumpComposer(tester, readyState());
+
+      expect(find.text('Taxa de reserva'), findsOneWidget);
+      expect(find.text('Garante a vaga.'), findsOneWidget);
+      expect(find.textContaining('abatida'), findsNothing);
+    });
+
+    Future<void> pumpBlocked(
+      WidgetTester tester,
+      List<BlockedCredential> blocked,
+    ) async {
+      final ready = readyState();
+      await pumpComposer(
+        tester,
+        ready,
+        changes: Stream.value(ready.copyWith(blockedCredentials: blocked)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('credentials refused by the back are listed in a sheet', (
+      tester,
+    ) async {
+      await pumpBlocked(tester, const [
+        BlockedCredential(
+          type: DocumentType.criminalRecord,
+          situation: DocumentSituation.rejected,
+        ),
+        BlockedCredential(
+          type: DocumentType.vehicleInspection,
+          situation: DocumentSituation.expired,
+          van: sprinterVan,
+        ),
+        BlockedCredential(type: DocumentType.vehicleRegistration),
+      ]);
+
+      expect(find.text('Proposta não enviada'), findsOneWidget);
+      expect(
+        find.text(
+          'Estes documentos dependem de você. Envie a versão nova para poder '
+          'mandar a proposta:',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Certidão criminal recusada'), findsOneWidget);
+      expect(find.text('Documento pessoal'), findsOneWidget);
+      expect(find.text('Vistoria vencida'), findsOneWidget);
+      expect(find.text('Sprinter · ABC1D23'), findsOneWidget);
+      expect(find.text('CRLV'), findsOneWidget);
+    });
+
+    testWidgets('see documents opens the personal ones when one is refused', (
+      tester,
+    ) async {
+      await pumpBlocked(tester, const [
+        BlockedCredential(type: DocumentType.criminalRecord),
+      ]);
+
+      await tester.tap(find.text('Ver documentos'));
+      await tester.pumpAndSettle();
+
+      expect(calls, ['personal docs']);
+      verify(() => cubit.refreshCompliance()).called(1);
+    });
+
+    testWidgets('see documents opens the van ones for a van document', (
+      tester,
+    ) async {
+      await pumpBlocked(tester, const [
+        BlockedCredential(
+          type: DocumentType.vehicleInspection,
+          van: sprinterVan,
+        ),
+      ]);
+
+      await tester.tap(find.text('Ver documentos'));
+      await tester.pumpAndSettle();
+
+      expect(calls, ['van docs van-sprinter']);
+    });
+
+    testWidgets('refused documents the app does not know get a generic text', (
+      tester,
+    ) async {
+      await pumpBlocked(tester, const []);
+
+      expect(find.text('Proposta não enviada'), findsOneWidget);
+      expect(
+        find.text(
+          'Alguns documentos dependem de você. Confira seus documentos e '
+          'envie a versão nova para poder mandar a proposta.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Ver documentos'));
+      await tester.pumpAndSettle();
+
+      expect(calls, ['personal docs']);
+    });
+
+    testWidgets('closing the sheet keeps the proposal', (tester) async {
+      await pumpBlocked(tester, const [
+        BlockedCredential(type: DocumentType.criminalRecord),
+      ]);
+
+      await tester.tap(find.text('Fechar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Proposta não enviada'), findsNothing);
+      expect(find.text('Nova proposta'), findsOneWidget);
+      expect(calls, isEmpty);
+    });
   });
 }

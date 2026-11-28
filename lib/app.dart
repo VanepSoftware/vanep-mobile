@@ -418,20 +418,26 @@ Future<void> openClientReadinessField(
   BuildContext context,
   ContractReadinessField field,
 ) async {
-  final syncProfile = context.read<AuthCubit>().syncProfile;
-  final Widget page;
   switch (field) {
     case ContractReadinessField.phone:
-      page = const PersonalDataPage();
+      await openPersonalDataPage(context, const PersonalDataPage());
     case ContractReadinessField.address:
-      page = const PersonalAddressFormPage();
+      await openPersonalAddressForm(context);
     default:
       return;
   }
-  await Navigator.of(context).push(
+}
+
+Future<void> openPersonalAddressForm(BuildContext context) {
+  return openPersonalDataPage(context, const PersonalAddressFormPage());
+}
+
+Future<void> openPersonalDataPage(BuildContext context, Widget page) {
+  final syncProfile = context.read<AuthCubit>().syncProfile;
+  return Navigator.of(context).push(
     rolePageRoute<void>(
       context: context,
-      settings: const RouteSettings(name: '/client/readiness'),
+      settings: const RouteSettings(name: '/personal-data'),
       builder: (_) => BlocProvider<PersonalDataCubit>(
         create: (_) => getIt<PersonalDataCubit>(param1: syncProfile)..load(),
         child: page,
@@ -467,8 +473,7 @@ Route<void> proposalDetailRoute(
               showProposalDecline(context, request, proposal),
           onAccepted: (request, proposal) =>
               openProposalAccepted(context, request, proposal),
-          onOpenPersonalAddress: () =>
-              openClientReadinessField(context, ContractReadinessField.address),
+          onOpenPersonalAddress: () => openPersonalAddressForm(context),
         ),
       ),
     ),
@@ -801,6 +806,10 @@ Future<ProposalComposerOutcome?> openProposalComposer(
         child: ProposalComposerPage(
           actions: ProposalComposerActions(
             onRegisterVan: () => openDriverVans(context),
+            onOpenPersonalAddress: () => openPersonalAddressForm(context),
+            onOpenPersonalDocuments: () => openDriverPersonalDocuments(context),
+            onOpenVanDocuments: (van) =>
+                openDriverVanDocuments(context, van: van),
           ),
         ),
       ),

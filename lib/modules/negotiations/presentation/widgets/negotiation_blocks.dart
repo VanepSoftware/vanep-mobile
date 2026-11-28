@@ -169,18 +169,23 @@ class ProposalChoiceOption extends StatelessWidget {
     required this.label,
     required this.isSelected,
     required this.onTap,
+    this.subtitle,
     super.key,
   });
 
   final String label;
   final bool isSelected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
+    final subtitle = this.subtitle;
+    final isEnabled = onTap != null;
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: isSelected,
+      enabled: isEnabled,
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
@@ -188,16 +193,30 @@ class ProposalChoiceOption extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: context.palette.textPrimary,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: isEnabled
+                            ? context.palette.textPrimary
+                            : context.palette.textMuted,
+                      ),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle,
+                        style: context.typography.cardSubtitle.copyWith(
+                          color: context.palette.dangerText,
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              ProposalChoiceRadio(isSelected: isSelected),
+              if (isEnabled) ProposalChoiceRadio(isSelected: isSelected),
             ],
           ),
         ),

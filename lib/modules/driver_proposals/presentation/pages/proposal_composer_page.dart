@@ -2,21 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/core/domain/document_situation.dart';
 import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
+import 'package:vanep_mobile/core/formatters/document_situation_label.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_installment_price.dart';
+import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/offer_eligibility.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/proposal_composer_setup.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/formatters/driver_proposals_labels.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/proposal_blocked_sheet.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/proposal_composer_fields.dart';
+import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_policy.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_cancellation_policy.dart';
@@ -29,9 +35,39 @@ import 'package:vanep_mobile/core/ui/vanep_schedule_editor.dart';
 const proposalLatestEndWindow = Duration(days: 800);
 
 class ProposalComposerActions {
-  const ProposalComposerActions({required this.onRegisterVan});
+  const ProposalComposerActions({
+    required this.onRegisterVan,
+    required this.onOpenPersonalAddress,
+    required this.onOpenPersonalDocuments,
+    required this.onOpenVanDocuments,
+  });
 
   final Future<void> Function() onRegisterVan;
+  final Future<void> Function() onOpenPersonalAddress;
+  final Future<void> Function() onOpenPersonalDocuments;
+  final Future<void> Function(DriverVan van) onOpenVanDocuments;
+}
+
+Future<void> openDocumentsOfBlockedSend(
+  BuildContext context, {
+  required ProposalComposerActions actions,
+  required List<BlockedCredential> blocked,
+}) async {
+  final cubit = context.read<ProposalComposerCubit>();
+  if (!await showProposalBlockedSheet(context, blocked)) return;
+  final van = vanOfBlockedSend(blocked);
+  if (van == null) {
+    await actions.onOpenPersonalDocuments();
+  } else {
+    await actions.onOpenVanDocuments(van);
+  }
+  await cubit.refreshCompliance();
+}
+
+DriverVan? vanOfBlockedSend(List<BlockedCredential> blocked) {
+  if (blocked.isEmpty) return null;
+  if (blocked.any((credential) => credential.van == null)) return null;
+  return blocked.first.van;
 }
 
 String? errorTextOf(
@@ -53,7 +89,10 @@ class ProposalComposerPage extends StatelessWidget {
   void onStateChanged(BuildContext context, ProposalComposerState state) {
     final l10n = AppLocalizations.of(context)!;
     final failure = state.failure;
-    if (state.sentProposal != null) {
+    final blocked = state.blockedCredentials;
+    if (blocked != null) {
+      openDocumentsOfBlockedSend(context, actions: actions, blocked: blocked);
+    } else if (state.sentProposal != null) {
       VanepFeedback.showInfo(context, l10n.proposalComposerSent);
       Navigator.of(context).pop(ProposalComposerOutcome.sent);
     } else if (failure != null && state.isReady) {
@@ -75,7 +114,8 @@ class ProposalComposerPage extends StatelessWidget {
     return BlocConsumer<ProposalComposerCubit, ProposalComposerState>(
       listenWhen: (previous, current) =>
           current.sentProposal != previous.sentProposal ||
-          current.failure != previous.failure,
+          current.failure != previous.failure ||
+          current.blockedCredentials != previous.blockedCredentials,
       listener: onStateChanged,
       builder: (context, state) {
         final setup = state.setup;
@@ -137,9 +177,37 @@ class ProposalComposerBody extends StatelessWidget {
     final showsNames = draft.items.length > 1;
     final startsOn = draft.startsOn;
 
+    final reviewIssues = setup.reviewIssues;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
+        if (setup.lacksPersonalAddress) ...[
+          VanepNoticeBanner(
+            icon: Icons.home_outlined,
+            title: l10n.proposalComposerAddressTitle,
+            message: l10n.proposalComposerAddressMessage,
+            actionLabel: l10n.proposalComposerAddressAction,
+            onAction: () async {
+              await actions.onOpenPersonalAddress();
+              await cubit.refreshPersonalAddress();
+            },
+          ),
+          const SizedBox(height: detailSectionSpacing),
+        ],
+        if (reviewIssues.isNotEmpty) ...[
+          VanepNoticeBanner(
+            icon: Icons.hourglass_empty,
+            title: reviewIssues.length == 1
+                ? documentSituationLabel(
+                    l10n,
+                    reviewIssues.single.type,
+                    DocumentSituation.inReview,
+                  )
+                : l10n.proposalComposerReviewMany,
+            message: l10n.proposalComposerReviewMessage,
+          ),
+          const SizedBox(height: detailSectionSpacing),
+        ],
         DetailSection(
           title: l10n.proposalComposerValuesTitle,
           child: Column(
@@ -246,6 +314,10 @@ class ProposalComposerBody extends StatelessWidget {
             await actions.onRegisterVan();
             await cubit.refreshVans();
           },
+          onResolveVan: (van) async {
+            await actions.onOpenVanDocuments(van);
+            await cubit.refreshCompliance();
+          },
         ),
         const SizedBox(height: detailSectionSpacing),
         ComposerConditionsSection(draft: draft),
@@ -335,17 +407,20 @@ class ComposerVanSection extends StatelessWidget {
   const ComposerVanSection({
     required this.setup,
     required this.onRegisterVan,
+    required this.onResolveVan,
     super.key,
   });
 
   final ProposalComposerSetup setup;
   final VoidCallback onRegisterVan;
+  final void Function(DriverVan van) onResolveVan;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<ProposalComposerCubit>();
     final selected = setup.draft.vehicleToken;
+    final hasBlockedVan = setup.vans.any((van) => !setup.canOffer(van));
     return DetailSection(
       title: l10n.proposalComposerVanTitle,
       child: Column(
@@ -364,15 +439,19 @@ class ComposerVanSection extends StatelessWidget {
                 onPressed: onRegisterVan,
               ),
             ),
-          ] else if (setup.choosesVan) ...[
-            if (selected == null)
+          ] else if (setup.choosesVan || hasBlockedVan) ...[
+            if (selected == null && setup.offerableVans.isNotEmpty)
               DetailNotice(text: l10n.proposalComposerChooseVan),
             for (final van in setup.vans)
-              ProposalChoiceOption(
-                label: formatDriverVan(l10n, van),
+              ComposerVanOption(
+                van: van,
+                eligibility: setup.eligibilityOf(van),
                 isSelected: van.token == selected,
-                onTap: () => cubit.chooseVehicle(van.token),
+                onChoose: () => cubit.chooseVehicle(van.token),
+                onResolve: () => onResolveVan(van),
               ),
+            if (hasBlockedVan)
+              DetailNotice(text: l10n.proposalComposerVanBlockedNote),
           ] else
             DetailNotice(
               icon: Icons.airport_shuttle_outlined,
@@ -380,6 +459,57 @@ class ComposerVanSection extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+class ComposerVanOption extends StatelessWidget {
+  const ComposerVanOption({
+    required this.van,
+    required this.eligibility,
+    required this.isSelected,
+    required this.onChoose,
+    required this.onResolve,
+    super.key,
+  });
+
+  final DriverVan van;
+  final OfferEligibility eligibility;
+  final bool isSelected;
+  final VoidCallback onChoose;
+  final VoidCallback onResolve;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final eligibility = this.eligibility;
+    if (eligibility is! OfferBlocked) {
+      return ProposalChoiceOption(
+        label: formatDriverVan(l10n, van),
+        isSelected: isSelected,
+        onTap: onChoose,
+      );
+    }
+    final reason = eligibility.firstIssue;
+    return Row(
+      children: [
+        Expanded(
+          child: ProposalChoiceOption(
+            label: formatDriverVan(l10n, van),
+            subtitle: documentSituationLabel(
+              l10n,
+              reason.type,
+              reason.situation,
+            ),
+            isSelected: false,
+            onTap: null,
+          ),
+        ),
+        ProposalLinkButton(
+          label: l10n.proposalComposerVanResolve,
+          onPressed: onResolve,
+        ),
+      ],
     );
   }
 }
@@ -402,6 +532,7 @@ class ComposerConditionsSection extends StatelessWidget {
             key: const ValueKey('enrollment-fee'),
             label: l10n.proposalDetailEnrollmentFee,
             hintText: l10n.proposalAdjustmentOptional,
+            supportText: l10n.proposalComposerEnrollmentFeeSupport,
             cents: draft.enrollmentFeeCents,
             onChanged: cubit.changeEnrollmentFee,
           ),
