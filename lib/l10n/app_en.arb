@@ -3031,6 +3031,38 @@
   "documentTypeVehicleRegistration": "Vehicle registration (CRLV)",
   "documentTypeVehicleInspection": "Six-month inspection",
   "documentTypeSchoolVehicleAuthorization": "School transport authorization",
+  "documentSituationExpired": "{type, select, driverLicense{Driver's license expired} schoolDriverCourse{School transport course expired} criminalRecord{Criminal record expired} municipalAuthorization{Municipal license expired} vehicleRegistration{CRLV expired} vehicleInspection{Inspection expired} schoolVehicleAuthorization{School authorization expired} other{Document expired}}",
+  "@documentSituationExpired": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "documentSituationRejected": "{type, select, driverLicense{Driver's license rejected} schoolDriverCourse{School transport course rejected} criminalRecord{Criminal record rejected} municipalAuthorization{Municipal license rejected} vehicleRegistration{CRLV rejected} vehicleInspection{Inspection rejected} schoolVehicleAuthorization{School authorization rejected} other{Document rejected}}",
+  "@documentSituationRejected": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "documentSituationMissing": "{type, select, driverLicense{Driver's license pending} schoolDriverCourse{School transport course pending} criminalRecord{Criminal record pending} municipalAuthorization{Municipal license pending} vehicleRegistration{CRLV pending} vehicleInspection{Inspection pending} schoolVehicleAuthorization{School authorization pending} other{Document pending}}",
+  "@documentSituationMissing": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "documentSituationInReview": "{type, select, driverLicense{Driver's license in review} schoolDriverCourse{School transport course in review} criminalRecord{Criminal record in review} municipalAuthorization{Municipal license in review} vehicleRegistration{CRLV in review} vehicleInspection{Inspection in review} schoolVehicleAuthorization{School authorization in review} other{Document in review}}",
+  "@documentSituationInReview": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
   "documentStateNotSent": "Not sent",
   "documentStateOptional": "Optional",
   "documentStateRejected": "Rejected",
