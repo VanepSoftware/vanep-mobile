@@ -46,14 +46,14 @@ Notas sobre as regras:
 
 ## 1. Fase 1 — `DocumentType` no core e dados da negociação (`feat/VAN-31-m1-negotiation-data`)
 
-- [ ] 1.1 Criar a branch a partir da `feat/VAN-31-spec-contract-generation`
-- [ ] 1.2 Ler a `constitution.md` inteira e o `proposal.md`, o `design.md` e os specs desta change
-- [ ] 1.3 Mover `driver_documents/domain/value_objects/document_type.dart` (`DocumentType` e `DocumentKind`) para `lib/core/domain/document_type.dart` e o `documentTypeLabel` para `lib/core/formatters/`, trocando os imports, sem cópia; `grep -rn "enum DocumentType" lib` encontra uma definição; os testes do `driver_documents` continuam verdes
-- [ ] 1.4 Testes primeiro para o `ProposalDto` e o `ProposalSummaryDto` com JSON do back local (`VAN-31/6-document-http`): `contractToken` (nulo e preenchido), `awaitingCredentials`, `pendingCredentials` (nulo para o responsável; duas entradas com `inReview` para o motorista, lidas como `DocumentType`). Depois adicionar os getters em `Proposal`, `ProposalSummary` e `PendingCredential` (D5), atualizar os DTOs e rodar `make build`
-- [ ] 1.5 Testes primeiro para o `negotiationFailureFrom`: 409 e 422 guardam `detail` e `code`; 400 guarda `code` (`proposal.accept.consent_required`); `failedCredentials` vira uma lista. Depois adicionar o `code` nas três falhas
-- [ ] 1.6 Testes primeiro para `AcceptRejection.fromCode` e `SendRejection.fromFailure` (cada linha das tabelas do D3; desconhecido → `null`; `SendCredentialsInvalid` com os `DocumentType`); depois implementá-los em `negotiations/domain/value_objects/`
-- [ ] 1.7 Atualizar os testes existentes que montam `Proposal`, `ProposalSummary` ou as falhas, para cada teste passar nesta branch sozinha
-- [ ] 1.8 Rodar `make lint` e `make test`; parar para revisão (R27a) — *revisão única no fim da pilha, por decisão do dono*
+- [x] 1.1 Criar a branch a partir da `feat/VAN-31-spec-contract-generation`
+- [x] 1.2 Ler a `constitution.md` inteira e o `proposal.md`, o `design.md` e os specs desta change
+- [x] 1.3 Mover `driver_documents/domain/value_objects/document_type.dart` (`DocumentType` e `DocumentKind`) para `lib/core/domain/document_type.dart` e o `documentTypeLabel` para `lib/core/formatters/`, trocando os imports, sem cópia; `grep -rn "enum DocumentType" lib` encontra uma definição; os testes do `driver_documents` continuam verdes
+- [x] 1.4 Testes primeiro para o `ProposalDto` e o `ProposalSummaryDto` com JSON do back local (`VAN-31/6-document-http`): `contractToken` (nulo e preenchido), `awaitingCredentials`, `pendingCredentials` (nulo para o responsável; duas entradas com `inReview` para o motorista, lidas como `DocumentType`). Depois adicionar os getters em `Proposal`, `ProposalSummary` e `PendingCredential` (D5), atualizar os DTOs e rodar `make build`
+- [x] 1.5 Testes primeiro para o `negotiationFailureFrom`: 409 e 422 guardam `detail` e `code`; 400 guarda `code` (`proposal.accept.consent_required`); `failedCredentials` vira uma lista. Depois adicionar o `code` nas três falhas
+- [x] 1.6 Testes primeiro para `AcceptRejection.fromCode` e `SendRejection.fromFailure` (cada linha das tabelas do D3; desconhecido → `null`; `SendCredentialsInvalid` com os `DocumentType`); depois implementá-los em `negotiations/domain/value_objects/`
+- [x] 1.7 Atualizar os testes existentes que montam `Proposal`, `ProposalSummary` ou as falhas, para cada teste passar nesta branch sozinha
+- [x] 1.8 Rodar `make lint` e `make test`; parar para revisão (R27a) — *revisão única no fim da pilha, por decisão do dono*
 - [ ] 1.9 Abrir o PR (só depois de aprovação explícita)
 
 ## 2. Fase 2 — Aceite do responsável (`feat/VAN-31-m2-client-accept`)
