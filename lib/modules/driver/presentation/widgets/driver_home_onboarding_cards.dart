@@ -5,8 +5,10 @@ import 'package:vanep_mobile/modules/driver/domain/entities/driver_home_data.dar
 import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_main_card.dart';
 import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_primitives.dart';
 
-// TODO(VAN-66): Mark completed steps, show overall progress and vehicle details once the driver
-// onboarding summary endpoint exposes per-step completion. Until then steps are listed neutrally.
+// TODO(VAN-66): Mark completed steps, the current one with "Agora" and its support line
+// ("Seus dados: pessoais, endereço e perfil"; "Documentos: CNH, seus documentos e os da van"),
+// and the "2 de 4" count once the driver onboarding summary endpoint exposes per-step
+// completion. Until then the four steps are listed neutrally.
 class DriverIncompleteCard extends StatelessWidget {
   const DriverIncompleteCard({required this.navigation, super.key});
 
@@ -30,7 +32,7 @@ class DriverIncompleteCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            l10n.driverHomeIncompleteHeadline,
+            l10n.driverHomeIncompleteTitle,
             style: const TextStyle(
               fontSize: 21,
               fontWeight: FontWeight.w800,
@@ -41,27 +43,15 @@ class DriverIncompleteCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           for (final (index, step) in [
-            (l10n.driverHomeIncompleteStep1, null),
-            (l10n.driverHomeIncompleteStep2, null),
-            (l10n.driverHomeIncompleteStep3, null),
-            (
-              l10n.driverHomeIncompleteStep4Title,
-              l10n.driverHomeIncompleteStep4Hint,
-            ),
-            (
-              l10n.driverHomeIncompleteStep5Title,
-              l10n.driverHomeIncompleteStep5Hint,
-            ),
-            (
-              l10n.driverHomeIncompleteStep6Title,
-              l10n.driverHomeIncompleteStep6Hint,
-            ),
+            l10n.driverHomeIncompleteStepPersonalData,
+            l10n.driverHomeIncompleteStepVan,
+            l10n.driverHomeIncompleteStepDocuments,
+            l10n.driverHomeIncompleteStepServiceAreas,
           ].indexed) ...[
             if (index > 0) const SizedBox(height: 10),
             DriverIncompleteNumberedStepRow(
               number: '${index + 1}',
-              title: step.$1,
-              subtitle: step.$2,
+              title: step,
             ),
           ],
           const SizedBox(height: 18),
@@ -81,7 +71,7 @@ class DriverIncompleteCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    l10n.driverHomeCompleteRegistration,
+                    l10n.driverHomeIncompleteContinue,
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,

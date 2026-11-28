@@ -6,6 +6,7 @@ import 'package:vanep_mobile/modules/driver/domain/entities/driver_home_data.dar
 import 'package:vanep_mobile/modules/driver/domain/usecases/driver_home_rules.dart';
 import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_companion_sections.dart';
 import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_main_card.dart';
+import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_onboarding_cards.dart';
 import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_shortcuts.dart';
 
 import '../driver_home_fixture.dart';
@@ -35,7 +36,7 @@ class FakeDriverHomeNavigation implements DriverHomeNavigation {
 
 const phaseTitles = {
   HomePhase.blocked: 'Novas propostas estão pausadas',
-  HomePhase.incomplete: 'Complete seu cadastro para aparecer na busca',
+  HomePhase.incomplete: 'Complete seu cadastro',
   HomePhase.underReview: 'A Vanep está conferindo seus documentos',
   HomePhase.rejected: 'Cadastro rejeitado',
   HomePhase.inProgress: 'EM ROTA · MANHÃ',
@@ -295,5 +296,57 @@ void main() {
       ),
     );
     expect(find.text('2 de 5 com família no app'), findsOneWidget);
+  });
+
+  testWidgets('the registration card lists the four steps and continues', (
+    tester,
+  ) async {
+    final navigation = FakeDriverHomeNavigation();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('pt'),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: DriverIncompleteCard(navigation: navigation),
+          ),
+        ),
+      ),
+    );
+
+    final steps = [
+      'Seus dados',
+      'Sua van',
+      'Documentos',
+      'Áreas de atendimento',
+    ];
+    for (final (index, step) in steps.indexed) {
+      expect(find.text(step), findsOneWidget);
+      expect(find.text('${index + 1}'), findsOneWidget);
+    }
+    expect(
+      [for (final step in steps) tester.getTopLeft(find.text(step)).dy],
+      orderedEquals(
+        [for (final step in steps) tester.getTopLeft(find.text(step)).dy]
+          ..sort(),
+      ),
+    );
+    expect(find.text('5'), findsNothing);
+    for (final old in [
+      'Dados pessoais',
+      'Perfil profissional',
+      'CNH',
+      'Foto da habilitação e validade',
+      'CRLV, vistoria e autorização',
+      'Bairros e escolas que você atende',
+    ]) {
+      expect(find.text(old), findsNothing);
+    }
+    expect(find.text('Agora'), findsNothing);
+
+    await tester.tap(find.text('Continuar'));
+
+    expect(navigation.shortcutsOpened, [Shortcut.documents]);
   });
 }
