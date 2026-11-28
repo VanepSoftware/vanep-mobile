@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/domain/document_situation.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
@@ -313,9 +314,14 @@ class ProposalComposerBody extends StatelessWidget {
           onRegisterVan: () async {
             await actions.onRegisterVan();
             await cubit.refreshVans();
+            await cubit.refreshCompliance();
           },
-          onResolveVan: (van) async {
-            await actions.onOpenVanDocuments(van);
+          onResolve: (van, reason) async {
+            if (reason.type.kind == DocumentKind.vehicleDocument) {
+              await actions.onOpenVanDocuments(van);
+            } else {
+              await actions.onOpenPersonalDocuments();
+            }
             await cubit.refreshCompliance();
           },
         ),
@@ -407,13 +413,13 @@ class ComposerVanSection extends StatelessWidget {
   const ComposerVanSection({
     required this.setup,
     required this.onRegisterVan,
-    required this.onResolveVan,
+    required this.onResolve,
     super.key,
   });
 
   final ProposalComposerSetup setup;
   final VoidCallback onRegisterVan;
-  final void Function(DriverVan van) onResolveVan;
+  final void Function(DriverVan van, CredentialIssue reason) onResolve;
 
   @override
   Widget build(BuildContext context) {
@@ -448,7 +454,7 @@ class ComposerVanSection extends StatelessWidget {
                 eligibility: setup.eligibilityOf(van),
                 isSelected: van.token == selected,
                 onChoose: () => cubit.chooseVehicle(van.token),
-                onResolve: () => onResolveVan(van),
+                onResolve: (reason) => onResolve(van, reason),
               ),
             if (hasBlockedVan)
               DetailNotice(text: l10n.proposalComposerVanBlockedNote),
@@ -477,7 +483,7 @@ class ComposerVanOption extends StatelessWidget {
   final OfferEligibility eligibility;
   final bool isSelected;
   final VoidCallback onChoose;
-  final VoidCallback onResolve;
+  final void Function(CredentialIssue reason) onResolve;
 
   @override
   Widget build(BuildContext context) {
@@ -507,7 +513,7 @@ class ComposerVanOption extends StatelessWidget {
         ),
         ProposalLinkButton(
           label: l10n.proposalComposerVanResolve,
-          onPressed: onResolve,
+          onPressed: () => onResolve(reason),
         ),
       ],
     );

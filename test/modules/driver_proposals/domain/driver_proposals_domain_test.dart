@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/domain/document_situation.dart';
 import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/compliance_state.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/submission_status.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_negotiations.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_proposal_detail.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/offer_eligibility.dart';
@@ -159,6 +160,12 @@ void main() {
     final expiredSprinter = TestCompliance(
       vehicles: [
         TestVehicle(
+          token: 'van-master',
+          plate: 'JKL1A23',
+          model: 'Master',
+          requirements: const [],
+        ),
+        TestVehicle(
           token: 'van-sprinter',
           plate: 'ABC1D23',
           model: 'Sprinter',
@@ -181,6 +188,7 @@ void main() {
             TestRequirement(
               type: DocumentType.vehicleInspection,
               state: ComplianceState.pending,
+              current: TestSubmission(status: SubmissionStatus.pending),
             ),
           ],
         ),
@@ -248,6 +256,7 @@ void main() {
             TestRequirement(
               type: DocumentType.criminalRecord,
               state: ComplianceState.pending,
+              current: TestSubmission(status: SubmissionStatus.pending),
             ),
           ],
         ),
@@ -313,6 +322,17 @@ void main() {
           ),
         ],
       );
+    });
+
+    test('a van the compliance does not list yet cannot be offered', () {
+      final setup = ProposalComposerSetup.from(
+        request: newRequestForSiblings,
+        vans: const [masterVan],
+        compliance: TestCompliance(),
+      );
+
+      expect(setup.canOffer(masterVan), isFalse);
+      expect(setup.draft.vehicleToken, isNull);
     });
 
     test('the personal address starts unknown and can be told', () {

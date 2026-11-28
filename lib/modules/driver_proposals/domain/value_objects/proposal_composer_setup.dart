@@ -98,10 +98,11 @@ class ProposalComposerSetup extends Equatable {
   OfferEligibility eligibilityOf(DriverVan van) {
     final compliance = this.compliance;
     if (compliance == null) return const OfferEligible();
-    return offerEligibilityOf(
-      vehicleComplianceOf(van),
-      compliance.driverRequirements,
-    );
+    final vehicle = vehicleComplianceOf(van);
+    if (vehicle == null) {
+      return offerEligibilityOfUnlistedVan(compliance.driverRequirements);
+    }
+    return offerEligibilityOf(vehicle, compliance.driverRequirements);
   }
 
   bool canOffer(DriverVan van) => eligibilityOf(van) is! OfferBlocked;

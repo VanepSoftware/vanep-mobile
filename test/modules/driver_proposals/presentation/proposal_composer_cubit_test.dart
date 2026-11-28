@@ -6,6 +6,7 @@ import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/entities/driver_compliance.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/compliance_state.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/submission_status.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/proposal_composer_setup.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_state.dart';
@@ -301,6 +302,12 @@ void main() {
     final expiredSprinter = TestCompliance(
       vehicles: [
         TestVehicle(
+          token: 'van-master',
+          plate: 'JKL1A23',
+          model: 'Master',
+          requirements: const [],
+        ),
+        TestVehicle(
           token: 'van-sprinter',
           plate: 'ABC1D23',
           model: 'Sprinter',
@@ -332,8 +339,20 @@ void main() {
       'documents fixed elsewhere free the van',
       setUp: () {
         loadsWith(const [sprinterVan], compliance: expiredSprinter);
-        when(() => loadMyCompliance())
-            .thenAnswer((_) async => Ok(TestCompliance()));
+        when(() => loadMyCompliance()).thenAnswer(
+          (_) async => Ok(
+            TestCompliance(
+              vehicles: [
+                TestVehicle(
+                  token: 'van-sprinter',
+                  plate: 'ABC1D23',
+                  model: 'Sprinter',
+                  requirements: const [],
+                ),
+              ],
+            ),
+          ),
+        );
       },
       build: build,
       act: (cubit) async {
@@ -359,6 +378,7 @@ void main() {
                   TestRequirement(
                     type: DocumentType.vehicleInspection,
                     state: ComplianceState.pending,
+                    current: TestSubmission(status: SubmissionStatus.pending),
                   ),
                 ],
               ),
@@ -440,7 +460,19 @@ void main() {
     blocTest<ProposalComposerCubit, ProposalComposerState>(
       'credentials refused by the back open the sheet and keep the draft',
       setUp: () {
-        loadsWith(const [masterVan], compliance: TestCompliance());
+        loadsWith(
+          const [masterVan],
+          compliance: TestCompliance(
+            vehicles: [
+              TestVehicle(
+                token: 'van-master',
+                plate: 'JKL1A23',
+                model: 'Master',
+                requirements: const [],
+              ),
+            ],
+          ),
+        );
         when(() => sendProposal(any())).thenAnswer(
           (_) async => const Err(
             NegotiationRejectedFailure(

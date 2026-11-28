@@ -12,11 +12,16 @@ TestRequirement withState(
   ComplianceState state, {
   bool pendingSubmission = false,
   bool optional = false,
+  bool? satisfied,
 }) {
   return TestRequirement(
     type: type,
     state: state,
     optional: optional,
+    satisfied: satisfied,
+    current: state == ComplianceState.pending
+        ? TestSubmission(status: SubmissionStatus.pending)
+        : null,
     pending: pendingSubmission
         ? TestSubmission(status: SubmissionStatus.pending)
         : null,
@@ -176,6 +181,73 @@ void main() {
         DocumentType.vehicleInspection,
         DocumentSituation.expired,
       ),
+    );
+  });
+
+  test('an approved credential the back does not accept blocks the van', () {
+    expect(
+      offerEligibilityOf(sprinterWith(const []), [
+        withState(
+          DocumentType.driverLicense,
+          ComplianceState.approved,
+          satisfied: false,
+        ),
+      ]),
+      const OfferBlocked([
+        CredentialIssue(DocumentType.driverLicense, DocumentSituation.missing),
+      ]),
+    );
+  });
+
+  test('a satisfied credential is no issue whatever its state', () {
+    expect(
+      offerEligibilityOf(sprinterWith(const []), [
+        withState(
+          DocumentType.driverLicense,
+          ComplianceState.expired,
+          pendingSubmission: true,
+          satisfied: true,
+        ),
+      ]),
+      const OfferEligible(),
+    );
+  });
+
+  test('a pending submission without its file still depends on the driver', () {
+    expect(
+      offerEligibilityOf(sprinterWith(const []), [
+        TestRequirement(
+          type: DocumentType.criminalRecord,
+          state: ComplianceState.pending,
+          current: TestSubmission(
+            status: SubmissionStatus.pending,
+            hasFile: false,
+          ),
+        ),
+      ]),
+      const OfferBlocked([
+        CredentialIssue(DocumentType.criminalRecord, DocumentSituation.missing),
+      ]),
+    );
+  });
+
+  test('a van missing from the compliance has every van document missing', () {
+    expect(
+      offerEligibilityOfUnlistedVan(const []),
+      const OfferBlocked([
+        CredentialIssue(
+          DocumentType.vehicleRegistration,
+          DocumentSituation.missing,
+        ),
+        CredentialIssue(
+          DocumentType.vehicleInspection,
+          DocumentSituation.missing,
+        ),
+        CredentialIssue(
+          DocumentType.schoolVehicleAuthorization,
+          DocumentSituation.missing,
+        ),
+      ]),
     );
   });
 }

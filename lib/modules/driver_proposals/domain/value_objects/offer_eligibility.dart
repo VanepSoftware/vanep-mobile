@@ -5,6 +5,7 @@ import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/entities/requirement_status.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/entities/vehicle_compliance.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/compliance_state.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/submission_status.dart';
 
 class CredentialIssue extends Equatable {
   const CredentialIssue(this.type, this.situation);
@@ -57,13 +58,29 @@ OfferEligibility offerEligibilityOf(
   VehicleCompliance? vehicle,
   List<RequirementStatus> driverRequirements,
 ) {
-  final issues = [
+  return eligibilityOfIssues([
     for (final requirement in [
       ...?vehicle?.requirements,
       ...driverRequirements,
     ])
       ?credentialIssueOf(requirement),
-  ];
+  ]);
+}
+
+// A van the compliance does not list yet has none of its documents sent.
+OfferEligibility offerEligibilityOfUnlistedVan(
+  List<RequirementStatus> driverRequirements,
+) {
+  return eligibilityOfIssues([
+    for (final type in DocumentType.values)
+      if (type.kind == DocumentKind.vehicleDocument)
+        CredentialIssue(type, DocumentSituation.missing),
+    for (final requirement in driverRequirements)
+      ?credentialIssueOf(requirement),
+  ]);
+}
+
+OfferEligibility eligibilityOfIssues(List<CredentialIssue> issues) {
   final blocked = [
     for (final issue in issues)
       if (!issue.isInReview) issue,
@@ -74,16 +91,23 @@ OfferEligibility offerEligibilityOf(
 }
 
 CredentialIssue? credentialIssueOf(RequirementStatus requirement) {
-  if (requirement.optional) return null;
-  final situation = switch (requirement.state) {
-    ComplianceState.approved => null,
-    ComplianceState.pending => DocumentSituation.inReview,
-    _ when requirement.pending != null => DocumentSituation.inReview,
-    ComplianceState.expired => DocumentSituation.expired,
-    ComplianceState.rejected => DocumentSituation.rejected,
-    ComplianceState.missing => DocumentSituation.missing,
-  };
-  return situation == null
-      ? null
-      : CredentialIssue(requirement.type, situation);
+  if (requirement.optional || requirement.satisfied) return null;
+  final situation = awaitsReview(requirement)
+      ? DocumentSituation.inReview
+      : switch (requirement.state) {
+          ComplianceState.expired => DocumentSituation.expired,
+          ComplianceState.rejected => DocumentSituation.rejected,
+          _ => DocumentSituation.missing,
+        };
+  return CredentialIssue(requirement.type, situation);
+}
+
+// The back only reviews a pending submission that has its file.
+bool awaitsReview(RequirementStatus requirement) {
+  return [requirement.pending, requirement.current].any(
+    (submission) =>
+        submission != null &&
+        submission.status == SubmissionStatus.pending &&
+        submission.file != null,
+  );
 }

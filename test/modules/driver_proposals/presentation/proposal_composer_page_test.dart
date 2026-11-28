@@ -9,6 +9,7 @@ import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/core/ui/vanep_week_legs_grid.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/entities/driver_compliance.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/compliance_state.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/submission_status.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/proposal_composer_setup.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_state.dart';
@@ -317,6 +318,7 @@ void main() {
 
     expect(registeredVans, 1);
     verify(() => cubit.refreshVans()).called(1);
+    verify(() => cubit.refreshCompliance()).called(1);
   });
 
   testWidgets('the footer previews the installment and has no commission', (
@@ -429,12 +431,13 @@ void main() {
     TestCompliance vanWith(String token, TestRequirement requirement) =>
         TestCompliance(
           vehicles: [
-            TestVehicle(
-              token: token,
-              plate: 'ABC1D23',
-              model: 'Sprinter',
-              requirements: [requirement],
-            ),
+            for (final van in const [masterVan, sprinterVan])
+              TestVehicle(
+                token: van.token,
+                plate: van.plate,
+                model: van.model,
+                requirements: van.token == token ? [requirement] : const [],
+              ),
           ],
         );
 
@@ -473,6 +476,46 @@ void main() {
       verify(() => cubit.refreshCompliance()).called(1);
     });
 
+    testWidgets('a reason of the driver resolves in the personal documents', (
+      tester,
+    ) async {
+      await pumpComposer(
+        tester,
+        readyState(
+          vans: const [masterVan, sprinterVan],
+          compliance: TestCompliance(
+            driverRequirements: [
+              TestRequirement(
+                type: DocumentType.driverLicense,
+                state: ComplianceState.expired,
+              ),
+            ],
+            vehicles: [
+              TestVehicle(
+                token: 'van-master',
+                plate: 'JKL1A23',
+                model: 'Master',
+                requirements: const [],
+              ),
+              TestVehicle(
+                token: 'van-sprinter',
+                plate: 'ABC1D23',
+                model: 'Sprinter',
+                requirements: const [],
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.text('CNH vencida'), findsNWidgets(2));
+      await tester.tap(find.text('Resolver').first);
+      await tester.pumpAndSettle();
+
+      expect(calls, ['personal docs']);
+      verify(() => cubit.refreshCompliance()).called(1);
+    });
+
     testWidgets('a single blocked van also shows the reason', (tester) async {
       await pumpComposer(
         tester,
@@ -494,6 +537,7 @@ void main() {
             TestRequirement(
               type: DocumentType.vehicleInspection,
               state: ComplianceState.pending,
+              current: TestSubmission(status: SubmissionStatus.pending),
             ),
           ),
           totalAmountCents: 744000,
@@ -521,10 +565,12 @@ void main() {
               TestRequirement(
                 type: DocumentType.criminalRecord,
                 state: ComplianceState.pending,
+                current: TestSubmission(status: SubmissionStatus.pending),
               ),
               TestRequirement(
                 type: DocumentType.driverLicense,
                 state: ComplianceState.pending,
+                current: TestSubmission(status: SubmissionStatus.pending),
               ),
             ],
           ),
