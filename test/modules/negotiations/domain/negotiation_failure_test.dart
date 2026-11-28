@@ -73,4 +73,17 @@ void main() {
     );
     expect(isNegotiationOutdated(const NegotiationNetworkFailure()), isFalse);
   });
+
+  test('the problem code is read from each coded failure', () {
+    expect(
+      problemCodeOf(const NegotiationConflictFailure(detail: '', code: 'a')),
+      'a',
+    );
+    expect(
+      problemCodeOf(const NegotiationRejectedFailure(detail: '', code: 'b')),
+      'b',
+    );
+    expect(problemCodeOf(const NegotiationInvalidFailure(code: 'c')), 'c');
+    expect(problemCodeOf(const NegotiationNotFoundFailure()), '');
+  });
 }

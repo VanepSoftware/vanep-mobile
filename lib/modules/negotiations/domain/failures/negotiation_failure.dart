@@ -62,3 +62,12 @@ bool isNegotiationOutdated(NegotiationFailure failure) {
   return failure is NegotiationConflictFailure ||
       failure is NegotiationNotFoundFailure;
 }
+
+String problemCodeOf(NegotiationFailure failure) {
+  return switch (failure) {
+    NegotiationConflictFailure(:final code) ||
+    NegotiationRejectedFailure(:final code) ||
+    NegotiationInvalidFailure(:final code) => code,
+    _ => '',
+  };
+}
