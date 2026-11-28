@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_type.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 
 void main() {
   test('reads each requirement name of the back', () {

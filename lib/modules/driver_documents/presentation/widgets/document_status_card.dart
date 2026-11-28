@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/core/formatters/document_type_label.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/usecases/document_groups.dart';

@@ -4,7 +4,7 @@ import 'package:vanep_mobile/core/data/json_readers.dart';
 import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/core/network/file_uploader.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/repositories/document_submission_repository.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_type.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_upload.dart';
 
 class DriverDocumentsRemoteDataSource {

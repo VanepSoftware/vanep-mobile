@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/usecases/document_groups.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/compliance_state.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_display_state.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_type.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 
 import '../../driver_documents_fixture.dart';
 

@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/compliance_state.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_file.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_type.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/rejection_reason.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/submission_status.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/document_file_cubit.dart';

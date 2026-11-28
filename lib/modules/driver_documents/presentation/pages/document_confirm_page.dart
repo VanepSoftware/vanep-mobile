@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/core/formatters/document_type_label.dart';
 import 'package:vanep_mobile/core/media/picked_document.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/document_submission_cubit.dart';
-import 'package:vanep_mobile/modules/driver_documents/presentation/formatters/document_labels.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/formatters/document_submission_labels.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/pages/document_image_page.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/widgets/document_file_preview.dart';
