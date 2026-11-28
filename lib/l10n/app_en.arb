@@ -3158,6 +3158,18 @@
   "documentDetailVanepMessage": "Message from the Vanep team",
   "documentDetailRejectedNote": "The rest of your registration still counts. This document needs to be sent again.",
   "documentDetailNotFound": "This document is no longer on your list.",
+  "pdfViewerPageIndicator": "Page {page} of {pageCount}",
+  "@pdfViewerPageIndicator": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pageCount": {
+        "type": "int"
+      }
+    }
+  },
+  "pdfViewerOpenError": "Could not open the file.",
   "documentFileOpenError": "We couldn't open the file.",
   "documentRejectionIllegible": "Unreadable or cut-off document",
   "documentRejectionExpired": "Expired document",

@@ -1628,6 +1628,8 @@
   "documentDetailVanepMessage": "Mensagem da equipe Vanep",
   "documentDetailRejectedNote": "O resto do seu cadastro continua valendo. Este documento precisa ser enviado de novo.",
   "documentDetailNotFound": "Este documento não está mais na sua lista.",
+  "pdfViewerPageIndicator": "Página {page} de {pageCount}",
+  "pdfViewerOpenError": "Não deu para abrir o arquivo.",
   "documentFileOpenError": "Não deu para abrir o arquivo.",
   "documentRejectionIllegible": "Documento ilegível ou cortado",
   "documentRejectionExpired": "Documento vencido",
