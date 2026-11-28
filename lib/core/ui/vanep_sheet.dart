@@ -1,0 +1,83 @@
+import 'package:flutter/material.dart';
+
+import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
+import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
+
+Future<T?> showVanepSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: context.palette.card,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: builder,
+  );
+}
+
+class VanepSheetLayout extends StatelessWidget {
+  const VanepSheetLayout({
+    required this.title,
+    required this.children,
+    required this.secondaryLabel,
+    required this.onSecondary,
+    required this.primaryLabel,
+    required this.onPrimary,
+    this.isPrimaryLoading = false,
+    super.key,
+  });
+
+  final String title;
+  final List<Widget> children;
+  final String secondaryLabel;
+  final VoidCallback onSecondary;
+  final String primaryLabel;
+  final VoidCallback? onPrimary;
+  final bool isPrimaryLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          16 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(title, style: context.typography.cardTitle),
+            const SizedBox(height: 12),
+            ...children,
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: VanepSecondaryButton(
+                    label: secondaryLabel,
+                    onPressed: onSecondary,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: VanepPrimaryButton(
+                    label: primaryLabel,
+                    isLoading: isPrimaryLoading,
+                    onPressed: onPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
