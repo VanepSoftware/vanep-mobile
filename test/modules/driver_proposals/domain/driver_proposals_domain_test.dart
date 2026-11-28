@@ -1,9 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/core/domain/document_situation.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/compliance_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_negotiations.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_proposal_detail.dart';
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/offer_eligibility.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/proposal_composer_setup.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 
+import '../../driver_documents/driver_documents_fixture.dart';
 import '../../negotiations/negotiations_fixtures.dart';
 import '../driver_proposals_fixtures.dart';
 
@@ -146,6 +152,182 @@ void main() {
       ).withVans(const [sprinterVan]);
 
       expect(setup.draft.vehicleToken, 'van-sprinter');
+    });
+  });
+
+  group('the credentials of the setup', () {
+    final expiredSprinter = TestCompliance(
+      vehicles: [
+        TestVehicle(
+          token: 'van-sprinter',
+          plate: 'ABC1D23',
+          model: 'Sprinter',
+          requirements: [
+            TestRequirement(
+              type: DocumentType.vehicleInspection,
+              state: ComplianceState.expired,
+            ),
+          ],
+        ),
+      ],
+    );
+    final inspectionInReview = TestCompliance(
+      vehicles: [
+        TestVehicle(
+          token: 'van-master',
+          plate: 'JKL1A23',
+          model: 'Master',
+          requirements: [
+            TestRequirement(
+              type: DocumentType.vehicleInspection,
+              state: ComplianceState.pending,
+            ),
+          ],
+        ),
+      ],
+    );
+
+    test('without the compliance every van can be offered', () {
+      final setup = ProposalComposerSetup.from(
+        request: newRequestForSiblings,
+        vans: const [masterVan, sprinterVan],
+      );
+
+      expect(setup.eligibilityOf(sprinterVan), const OfferEligible());
+      expect(setup.reviewIssues, isEmpty);
+    });
+
+    test('a blocked van is not offered nor chosen for the draft', () {
+      final setup = ProposalComposerSetup.from(
+        request: adjustmentRequest,
+        vans: const [masterVan, sprinterVan],
+        compliance: expiredSprinter,
+        previousVersion: TestProposal(
+          serviceRequestToken: 'request-adjust',
+          vehicle: const TestProposalVehicle(token: 'van-sprinter'),
+        ),
+      );
+
+      expect(setup.eligibilityOf(sprinterVan), isA<OfferBlocked>());
+      expect(setup.canOffer(sprinterVan), isFalse);
+      expect(setup.canOffer(masterVan), isTrue);
+      expect(setup.draft.vehicleToken, 'van-master');
+    });
+
+    test('a single blocked van is not chosen', () {
+      final setup = ProposalComposerSetup.from(
+        request: newRequestForSiblings,
+        vans: const [sprinterVan],
+        compliance: expiredSprinter,
+      );
+
+      expect(setup.draft.vehicleToken, isNull);
+    });
+
+    test('the chosen van in review brings its review issues', () {
+      final setup = ProposalComposerSetup.from(
+        request: newRequestForSiblings,
+        vans: const [masterVan],
+        compliance: inspectionInReview,
+      );
+
+      expect(setup.reviewIssues, const [
+        CredentialIssue(
+          DocumentType.vehicleInspection,
+          DocumentSituation.inReview,
+        ),
+      ]);
+    });
+
+    test('with no van chosen only the driver reviews count', () {
+      final setup = ProposalComposerSetup.from(
+        request: newRequestForSiblings,
+        vans: const [masterVan, sprinterVan],
+        compliance: TestCompliance(
+          driverRequirements: [
+            TestRequirement(
+              type: DocumentType.criminalRecord,
+              state: ComplianceState.pending,
+            ),
+          ],
+        ),
+      );
+
+      expect(setup.reviewIssues, const [
+        CredentialIssue(
+          DocumentType.criminalRecord,
+          DocumentSituation.inReview,
+        ),
+      ]);
+    });
+
+    test('the failed credentials of a send read the known situation', () {
+      final setup =
+          ProposalComposerSetup.from(
+            request: newRequestForSiblings,
+            vans: const [sprinterVan],
+            compliance: TestCompliance(
+              driverRequirements: [
+                TestRequirement(
+                  type: DocumentType.criminalRecord,
+                  state: ComplianceState.rejected,
+                ),
+              ],
+              vehicles: [
+                TestVehicle(
+                  token: 'van-sprinter',
+                  plate: 'ABC1D23',
+                  model: 'Sprinter',
+                  requirements: [
+                    TestRequirement(
+                      type: DocumentType.vehicleInspection,
+                      state: ComplianceState.approved,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ).withDraft(
+            ProposalDraft.fromRequest(newRequestForSiblings)
+                .withVehicle('van-sprinter'),
+          );
+
+      expect(
+        setup.blockedCredentialsOf(const [
+          DocumentType.criminalRecord,
+          DocumentType.vehicleInspection,
+          DocumentType.schoolVehicleAuthorization,
+        ]),
+        const [
+          BlockedCredential(
+            type: DocumentType.criminalRecord,
+            situation: DocumentSituation.rejected,
+          ),
+          BlockedCredential(
+            type: DocumentType.vehicleInspection,
+            van: sprinterVan,
+          ),
+          BlockedCredential(
+            type: DocumentType.schoolVehicleAuthorization,
+            van: sprinterVan,
+          ),
+        ],
+      );
+    });
+
+    test('the personal address starts unknown and can be told', () {
+      final setup = ProposalComposerSetup.from(
+        request: newRequestForSiblings,
+        vans: const [masterVan],
+      );
+
+      expect(setup.personalAddress, PersonalAddressStatus.unknown);
+      expect(
+        setup
+            .withPersonalAddress(PersonalAddressStatus.missing)
+            .lacksPersonalAddress,
+        isTrue,
+      );
     });
   });
 }

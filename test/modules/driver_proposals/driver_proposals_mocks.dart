@@ -1,5 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/usecases/load_my_compliance.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/usecases/load_driver_proposal.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/usecases/load_proposal_composer.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_cubit.dart';
@@ -68,3 +69,5 @@ MockDriverNegotiationsCubit readyNegotiationsCubit() {
   when(() => cubit.load()).thenAnswer((_) async {});
   return cubit;
 }
+
+class MockLoadMyCompliance extends Mock implements LoadMyCompliance {}

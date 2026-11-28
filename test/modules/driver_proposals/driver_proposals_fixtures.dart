@@ -1,4 +1,5 @@
 import 'package:vanep_mobile/core/domain/weekday.dart';
+import 'package:vanep_mobile/modules/auth/domain/entities/personal_address.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_negotiations.dart';
 import 'package:vanep_mobile/modules/driver_vans/data/dtos/driver_van_dto.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
@@ -96,3 +97,13 @@ final wednesdayOutboundOnly = [
     TestRequestedDay(weekday: weekday),
   const TestRequestedDay(weekday: Weekday.wednesday, needsReturn: false),
 ];
+
+const testPersonalAddress = PersonalAddress(
+  token: 'address-1',
+  street: 'Rua 8',
+  number: '14',
+  cityName: 'Brasília',
+  cityToken: 'city-bsb',
+  stateUf: 'DF',
+  countryIsoCode: 'BR',
+);

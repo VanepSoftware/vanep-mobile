@@ -1,8 +1,11 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/entities/driver_compliance.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/compliance_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/proposal_composer_setup.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_state.dart';
@@ -12,6 +15,8 @@ import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 
+import '../../auth/presentation/auth_presentation_mocks.dart';
+import '../../driver_documents/driver_documents_fixture.dart';
 import '../../driver_vans/driver_vans_mocks.dart';
 import '../../negotiations/negotiations_fixtures.dart';
 import '../../negotiations/negotiations_mocks.dart';
@@ -37,6 +42,8 @@ void main() {
   late MockLoadProposalComposer loadComposer;
   late MockListMyVans listMyVans;
   late MockSendProposal sendProposal;
+  late MockLoadMyCompliance loadMyCompliance;
+  late MockFindMyPersonalAddress findMyPersonalAddress;
 
   final request = TestDriverServiceRequest(token: 'request-new');
 
@@ -46,16 +53,30 @@ void main() {
     loadComposer = MockLoadProposalComposer();
     listMyVans = MockListMyVans();
     sendProposal = MockSendProposal();
+    loadMyCompliance = MockLoadMyCompliance();
+    findMyPersonalAddress = MockFindMyPersonalAddress();
   });
 
-  void loadsWith(List<DriverVan> vans, {String? previousProposalToken}) {
+  void loadsWith(
+    List<DriverVan> vans, {
+    String? previousProposalToken,
+    DriverCompliance? compliance,
+    PersonalAddressStatus personalAddress = PersonalAddressStatus.present,
+  }) {
     when(
       () => loadComposer(
         'request-new',
         previousProposalToken: previousProposalToken,
       ),
     ).thenAnswer(
-      (_) async => Ok(ProposalComposerSetup.from(request: request, vans: vans)),
+      (_) async => Ok(
+        ProposalComposerSetup.from(
+          request: request,
+          vans: vans,
+          compliance: compliance,
+          personalAddress: personalAddress,
+        ),
+      ),
     );
   }
 
@@ -66,6 +87,8 @@ void main() {
         loadProposalComposer: loadComposer,
         listMyVans: listMyVans,
         sendProposal: sendProposal,
+        loadMyCompliance: loadMyCompliance,
+        findMyPersonalAddress: findMyPersonalAddress,
         clock: () => DateTime(2026, 10, 2, 9),
       );
 
@@ -273,4 +296,202 @@ void main() {
     verify: (cubit) =>
         expect(cubit.state.status, ProposalComposerStatus.loadFailed),
   );
+
+  group('the credentials and the address', () {
+    final expiredSprinter = TestCompliance(
+      vehicles: [
+        TestVehicle(
+          token: 'van-sprinter',
+          plate: 'ABC1D23',
+          model: 'Sprinter',
+          requirements: [
+            TestRequirement(
+              type: DocumentType.vehicleInspection,
+              state: ComplianceState.expired,
+            ),
+          ],
+        ),
+      ],
+    );
+
+    blocTest<ProposalComposerCubit, ProposalComposerState>(
+      'a blocked van cannot be chosen',
+      setUp: () => loadsWith(const [
+        masterVan,
+        sprinterVan,
+      ], compliance: expiredSprinter),
+      build: build,
+      act: (cubit) async {
+        await cubit.load();
+        cubit.chooseVehicle('van-sprinter');
+      },
+      verify: (cubit) => expect(cubit.state.draft!.vehicleToken, 'van-master'),
+    );
+
+    blocTest<ProposalComposerCubit, ProposalComposerState>(
+      'documents fixed elsewhere free the van',
+      setUp: () {
+        loadsWith(const [sprinterVan], compliance: expiredSprinter);
+        when(() => loadMyCompliance())
+            .thenAnswer((_) async => Ok(TestCompliance()));
+      },
+      build: build,
+      act: (cubit) async {
+        await cubit.load();
+        await cubit.refreshCompliance();
+      },
+      verify: (cubit) =>
+          expect(cubit.state.draft!.vehicleToken, 'van-sprinter'),
+    );
+
+    blocTest<ProposalComposerCubit, ProposalComposerState>(
+      'a van in review can still be sent',
+      setUp: () {
+        loadsWith(
+          const [masterVan],
+          compliance: TestCompliance(
+            vehicles: [
+              TestVehicle(
+                token: 'van-master',
+                plate: 'JKL1A23',
+                model: 'Master',
+                requirements: [
+                  TestRequirement(
+                    type: DocumentType.vehicleInspection,
+                    state: ComplianceState.pending,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+      build: build,
+      act: (cubit) async {
+        await cubit.load();
+        fillValidDraft(cubit);
+      },
+      verify: (cubit) {
+        expect(cubit.state.setup!.reviewIssues, hasLength(1));
+        expect(cubit.state.canSend, isTrue);
+      },
+    );
+
+    blocTest<ProposalComposerCubit, ProposalComposerState>(
+      'without an address nothing is sent until it is saved',
+      setUp: () {
+        loadsWith(const [
+          masterVan,
+        ], personalAddress: PersonalAddressStatus.missing);
+        when(() => findMyPersonalAddress())
+            .thenAnswer((_) async => const Ok(testPersonalAddress));
+      },
+      build: build,
+      act: (cubit) async {
+        await cubit.load();
+        fillValidDraft(cubit);
+        expect(cubit.state.canSend, isFalse);
+        await cubit.refreshPersonalAddress();
+      },
+      verify: (cubit) {
+        expect(cubit.state.setup!.lacksPersonalAddress, isFalse);
+        expect(cubit.state.canSend, isTrue);
+      },
+    );
+
+    blocTest<ProposalComposerCubit, ProposalComposerState>(
+      'an address that cannot be read lets the back decide',
+      setUp: () => loadsWith(const [
+        masterVan,
+      ], personalAddress: PersonalAddressStatus.unknown),
+      build: build,
+      act: (cubit) async {
+        await cubit.load();
+        fillValidDraft(cubit);
+      },
+      verify: (cubit) => expect(cubit.state.canSend, isTrue),
+    );
+
+    blocTest<ProposalComposerCubit, ProposalComposerState>(
+      'the back asking for the address shows the address banner',
+      setUp: () {
+        loadsWith(const [masterVan]);
+        when(() => sendProposal(any())).thenAnswer(
+          (_) async => const Err(
+            NegotiationRejectedFailure(
+              detail: 'Cadastre seu endereço.',
+              code: 'proposal.driver_address_required',
+            ),
+          ),
+        );
+      },
+      build: build,
+      act: (cubit) async {
+        await cubit.load();
+        await fillValidDraft(cubit).send();
+      },
+      verify: (cubit) {
+        expect(cubit.state.setup!.lacksPersonalAddress, isTrue);
+        expect(cubit.state.failure, isNull);
+        expect(cubit.state.canSend, isFalse);
+      },
+    );
+
+    blocTest<ProposalComposerCubit, ProposalComposerState>(
+      'credentials refused by the back open the sheet and keep the draft',
+      setUp: () {
+        loadsWith(const [masterVan], compliance: TestCompliance());
+        when(() => sendProposal(any())).thenAnswer(
+          (_) async => const Err(
+            NegotiationRejectedFailure(
+              detail: 'Documentos pendentes.',
+              code: 'proposal.credentials.invalid',
+              failedCredentials: [
+                DocumentType.criminalRecord,
+                DocumentType.vehicleInspection,
+              ],
+            ),
+          ),
+        );
+      },
+      build: build,
+      act: (cubit) async {
+        await cubit.load();
+        await fillValidDraft(cubit).send();
+      },
+      verify: (cubit) {
+        expect(cubit.state.blockedCredentials, const [
+          BlockedCredential(type: DocumentType.criminalRecord),
+          BlockedCredential(
+            type: DocumentType.vehicleInspection,
+            van: masterVan,
+          ),
+        ]);
+        expect(cubit.state.failure, isNull);
+        expect(cubit.state.draft!.totalAmountCents, 744000);
+        expect(cubit.state.canSend, isTrue);
+      },
+    );
+
+    blocTest<ProposalComposerCubit, ProposalComposerState>(
+      'refused credentials the app does not know still open the sheet',
+      setUp: () {
+        loadsWith(const [masterVan]);
+        when(() => sendProposal(any())).thenAnswer(
+          (_) async => const Err(
+            NegotiationRejectedFailure(
+              detail: 'Documentos pendentes.',
+              code: 'proposal.credentials.invalid',
+            ),
+          ),
+        );
+      },
+      build: build,
+      act: (cubit) async {
+        await cubit.load();
+        await fillValidDraft(cubit).send();
+      },
+      verify: (cubit) => expect(cubit.state.blockedCredentials, isEmpty),
+    );
+  });
 }
