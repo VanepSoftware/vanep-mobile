@@ -123,7 +123,8 @@ class ProfessionalDataContent extends StatelessWidget {
             comingSoon(l10n.professionalDataWorkHours, Icons.schedule),
             comingSoon(l10n.professionalDataWaitTime, Icons.timer_outlined),
             comingSoon(l10n.vanCentralBasePrice, Icons.sell_outlined),
-            if (attendance != null)
+            if (attendance != null &&
+                summary.approvalStatus == DriverApprovalStatus.approved)
               VanepMenuItem(
                 label: l10n.vanCentralAccepting,
                 icon: Icons.how_to_reg_outlined,

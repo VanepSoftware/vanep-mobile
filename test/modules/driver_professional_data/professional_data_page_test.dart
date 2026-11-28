@@ -114,6 +114,17 @@ void main() {
     expect(find.byIcon(Icons.verified), findsNothing);
   });
 
+  testWidgets('under review the new students switch is hidden', (tester) async {
+    await pump(
+      tester,
+      ready(
+        approvedDriver.copyWith(approvalStatus: DriverApprovalStatus.pending),
+      ),
+    );
+
+    expect(find.byType(Switch), findsNothing);
+  });
+
   testWidgets('without ratings the line shows only the experience', (
     tester,
   ) async {
