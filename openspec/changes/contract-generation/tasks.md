@@ -104,11 +104,11 @@ Notas sobre as regras:
 
 ## 6. Fase 6 — Visualizador de PDF no app (`feat/VAN-31-m6-pdf-viewer`)
 
-- [ ] 6.1 Criar a branch a partir da `feat/VAN-31-m5-contract-data`
+- [x] 6.1 Criar a branch a partir da `feat/VAN-31-m5-contract-data`
 - [ ] 6.2 Pedir ao dono para confirmar a versão do `pdfrx` (a estável mais recente publicada há pelo menos duas semanas); adicioná-la; confirmar que o `flutter build ios --no-codesign` não recria um Podfile (SPM) e que o build Android passa; registrar no PR a diferença de tamanho do APK/AAB — *pdfrx 2.12.1; builds, lint, testes e aparelho confirmados pelo dono em 2026-11-29*
-- [ ] 6.3 Testes de widget primeiro para a `VanepPdfView` (indicador "Página n de N", callback de página, arquivo inválido → "Não deu para abrir o arquivo.") e para a `VanepPdfViewerPage` (título, legenda, ações); depois implementá-las em `lib/core/ui/`, os únicos arquivos que importam o `pdfrx`, com os textos no ARB
-- [ ] 6.4 Testes primeiro: "Abrir PDF" na conferência do envio (M5) e "Ver arquivo" de um PDF no detalhe do documento abrem a `VanepPdfViewerPage`; imagens continuam abrindo na tela de imagem; falha no download avisa sem sair. Depois trocar os dois pontos de uso (`onOpenPdf` no `app.dart` e `DocumentFileCubit`)
-- [ ] 6.5 Remover `FileOpener`, `SystemFileOpener`, o registro e os testes deles, e o `open_filex` do `pubspec.yaml`, quando `grep -rn "FileOpener\|open_filex" lib test` não encontrar mais nada (R43)
+- [x] 6.3 Testes de widget primeiro para a `VanepPdfView` (indicador "Página n de N", callback de página, arquivo inválido → "Não deu para abrir o arquivo.") e para a `VanepPdfViewerPage` (título, legenda, ações); depois implementá-las em `lib/core/ui/`, os únicos arquivos que importam o `pdfrx`, com os textos no ARB
+- [x] 6.4 Testes primeiro: "Abrir PDF" na conferência do envio (M5) e "Ver arquivo" de um PDF no detalhe do documento abrem a `VanepPdfViewerPage`; imagens continuam abrindo na tela de imagem; falha no download avisa sem sair. Depois trocar os dois pontos de uso (`onOpenPdf` no `app.dart` e `DocumentFileCubit`)
+- [x] 6.5 Remover `FileOpener`, `SystemFileOpener`, o registro e os testes deles, e o `open_filex` do `pubspec.yaml`, quando `grep -rn "FileOpener\|open_filex" lib test` não encontrar mais nada (R43)
 - [ ] 6.6 Rodar `make lint` e `make test`; no Android e no iOS, abrir um PDF escaneado, um PDF escolhido e uma CNH enviada em PDF; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
 - [ ] 6.7 Abrir o PR (só depois de aprovação explícita)
 
