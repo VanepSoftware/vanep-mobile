@@ -4144,5 +4144,148 @@
         "type": "String"
       }
     }
-  }
+  },
+  "contractDetailTitle": "Contract",
+  "contractDetailCaption": "{children} · {name}",
+  "@contractDetailCaption": {
+    "placeholders": {
+      "children": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractStatusAwaitingYourSignature": "Awaiting your signature",
+  "contractStatusAwaitingYourSignatureHint": "Then the driver signs.",
+  "contractStatusAwaitingClientSignature": "Awaiting {name}'s signature",
+  "@contractStatusAwaitingClientSignature": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractStatusAwaitingSignatures": "Awaiting signatures",
+  "contractStatusSigned": "Signed",
+  "contractStatusActive": "Active",
+  "contractStatusSuspended": "Suspended",
+  "contractStatusEnded": "Ended",
+  "contractStatusTerminated": "Terminated",
+  "contractStatusCancelled": "Cancelled",
+  "contractStatusSuperseded": "Superseded",
+  "contractStatusUnknown": "Status not informed",
+  "contractSummaryTitle": "Contract summary",
+  "contractInstallmentsLine": "{installments} · every {day}",
+  "@contractInstallmentsLine": {
+    "placeholders": {
+      "installments": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "contractRowDriver": "Driver",
+  "contractRowVan": "Van",
+  "contractRowStudent": "Student",
+  "contractRowStudents": "Students",
+  "contractRowDays": "Days",
+  "contractRowPeriod": "Period",
+  "contractRowEnrollmentFee": "Reservation fee",
+  "contractVanLine": "{model} · {plate}",
+  "@contractVanLine": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      },
+      "plate": {
+        "type": "String"
+      }
+    }
+  },
+  "contractStudentLine": "{name} · {school}",
+  "@contractStudentLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "school": {
+        "type": "String"
+      }
+    }
+  },
+  "contractNamedLine": "{name}: {value}",
+  "@contractNamedLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "contractDaysOutboundOnly": "{day} outbound only",
+  "@contractDaysOutboundOnly": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "contractDaysHomeboundOnly": "{day} return only",
+  "@contractDaysHomeboundOnly": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "contractBoardingTitle": "Pickup",
+  "contractRowAddress": "Address",
+  "contractRowPickup": "Time",
+  "contractPickupTime": "~{time}",
+  "@contractPickupTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "contractPickupTimeOfDay": "{day} ~{time}",
+  "@contractPickupTimeOfDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "contractPartiesTitle": "Parties",
+  "contractPartyClient": "Guardian",
+  "contractPartyDriver": "Driver",
+  "contractClausesRow": "Highlighted clauses",
+  "contractPdfRow": "Contract PDF",
+  "contractAmendmentNote": "Changes of school, address or days need an amendment accepted by both parties.",
+  "contractRefuse": "Refuse contract",
+  "contractReviewAndSign": "Review and sign",
+  "contractLoadError": "Could not open the contract.",
+  "contractRetry": "Try again",
+  "contractUnavailable": "This contract is not available.",
+  "contractClausesTitle": "Highlighted clauses",
+  "contractClausesCaption": "Contract of {children}",
+  "@contractClausesCaption": {
+    "placeholders": {
+      "children": {
+        "type": "String"
+      }
+    }
+  },
+  "contractClausesIntro": "Clauses that limit the rights of the contracting party, highlighted as the Consumer Protection Code requires (art. 54, § 4).",
+  "proposalSeeContract": "See contract"
 }

@@ -1,5 +1,7 @@
 import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_clause_key.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 
 class TestContractItem implements ContractItem {
@@ -85,4 +87,74 @@ class TestContract implements Contract {
   final List<ContractItem> items;
   @override
   final ContractDocumentInfo? document;
+}
+
+class TestContractSummaryVehicle implements ContractSummaryVehicle {
+  const TestContractSummaryVehicle({
+    this.plate = 'QJK2D87',
+    this.model = 'Master',
+  });
+
+  @override
+  final String plate;
+  @override
+  final String model;
+}
+
+class TestContractClause implements ContractClause {
+  const TestContractClause({
+    this.key = ContractClauseKey.installments,
+    this.title = 'Parcelas',
+    this.text = 'As parcelas dividem o preço de todo o período.',
+  });
+
+  @override
+  final ContractClauseKey key;
+  @override
+  final String title;
+  @override
+  final String text;
+}
+
+class TestContractSummary implements ContractSummary {
+  TestContractSummary({
+    this.driverName = 'João Pedro Lima',
+    this.vehicle = const TestContractSummaryVehicle(),
+    this.items = const [],
+    DateTime? startsOn,
+    DateTime? endsOn,
+    this.totalAmountCents = 360000,
+    this.installments = 12,
+    this.installmentAmountCents = 30000,
+    this.lastInstallmentAmountCents = 30000,
+    this.dueDay = 10,
+    this.enrollmentFeeCents,
+    this.clauses = const [TestContractClause()],
+  }) : startsOn = startsOn ?? DateTime(2027, 2),
+       endsOn = endsOn ?? DateTime(2027, 12, 17);
+
+  @override
+  final String driverName;
+  @override
+  final ContractSummaryVehicle? vehicle;
+  @override
+  final List<ContractSummaryItem> items;
+  @override
+  final DateTime startsOn;
+  @override
+  final DateTime endsOn;
+  @override
+  final int totalAmountCents;
+  @override
+  final int installments;
+  @override
+  final int installmentAmountCents;
+  @override
+  final int lastInstallmentAmountCents;
+  @override
+  final int dueDay;
+  @override
+  final int? enrollmentFeeCents;
+  @override
+  final List<ContractClause> clauses;
 }

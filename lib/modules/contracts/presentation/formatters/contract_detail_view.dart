@@ -1,0 +1,326 @@
+import 'package:equatable/equatable.dart';
+
+import 'package:vanep_mobile/core/domain/schedule/legs_summary.dart';
+import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
+import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
+import 'package:vanep_mobile/core/domain/weekday.dart';
+import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
+import 'package:vanep_mobile/core/formatters/installments_formatter.dart';
+import 'package:vanep_mobile/core/formatters/money_formatter.dart';
+import 'package:vanep_mobile/core/formatters/names_formatter.dart';
+import 'package:vanep_mobile/core/formatters/postal_address_display.dart';
+import 'package:vanep_mobile/core/formatters/schedule_labels.dart';
+import 'package:vanep_mobile/core/formatters/weekday_label.dart';
+import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+
+class ContractDetailRow extends Equatable {
+  const ContractDetailRow({required this.label, required this.values});
+
+  final String label;
+
+  final List<String> values;
+
+  @override
+  List<Object?> get props => [label, values];
+}
+
+class ContractParty extends Equatable {
+  const ContractParty({required this.name, required this.role});
+
+  final String name;
+
+  final String role;
+
+  @override
+  List<Object?> get props => [name, role];
+}
+
+class ContractDetailView extends Equatable {
+  const ContractDetailView({
+    required this.caption,
+    required this.childrenNames,
+    required this.statusLine,
+    required this.totalAmount,
+    required this.installmentsLine,
+    required this.summaryRows,
+    required this.boardingRows,
+    required this.parties,
+    required this.showsSignActions,
+    this.statusHint,
+  });
+
+  final String caption;
+
+  final String childrenNames;
+
+  final String statusLine;
+
+  final String? statusHint;
+
+  final String totalAmount;
+
+  final String installmentsLine;
+
+  final List<ContractDetailRow> summaryRows;
+
+  final List<ContractDetailRow> boardingRows;
+
+  final List<ContractParty> parties;
+
+  final bool showsSignActions;
+
+  @override
+  List<Object?> get props => [
+    caption,
+    childrenNames,
+    statusLine,
+    statusHint,
+    totalAmount,
+    installmentsLine,
+    summaryRows,
+    boardingRows,
+    parties,
+    showsSignActions,
+  ];
+}
+
+ContractDetailView buildContractDetailView(
+  AppLocalizations l10n, {
+  required Contract contract,
+  required ContractSummary summary,
+  required ContractViewer viewer,
+}) {
+  final children = contractChildrenNames(l10n, contract);
+  final isAwaiting = contract.status == ContractStatus.awaitingSignatures;
+  final isClient = viewer == ContractViewer.client;
+  return ContractDetailView(
+    caption: l10n.contractDetailCaption(
+      children,
+      isClient ? contract.driverName : contract.clientName,
+    ),
+    childrenNames: children,
+    statusLine: contractStatusLineOf(l10n, contract, viewer),
+    statusHint: isClient && isAwaiting
+        ? l10n.contractStatusAwaitingYourSignatureHint
+        : null,
+    totalAmount: formatMoney(l10n, contract.totalAmountCents),
+    installmentsLine: l10n.contractInstallmentsLine(
+      formatInstallments(
+        l10n,
+        contract.installments,
+        contract.installmentAmountCents,
+      ),
+      contract.dueDay,
+    ),
+    summaryRows: contractSummaryRows(l10n, contract, summary),
+    boardingRows: contractBoardingRows(l10n, contract),
+    parties: [
+      ContractParty(name: contract.clientName, role: l10n.contractPartyClient),
+      ContractParty(name: contract.driverName, role: l10n.contractPartyDriver),
+    ],
+    showsSignActions: isClient && isAwaiting,
+  );
+}
+
+String contractChildrenNames(AppLocalizations l10n, Contract contract) {
+  return joinFirstNames(l10n, [
+    for (final item in contract.items) item.dependentName,
+  ]);
+}
+
+String contractStatusLineOf(
+  AppLocalizations l10n,
+  Contract contract,
+  ContractViewer viewer,
+) {
+  final status = contract.status;
+  if (status != ContractStatus.awaitingSignatures) {
+    return contractStatusLabel(l10n, status);
+  }
+  return switch (viewer) {
+    ContractViewer.client => l10n.contractStatusAwaitingYourSignature,
+    ContractViewer.driver => l10n.contractStatusAwaitingClientSignature(
+      firstNameOf(contract.clientName),
+    ),
+  };
+}
+
+String contractStatusLabel(AppLocalizations l10n, ContractStatus? status) {
+  return switch (status) {
+    null => l10n.contractStatusUnknown,
+    ContractStatus.awaitingSignatures => l10n.contractStatusAwaitingSignatures,
+    ContractStatus.signed => l10n.contractStatusSigned,
+    ContractStatus.active => l10n.contractStatusActive,
+    ContractStatus.suspended => l10n.contractStatusSuspended,
+    ContractStatus.ended => l10n.contractStatusEnded,
+    ContractStatus.terminated => l10n.contractStatusTerminated,
+    ContractStatus.cancelled => l10n.contractStatusCancelled,
+    ContractStatus.superseded => l10n.contractStatusSuperseded,
+  };
+}
+
+List<ContractDetailRow> contractSummaryRows(
+  AppLocalizations l10n,
+  Contract contract,
+  ContractSummary summary,
+) {
+  final items = contract.items;
+  final vehicle = summary.vehicle;
+  final fee = summary.enrollmentFeeCents;
+  return [
+    ContractDetailRow(
+      label: l10n.contractRowDriver,
+      values: [contract.driverName],
+    ),
+    if (vehicle != null)
+      ContractDetailRow(
+        label: l10n.contractRowVan,
+        values: [l10n.contractVanLine(vehicle.model, vehicle.plate)],
+      ),
+    ContractDetailRow(
+      label: items.length == 1
+          ? l10n.contractRowStudent
+          : l10n.contractRowStudents,
+      values: [
+        for (final item in items)
+          l10n.contractStudentLine(
+            firstNameOf(item.dependentName),
+            item.schoolName,
+          ),
+      ],
+    ),
+    ContractDetailRow(
+      label: l10n.contractRowDays,
+      values: namedPerItem(
+        l10n,
+        items,
+        (item) => contractDaysLabel(l10n, item.slots),
+      ),
+    ),
+    ContractDetailRow(
+      label: l10n.contractRowPeriod,
+      values: [formatCalendarRange(l10n, contract.startsOn, contract.endsOn)],
+    ),
+    if (fee != null)
+      ContractDetailRow(
+        label: l10n.contractRowEnrollmentFee,
+        values: [formatMoney(l10n, fee)],
+      ),
+  ];
+}
+
+List<ContractDetailRow> contractBoardingRows(
+  AppLocalizations l10n,
+  Contract contract,
+) {
+  final items = contract.items;
+  final isSingle = items.length == 1;
+  return [
+    ContractDetailRow(
+      label: l10n.contractRowAddress,
+      values: [
+        for (final item in items) ...[
+          isSingle
+              ? contractStreetLine(item)
+              : l10n.contractNamedLine(
+                  firstNameOf(item.dependentName),
+                  contractStreetLine(item),
+                ),
+          contractPlaceLine(item),
+        ],
+      ],
+    ),
+    ContractDetailRow(
+      label: l10n.contractRowPickup,
+      values: [
+        for (final item in items)
+          for (final line in contractPickupLines(l10n, item.slots))
+            isSingle
+                ? line
+                : l10n.contractNamedLine(firstNameOf(item.dependentName), line),
+      ],
+    ),
+  ];
+}
+
+List<String> namedPerItem(
+  AppLocalizations l10n,
+  List<ContractItem> items,
+  String Function(ContractItem item) valueOf,
+) {
+  if (items.length == 1) return [valueOf(items.single)];
+  return [
+    for (final item in items)
+      l10n.contractNamedLine(firstNameOf(item.dependentName), valueOf(item)),
+  ];
+}
+
+String contractStreetLine(ContractItem item) {
+  return joinPostalStreetLine(
+    street: item.pickupStreet,
+    number: item.pickupNumber,
+    complement: item.pickupComplement,
+  );
+}
+
+String contractPlaceLine(ContractItem item) {
+  return [
+    ?item.pickupNeighborhood,
+    item.pickupCityName,
+  ].where((part) => part.trim().isNotEmpty).join(' · ');
+}
+
+// "Seg a sex", or "Seg a sex · quarta só ida" when some days miss one leg.
+String contractDaysLabel(AppLocalizations l10n, List<ScheduleSlot> slots) {
+  final legsByDay = <Weekday, Set<RouteLeg>>{};
+  for (final slot in slots) {
+    legsByDay.putIfAbsent(slot.weekday, () => {}).add(slot.leg);
+  }
+  final days = [
+    for (final day in Weekday.values)
+      if (legsByDay.containsKey(day)) day,
+  ];
+  final summary = summarizeSlots(slots);
+  final parts = [formatWeekdayList(l10n, days)];
+  if (summary == LegsSummary.mixed) {
+    for (final day in days) {
+      final legs = legsByDay[day]!;
+      if (legs.length == 2) continue;
+      final dayName = weekdayLabel(l10n, day).toLowerCase();
+      parts.add(
+        legs.contains(RouteLeg.outbound)
+            ? l10n.contractDaysOutboundOnly(dayName)
+            : l10n.contractDaysHomeboundOnly(dayName),
+      );
+    }
+  } else if (summary != null && summary != LegsSummary.roundTrip) {
+    parts.add(legsSummaryLabel(l10n, summary));
+  }
+  return parts.join(' · ');
+}
+
+List<String> contractPickupLines(
+  AppLocalizations l10n,
+  List<ScheduleSlot> slots,
+) {
+  final outbound = [
+    for (final day in Weekday.values)
+      for (final slot in slots)
+        if (slot.weekday == day && slot.leg == RouteLeg.outbound) slot,
+  ];
+  final times = {for (final slot in outbound) slot.pickupTime};
+  if (times.length == 1) {
+    return [l10n.contractPickupTime(formatClockTime(times.single))];
+  }
+  return [
+    for (final slot in outbound)
+      l10n.contractPickupTimeOfDay(
+        weekdayShortLabel(l10n, slot.weekday),
+        formatClockTime(slot.pickupTime),
+      ),
+  ];
+}

@@ -1,0 +1,238 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
+import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
+import 'package:vanep_mobile/core/domain/weekday.dart';
+import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
+
+import '../../negotiations/negotiations_fixtures.dart';
+import '../contracts_fixtures.dart';
+
+const nbsp = '\u00a0';
+
+const pedro = TestContractItem(
+  dependentName: 'Pedro Oliveira',
+  schoolName: 'Colégio Delta',
+  pickupStreet: 'QNL 5, Conj. F',
+  pickupNumber: 'casa 12',
+  pickupComplement: null,
+  pickupNeighborhood: 'Taguatinga',
+  pickupCityName: 'Brasília',
+);
+
+void main() {
+  late AppLocalizations l10n;
+
+  setUpAll(() async {
+    await initializeDateFormatting('pt');
+    l10n = await AppLocalizations.delegate.load(const Locale('pt'));
+  });
+
+  ContractDetailView viewOf({
+    List<TestContractItem> items = const [pedro],
+    ContractStatus? status = ContractStatus.awaitingSignatures,
+    ContractViewer viewer = ContractViewer.client,
+    int? enrollmentFeeCents,
+  }) {
+    return buildContractDetailView(
+      l10n,
+      contract: TestContract(
+        status: status,
+        clientName: 'Maria Oliveira',
+        driverName: 'João Pedro Lima',
+        totalAmountCents: 360000,
+        installments: 12,
+        installmentAmountCents: 30000,
+        dueDay: 10,
+        startsOn: DateTime(2027, 2),
+        endsOn: DateTime(2027, 12, 17),
+        items: [
+          for (final item in items)
+            TestContractItem(
+              dependentToken: item.dependentToken,
+              dependentName: item.dependentName,
+              schoolName: item.schoolName,
+              pickupStreet: item.pickupStreet,
+              pickupNumber: item.pickupNumber,
+              pickupComplement: item.pickupComplement,
+              pickupNeighborhood: item.pickupNeighborhood,
+              pickupCityName: item.pickupCityName,
+              slots: item.slots.isEmpty
+                  ? roundTripSlotsOn(weekdaysMondayToFriday)
+                  : item.slots,
+            ),
+        ],
+      ),
+      summary: TestContractSummary(enrollmentFeeCents: enrollmentFeeCents),
+      viewer: viewer,
+    );
+  }
+
+  List<String> valuesOf(List<ContractDetailRow> rows, String label) =>
+      rows.firstWhere((row) => row.label == label).values;
+
+  bool hasRow(List<ContractDetailRow> rows, String label) =>
+      rows.any((row) => row.label == label);
+
+  test('the client header names the children and the driver', () {
+    expect(viewOf().caption, 'Pedro · João Pedro Lima');
+  });
+
+  test('the summary has the total, the installments and the terms', () {
+    final view = viewOf();
+
+    expect(view.totalAmount, 'R\$${nbsp}3.600');
+    expect(view.installmentsLine, 'R\$${nbsp}300/mês · 12x · todo dia 10');
+    expect(valuesOf(view.summaryRows, 'Motorista'), ['João Pedro Lima']);
+    expect(valuesOf(view.summaryRows, 'Van'), ['Master · QJK2D87']);
+    expect(valuesOf(view.summaryRows, 'Aluno'), ['Pedro · Colégio Delta']);
+    expect(valuesOf(view.summaryRows, 'Dias'), ['Seg a sex']);
+    expect(valuesOf(view.summaryRows, 'Período'), ['1 fev a 17 dez 2027']);
+    expect(hasRow(view.summaryRows, 'Taxa de reserva'), isFalse);
+  });
+
+  test('a reservation fee shows its row', () {
+    expect(
+      valuesOf(
+        viewOf(enrollmentFeeCents: 30000).summaryRows,
+        'Taxa de reserva',
+      ),
+      ['R\$${nbsp}300'],
+    );
+  });
+
+  test('wednesday only outbound is told after the days', () {
+    final view = viewOf(
+      items: [
+        TestContractItem(
+          dependentName: 'Pedro Oliveira',
+          schoolName: 'Colégio Delta',
+          slots: [
+            for (final day in weekdaysMondayToFriday)
+              TestScheduleSlot(weekday: day, leg: RouteLeg.outbound),
+            for (final day in weekdaysMondayToFriday)
+              if (day != Weekday.wednesday)
+                TestScheduleSlot(weekday: day, leg: RouteLeg.homebound),
+          ],
+        ),
+      ],
+    );
+
+    expect(valuesOf(view.summaryRows, 'Dias'), ['Seg a sex · quarta só ida']);
+  });
+
+  test('the pickup has the full address and the outbound time', () {
+    final view = viewOf();
+
+    expect(valuesOf(view.boardingRows, 'Endereço'), [
+      'QNL 5, Conj. F, casa 12',
+      'Taguatinga · Brasília',
+    ]);
+    expect(valuesOf(view.boardingRows, 'Horário'), ['~12:05']);
+  });
+
+  test('pickup times that change by day get one line per day', () {
+    final view = viewOf(
+      items: [
+        TestContractItem(
+          slots: [
+            TestScheduleSlot(weekday: Weekday.monday, leg: RouteLeg.outbound),
+            TestScheduleSlot(
+              weekday: Weekday.tuesday,
+              leg: RouteLeg.outbound,
+              pickupTime: const ClockTime(hour: 6, minute: 40),
+            ),
+          ],
+        ),
+      ],
+    );
+
+    expect(valuesOf(view.boardingRows, 'Horário'), [
+      'Seg ~12:05',
+      'Ter ~06:40',
+    ]);
+  });
+
+  test('two students are each named in their rows', () {
+    final view = viewOf(
+      items: [
+        pedro,
+        const TestContractItem(
+          dependentName: 'Ana Oliveira',
+          schoolName: 'Colégio Delta',
+        ),
+      ],
+    );
+
+    expect(view.caption, 'Pedro e Ana · João Pedro Lima');
+    expect(valuesOf(view.summaryRows, 'Alunos'), [
+      'Pedro · Colégio Delta',
+      'Ana · Colégio Delta',
+    ]);
+    expect(valuesOf(view.summaryRows, 'Dias'), [
+      'Pedro: Seg a sex',
+      'Ana: Seg a sex',
+    ]);
+    expect(valuesOf(view.boardingRows, 'Horário'), [
+      'Pedro: ~12:05',
+      'Ana: ~12:05',
+    ]);
+  });
+
+  test('the parties are the guardian and the driver, without a CPF', () {
+    expect(viewOf().parties, const [
+      ContractParty(name: 'Maria Oliveira', role: 'Responsável'),
+      ContractParty(name: 'João Pedro Lima', role: 'Motorista'),
+    ]);
+  });
+
+  test('a fresh contract waits for the client signature, without hours', () {
+    final view = viewOf();
+
+    expect(view.statusLine, 'Aguardando sua assinatura');
+    expect(view.statusHint, 'Em seguida, o motorista assina.');
+    expect(view.showsSignActions, isTrue);
+  });
+
+  test('the driver waits for the client by the first name', () {
+    final view = viewOf(viewer: ContractViewer.driver);
+
+    expect(view.caption, 'Pedro · Maria Oliveira');
+    expect(view.statusLine, 'Aguardando Maria assinar');
+    expect(view.statusHint, isNull);
+    expect(view.showsSignActions, isFalse);
+  });
+
+  test('other statuses read one label and have no actions', () {
+    final active = viewOf(status: ContractStatus.active);
+    final unknown = viewOf(status: null);
+
+    expect(active.statusLine, 'Ativo');
+    expect(active.showsSignActions, isFalse);
+    expect(unknown.statusLine, 'Situação não informada');
+    expect(unknown.showsSignActions, isFalse);
+  });
+
+  test('every status has its label', () {
+    expect(
+      [
+        for (final status in ContractStatus.values)
+          contractStatusLabel(l10n, status),
+      ],
+      [
+        'Aguardando assinaturas',
+        'Assinado',
+        'Ativo',
+        'Suspenso',
+        'Encerrado',
+        'Rescindido',
+        'Cancelado',
+        'Substituído',
+      ],
+    );
+  });
+}
