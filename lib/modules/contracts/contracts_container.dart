@@ -12,6 +12,8 @@ import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract.dar
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contracts_of_link.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 
 void registerContractsDependencies(GetIt getIt) {
   getIt
@@ -42,5 +44,13 @@ void registerContractsDependencies(GetIt getIt) {
         findContract: getIt<FindContract>(),
         findContractSummary: getIt<FindContractSummary>(),
       ),
-    );
+    )
+    ..registerFactoryParam<ContractDocumentCubit, String, String>(
+      (contractToken, version) => ContractDocumentCubit(
+        contractToken: contractToken,
+        version: version,
+        downloadContractDocument: getIt<DownloadContractDocument>(),
+      ),
+    )
+    ..registerFactory<ContractReviewCubit>(ContractReviewCubit.new);
 }

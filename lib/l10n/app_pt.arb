@@ -2217,5 +2217,19 @@
   "contractClausesTitle": "Cláusulas em destaque",
   "contractClausesCaption": "Contrato de {children}",
   "contractClausesIntro": "Cláusulas que limitam direitos do contratante, em destaque conforme o Código de Defesa do Consumidor (art. 54, § 4º).",
-  "proposalSeeContract": "Ver contrato"
+  "proposalSeeContract": "Ver contrato",
+  "contractPdfTitle": "Contrato",
+  "contractPdfLoading": "Abrindo o contrato…",
+  "contractPdfError": "Não foi possível abrir o contrato",
+  "contractPdfErrorHint": "Confira sua conexão e tente de novo.",
+  "contractShare": "Compartilhar",
+  "contractDownload": "Baixar",
+  "contractSaved": "Contrato salvo.",
+  "contractSaveError": "Não deu para salvar o contrato.",
+  "contractShareError": "Não deu para compartilhar o contrato.",
+  "contractReviewTitle": "Revisar contrato",
+  "contractReviewAgree": "Li e concordo com os termos do contrato, incluindo as cláusulas em destaque.",
+  "contractReviewAgreeLink": "cláusulas em destaque",
+  "contractReviewHint": "Leia o contrato até o fim para habilitar a assinatura.",
+  "contractSign": "Assinar contrato"
 }

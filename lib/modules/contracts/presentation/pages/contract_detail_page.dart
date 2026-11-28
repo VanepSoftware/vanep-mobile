@@ -35,7 +35,12 @@ class ContractDetailActions {
   final void Function(ContractSummary summary, String childrenNames)
   onOpenClauses;
   final void Function(Contract contract) onOpenPdf;
-  final void Function(Contract contract) onReview;
+  final void Function(
+    Contract contract,
+    ContractSummary summary,
+    ContractDetailView view,
+  )
+  onReview;
   final VoidCallback onRefuse;
 }
 
@@ -100,7 +105,9 @@ class ContractDetailPage extends StatelessWidget {
                             view.childrenNames,
                           ),
                     onOpenPdf: () => actions.onOpenPdf(contract),
-                    onRefuse: view.showsSignActions ? actions.onRefuse : null,
+                    onRefuse: summary != null && view.showsSignActions
+                        ? actions.onRefuse
+                        : null,
                   ),
                 ),
               ContractDetailStatus.failed => VanepErrorView(
@@ -113,8 +120,13 @@ class ContractDetailPage extends StatelessWidget {
               ),
             },
             bottomNavigationBar:
-                view != null && contract != null && view.showsSignActions
-                ? ContractSignFooter(onReview: () => actions.onReview(contract))
+                view != null &&
+                    contract != null &&
+                    summary != null &&
+                    view.showsSignActions
+                ? ContractSignFooter(
+                    onReview: () => actions.onReview(contract, summary, view),
+                  )
                 : documentFooter == null
                 ? null
                 : ContractDocumentFooter(footer: documentFooter),
@@ -225,13 +237,14 @@ class ContractDetailBody extends StatelessWidget {
                 icon: Icons.format_list_bulleted,
                 onTap: onOpenClauses,
               ),
-            VanepMenuItem(
-              label: l10n.contractPdfRow,
-              icon: Icons.picture_as_pdf_outlined,
-              enabled: view.opensPdf,
-              subtitle: view.pdfStateHint,
-              onTap: view.opensPdf ? onOpenPdf : null,
-            ),
+            if (view.hasDocument)
+              VanepMenuItem(
+                label: l10n.contractPdfRow,
+                icon: Icons.picture_as_pdf_outlined,
+                enabled: view.opensPdf,
+                subtitle: view.pdfStateHint,
+                onTap: view.opensPdf ? onOpenPdf : null,
+              ),
           ],
         ),
         const SizedBox(height: contractSectionSpacing),

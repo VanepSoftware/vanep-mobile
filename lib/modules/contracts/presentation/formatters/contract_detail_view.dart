@@ -69,6 +69,7 @@ class ContractDetailView extends Equatable {
     required this.parties,
     required this.showsSignActions,
     required this.hasClauses,
+    required this.hasDocument,
     this.statusHint,
     this.showsSignatureIcon = false,
     this.studentCards = const [],
@@ -101,6 +102,7 @@ class ContractDetailView extends Equatable {
   final bool showsSignActions;
 
   final bool hasClauses;
+  final bool hasDocument;
 
   final bool showsSignatureIcon;
 
@@ -132,6 +134,7 @@ class ContractDetailView extends Equatable {
     parties,
     showsSignActions,
     hasClauses,
+    hasDocument,
     showsSignatureIcon,
     studentCards,
     documentView,
@@ -288,8 +291,10 @@ ContractDetailView buildContractDetailView(
       ContractParty(name: contract.clientName, role: l10n.contractPartyClient),
       ContractParty(name: contract.driverName, role: l10n.contractPartyDriver),
     ],
-    showsSignActions: isClient && isAwaiting && !isDocumentInProgress,
+    showsSignActions:
+        isClient && isAwaiting && document == ContractDocumentView.ready,
     hasClauses: summary != null,
+    hasDocument: contract.document != null,
     showsSignatureIcon: isClient && isAwaiting,
     studentCards: isClient ? clientStudentCards(l10n, contract) : const [],
     documentView: document,

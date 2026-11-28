@@ -40,7 +40,7 @@ void main() {
     ContractStatus? status = ContractStatus.awaitingSignatures,
     ContractViewer viewer = ContractViewer.client,
     int? enrollmentFeeCents,
-    ContractDocumentInfo? document,
+    ContractDocumentInfo? document = const TestContractDocumentInfo(),
     bool isDocumentSlow = false,
   }) {
     return buildContractDetailView(
@@ -314,7 +314,7 @@ void main() {
     );
 
     test('each state of the back has its view', () {
-      expect(viewOf().documentView, ContractDocumentView.none);
+      expect(viewOf(document: null).documentView, ContractDocumentView.none);
       expect(
         viewOf(document: const TestContractDocumentInfo()).documentView,
         ContractDocumentView.ready,
@@ -423,5 +423,21 @@ void main() {
         isNull,
       );
     });
+  });
+
+  test('a contract without its document has no PDF and no signing', () {
+    final view = buildContractDetailView(
+      l10n,
+      contract: TestContract(
+        status: ContractStatus.awaitingSignatures,
+        items: const [pedro],
+        document: null,
+      ),
+      summary: null,
+      viewer: ContractViewer.client,
+    );
+
+    expect(view.hasDocument, isFalse);
+    expect(view.showsSignActions, isFalse);
   });
 }

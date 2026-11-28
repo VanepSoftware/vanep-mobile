@@ -11,9 +11,13 @@ import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_pdf_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_review_page.dart';
 
 import 'app_negotiation_routes_test.dart' show negotiationRouteHarness;
 import 'modules/contracts/contracts_fixtures.dart';
@@ -48,6 +52,27 @@ void main() {
   });
 
   tearDown(getIt.reset);
+
+  void registerDocument(List<String> versions) {
+    final document = MockContractDocumentCubit();
+    whenListen(
+      document,
+      const Stream<ContractDocumentState>.empty(),
+      initialState: const ContractDocumentState(
+        status: ContractDocumentStatus.failed,
+      ),
+    );
+    when(document.load).thenAnswer((_) async {});
+    getIt
+      ..registerFactoryParam<ContractDocumentCubit, String, String>((
+        token,
+        version,
+      ) {
+        versions.add('$token $version');
+        return document;
+      })
+      ..registerFactory<ContractReviewCubit>(ContractReviewCubit.new);
+  }
 
   Future<void> openContract(WidgetTester tester) async {
     tester.view.physicalSize = const Size(430, 3000);
@@ -250,5 +275,33 @@ void main() {
         AcceptedDocumentStep.slow,
       );
     });
+  });
+
+  testWidgets('the contract PDF opens its viewer for the version', (
+    tester,
+  ) async {
+    final versions = <String>[];
+    registerDocument(versions);
+    await openContract(tester);
+
+    await tester.tap(find.text('Contrato em PDF'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ContractPdfPage), findsOneWidget);
+    expect(versions, ['c1 abc']);
+  });
+
+  testWidgets('review and sign opens the review of the contract', (
+    tester,
+  ) async {
+    final versions = <String>[];
+    registerDocument(versions);
+    await openContract(tester);
+
+    await tester.tap(find.text('Revisar e assinar'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ContractReviewPage), findsOneWidget);
+    expect(versions, ['c1 abc']);
   });
 }

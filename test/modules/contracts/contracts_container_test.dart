@@ -10,6 +10,8 @@ import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract.dar
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contracts_of_link.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 
 void main() {
   test('resolves the repository and every use case', () {
@@ -29,5 +31,10 @@ void main() {
     expect(getIt<DownloadContractDocument>(), isA<DownloadContractDocument>());
     expect(getIt<FindContractsOfLink>(), isA<FindContractsOfLink>());
     expect(getIt<ContractDetailCubit>(param1: 'c1').contractToken, 'c1');
+    expect(
+      getIt<ContractDocumentCubit>(param1: 'c1', param2: 'abc').version,
+      'abc',
+    );
+    expect(getIt<ContractReviewCubit>(), isA<ContractReviewCubit>());
   });
 }

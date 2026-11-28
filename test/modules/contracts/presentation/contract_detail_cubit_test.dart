@@ -19,7 +19,7 @@ void main() {
     token: 'c1',
     document: const TestContractDocumentInfo(),
   );
-  final contractWithoutDocument = TestContract(token: 'c1');
+  final contractWithoutDocument = TestContract(token: 'c1', document: null);
   final summary = TestContractSummary();
 
   setUp(() {

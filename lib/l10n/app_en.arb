@@ -4280,5 +4280,19 @@
     }
   },
   "contractClausesIntro": "Clauses that limit the rights of the contracting party, highlighted as the Consumer Protection Code requires (art. 54, § 4).",
-  "proposalSeeContract": "See contract"
+  "proposalSeeContract": "See contract",
+  "contractPdfTitle": "Contract",
+  "contractPdfLoading": "Opening the contract…",
+  "contractPdfError": "Could not open the contract",
+  "contractPdfErrorHint": "Check your connection and try again.",
+  "contractShare": "Share",
+  "contractDownload": "Download",
+  "contractSaved": "Contract saved.",
+  "contractSaveError": "Could not save the contract.",
+  "contractShareError": "Could not share the contract.",
+  "contractReviewTitle": "Review contract",
+  "contractReviewAgree": "I have read and agree to the terms of the contract, including the highlighted clauses.",
+  "contractReviewAgreeLink": "highlighted clauses",
+  "contractReviewHint": "Read the contract to the end to enable signing.",
+  "contractSign": "Sign contract"
 }

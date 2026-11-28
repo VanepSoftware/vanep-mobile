@@ -56,7 +56,7 @@ class TestContract implements Contract {
     this.lastInstallmentAmountCents = 35000,
     this.dueDay = 5,
     this.items = const [],
-    this.document,
+    this.document = const TestContractDocumentInfo(),
   }) : startsOn = startsOn ?? DateTime(2026, 2),
        endsOn = endsOn ?? DateTime(2026, 12, 20);
 

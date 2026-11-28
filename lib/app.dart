@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:vanep_mobile/core/formatters/document_type_label.dart';
+import 'package:vanep_mobile/core/media/file_saver.dart';
+import 'package:vanep_mobile/core/share/file_sharer.dart';
 import 'package:vanep_mobile/core/ui/vanep_pdf_view.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/guards/assistant_route_guard.dart';
 import 'package:flutter/material.dart';
@@ -21,13 +23,20 @@ import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/login_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/login_page.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_widgets.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_pdf_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_review_page.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation_message.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/formatters/conversation_labels.dart';
@@ -650,30 +659,111 @@ Future<void> openClientContract(BuildContext context, String contractToken) {
 ContractDetailActions clientContractActions(BuildContext context) {
   final l10n = AppLocalizations.of(context)!;
   return ContractDetailActions(
-    onOpenClauses: (summary, childrenNames) => Navigator.of(context).push(
-      rolePageRoute<void>(
-        context: context,
-        settings: const RouteSettings(name: '/contracts/clauses'),
-        builder: (_) =>
-            ContractClausesPage(summary: summary, childrenNames: childrenNames),
-      ),
-    ),
-    // TODO(VAN-31): phase 8 opens the contract PDF viewer (4a-4c) and the
-    // review (3b/3c) here; until then both lead to "Em breve".
-    onOpenPdf: (_) => openComingSoonPage(
+    onOpenClauses: (summary, childrenNames) =>
+        openContractClauses(context, summary, childrenNames),
+    onOpenPdf: (contract) => openContractPdf(context, contract),
+    onReview: (contract, summary, view) => openContractReview(
       context,
-      title: l10n.contractPdfRow,
-      message: l10n.comingSoon,
-    ),
-    onReview: (_) => openComingSoonPage(
-      context,
-      title: l10n.contractReviewAndSign,
-      message: l10n.comingSoon,
+      contract: contract,
+      summary: summary,
+      view: view,
     ),
     onRefuse: () => openComingSoonPage(
       context,
       title: l10n.contractRefuse,
       message: l10n.comingSoon,
+    ),
+  );
+}
+
+Future<void> openContractClauses(
+  BuildContext context,
+  ContractSummary summary,
+  String childrenNames,
+) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/contracts/clauses'),
+      builder: (_) =>
+          ContractClausesPage(summary: summary, childrenNames: childrenNames),
+    ),
+  );
+}
+
+Future<void> openContractPdf(BuildContext context, Contract contract) async {
+  final document = contract.document;
+  if (document == null) return;
+  await Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/contracts/pdf'),
+      builder: (_) => BlocProvider<ContractDocumentCubit>(
+        create: (_) => getIt<ContractDocumentCubit>(
+          param1: contract.token,
+          param2: document.pdfSha256,
+        )..load(),
+        child: ContractPdfPage(
+          actions: ContractPdfActions(
+            onShare: shareContractPdf,
+            onSave: (pdf) =>
+                getIt<FileSaver>().save(pdf.path, fileName: pdf.fileName),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+Future<bool> shareContractPdf(ContractPdf pdf) async {
+  try {
+    await getIt<FileSharer>().sharePdf(pdf.path, fileName: pdf.fileName);
+    return true;
+  } on Exception {
+    return false;
+  }
+}
+
+Future<void> openContractReview(
+  BuildContext context, {
+  required Contract contract,
+  required ContractSummary summary,
+  required ContractDetailView view,
+}) async {
+  final document = contract.document;
+  if (document == null) return;
+  final l10n = AppLocalizations.of(context)!;
+  await Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/contracts/review'),
+      builder: (_) => MultiBlocProvider(
+        providers: [
+          BlocProvider<ContractDocumentCubit>(
+            create: (_) => getIt<ContractDocumentCubit>(
+              param1: contract.token,
+              param2: document.pdfSha256,
+            )..load(),
+          ),
+          BlocProvider<ContractReviewCubit>(
+            create: (_) => getIt<ContractReviewCubit>(),
+          ),
+        ],
+        child: Builder(
+          builder: (pageContext) => ContractReviewPage(
+            caption: view.caption,
+            actions: ContractReviewActions(
+              onOpenClauses: () =>
+                  openContractClauses(pageContext, summary, view.childrenNames),
+              onSign: () => openComingSoonPage(
+                pageContext,
+                title: l10n.contractSign,
+                message: l10n.comingSoon,
+              ),
+            ),
+          ),
+        ),
+      ),
     ),
   );
 }

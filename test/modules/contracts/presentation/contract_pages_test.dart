@@ -75,7 +75,8 @@ void main() {
               onOpenClauses: (summary, children) =>
                   calls.add('clauses $children'),
               onOpenPdf: (contract) => calls.add('pdf ${contract.token}'),
-              onReview: (contract) => calls.add('review ${contract.token}'),
+              onReview: (contract, _, _) =>
+                  calls.add('review ${contract.token}'),
               onRefuse: () => calls.add('refuse'),
             ),
           ),
@@ -147,6 +148,23 @@ void main() {
     expect(find.text('Master · QJK2D87'), findsNothing);
     expect(find.text('Cláusulas em destaque'), findsNothing);
     expect(find.text('Partes'), findsOneWidget);
+  });
+
+  testWidgets('a contract without its document has no PDF row', (tester) async {
+    await pumpDetail(
+      tester,
+      ContractDetailState(
+        status: ContractDetailStatus.ready,
+        contract: TestContract(
+          token: 'c1',
+          status: ContractStatus.awaitingSignatures,
+          document: null,
+        ),
+      ),
+    );
+
+    expect(find.text('Contrato em PDF'), findsNothing);
+    expect(find.text('Revisar e assinar'), findsNothing);
   });
 
   testWidgets('another status has no footer', (tester) async {
@@ -323,7 +341,7 @@ void main() {
                       actions: ContractDetailActions(
                         onOpenClauses: (_, _) {},
                         onOpenPdf: (_) {},
-                        onReview: (_) {},
+                        onReview: (_, _, _) {},
                         onRefuse: () {},
                       ),
                     ),
@@ -399,7 +417,7 @@ void main() {
     final actions = ContractDetailActions(
       onOpenClauses: (summary, _) => opened = summary,
       onOpenPdf: (_) {},
-      onReview: (_) {},
+      onReview: (_, _, _) {},
       onRefuse: () {},
     );
 
