@@ -70,7 +70,6 @@ void main() {
     WidgetTester tester,
     DocumentSubmissionCubit cubit, {
     String? vehicleCaption,
-    bool pdfOpens = true,
   }) async {
     final openedPdfs = <String>[];
     await tester.pumpWidget(
@@ -80,10 +79,7 @@ void main() {
           value: cubit,
           child: DocumentConfirmPage(
             vehicleCaption: vehicleCaption,
-            onOpenPdf: (path) async {
-              openedPdfs.add(path);
-              return pdfOpens;
-            },
+            onOpenPdf: (path) async => openedPdfs.add(path),
           ),
         ),
       ),
@@ -139,9 +135,7 @@ void main() {
     expect(find.text('1 de 1'), findsNothing);
   });
 
-  testWidgets('a PDF from the phone opens in the system viewer', (
-    tester,
-  ) async {
+  testWidgets('a PDF from the phone opens inside the app', (tester) async {
     final opened = await pumpConfirm(
       tester,
       cubitFor(DocumentType.criminalRecord, file: pickedPdf),
@@ -151,19 +145,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(opened, ['/tmp/vanep_documents/1-crlv.pdf']);
-  });
-
-  testWidgets('a PDF that does not open says so', (tester) async {
-    await pumpConfirm(
-      tester,
-      cubitFor(DocumentType.criminalRecord, file: pickedPdf),
-      pdfOpens: false,
-    );
-
-    await tester.tap(find.text('Abrir PDF'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Não deu para abrir o arquivo.'), findsOneWidget);
   });
 
   testWidgets('a van document shows its van under the title', (tester) async {

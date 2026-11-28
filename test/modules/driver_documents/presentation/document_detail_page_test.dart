@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,13 +33,20 @@ void main() {
     when(fileCubit.close).thenAnswer((_) async {});
   });
 
+  late List<String> openedPdfs;
+
   Future<List<String>> pump(
     WidgetTester tester,
     TestCompliance compliance,
     DocumentType type, {
     String? vehicleToken,
+    Stream<DocumentFileState>? fileChanges,
   }) async {
     final sends = <String>[];
+    openedPdfs = [];
+    if (fileChanges != null) {
+      when(() => fileCubit.stream).thenAnswer((_) => fileChanges);
+    }
     await tester.pumpWidget(
       documentsHarness(
         complianceCubitWith(DriverComplianceState.ready(compliance)),
@@ -48,6 +57,7 @@ void main() {
             vehicleToken: vehicleToken,
             onSend: () => sends.add(type.name),
             onOpenImage: (_) {},
+            onOpenPdf: openedPdfs.add,
           ),
         ),
       ),
@@ -243,5 +253,51 @@ void main() {
       find.text('Este documento não está mais na sua lista.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a downloaded PDF opens in the viewer of the app', (
+    tester,
+  ) async {
+    final changes = StreamController<DocumentFileState>.broadcast();
+    addTearDown(changes.close);
+    when(fileCubit.clear).thenReturn(null);
+    await pump(
+      tester,
+      TestCompliance(
+        driverRequirements: [approved(DocumentType.driverLicense)],
+      ),
+      DocumentType.driverLicense,
+      fileChanges: changes.stream,
+    );
+    await tester.pumpAndSettle();
+    changes.add(const DocumentFileState(pdfPath: '/tmp/cnh.pdf'));
+    await tester.pump();
+
+    expect(openedPdfs, ['/tmp/cnh.pdf']);
+    verify(fileCubit.clear).called(1);
+  });
+
+  testWidgets('a failed download warns without leaving the detail', (
+    tester,
+  ) async {
+    final changes = StreamController<DocumentFileState>.broadcast();
+    addTearDown(changes.close);
+    when(fileCubit.clear).thenReturn(null);
+    await pump(
+      tester,
+      TestCompliance(
+        driverRequirements: [approved(DocumentType.driverLicense)],
+      ),
+      DocumentType.driverLicense,
+      fileChanges: changes.stream,
+    );
+    await tester.pumpAndSettle();
+    changes.add(const DocumentFileState(failed: true));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Não deu para abrir o arquivo.'), findsOneWidget);
+    expect(find.byType(DocumentDetailPage), findsOneWidget);
+    expect(openedPdfs, isEmpty);
   });
 }

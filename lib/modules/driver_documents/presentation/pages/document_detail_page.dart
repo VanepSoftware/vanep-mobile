@@ -27,6 +27,7 @@ class DocumentDetailPage extends StatelessWidget {
     required this.type,
     required this.onSend,
     required this.onOpenImage,
+    required this.onOpenPdf,
     this.vehicleToken,
     super.key,
   });
@@ -35,6 +36,7 @@ class DocumentDetailPage extends StatelessWidget {
   final String? vehicleToken;
   final VoidCallback onSend;
   final ValueChanged<String> onOpenImage;
+  final ValueChanged<String> onOpenPdf;
 
   @override
   Widget build(BuildContext context) {
@@ -43,14 +45,19 @@ class DocumentDetailPage extends StatelessWidget {
     return BlocListener<DocumentFileCubit, DocumentFileState>(
       listenWhen: (previous, current) =>
           current.imageUrl != previous.imageUrl ||
+          current.pdfPath != previous.pdfPath ||
           current.failed != previous.failed,
       listener: (context, state) {
         final imageUrl = state.imageUrl;
+        final pdfPath = state.pdfPath;
         if (imageUrl != null) onOpenImage(imageUrl);
+        if (pdfPath != null) onOpenPdf(pdfPath);
         if (state.failed) {
           VanepFeedback.showError(context, l10n.documentFileOpenError);
         }
-        if (imageUrl != null || state.failed) fileCubit.clear();
+        if (imageUrl != null || pdfPath != null || state.failed) {
+          fileCubit.clear();
+        }
       },
       child: BlocBuilder<DriverComplianceCubit, DriverComplianceState>(
         builder: (context, state) {

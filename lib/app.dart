@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:vanep_mobile/core/formatters/document_type_label.dart';
+import 'package:vanep_mobile/core/ui/vanep_pdf_view.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/guards/assistant_route_guard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,7 +10,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/network/api_image_loader.dart';
-import 'package:vanep_mobile/core/media/file_opener.dart';
 import 'package:vanep_mobile/core/network/api_image_provider.dart';
 import 'package:vanep_mobile/core/ui/vanep_brand_splash.dart';
 import 'package:vanep_mobile/core/ui/vanep_intro_gate.dart';
@@ -1025,6 +1025,7 @@ Route<void> driverDocumentDetailRoute(
           ),
           onOpenImage: (imageUrl) =>
               openDocumentImage(pageContext, type, imageUrl),
+          onOpenPdf: (path) => openDocumentPdf(pageContext, type, path),
         ),
       ),
     ),
@@ -1066,7 +1067,7 @@ Future<void> openDocumentSubmission(
         child: Builder(
           builder: (pageContext) => DocumentSubmissionFlowPage(
             vehicleCaption: vehicleCaption,
-            onOpenPdf: getIt<FileOpener>().open,
+            onOpenPdf: (path) => openDocumentPdf(pageContext, type, path),
             onBackToDocuments: () =>
                 Navigator.of(pageContext).popUntil(isOutsideDocumentFlow),
             onOpenPending: (entry, pendingVehicleToken) => unawaited(
@@ -1108,6 +1109,34 @@ Future<void> replaceDocumentFlowWithDetail(
       vehicleToken: vehicleToken,
     ),
     isOutsideDocumentFlow,
+  );
+}
+
+Future<void> openDocumentPdf(
+  BuildContext context,
+  DocumentType type,
+  String path,
+) {
+  return openPdfViewer(
+    context,
+    path: path,
+    title: documentTypeLabel(AppLocalizations.of(context)!, type),
+  );
+}
+
+Future<void> openPdfViewer(
+  BuildContext context, {
+  required String path,
+  required String title,
+  String? caption,
+}) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/pdf'),
+      builder: (_) =>
+          VanepPdfViewerPage(path: path, title: title, caption: caption),
+    ),
   );
 }
 
