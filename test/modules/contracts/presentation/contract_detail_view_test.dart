@@ -440,4 +440,124 @@ void main() {
     expect(view.hasDocument, isFalse);
     expect(view.showsSignActions, isFalse);
   });
+
+  group('the driver side', () {
+    ContractDetailView driverViewOf({
+      ContractStatus status = ContractStatus.awaitingSignatures,
+    }) {
+      return buildContractDetailView(
+        l10n,
+        contract: TestContract(
+          status: status,
+          clientName: 'Paula Andrade',
+          driverName: 'Carlos Souza',
+          items: [
+            TestContractItem(
+              dependentName: 'Theo Andrade',
+              schoolName: 'Colégio Horizonte',
+              slots: roundTripSlotsOn(weekdaysMondayToFriday),
+            ),
+            TestContractItem(
+              dependentName: 'Alice Andrade',
+              schoolName: 'Colégio Horizonte',
+              slots: roundTripSlotsOn(weekdaysMondayToFriday),
+            ),
+          ],
+        ),
+        summary: TestContractSummary(enrollmentFeeCents: 62000),
+        viewer: ContractViewer.driver,
+      );
+    }
+
+    test('names the children and the guardian, waiting for her', () {
+      final view = driverViewOf();
+
+      expect(view.caption, 'Theo e Alice · Paula Andrade');
+      expect(view.statusLine, 'Aguardando Paula assinar');
+      expect(view.showsWaitingIcon, isTrue);
+      expect(view.showsSignActions, isFalse);
+    });
+
+    test('the summary has the van, the period and the fee only', () {
+      expect(
+        [for (final row in driverViewOf().summaryRows) row.label],
+        ['Van', 'Período', 'Taxa de reserva'],
+      );
+    });
+
+    test('each student gets a line with the days and legs', () {
+      expect(driverViewOf().studentLines, const [
+        ContractStudentLine(
+          title: 'Theo · Colégio Horizonte',
+          subtitle: 'Seg a sex · ida e volta',
+        ),
+        ContractStudentLine(
+          title: 'Alice · Colégio Horizonte',
+          subtitle: 'Seg a sex · ida e volta',
+        ),
+      ]);
+    });
+
+    test('the pickup keeps the full address and its note', () {
+      expect(
+        [for (final row in driverViewOf().boardingRows) row.label],
+        ['Endereço', 'Horário'],
+      );
+      expect(driverViewOf().studentCards, isEmpty);
+      expect(
+        driverViewOf().boardingNote,
+        'O endereço completo chega só com o contrato.',
+      );
+    });
+
+    test('the driver is "you" among the parties', () {
+      expect(driverViewOf().parties.last.role, 'Motorista · você');
+    });
+
+    test('the rows of the clauses and the PDF explain themselves', () {
+      final view = driverViewOf();
+
+      expect(view.clausesHint, 'O que a família lê antes de assinar');
+      expect(view.pdfLabel, 'Contrato completo em PDF');
+      expect(view.pdfHint, 'Ler, baixar ou compartilhar');
+    });
+
+    test('a contract without its summary keeps only the period', () {
+      final view = buildContractDetailView(
+        l10n,
+        contract: TestContract(
+          status: ContractStatus.awaitingSignatures,
+          clientName: 'Paula Andrade',
+          items: const [pedro],
+          document: null,
+        ),
+        summary: null,
+        viewer: ContractViewer.driver,
+      );
+
+      expect([for (final row in view.summaryRows) row.label], ['Período']);
+      expect(view.hasClauses, isFalse);
+      expect(view.hasDocument, isFalse);
+      expect(view.statusLine, 'Aguardando Paula assinar');
+    });
+
+    test('a signed contract has no waiting icon', () {
+      expect(
+        driverViewOf(status: ContractStatus.active).showsWaitingIcon,
+        isFalse,
+      );
+    });
+  });
+
+  test('the client side keeps its layout', () {
+    final view = viewOf();
+
+    expect(view.studentLines, isEmpty);
+    expect(view.boardingRows, isEmpty);
+    expect(view.boardingNote, isNull);
+    expect(view.clausesHint, isNull);
+    expect(view.pdfLabel, 'Contrato em PDF');
+    expect(view.pdfHint, isNull);
+    expect(view.showsWaitingIcon, isFalse);
+  });
 }

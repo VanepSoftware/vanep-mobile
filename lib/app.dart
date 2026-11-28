@@ -318,7 +318,7 @@ class AuthGate extends StatelessWidget {
                 openFamilyInvite: openFamilyInvite,
                 openProposalDetail: openProposalDetail,
                 openNegotiationChat: openClientNegotiationChat,
-                openContract: openClientContract,
+                openContract: openContract,
                 openPushChat: (context, target) => openPushChatTarget(
                   context,
                   target,
@@ -493,7 +493,7 @@ Route<void> proposalDetailRoute(
               openProposalAccepted(context, request, proposal),
           onOpenPersonalAddress: () => openPersonalAddressForm(context),
           onOpenContract: (contractToken) =>
-              openClientContract(context, contractToken),
+              openContract(context, contractToken),
         ),
       ),
     ),
@@ -580,7 +580,7 @@ Future<void> openProposalAccepted(
           return ProposalAcceptedPage(
             request: request,
             proposal: proposal,
-            onOpenContract: (token) => openClientContract(pageContext, token),
+            onOpenContract: (token) => openContract(pageContext, token),
           );
         }
         // The page follows the contract with the same automatic reads as its
@@ -612,7 +612,7 @@ Future<void> openContractFromAccepted(
   String contractToken,
 ) async {
   final cubit = context.read<ContractDetailCubit>()..pause();
-  await openClientContract(context, contractToken);
+  await openContract(context, contractToken);
   if (!cubit.isClosed) cubit.resume();
 }
 
@@ -637,7 +637,11 @@ AcceptedDocumentStep acceptedDocumentStepOf(ContractDetailState state) {
   };
 }
 
-Future<void> openClientContract(BuildContext context, String contractToken) {
+Future<void> openContract(
+  BuildContext context,
+  String contractToken, {
+  ContractViewer viewer = ContractViewer.client,
+}) {
   return Navigator.of(context).push(
     rolePageRoute<void>(
       context: context,
@@ -647,8 +651,8 @@ Future<void> openClientContract(BuildContext context, String contractToken) {
             getIt<ContractDetailCubit>(param1: contractToken)..load(),
         child: Builder(
           builder: (pageContext) => ContractDetailPage(
-            viewer: ContractViewer.client,
-            actions: clientContractActions(pageContext),
+            viewer: viewer,
+            actions: contractDetailActions(pageContext),
           ),
         ),
       ),
@@ -656,7 +660,7 @@ Future<void> openClientContract(BuildContext context, String contractToken) {
   );
 }
 
-ContractDetailActions clientContractActions(BuildContext context) {
+ContractDetailActions contractDetailActions(BuildContext context) {
   final l10n = AppLocalizations.of(context)!;
   return ContractDetailActions(
     onOpenClauses: (summary, childrenNames) =>
@@ -946,6 +950,8 @@ DriverNegotiationActions driverNegotiationActions(BuildContext context) {
       request,
       previousVersion: previousVersion,
     ),
+    onOpenContract: (contractToken) =>
+        openContract(context, contractToken, viewer: ContractViewer.driver),
   );
 }
 

@@ -9,6 +9,7 @@ import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_accepted_page.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
@@ -80,7 +81,7 @@ void main() {
       ..registerFactory<ContractReviewCubit>(ContractReviewCubit.new);
   }
 
-  Future<void> openContract(WidgetTester tester) async {
+  Future<void> pumpClientContract(WidgetTester tester) async {
     tester.view.physicalSize = const Size(430, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -89,7 +90,7 @@ void main() {
         UserType.client,
         Builder(
           builder: (context) => TextButton(
-            onPressed: () => openClientContract(context, 'c1'),
+            onPressed: () => openContract(context, 'c1'),
             child: const Text('Abrir'),
           ),
         ),
@@ -100,14 +101,14 @@ void main() {
   }
 
   testWidgets('opens the contract of the token for the client', (tester) async {
-    await openContract(tester);
+    await pumpClientContract(tester);
 
     expect(find.byType(ContractDetailPage), findsOneWidget);
     expect(openedTokens, ['c1']);
   });
 
   testWidgets('the highlighted clauses open their page', (tester) async {
-    await openContract(tester);
+    await pumpClientContract(tester);
 
     await tester.tap(find.text('Cláusulas em destaque'));
     await tester.pumpAndSettle();
@@ -116,7 +117,7 @@ void main() {
   });
 
   testWidgets('refusing is coming soon and changes nothing', (tester) async {
-    await openContract(tester);
+    await pumpClientContract(tester);
 
     await tester.tap(find.text('Recusar contrato'));
     await tester.pumpAndSettle();
@@ -288,7 +289,7 @@ void main() {
   ) async {
     final versions = <String>[];
     registerDocument(versions);
-    await openContract(tester);
+    await pumpClientContract(tester);
 
     await tester.tap(find.text('Contrato em PDF'));
     await tester.pumpAndSettle();
@@ -306,7 +307,7 @@ void main() {
         const ContractDocumentState(status: ContractDocumentStatus.notReady),
       ),
     );
-    await openContract(tester);
+    await pumpClientContract(tester);
 
     await tester.tap(find.text('Contrato em PDF'));
     await tester.pumpAndSettle();
@@ -320,12 +321,38 @@ void main() {
   ) async {
     final versions = <String>[];
     registerDocument(versions);
-    await openContract(tester);
+    await pumpClientContract(tester);
 
     await tester.tap(find.text('Revisar e assinar'));
     await tester.pumpAndSettle();
 
     expect(find.byType(ContractReviewPage), findsOneWidget);
     expect(versions, ['c1 abc']);
+  });
+
+  testWidgets('the driver opens the same page without the client actions', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      negotiationRouteHarness(
+        UserType.driver,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () =>
+                openContract(context, 'c1', viewer: ContractViewer.driver),
+            child: const Text('Abrir'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ContractDetailPage), findsOneWidget);
+    expect(find.text('Motorista · você'), findsOneWidget);
+    expect(find.text('Revisar e assinar'), findsNothing);
   });
 }

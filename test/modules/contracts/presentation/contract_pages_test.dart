@@ -180,11 +180,29 @@ void main() {
     expect(find.text('Recusar contrato'), findsNothing);
   });
 
-  testWidgets('the driver sees no client actions', (tester) async {
+  testWidgets('the driver sees the students, the note and no actions', (
+    tester,
+  ) async {
     await pumpDetail(tester, ready(), viewer: ContractViewer.driver);
 
     expect(find.text('Aguardando Maria assinar'), findsOneWidget);
+    expect(find.byIcon(Icons.hourglass_empty), findsOneWidget);
+    expect(find.text('Alunos'), findsOneWidget);
+    expect(find.text('Pedro · Colégio Delta'), findsOneWidget);
+    expect(find.text('Seg a sex · ida e volta'), findsOneWidget);
+    expect(
+      find.text('O endereço completo chega só com o contrato.'),
+      findsOneWidget,
+    );
+    expect(find.text('Motorista · você'), findsOneWidget);
+    expect(find.text('O que a família lê antes de assinar'), findsOneWidget);
+    expect(find.text('Contrato completo em PDF'), findsOneWidget);
+    expect(find.text('Ler, baixar ou compartilhar'), findsOneWidget);
     expect(find.text('Revisar e assinar'), findsNothing);
+    expect(find.text('Recusar contrato'), findsNothing);
+
+    await tester.tap(find.text('Contrato completo em PDF'));
+    expect(calls, ['pdf c1']);
   });
 
   group('the document of the contract', () {

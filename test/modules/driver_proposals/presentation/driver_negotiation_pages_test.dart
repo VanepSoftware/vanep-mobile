@@ -17,6 +17,7 @@ import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_negotiation_actions.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 
 import '../../../core/ui/localized_harness.dart';
@@ -49,6 +50,7 @@ void main() {
       calls.add('compose ${previousVersion?.version}');
       return composeOutcome;
     },
+    onOpenContract: (contractToken) => calls.add('contract $contractToken'),
   );
 
   setUp(() {
@@ -445,6 +447,39 @@ void main() {
       expect(find.text('Recusar'), findsNothing);
       expect(find.text('Nova versão'), findsNothing);
       expect(find.text('Aceitar'), findsNothing);
+    });
+
+    testWidgets('a proposal the family accepted opens its contract', (
+      tester,
+    ) async {
+      await pumpProposal(
+        tester,
+        DriverProposalDetail(
+          request: awaitingRequest,
+          proposal: TestProposal(
+            status: ProposalStatus.accepted,
+            contractToken: 'contract-1',
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Ver contrato'));
+
+      expect(calls, ['contract contract-1']);
+    });
+
+    testWidgets('an accepted proposal without a contract has no link', (
+      tester,
+    ) async {
+      await pumpProposal(
+        tester,
+        DriverProposalDetail(
+          request: awaitingRequest,
+          proposal: TestProposal(status: ProposalStatus.accepted),
+        ),
+      );
+
+      expect(find.text('Ver contrato'), findsNothing);
     });
 
     testWidgets('the read only proposal names students by first name', (

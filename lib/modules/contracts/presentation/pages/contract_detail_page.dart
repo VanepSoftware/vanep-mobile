@@ -202,15 +202,50 @@ class ContractDetailBody extends StatelessWidget {
             ),
           ),
         ],
+        if (view.studentLines.isNotEmpty) ...[
+          const SizedBox(height: contractSectionSpacing),
+          VanepSection(
+            title: l10n.contractRowStudents,
+            child: VanepCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final student in view.studentLines)
+                    ContractStudentRow(student: student),
+                ],
+              ),
+            ),
+          ),
+        ],
         if (view.boardingRows.isNotEmpty) ...[
           const SizedBox(height: contractSectionSpacing),
           VanepSection(
             title: l10n.contractBoardingTitle,
             child: VanepCard(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final row in view.boardingRows)
                     VanepInfoRow(label: row.label, values: row.values),
+                  if (view.boardingNote case final note?) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.lock_outline,
+                          size: 16,
+                          color: context.palette.textSecondary,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            note,
+                            style: context.typography.cardSubtitle,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -234,15 +269,16 @@ class ContractDetailBody extends StatelessWidget {
             if (onOpenClauses case final onOpenClauses?)
               VanepMenuItem(
                 label: l10n.contractClausesRow,
+                subtitle: view.clausesHint,
                 icon: Icons.format_list_bulleted,
                 onTap: onOpenClauses,
               ),
             if (view.hasDocument)
               VanepMenuItem(
-                label: l10n.contractPdfRow,
+                label: view.pdfLabel,
                 icon: Icons.picture_as_pdf_outlined,
                 enabled: view.opensPdf,
-                subtitle: view.pdfStateHint,
+                subtitle: view.pdfStateHint ?? view.pdfHint,
                 onTap: view.opensPdf ? onOpenPdf : null,
               ),
           ],
@@ -273,12 +309,17 @@ class ContractStatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final statusHint = view.statusHint;
+    final icon = view.showsSignatureIcon
+        ? Icons.draw_outlined
+        : view.showsWaitingIcon
+        ? Icons.hourglass_empty
+        : null;
     return VanepCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         children: [
-          if (view.showsSignatureIcon) ...[
-            Icon(Icons.draw_outlined, size: 22, color: context.palette.warning),
+          if (icon != null) ...[
+            Icon(icon, size: 22, color: context.palette.warning),
             const SizedBox(width: 12),
           ],
           Expanded(
@@ -329,6 +370,26 @@ class ContractStudentCardView extends StatelessWidget {
           Divider(height: 24, color: context.palette.divider),
           for (final row in student.rows)
             VanepInfoRow(label: row.label, values: row.values),
+        ],
+      ),
+    );
+  }
+}
+
+class ContractStudentRow extends StatelessWidget {
+  const ContractStudentRow({required this.student, super.key});
+
+  final ContractStudentLine student;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(student.title, style: context.typography.cardTitle),
+          Text(student.subtitle, style: context.typography.cardSubtitle),
         ],
       ),
     );

@@ -14,6 +14,7 @@ class DriverNegotiationActions {
     required this.onChat,
     required this.onDecline,
     required this.onComposeProposal,
+    required this.onOpenContract,
   });
 
   final DriverRequestCallback onChat;
@@ -24,6 +25,7 @@ class DriverNegotiationActions {
     Proposal? previousVersion,
   )
   onComposeProposal;
+  final ValueChanged<String> onOpenContract;
 
   VoidCallback? chatWith(DriverServiceRequest request) {
     if (request.conversationToken == null) return null;

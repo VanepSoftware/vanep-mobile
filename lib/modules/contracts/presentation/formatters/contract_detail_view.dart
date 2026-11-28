@@ -40,6 +40,17 @@ class ContractParty extends Equatable {
   List<Object?> get props => [name, role];
 }
 
+class ContractStudentLine extends Equatable {
+  const ContractStudentLine({required this.title, required this.subtitle});
+
+  final String title;
+
+  final String subtitle;
+
+  @override
+  List<Object?> get props => [title, subtitle];
+}
+
 class ContractStudentCard extends Equatable {
   const ContractStudentCard({
     required this.name,
@@ -70,8 +81,11 @@ class ContractDetailView extends Equatable {
     required this.showsSignActions,
     required this.hasClauses,
     required this.hasDocument,
+    required this.pdfLabel,
     this.statusHint,
+    this.showsWaitingIcon = false,
     this.showsSignatureIcon = false,
+    this.studentLines = const [],
     this.studentCards = const [],
     this.documentView = ContractDocumentView.none,
     this.showsStatusLine = true,
@@ -79,6 +93,9 @@ class ContractDetailView extends Equatable {
     this.pdfStateHint,
     this.documentNotice,
     this.documentFooter,
+    this.boardingNote,
+    this.clausesHint,
+    this.pdfHint,
   });
 
   final String caption;
@@ -104,7 +121,11 @@ class ContractDetailView extends Equatable {
   final bool hasClauses;
   final bool hasDocument;
 
+  final bool showsWaitingIcon;
+
   final bool showsSignatureIcon;
+
+  final List<ContractStudentLine> studentLines;
 
   final List<ContractStudentCard> studentCards;
 
@@ -120,6 +141,13 @@ class ContractDetailView extends Equatable {
   final ContractDocumentNoticeView? documentNotice;
 
   final ContractDocumentFooterView? documentFooter;
+  final String? boardingNote;
+
+  final String? clausesHint;
+
+  final String pdfLabel;
+
+  final String? pdfHint;
 
   @override
   List<Object?> get props => [
@@ -135,7 +163,9 @@ class ContractDetailView extends Equatable {
     showsSignActions,
     hasClauses,
     hasDocument,
+    showsWaitingIcon,
     showsSignatureIcon,
+    studentLines,
     studentCards,
     documentView,
     showsStatusLine,
@@ -143,6 +173,10 @@ class ContractDetailView extends Equatable {
     pdfStateHint,
     documentNotice,
     documentFooter,
+    boardingNote,
+    clausesHint,
+    pdfLabel,
+    pdfHint,
   ];
 }
 
@@ -285,17 +319,24 @@ ContractDetailView buildContractDetailView(
       ),
       contract.dueDay,
     ),
-    summaryRows: contractSummaryRows(l10n, contract, summary),
+    summaryRows: isClient
+        ? contractSummaryRows(l10n, contract, summary)
+        : driverContractSummaryRows(l10n, contract, summary),
     boardingRows: isClient ? const [] : contractBoardingRows(l10n, contract),
     parties: [
       ContractParty(name: contract.clientName, role: l10n.contractPartyClient),
-      ContractParty(name: contract.driverName, role: l10n.contractPartyDriver),
+      ContractParty(
+        name: contract.driverName,
+        role: isClient ? l10n.contractPartyDriver : l10n.contractPartyDriverYou,
+      ),
     ],
     showsSignActions:
         isClient && isAwaiting && document == ContractDocumentView.ready,
     hasClauses: summary != null,
     hasDocument: contract.document != null,
+    showsWaitingIcon: !isClient && isAwaiting,
     showsSignatureIcon: isClient && isAwaiting,
+    studentLines: isClient ? const [] : driverStudentLines(l10n, contract),
     studentCards: isClient ? clientStudentCards(l10n, contract) : const [],
     documentView: document,
     showsStatusLine: !isDocumentInProgress,
@@ -305,6 +346,10 @@ ContractDetailView buildContractDetailView(
     documentFooter: isClient && isAwaiting
         ? clientDocumentFooterOf(l10n, document)
         : null,
+    boardingNote: isClient ? null : l10n.contractBoardingFullAddressNote,
+    clausesHint: isClient ? null : l10n.contractClausesRowHint,
+    pdfLabel: isClient ? l10n.contractPdfRow : l10n.contractFullPdfRow,
+    pdfHint: isClient ? null : l10n.contractFullPdfRowHint,
   );
 }
 
@@ -370,6 +415,49 @@ List<ContractDetailRow> contractSummaryRows(
       ContractDetailRow(
         label: l10n.contractRowEnrollmentFee,
         values: [formatMoney(l10n, fee)],
+      ),
+  ];
+}
+
+// The driver reads the students in their own section, so the summary keeps
+// only the terms that are not about each child.
+List<ContractDetailRow> driverContractSummaryRows(
+  AppLocalizations l10n,
+  Contract contract,
+  ContractSummary? summary,
+) {
+  final vehicle = summary?.vehicle;
+  final fee = summary?.enrollmentFeeCents;
+  return [
+    if (vehicle != null)
+      ContractDetailRow(
+        label: l10n.contractRowVan,
+        values: [l10n.contractVanLine(vehicle.model, vehicle.plate)],
+      ),
+    ContractDetailRow(
+      label: l10n.contractRowPeriod,
+      values: [formatCalendarRange(l10n, contract.startsOn, contract.endsOn)],
+    ),
+    if (fee != null)
+      ContractDetailRow(
+        label: l10n.contractRowEnrollmentFee,
+        values: [formatMoney(l10n, fee)],
+      ),
+  ];
+}
+
+List<ContractStudentLine> driverStudentLines(
+  AppLocalizations l10n,
+  Contract contract,
+) {
+  return [
+    for (final item in contract.items)
+      ContractStudentLine(
+        title: l10n.contractStudentLine(
+          firstNameOf(item.dependentName),
+          item.schoolName,
+        ),
+        subtitle: contractDaysLabel(l10n, item.slots, namesRoundTrip: true),
       ),
   ];
 }
@@ -460,7 +548,11 @@ String contractPlaceLine(ContractItem item) {
 }
 
 // "Seg a sex", or "Seg a sex · quarta só ida" when some days miss one leg.
-String contractDaysLabel(AppLocalizations l10n, List<ScheduleSlot> slots) {
+String contractDaysLabel(
+  AppLocalizations l10n,
+  List<ScheduleSlot> slots, {
+  bool namesRoundTrip = false,
+}) {
   final legsByDay = <Weekday, Set<RouteLeg>>{};
   for (final slot in slots) {
     legsByDay.putIfAbsent(slot.weekday, () => {}).add(slot.leg);
@@ -482,7 +574,8 @@ String contractDaysLabel(AppLocalizations l10n, List<ScheduleSlot> slots) {
             : l10n.contractDaysHomeboundOnly(dayName),
       );
     }
-  } else if (summary != null && summary != LegsSummary.roundTrip) {
+  } else if (summary != null &&
+      (namesRoundTrip || summary != LegsSummary.roundTrip)) {
     parts.add(legsSummaryLabel(l10n, summary));
   }
   return parts.join(' · ');
