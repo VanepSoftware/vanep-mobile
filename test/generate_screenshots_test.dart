@@ -750,6 +750,7 @@ void main() {
                 onDecline: (_, _) async => null,
                 onAccepted: (_, _) {},
                 onOpenPersonalAddress: () async {},
+                onOpenContract: (_) {},
               ),
             ),
           ),

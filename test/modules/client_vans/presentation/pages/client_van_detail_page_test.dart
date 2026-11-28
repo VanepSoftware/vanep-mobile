@@ -75,13 +75,7 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, -350));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Contrato'));
-      await tester.pumpAndSettle();
       expect(find.text('Vencimento todo dia 5'), findsWidgets);
-      expect(find.text('12 parcelas'), findsOneWidget);
-      expect(find.textContaining('4.200'), findsOneWidget);
-      await tester.tapAt(const Offset(10, 10));
-      await tester.pumpAndSettle();
 
       expect(find.text('Segurança'), findsOneWidget);
       expect(find.text('Cancelar contrato'), findsOneWidget);
@@ -226,17 +220,18 @@ void main() {
     expect(find.text('Manhã'), findsNothing);
   });
 
-  testWidgets('a contract of an unknown status reads a generic status', (
-    tester,
-  ) async {
+  testWidgets('the contract row opens the contract of the van', (tester) async {
+    final opened = <String>[];
     final van = ClientVan(
-      token: 'link-unknown',
+      token: 'link-1',
       status: 'ACTIVE',
       driver: const ClientVanDriver(token: 'drv-1', name: 'Marcos Silva'),
-      contract: TestContract(status: null),
+      contract: TestContract(token: 'contract-of-van'),
     );
 
-    await tester.pumpWidget(wrap(ClientVanDetailPage(van: van)));
+    await tester.pumpWidget(
+      wrap(ClientVanDetailPage(van: van, onContractTapped: opened.add)),
+    );
     await tester.scrollUntilVisible(
       find.text('Contrato'),
       200,
@@ -245,6 +240,7 @@ void main() {
     await tester.tap(find.text('Contrato'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Situação não informada'), findsOneWidget);
+    expect(opened, ['contract-of-van']);
+    expect(find.byType(BottomSheet), findsNothing);
   });
 }

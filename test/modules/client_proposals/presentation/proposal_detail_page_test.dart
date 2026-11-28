@@ -91,6 +91,7 @@ void main() {
               },
               onAccepted: (request, proposal) => calls.add('accepted'),
               onOpenPersonalAddress: () async => calls.add('address'),
+              onOpenContract: (token) => calls.add('contract $token'),
             ),
           ),
         ),
@@ -689,6 +690,36 @@ void main() {
     expect(find.text('Situação: Recusada'), findsOneWidget);
   });
 
+  testWidgets('an accepted proposal with its contract offers to see it', (
+    tester,
+  ) async {
+    final accepted = TestProposal(
+      token: testVersion2.token,
+      version: 2,
+      status: ProposalStatus.accepted,
+      contractToken: 'contract-1',
+    );
+
+    await pumpDetail(tester, proposalState(accepted, versions: [accepted]));
+    await tester.tap(find.text('Ver contrato'));
+
+    expect(calls, ['contract contract-1']);
+  });
+
+  testWidgets('an accepted proposal without a contract has no link', (
+    tester,
+  ) async {
+    final accepted = TestProposal(
+      token: testVersion2.token,
+      version: 2,
+      status: ProposalStatus.accepted,
+    );
+
+    await pumpDetail(tester, proposalState(accepted, versions: [accepted]));
+
+    expect(find.text('Ver contrato'), findsNothing);
+  });
+
   group('a request without a proposal', () {
     final requestState = ProposalDetailState(
       status: ProposalDetailStatus.ready,
@@ -746,6 +777,7 @@ void main() {
                         onDecline: (_, _) async => null,
                         onAccepted: (_, _) {},
                         onOpenPersonalAddress: () async {},
+                        onOpenContract: (_) {},
                       ),
                     ),
                   ),
@@ -803,6 +835,7 @@ void main() {
                             ProposalDeclineOutcome.declined,
                         onAccepted: (_, _) {},
                         onOpenPersonalAddress: () async {},
+                        onOpenContract: (_) {},
                       ),
                     ),
                   ),

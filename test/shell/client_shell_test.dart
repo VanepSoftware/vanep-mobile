@@ -114,6 +114,7 @@ Widget _harness(
         openProposalDetail: (_, _) async {},
         openNegotiationChat: (_, _) async {},
         openPushChat: openPushChat ?? (_, _) async {},
+        openContract: (_, _) async {},
       ),
     ),
   );

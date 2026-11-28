@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/installments_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
-import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
@@ -20,17 +19,20 @@ class ProposalAcceptedPage extends StatelessWidget {
   const ProposalAcceptedPage({
     required this.request,
     required this.proposal,
+    required this.onOpenContract,
     super.key,
   });
 
   final ClientServiceRequest request;
   final Proposal proposal;
+  final ValueChanged<String> onOpenContract;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final children = formatRequestChildren(l10n, request);
     final acceptedAt = proposal.acceptedAt;
+    final contractToken = proposal.contractToken;
 
     return Scaffold(
       backgroundColor: context.palette.surface,
@@ -114,15 +116,13 @@ class ProposalAcceptedPage extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              VanepPrimaryButton(
-                label: l10n.proposalAcceptedReviewAndSign,
-                onPressed: () => openComingSoonPage(
-                  context,
-                  title: l10n.proposalAcceptedReviewAndSign,
-                  message: l10n.comingSoon,
+              if (contractToken != null) ...[
+                VanepPrimaryButton(
+                  label: l10n.proposalAcceptedReviewAndSign,
+                  onPressed: () => onOpenContract(contractToken),
                 ),
-              ),
-              const SizedBox(height: 8),
+                const SizedBox(height: 8),
+              ],
               VanepSecondaryButton(
                 label: l10n.proposalAcceptedSignLater,
                 onPressed: () => Navigator.of(context).pop(),

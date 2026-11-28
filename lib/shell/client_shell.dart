@@ -50,6 +50,7 @@ class ClientShell extends StatefulWidget {
     required this.openProposalDetail,
     required this.openNegotiationChat,
     required this.openPushChat,
+    required this.openContract,
     super.key,
   });
 
@@ -80,6 +81,9 @@ class ClientShell extends StatefulWidget {
 
   final Future<void> Function(BuildContext context, ChatPushTarget target)
   openPushChat;
+
+  final Future<void> Function(BuildContext context, String contractToken)
+  openContract;
 
   @override
   State<ClientShell> createState() => ClientShellState();
@@ -130,6 +134,8 @@ class ClientShellState extends State<ClientShell> {
                 van: van,
                 onChatWithDriver: () => _openChatWithDriver(van),
                 onDependentTapped: _openDependentProfileFromVan,
+                onContractTapped: (contractToken) =>
+                    widget.openContract(context, contractToken),
               ),
               onChatTapped: _openChatWithDriver,
             ),

@@ -43,6 +43,7 @@ class ProposalDetailActions {
     required this.onDecline,
     required this.onAccepted,
     required this.onOpenPersonalAddress,
+    required this.onOpenContract,
   });
 
   final void Function(ClientServiceRequest request) onChat;
@@ -55,6 +56,7 @@ class ProposalDetailActions {
   final void Function(ClientServiceRequest request, Proposal proposal)
   onAccepted;
   final Future<void> Function() onOpenPersonalAddress;
+  final ValueChanged<String> onOpenContract;
 }
 
 Future<void> confirmCancelDetailRequest(
@@ -476,8 +478,14 @@ class DetailFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final proposal = state.proposal;
+    final contractToken = proposal?.contractToken;
     final Widget? content;
-    if (proposal != null && state.canAct) {
+    if (proposal?.status == ProposalStatus.accepted && contractToken != null) {
+      content = VanepPrimaryButton(
+        label: l10n.proposalSeeContract,
+        onPressed: () => actions.onOpenContract(contractToken),
+      );
+    } else if (proposal != null && state.canAct) {
       content = Row(
         children: [
           Expanded(

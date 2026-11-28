@@ -19,9 +19,12 @@ void main() {
     startsOn: DateTime(2027, 2, 15),
     acceptedAt: DateTime(2026, 10, 25, 13, 40),
     items: testVersion2.items,
+    contractToken: 'contract-1',
   );
+  late List<String> openedContracts;
 
   Future<void> pumpAccepted(WidgetTester tester) async {
+    openedContracts = [];
     tester.view.physicalSize = const Size(430, 2000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -34,6 +37,7 @@ void main() {
                 builder: (_) => ProposalAcceptedPage(
                   request: testProposalForSiblings,
                   proposal: accepted,
+                  onOpenContract: openedContracts.add,
                 ),
               ),
             ),
@@ -84,17 +88,16 @@ void main() {
     );
   });
 
-  testWidgets('signing opens coming soon and signing later closes', (
+  testWidgets('review and sign opens the contract and later closes', (
     tester,
   ) async {
     await pumpAccepted(tester);
 
     await tester.tap(find.text('Revisar e assinar contrato'));
     await tester.pumpAndSettle();
-    expect(find.byType(VanepComingSoonPage), findsOneWidget);
+    expect(openedContracts, ['contract-1']);
+    expect(find.byType(VanepComingSoonPage), findsNothing);
 
-    Navigator.of(tester.element(find.byType(VanepComingSoonPage))).pop();
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Assinar depois'));
     await tester.pumpAndSettle();
 

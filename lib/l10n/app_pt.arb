@@ -1229,11 +1229,9 @@
   "clientVansFindVanButton": "Buscar vans escolares",
   "clientVansAddNewVan": "Buscar outra van",
   "clientVansDriverSection": "Motorista responsável",
-  "clientVansContractSection": "Contrato e Mensalidade",
   "clientVansDependentsSection": "Dependentes nesta van",
   "clientVansChatDriver": "Conversar com motorista",
   "clientVansContractDetails": "Ver contrato",
-  "clientVansContractStatusUnknown": "Situação não informada",
   "clientVansActiveBadge": "Ativa",
   "clientVansPendingBadge": "Pendente",
   "clientVansDueDay": "Vencimento todo dia {day}",
@@ -1347,19 +1345,6 @@
     }
   },
   "clientVanDetailBrandModel": "Marca / Modelo",
-  "clientVanDetailMonthlyFee": "Mensalidade",
-  "clientVanDetailDueDate": "Vencimento",
-  "clientVanDetailContractPeriod": "Período de vigência",
-  "clientVanDetailInstallmentsLabel": "Parcelas contratadas",
-  "clientVanDetailInstallmentsCount": "{count, plural, =1{1 parcela} other{{count} parcelas}}",
-  "@clientVanDetailInstallmentsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "clientVanDetailTotalAmount": "Valor total",
   "clientVanDetailSchool": "Colégio",
   "clientVanDetailOutboundTime": "Ida: {time}",
   "@clientVanDetailOutboundTime": {

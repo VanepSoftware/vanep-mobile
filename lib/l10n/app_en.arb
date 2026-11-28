@@ -2731,11 +2731,9 @@
   "clientVansFindVanButton": "Find school vans",
   "clientVansAddNewVan": "Find another van",
   "clientVansDriverSection": "Assigned driver",
-  "clientVansContractSection": "Contract and Payment",
   "clientVansDependentsSection": "Dependents in this van",
   "clientVansChatDriver": "Chat with driver",
   "clientVansContractDetails": "View contract",
-  "clientVansContractStatusUnknown": "Status not informed",
   "clientVansActiveBadge": "Active",
   "clientVansPendingBadge": "Pending",
   "clientVansDueDay": "Due every day {day}",
@@ -2849,19 +2847,6 @@
     }
   },
   "clientVanDetailBrandModel": "Make / Model",
-  "clientVanDetailMonthlyFee": "Monthly fee",
-  "clientVanDetailDueDate": "Due date",
-  "clientVanDetailContractPeriod": "Contract period",
-  "clientVanDetailInstallmentsLabel": "Contracted installments",
-  "clientVanDetailInstallmentsCount": "{count, plural, =1{1 installment} other{{count} installments}}",
-  "@clientVanDetailInstallmentsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "clientVanDetailTotalAmount": "Total amount",
   "clientVanDetailSchool": "School",
   "clientVanDetailOutboundTime": "Outbound: {time}",
   "@clientVanDetailOutboundTime": {

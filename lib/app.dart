@@ -12,6 +12,7 @@ import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/network/api_image_loader.dart';
 import 'package:vanep_mobile/core/network/api_image_provider.dart';
 import 'package:vanep_mobile/core/ui/vanep_brand_splash.dart';
+import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/core/ui/vanep_intro_gate.dart';
 import 'package:vanep_mobile/core/ui/vanep_upgrade_wall.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -20,6 +21,10 @@ import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/login_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/login_page.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation_message.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/formatters/conversation_labels.dart';
@@ -301,6 +306,7 @@ class AuthGate extends StatelessWidget {
                 openFamilyInvite: openFamilyInvite,
                 openProposalDetail: openProposalDetail,
                 openNegotiationChat: openClientNegotiationChat,
+                openContract: openClientContract,
                 openPushChat: (context, target) => openPushChatTarget(
                   context,
                   target,
@@ -474,6 +480,8 @@ Route<void> proposalDetailRoute(
           onAccepted: (request, proposal) =>
               openProposalAccepted(context, request, proposal),
           onOpenPersonalAddress: () => openPersonalAddressForm(context),
+          onOpenContract: (contractToken) =>
+              openClientContract(context, contractToken),
         ),
       ),
     ),
@@ -554,8 +562,62 @@ Future<void> openProposalAccepted(
     rolePageRoute<void>(
       context: context,
       settings: const RouteSettings(name: '/proposals/accepted'),
-      builder: (_) =>
-          ProposalAcceptedPage(request: request, proposal: proposal),
+      builder: (pageContext) => ProposalAcceptedPage(
+        request: request,
+        proposal: proposal,
+        onOpenContract: (contractToken) =>
+            openClientContract(pageContext, contractToken),
+      ),
+    ),
+  );
+}
+
+Future<void> openClientContract(BuildContext context, String contractToken) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/contracts/detail'),
+      builder: (_) => BlocProvider<ContractDetailCubit>(
+        create: (_) =>
+            getIt<ContractDetailCubit>(param1: contractToken)..load(),
+        child: Builder(
+          builder: (pageContext) => ContractDetailPage(
+            viewer: ContractViewer.client,
+            actions: clientContractActions(pageContext),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+ContractDetailActions clientContractActions(BuildContext context) {
+  final l10n = AppLocalizations.of(context)!;
+  return ContractDetailActions(
+    onOpenClauses: (summary, childrenNames) => Navigator.of(context).push(
+      rolePageRoute<void>(
+        context: context,
+        settings: const RouteSettings(name: '/contracts/clauses'),
+        builder: (_) =>
+            ContractClausesPage(summary: summary, childrenNames: childrenNames),
+      ),
+    ),
+    // TODO(VAN-31): phase 8 opens the contract PDF viewer (4a-4c) and the
+    // review (3b/3c) here; until then both lead to "Em breve".
+    onOpenPdf: (_) => openComingSoonPage(
+      context,
+      title: l10n.contractPdfRow,
+      message: l10n.comingSoon,
+    ),
+    onReview: (_) => openComingSoonPage(
+      context,
+      title: l10n.contractReviewAndSign,
+      message: l10n.comingSoon,
+    ),
+    onRefuse: () => openComingSoonPage(
+      context,
+      title: l10n.contractRefuse,
+      message: l10n.comingSoon,
     ),
   );
 }
