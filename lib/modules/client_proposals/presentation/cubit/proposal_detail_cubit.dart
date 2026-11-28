@@ -101,7 +101,11 @@ class ProposalDetailCubit extends Cubit<ProposalDetailState> {
     final readiness = await findContractReadiness([
       for (final item in proposal.items) item.dependentToken,
     ]);
-    if (isClosed) return;
+    if (isClosed ||
+        !state.isCheckingAcceptance ||
+        state.proposal?.token != proposal.token) {
+      return;
+    }
     final lacksAddress =
         readiness.valueOrNull?.lacksClientField(
           ContractReadinessField.address,

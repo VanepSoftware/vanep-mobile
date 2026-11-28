@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -5,6 +7,7 @@ import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/usecases/load_proposal_detail.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_state.dart';
+import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/failures/contract_readiness_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
@@ -25,6 +28,7 @@ void main() {
   late MockAcceptProposal acceptProposal;
   late MockWithdrawServiceRequest withdrawServiceRequest;
   late MockFindContractReadiness findReadiness;
+  late Completer<Result<ContractReadinessFailure, ContractReadiness>> readiness;
 
   final requestToken = testProposalForSiblings.token;
   final accepted = TestProposal(
@@ -216,6 +220,50 @@ void main() {
       skip: 1,
       expect: () => [
         readyState().copyWith(acceptPrompt: const AcceptConsentPrompt()),
+      ],
+    );
+
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'a reload during the readiness check opens no sheet',
+      setUp: () {
+        readiness = Completer();
+        when(() => findReadiness(any())).thenAnswer((_) => readiness.future);
+      },
+      build: () => buildCubit(proposalToken: testVersion2.token),
+      seed: readyState,
+      act: (cubit) async {
+        final asking = cubit.requestAccept();
+        await cubit.load();
+        readiness.complete(const Ok(testClientReady));
+        await asking;
+      },
+      expect: () => [
+        readyState().copyWith(isCheckingAcceptance: true),
+        readyState(),
+      ],
+    );
+
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'opening another version during the readiness check opens no sheet',
+      setUp: () {
+        readiness = Completer();
+        when(() => findReadiness(any())).thenAnswer((_) => readiness.future);
+        when(() => findProposal(testVersion1.token))
+            .thenAnswer((_) async => Ok(testVersion1));
+      },
+      build: () => buildCubit(proposalToken: testVersion2.token),
+      seed: readyState,
+      act: (cubit) async {
+        final asking = cubit.requestAccept();
+        await cubit.showVersion(testVersion1.token);
+        readiness.complete(const Ok(testClientReady));
+        await asking;
+      },
+      skip: 1,
+      expect: () => [
+        readyState().copyWith(proposalToken: testVersion1.token),
+        readyState(proposalToken: testVersion1.token)
+            .copyWith(proposal: testVersion1),
       ],
     );
 
