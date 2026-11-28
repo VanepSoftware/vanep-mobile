@@ -59,7 +59,8 @@ class TestRequirement implements RequirementStatus {
     this.pending,
     this.optional = false,
     this.expiringSoon,
-  });
+    bool? satisfied,
+  }) : satisfied = satisfied ?? state == ComplianceState.approved;
 
   @override
   final DocumentType type;
@@ -73,6 +74,8 @@ class TestRequirement implements RequirementStatus {
   final bool optional;
   @override
   final bool? expiringSoon;
+  @override
+  final bool satisfied;
 }
 
 class TestVehicle implements VehicleCompliance {

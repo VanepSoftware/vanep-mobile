@@ -88,4 +88,13 @@ void main() {
 
     expect(newer.driverRequirements, hasLength(3));
   });
+
+  test('reads whether each requirement is satisfied', () {
+    final compliance = DriverComplianceDto.fromJson(complianceJson);
+
+    expect(
+      compliance.driverRequirements.map((requirement) => requirement.satisfied),
+      [true, false, false],
+    );
+  });
 }

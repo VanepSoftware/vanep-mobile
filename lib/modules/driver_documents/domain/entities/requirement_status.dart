@@ -5,6 +5,7 @@ import 'package:vanep_mobile/core/domain/document_type.dart';
 abstract class RequirementStatus {
   DocumentType get type;
   bool get optional;
+  bool get satisfied;
   ComplianceState get state;
   DocumentSubmission? get current;
   DocumentSubmission? get pending;

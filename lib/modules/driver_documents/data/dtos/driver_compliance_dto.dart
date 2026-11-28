@@ -54,6 +54,7 @@ abstract class RequirementStatusDto
     @JsonKey(name: 'requirement', fromJson: readRequirementType)
     required DocumentType type,
     required bool optional,
+    required bool satisfied,
     @JsonKey(fromJson: readComplianceState) required ComplianceState state,
     bool? expiringSoon,
     DocumentSubmissionDto? current,
