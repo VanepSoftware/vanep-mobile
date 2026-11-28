@@ -149,9 +149,9 @@ Notas sobre as regras:
 
 ## 10. Fase 10 — Selos na lista e card de cadastro do motorista (`feat/VAN-31-m10-driver-badges-registration`)
 
-- [ ] 10.1 Criar a branch a partir da `feat/VAN-31-m9-driver-contract`
-- [ ] 10.2 Testes primeiro para o agrupamento da lista (credencial pendente com `inReview: false` → "Pendentes"; todas `inReview: true` → "Aguardando resposta") e o texto do selo ("<documento> · reenvie", "<documento> em análise", "+n"); depois implementar sobre os campos que a fase 1 trouxe para o `ProposalSummary`
-- [ ] 10.3 Teste de widget primeiro para o card de cadastro: quatro etapas numeradas em ordem, "Continuar", nenhum dos seis rótulos antigos. Depois mudar o `DriverIncompleteCard`, apagar as chaves de ARB antigas e atualizar o `TODO(VAN-66)` (D13)
+- [x] 10.1 Criar a branch a partir da `feat/VAN-31-m9-driver-contract`
+- [x] 10.2 Testes primeiro para o agrupamento da lista (credencial pendente com `inReview: false` → "Pendentes"; todas `inReview: true` → "Aguardando resposta") e o texto do selo ("<documento> · reenvie", "<documento> em análise", "+n"); depois implementar sobre os campos que a fase 1 trouxe para o `ProposalSummary`
+- [x] 10.3 Teste de widget primeiro para o card de cadastro: quatro etapas numeradas em ordem, "Continuar", nenhum dos seis rótulos antigos. Depois mudar o `DriverIncompleteCard`, apagar as chaves de ARB antigas e atualizar o `TODO(VAN-66)` (D13)
 - [ ] 10.4 Rodar `make lint` e `make test`; no aparelho contra o back local: lista com proposta travada pelo motorista e pela Vanep; Início de um motorista com cadastro incompleto; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
 - [ ] 10.5 Abrir o PR (só depois de aprovação explícita)
 
