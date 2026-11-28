@@ -179,9 +179,25 @@ class ProposalComposerBody extends StatelessWidget {
     final startsOn = draft.startsOn;
 
     final reviewIssues = setup.reviewIssues;
+    final vanSwap = setup.vanSwap;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
+        if (vanSwap != null) ...[
+          VanepNoticeBanner(
+            icon: Icons.swap_horiz,
+            message: l10n.proposalComposerVanSwapped(
+              formatDriverVan(l10n, vanSwap.previous),
+              documentSituationInSentence(
+                l10n,
+                vanSwap.reason.type,
+                vanSwap.reason.situation,
+              ),
+              formatDriverVan(l10n, vanSwap.chosen),
+            ),
+          ),
+          const SizedBox(height: detailSectionSpacing),
+        ],
         if (setup.lacksPersonalAddress) ...[
           VanepNoticeBanner(
             icon: Icons.home_outlined,

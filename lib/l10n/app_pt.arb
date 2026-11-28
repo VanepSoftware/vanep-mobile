@@ -2157,5 +2157,6 @@
   "assistantHistoryNoShow": "Não embarcou · {reason}",
   "assistantHistoryNotGoing": "Não foi",
   "assistantHistoryNoRecord": "Sem registro",
-  "assistantHistoryEmpty": "Nenhum registro nos últimos 30 dias."
+  "assistantHistoryEmpty": "Nenhum registro nos últimos 30 dias.",
+  "proposalComposerVanSwapped": "A {previous} ficou indisponível ({reason}). A proposta vai com a {chosen}."
 }

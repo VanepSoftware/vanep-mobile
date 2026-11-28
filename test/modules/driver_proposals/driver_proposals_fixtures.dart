@@ -31,6 +31,16 @@ const sprinterVan = DriverVanDto(
   capacity: 18,
 );
 
+const thirdVan = DriverVanDto(
+  token: 'van-third',
+  plate: 'XYZ9A87',
+  brand: 'Fiat',
+  model: 'Ducato',
+  manufactureYear: 2020,
+  color: 'Branca',
+  capacity: 16,
+);
+
 final newRequestForSiblings = TestDriverServiceRequest(
   token: 'request-new',
   items: [

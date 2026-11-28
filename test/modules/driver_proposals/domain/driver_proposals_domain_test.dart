@@ -222,6 +222,81 @@ void main() {
       expect(setup.draft.vehicleToken, 'van-master');
     });
 
+    test('a blocked van of the previous version tells about the swap', () {
+      final setup = ProposalComposerSetup.from(
+        request: adjustmentRequest,
+        vans: const [masterVan, sprinterVan],
+        compliance: expiredSprinter,
+        previousVersion: TestProposal(
+          serviceRequestToken: 'request-adjust',
+          vehicle: const TestProposalVehicle(token: 'van-sprinter'),
+        ),
+      );
+
+      expect(
+        setup.vanSwap,
+        const VanSwap(
+          previous: sprinterVan,
+          chosen: masterVan,
+          reason: CredentialIssue(
+            DocumentType.vehicleInspection,
+            DocumentSituation.expired,
+          ),
+        ),
+      );
+    });
+
+    test('choosing another van ends the swap notice', () {
+      final setup = ProposalComposerSetup.from(
+        request: adjustmentRequest,
+        vans: const [masterVan, sprinterVan, thirdVan],
+        compliance: TestCompliance(
+          vehicles: [
+            ...expiredSprinter.vehicles,
+            TestVehicle(
+              token: 'van-third',
+              plate: 'XYZ9A87',
+              model: 'Ducato',
+              requirements: const [],
+            ),
+          ],
+        ),
+        previousVersion: TestProposal(
+          serviceRequestToken: 'request-adjust',
+          vehicle: const TestProposalVehicle(token: 'van-sprinter'),
+        ),
+      );
+
+      expect(setup.draft.vehicleToken, isNull);
+      expect(setup.vanSwap, isNull);
+    });
+
+    test('a van that is still offerable is kept, without a swap', () {
+      final setup = ProposalComposerSetup.from(
+        request: adjustmentRequest,
+        vans: const [masterVan, sprinterVan],
+        compliance: expiredSprinter,
+        previousVersion: TestProposal(serviceRequestToken: 'request-adjust'),
+      );
+
+      expect(setup.draft.vehicleToken, 'van-master');
+      expect(setup.vanSwap, isNull);
+    });
+
+    test('a swap stops counting once the draft has another van', () {
+      final setup = ProposalComposerSetup.from(
+        request: adjustmentRequest,
+        vans: const [masterVan, sprinterVan],
+        compliance: expiredSprinter,
+        previousVersion: TestProposal(
+          serviceRequestToken: 'request-adjust',
+          vehicle: const TestProposalVehicle(token: 'van-sprinter'),
+        ),
+      );
+
+      expect(setup.withDraft(setup.draft.withVehicle(null)).vanSwap, isNull);
+    });
+
     test('a single blocked van is not chosen', () {
       final setup = ProposalComposerSetup.from(
         request: newRequestForSiblings,

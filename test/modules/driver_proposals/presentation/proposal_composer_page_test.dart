@@ -15,6 +15,7 @@ import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposa
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/proposal_composer_page.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
 import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
@@ -41,12 +42,14 @@ ProposalComposerState readyState({
   int? installments,
   DriverCompliance? compliance,
   PersonalAddressStatus personalAddress = PersonalAddressStatus.present,
+  Proposal? previousVersion,
 }) {
   final setup = ProposalComposerSetup.from(
     request: requestWithWednesdayOutbound,
     vans: vans,
     compliance: compliance,
     personalAddress: personalAddress,
+    previousVersion: previousVersion,
   );
   return ProposalComposerState(
     today: today,
@@ -514,6 +517,45 @@ void main() {
 
       expect(calls, ['personal docs']);
       verify(() => cubit.refreshCompliance()).called(1);
+    });
+
+    testWidgets('a van swapped from the previous version is announced', (
+      tester,
+    ) async {
+      await pumpComposer(
+        tester,
+        readyState(
+          vans: const [masterVan, sprinterVan],
+          compliance: expiredSprinter,
+          previousVersion: TestProposal(
+            serviceRequestToken: 'request-new',
+            vehicle: const TestProposalVehicle(token: 'van-sprinter'),
+          ),
+        ),
+      );
+
+      expect(
+        find.text(
+          'A Sprinter 2021 · 18 lugares · ABC1D23 ficou indisponível '
+          '(vistoria vencida). A proposta vai com a Master 2019 · 15 '
+          'lugares · JKL1A23.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a new proposal with the van chosen has no swap notice', (
+      tester,
+    ) async {
+      await pumpComposer(
+        tester,
+        readyState(
+          vans: const [masterVan, sprinterVan],
+          compliance: expiredSprinter,
+        ),
+      );
+
+      expect(find.textContaining('ficou indisponível'), findsNothing);
     });
 
     testWidgets('a single blocked van also shows the reason', (tester) async {

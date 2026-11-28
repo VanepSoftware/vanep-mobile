@@ -77,4 +77,31 @@ void main() {
       'Inspection expired',
     );
   });
+
+  test('inside a sentence the name starts lowercase, but not acronyms', () {
+    expect(
+      documentSituationInSentence(
+        l10n,
+        DocumentType.vehicleInspection,
+        DocumentSituation.expired,
+      ),
+      'vistoria vencida',
+    );
+    expect(
+      documentSituationInSentence(
+        l10n,
+        DocumentType.vehicleRegistration,
+        DocumentSituation.expired,
+      ),
+      'CRLV vencido',
+    );
+    expect(
+      documentSituationInSentence(
+        l10n,
+        DocumentType.driverLicense,
+        DocumentSituation.rejected,
+      ),
+      'CNH recusada',
+    );
+  });
 }

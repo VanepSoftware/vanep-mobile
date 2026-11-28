@@ -336,6 +336,44 @@ void main() {
     );
 
     blocTest<ProposalComposerCubit, ProposalComposerState>(
+      'choosing another van after a swap ends the notice',
+      setUp: () => when(() => loadComposer('request-new')).thenAnswer(
+        (_) async => Ok(
+          ProposalComposerSetup.from(
+            request: request,
+            vans: const [masterVan, sprinterVan],
+            compliance: TestCompliance(
+              vehicles: [
+                ...expiredSprinter.vehicles,
+                TestVehicle(
+                  token: 'van-third',
+                  plate: 'XYZ9A87',
+                  model: 'Ducato',
+                  requirements: const [],
+                ),
+              ],
+            ),
+            previousVersion: TestProposal(
+              serviceRequestToken: 'request-new',
+              vehicle: const TestProposalVehicle(token: 'van-sprinter'),
+            ),
+            personalAddress: PersonalAddressStatus.present,
+          ).withVans(const [masterVan, sprinterVan, thirdVan]),
+        ),
+      ),
+      build: build,
+      act: (cubit) async {
+        await cubit.load();
+        expect(cubit.state.setup!.vanSwap, isNotNull);
+        cubit.chooseVehicle('van-third');
+      },
+      verify: (cubit) {
+        expect(cubit.state.draft!.vehicleToken, 'van-third');
+        expect(cubit.state.setup!.vanSwap, isNull);
+      },
+    );
+
+    blocTest<ProposalComposerCubit, ProposalComposerState>(
       'documents fixed elsewhere free the van',
       setUp: () {
         loadsWith(const [sprinterVan], compliance: expiredSprinter);

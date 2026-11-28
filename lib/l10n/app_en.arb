@@ -4074,5 +4074,19 @@
   },
   "assistantHistoryNotGoing": "Did not go",
   "assistantHistoryNoRecord": "No record",
-  "assistantHistoryEmpty": "No records in the last 30 days."
+  "assistantHistoryEmpty": "No records in the last 30 days.",
+  "proposalComposerVanSwapped": "The {previous} became unavailable ({reason}). The proposal goes with the {chosen}.",
+  "@proposalComposerVanSwapped": {
+    "placeholders": {
+      "previous": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      },
+      "chosen": {
+        "type": "String"
+      }
+    }
+  }
 }

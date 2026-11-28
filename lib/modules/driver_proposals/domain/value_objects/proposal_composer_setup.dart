@@ -31,6 +31,25 @@ class BlockedCredential extends Equatable {
   List<Object?> get props => [type, situation, van];
 }
 
+// The van of the previous version was blocked and the composer picked the
+// only offerable one by itself, so the driver must be told.
+class VanSwap extends Equatable {
+  const VanSwap({
+    required this.previous,
+    required this.chosen,
+    required this.reason,
+  });
+
+  final DriverVan previous;
+
+  final DriverVan chosen;
+
+  final CredentialIssue reason;
+
+  @override
+  List<Object?> get props => [previous, chosen, reason];
+}
+
 class ProposalComposerSetup extends Equatable {
   const ProposalComposerSetup({
     required this.request,
@@ -38,6 +57,7 @@ class ProposalComposerSetup extends Equatable {
     required this.draft,
     this.compliance,
     this.personalAddress = PersonalAddressStatus.unknown,
+    this.recordedVanSwap,
   });
 
   factory ProposalComposerSetup.from({
@@ -60,6 +80,14 @@ class ProposalComposerSetup extends Equatable {
   }
 
   final DriverServiceRequest request;
+
+  final VanSwap? recordedVanSwap;
+
+  VanSwap? get vanSwap {
+    final swap = recordedVanSwap;
+    if (swap == null || swap.chosen.token != draft.vehicleToken) return null;
+    return swap;
+  }
 
   final List<DriverVan> vans;
 
@@ -153,11 +181,35 @@ class ProposalComposerSetup extends Equatable {
       copyWith(draft: draft);
 
   ProposalComposerSetup withOfferableVehicle() {
-    return withDraft(
-      draft.withVehicle(
-        resolveProposalVehicle(draft.vehicleToken, offerableVans),
-      ),
+    final resolved = resolveProposalVehicle(draft.vehicleToken, offerableVans);
+    return copyWith(
+      draft: draft.withVehicle(resolved),
+      recordedVanSwap: vanSwapOf(draft.vehicleToken, resolved),
     );
+  }
+
+  VanSwap? vanSwapOf(String? previousToken, String? chosenToken) {
+    if (previousToken == null || chosenToken == previousToken) {
+      return recordedVanSwap;
+    }
+    final previous = vanOfToken(previousToken);
+    final chosen = vanOfToken(chosenToken);
+    final eligibility = previous == null ? null : eligibilityOf(previous);
+    if (previous == null || chosen == null || eligibility is! OfferBlocked) {
+      return recordedVanSwap;
+    }
+    return VanSwap(
+      previous: previous,
+      chosen: chosen,
+      reason: eligibility.firstIssue,
+    );
+  }
+
+  DriverVan? vanOfToken(String? token) {
+    for (final van in vans) {
+      if (van.token == token) return van;
+    }
+    return null;
   }
 
   ProposalComposerSetup copyWith({
@@ -165,6 +217,7 @@ class ProposalComposerSetup extends Equatable {
     ProposalDraft? draft,
     DriverCompliance? compliance,
     PersonalAddressStatus? personalAddress,
+    VanSwap? recordedVanSwap,
   }) {
     return ProposalComposerSetup(
       request: request,
@@ -172,6 +225,7 @@ class ProposalComposerSetup extends Equatable {
       draft: draft ?? this.draft,
       compliance: compliance ?? this.compliance,
       personalAddress: personalAddress ?? this.personalAddress,
+      recordedVanSwap: recordedVanSwap ?? this.recordedVanSwap,
     );
   }
 
@@ -182,6 +236,7 @@ class ProposalComposerSetup extends Equatable {
     draft,
     compliance,
     personalAddress,
+    recordedVanSwap,
   ];
 }
 
