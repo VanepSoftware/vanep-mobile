@@ -90,15 +90,15 @@ Notas sobre as regras:
 
 ## 5. Fase 5 — Dados do contrato e `client_vans` no `contracts` (`feat/VAN-31-m5-contract-data`)
 
-- [ ] 5.1 Criar a branch a partir da `feat/VAN-31-m4-contract-domain`
-- [ ] 5.2 Testes primeiro para os DTOs com JSON copiado do back local: contrato (com e sem `document`, `vehicleToken` `null`, dois itens, slots com `MONDAY`…), resumo (seis cláusulas, sem `enrollmentFee`, `weekdays`), lista de um vínculo; `BigDecimal` → centavos. Depois criar os DTOs e rodar `make build`
+- [x] 5.1 Criar a branch a partir da `feat/VAN-31-m4-contract-domain`
+- [x] 5.2 Testes primeiro para os DTOs com JSON copiado do back local: contrato (com e sem `document`, `vehicleToken` `null`, dois itens, slots com `MONDAY`…), resumo (seis cláusulas, sem `enrollmentFee`, `weekdays`), lista de um vínculo; `BigDecimal` → centavos. Depois criar os DTOs e rodar `make build`
 - [ ] 5.2a Testes primeiro para o documento do `ContractDto` com JSON do back novo: `PENDING` com `pdfSha256: null`, `READY` com hash, `FAILED`, status desconhecido → `unknown`, `READY` sem hash → `unknown`. Depois ler o `status` e deixar o `pdfSha256` anulável no DTO; `make build`
-- [ ] 5.3 Testes primeiro para o datasource: caminho e método de cada operação; `?v=` no documento; 404/403/sem resposta → as falhas; o PDF salvo pelo token e pelo `pdfSha256`, e reaproveitado sem requisição. Depois adicionar `contractEndpoint`, `contractSummaryEndpoint` e `contractDocumentEndpoint` no `Environment` (R09), o datasource e o repositório
+- [x] 5.3 Testes primeiro para o datasource: caminho e método de cada operação; `?v=` no documento; 404/403/sem resposta → as falhas; o PDF salvo pelo token e pelo `pdfSha256`, e reaproveitado sem requisição. Depois adicionar `contractEndpoint`, `contractSummaryEndpoint` e `contractDocumentEndpoint` no `Environment` (R09), o datasource e o repositório
 - [ ] 5.3a Testes primeiro para o repositório: 409 `contract.document.not_ready` do `/document` → `documentNotReady`; outro 409 → `unexpected`; nada é salvo no cache nesse caso. Depois implementar o mapeamento (D17)
 - [ ] 5.3b Testes primeiro: o 409 do `/document` chega com o corpo em bytes (`ResponseType.bytes`) e ainda vira `documentNotReady`; `readProblemCode` lê o `code` de um `Map` ou de bytes JSON e devolve `''` para bytes que não são JSON. Depois decodificar o corpo em `problem_detail.dart` (D17)
-- [ ] 5.4 Adicionar `contracts_container.dart` e registrá-lo no `main.dart`; um teste do service locator resolve cada use case
-- [ ] 5.5 Testes primeiro: a regra de escolha do contrato da van sobre `Contract` (mesma prioridade de hoje); as telas de Vans mostram os mesmos dados de antes. Depois fazer o `client_vans` usar o `FindContractsOfLink` e apagar o `ClientVanContract` e a leitura de JSON de contrato do `ClientVansRemoteDataSource` (R06a)
-- [ ] 5.6 `grep -rn "ClientVanContract\|clientDriverContractsEndpoint" lib` só encontra o datasource do `contracts`
+- [x] 5.4 Adicionar `contracts_container.dart` e registrá-lo no `main.dart`; um teste do service locator resolve cada use case
+- [x] 5.5 Testes primeiro: a regra de escolha do contrato da van sobre `Contract` (mesma prioridade de hoje); as telas de Vans mostram os mesmos dados de antes. Depois fazer o `client_vans` usar o `FindContractsOfLink` e apagar o `ClientVanContract` e a leitura de JSON de contrato do `ClientVansRemoteDataSource` (R06a)
+- [x] 5.6 `grep -rn "ClientVanContract\|clientDriverContractsEndpoint" lib` só encontra o datasource do `contracts`
 - [ ] 5.7 Rodar `make lint` e `make test`; ler um contrato gerado, o resumo e o PDF contra o back local com os usuários do seed; no aparelho, a aba Vans com e sem contrato; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
 - [ ] 5.8 Abrir o PR (só depois de aprovação explícita)
 
