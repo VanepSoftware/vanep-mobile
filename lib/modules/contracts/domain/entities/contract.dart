@@ -1,0 +1,60 @@
+import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+
+abstract class Contract {
+  String get token;
+
+  ContractStatus? get status;
+
+  String get clientName;
+
+  String get driverName;
+
+  String? get vehicleToken;
+
+  DateTime get startsOn;
+
+  DateTime get endsOn;
+
+  int get totalAmountCents;
+
+  int get installments;
+
+  int get installmentAmountCents;
+
+  int get lastInstallmentAmountCents;
+
+  int get dueDay;
+
+  List<ContractItem> get items;
+
+  ContractDocumentInfo? get document;
+}
+
+abstract class ContractItem {
+  String get dependentName;
+
+  String get schoolName;
+
+  String get pickupStreet;
+
+  String? get pickupNumber;
+
+  String? get pickupComplement;
+
+  String? get pickupNeighborhood;
+
+  String get pickupCityName;
+
+  String? get pickupZipCode;
+
+  List<ScheduleSlot> get slots;
+}
+
+abstract class ContractDocumentInfo {
+  int get templateVersion;
+
+  String get pdfSha256;
+
+  DateTime get generatedAt;
+}
