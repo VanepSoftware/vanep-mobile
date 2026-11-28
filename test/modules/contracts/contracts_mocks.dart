@@ -1,7 +1,12 @@
+import 'package:bloc_test/bloc_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/modules/contracts/data/datasources/contract_document_cache.dart';
 import 'package:vanep_mobile/modules/contracts/data/datasources/contract_remote_datasource.dart';
 import 'package:vanep_mobile/modules/contracts/domain/repositories/contract_repository.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract_summary.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 
 class MockContractRepository extends Mock implements ContractRepository {}
 
@@ -9,3 +14,10 @@ class MockContractRemoteDataSource extends Mock
     implements ContractRemoteDataSource {}
 
 class MockContractDocumentCache extends Mock implements ContractDocumentCache {}
+
+class MockFindContract extends Mock implements FindContract {}
+
+class MockFindContractSummary extends Mock implements FindContractSummary {}
+
+class MockContractDetailCubit extends MockCubit<ContractDetailState>
+    implements ContractDetailCubit {}
