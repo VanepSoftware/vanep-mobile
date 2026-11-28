@@ -44,7 +44,6 @@ import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_wiz
 import 'package:vanep_mobile/modules/auth/presentation/cubit/personal_data_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/personal_address_form_page.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/personal_data_page.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_confirmations.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_decline_sheet.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
@@ -445,7 +444,7 @@ Route<void> proposalDetailRoute(
   BuildContext context,
   ClientServiceRequest request, {
   String? proposalToken,
-  bool acceptsOnOpen = false,
+  bool opensAccept = false,
 }) {
   return rolePageRoute<void>(
     context: context,
@@ -456,7 +455,7 @@ Route<void> proposalDetailRoute(
           param1: request.token,
           param2: proposalToken,
         );
-        acceptsOnOpen ? cubit.loadAndAccept() : cubit.load();
+        opensAccept ? cubit.loadAndRequestAccept() : cubit.load();
         return cubit;
       },
       child: ProposalDetailPage(
@@ -468,6 +467,8 @@ Route<void> proposalDetailRoute(
               showProposalDecline(context, request, proposal),
           onAccepted: (request, proposal) =>
               openProposalAccepted(context, request, proposal),
+          onOpenPersonalAddress: () =>
+              openClientReadinessField(context, ContractReadinessField.address),
         ),
       ),
     ),
@@ -492,14 +493,12 @@ Future<void> openProposalAcceptance(
   ClientServiceRequest request,
   Proposal proposal,
 ) async {
-  if (!await confirmProposalAcceptance(context, request)) return;
-  if (!context.mounted) return;
   await Navigator.of(context).push(
     proposalDetailRoute(
       context,
       request,
       proposalToken: proposal.token,
-      acceptsOnOpen: true,
+      opensAccept: true,
     ),
   );
 }

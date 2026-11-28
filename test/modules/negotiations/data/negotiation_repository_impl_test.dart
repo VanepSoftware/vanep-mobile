@@ -7,6 +7,7 @@ import 'package:vanep_mobile/modules/negotiations/data/repositories/client_negot
 import 'package:vanep_mobile/modules/negotiations/data/repositories/driver_negotiation_repository_impl.dart';
 import 'package:vanep_mobile/modules/negotiations/data/repositories/negotiation_call_guard.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_data_consent.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
@@ -168,14 +169,17 @@ void main() {
       (_) async =>
           NegotiationPage(items: [request], isLast: true, totalElements: 1),
     );
-    when(() => remote.acceptProposal(any()))
+    when(() => remote.acceptProposal(any(), any()))
         .thenThrow(dioFailure(409, body: {'detail': 'O cadastro mudou.'}));
 
     final page = await repository.listMyServiceRequests(
       statuses: {ServiceRequestStatus.open},
       conversationToken: 'conversation-1',
     );
-    final accepted = await repository.acceptProposal('proposal-v2');
+    final accepted = await repository.acceptProposal(
+      'proposal-v2',
+      const ChildDataConsent.granted(),
+    );
 
     expect(page.valueOrNull?.items, [request]);
     verify(

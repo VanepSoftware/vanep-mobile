@@ -9,6 +9,7 @@ import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/core/ui/vanep_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
 import 'package:vanep_mobile/core/ui/vanep_expiry_chip.dart';
+import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_week_legs_grid.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_cubit.dart';
@@ -17,6 +18,8 @@ import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposa
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_detail_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/accept_rejection.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_data_consent.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
@@ -24,6 +27,7 @@ import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 
 import '../../../core/ui/localized_harness.dart';
 import '../../negotiations/negotiations_fixtures.dart';
+import '../../negotiations/negotiations_mocks.dart';
 import '../client_proposals_fixtures.dart';
 import '../client_proposals_mocks.dart';
 
@@ -34,12 +38,15 @@ void main() {
   late List<String> calls;
   late ProposalDeclineOutcome? declineOutcome;
 
+  setUpAll(registerNegotiationFallbackValues);
+
   setUp(() {
     cubit = MockProposalDetailCubit();
     calls = [];
     declineOutcome = null;
     when(cubit.load).thenAnswer((_) async {});
-    when(cubit.accept).thenAnswer((_) async {});
+    when(cubit.requestAccept).thenAnswer((_) async {});
+    when(() => cubit.accept(any())).thenAnswer((_) async {});
     when(cubit.cancelRequest).thenAnswer((_) async {});
     when(() => cubit.showVersion(any())).thenAnswer((_) async {});
   });
@@ -83,6 +90,7 @@ void main() {
                 return declineOutcome;
               },
               onAccepted: (request, proposal) => calls.add('accepted'),
+              onOpenPersonalAddress: () async => calls.add('address'),
             ),
           ),
         ),
@@ -123,7 +131,10 @@ void main() {
       expect(find.text('Ana Souza, 8 anos'), findsOneWidget);
       expect(find.text('Colégio Delta, tarde'), findsNWidgets(2));
       expect(find.text('Pedro Souza, 11 anos'), findsOneWidget);
-      expect(find.text('O motorista vê apenas o bairro até o aceite.'), findsOneWidget);
+      expect(
+        find.text('O motorista vê apenas o bairro até o aceite.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('shows the days, the times and the terms', (tester) async {
@@ -454,7 +465,7 @@ void main() {
       );
     });
 
-    testWidgets('the footer asks for a change and accepts after confirming', (
+    testWidgets('the footer asks for a change and starts the accept', (
       tester,
     ) async {
       await pumpDetail(tester, proposalState(testVersion2));
@@ -472,36 +483,142 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Aceitar'));
       await tester.pumpAndSettle();
-
-      expect(find.text('Aceitar proposta?'), findsOneWidget);
-      expect(
-        find.text(
-          'O contrato de Ana e Pedro com Carlos Souza é gerado para revisão e '
-          'assinatura.',
-        ),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Aceitar').last);
-      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Conversar'));
 
       expect(calls, ['decline 2', 'adjust 2', 'chat']);
-      verify(cubit.accept).called(1);
+      verify(cubit.requestAccept).called(1);
+      verify(cubit.load).called(1);
+      verifyNever(() => cubit.accept(any()));
+    });
+
+    Future<StreamController<ProposalDetailState>> pumpWithChanges(
+      WidgetTester tester,
+    ) async {
+      final changes = StreamController<ProposalDetailState>();
+      addTearDown(changes.close);
+      await pumpDetail(
+        tester,
+        proposalState(testVersion2),
+        changes: changes.stream,
+      );
+      return changes;
+    }
+
+    Future<void> prompt(
+      WidgetTester tester,
+      StreamController<ProposalDetailState> changes,
+      AcceptPrompt acceptPrompt,
+    ) async {
+      changes.add(
+        proposalState(testVersion2).copyWith(acceptPrompt: acceptPrompt),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the consent prompt accepts only after the box is checked', (
+      tester,
+    ) async {
+      final changes = await pumpWithChanges(tester);
+      await prompt(tester, changes, const AcceptConsentPrompt());
+
+      expect(find.text('Aceitar proposta'), findsOneWidget);
+      expect(find.text('Carlos Souza'), findsWidgets);
+      await tester.tap(find.byType(Checkbox));
+      await tester.pump();
+      await tester.tap(find.text('Aceitar').last);
+      await tester.pumpAndSettle();
+
+      verify(() => cubit.accept(const ChildDataConsent.granted())).called(1);
+    });
+
+    testWidgets('going back from the consent does not accept', (tester) async {
+      final changes = await pumpWithChanges(tester);
+      await prompt(tester, changes, const AcceptConsentPrompt());
+
+      await tester.tap(find.text('Voltar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Aceitar proposta'), findsNothing);
+      verifyNever(() => cubit.accept(any()));
+    });
+
+    for (final (rejection, actionLabel, call) in [
+      (AcceptRejection.slotTaken, 'Pedir ajuste', 'adjust 2'),
+      (AcceptRejection.stale, 'Pedir ajuste', 'adjust 2'),
+      (AcceptRejection.expired, 'Abrir conversa', 'chat'),
+      (AcceptRejection.clientAddressRequired, 'Cadastrar', 'address'),
+      (AcceptRejection.driverPending, 'Abrir conversa', 'chat'),
+    ]) {
+      testWidgets('the ${rejection.name} sheet runs its action and reloads', (
+        tester,
+      ) async {
+        final changes = await pumpWithChanges(tester);
+        await prompt(tester, changes, AcceptRejectionPrompt(rejection));
+
+        await tester.tap(find.text(actionLabel).last);
+        await tester.pumpAndSettle();
+
+        expect(calls, [call]);
+        verify(cubit.load).called(1);
+      });
+    }
+
+    testWidgets('closing a rejection sheet reloads the proposal', (
+      tester,
+    ) async {
+      final changes = await pumpWithChanges(tester);
+      await prompt(
+        tester,
+        changes,
+        const AcceptRejectionPrompt(AcceptRejection.expired),
+      );
+
+      await tester.tap(find.text('Fechar'));
+      await tester.pumpAndSettle();
+
+      expect(calls, isEmpty);
       verify(cubit.load).called(1);
     });
 
-    testWidgets('going back from the confirmation does not accept', (
+    testWidgets('a proposal held by the driver documents says so', (
+      tester,
+    ) async {
+      final held = TestProposal(
+        token: testVersion2.token,
+        version: 2,
+        items: testVersion2.items,
+        validUntil: testVersion2.validUntil,
+        awaitingCredentials: true,
+      );
+      await pumpDetail(tester, proposalState(held));
+
+      expect(find.text('Aguardando liberação'), findsOneWidget);
+      expect(
+        find.text(
+          'O motorista está regularizando a documentação. O aceite será '
+          'liberado após a aprovação da Vanep.',
+        ),
+        findsOneWidget,
+      );
+      final accept = tester.widget<VanepPrimaryButton>(
+        find.descendant(
+          of: find.byType(DetailFooter),
+          matching: find.byType(VanepPrimaryButton),
+        ),
+      );
+      expect(accept.onPressed, isNull);
+      await tester.tap(find.text('Pedir ajuste'));
+      await tester.pump();
+
+      expect(calls, ['adjust 2']);
+    });
+
+    testWidgets('an open proposal not held has no release banner', (
       tester,
     ) async {
       await pumpDetail(tester, proposalState(testVersion2));
 
-      await tester.tap(find.text('Aceitar'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Voltar'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Aceitar proposta?'), findsNothing);
-      verifyNever(cubit.accept);
+      expect(find.text('Aguardando liberação'), findsNothing);
     });
 
     testWidgets('a decline that finds the negotiation changed reloads it', (
@@ -631,6 +748,7 @@ void main() {
                         onAskAdjustment: (_, _) async => false,
                         onDecline: (_, _) async => null,
                         onAccepted: (_, _) {},
+                        onOpenPersonalAddress: () async {},
                       ),
                     ),
                   ),
@@ -687,6 +805,7 @@ void main() {
                         onDecline: (_, _) async =>
                             ProposalDeclineOutcome.declined,
                         onAccepted: (_, _) {},
+                        onOpenPersonalAddress: () async {},
                       ),
                     ),
                   ),

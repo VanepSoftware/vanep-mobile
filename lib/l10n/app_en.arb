@@ -2097,14 +2097,60 @@
   },
   "proposalAcceptedReviewAndSign": "Review and sign contract",
   "proposalAcceptedSignLater": "Sign later",
-  "proposalAcceptConfirmTitle": "Accept the proposal?",
-  "proposalAcceptConfirmMessage": "The contract for {names} with {driver} is generated for review and signature.",
-  "@proposalAcceptConfirmMessage": {
+  "proposalAcceptSheetTitle": "Accept the proposal",
+  "proposalAcceptSheetDriver": "Driver",
+  "proposalAcceptSheetAmount": "Amount",
+  "proposalAcceptSheetStart": "Start",
+  "proposalAcceptConsent": "I authorize sharing the data of {names} with the driver",
+  "@proposalAcceptConsent": {
     "placeholders": {
       "names": {
         "type": "String"
-      },
-      "driver": {
+      }
+    }
+  },
+  "proposalAcceptConsentHint": "Name, school and pickup address, only to provide the service (LGPD).",
+  "proposalAwaitingReleaseTitle": "Awaiting release",
+  "proposalAwaitingReleaseMessage": "The driver is updating their documents. You can accept once Vanep approves them.",
+  "proposalRejectionClose": "Close",
+  "proposalRejectionOpenChat": "Open conversation",
+  "proposalRejectionNotNow": "Not now",
+  "proposalRejectionRegister": "Add address",
+  "proposalRejectionSlotTakenTitle": "Time already contracted",
+  "proposalRejectionSlotTakenOne": "{name} already has a signed contract on one of the days and legs of this proposal. Ask the driver for a new version without those times.",
+  "@proposalRejectionSlotTakenOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "proposalRejectionSlotTakenMany": "One of the students already has a signed contract on one of the days and legs of this proposal. Ask the driver for a new version without those times.",
+  "proposalRejectionStaleTitle": "Proposal out of date",
+  "proposalRejectionStaleMessage": "Something changed since it was sent, such as the school, address or days of {names}, or the offered van. Ask the driver for a new version.",
+  "@proposalRejectionStaleMessage": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "proposalRejectionExpiredTitle": "Proposal expired",
+  "proposalRejectionExpiredMessage": "It was valid until {date}. The request stays open for 3 more days for a new version.",
+  "@proposalRejectionExpiredMessage": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "proposalRejectionAddressTitle": "Address required",
+  "proposalRejectionAddressMessage": "The contract identifies the parties by their address. Add yours to finish accepting.",
+  "proposalRejectionDriverPendingTitle": "Accept unavailable",
+  "proposalRejectionDriverPendingMessage": "The driver is updating their documents. You can accept once Vanep approves them. If that does not happen by {date}, the proposal expires.",
+  "@proposalRejectionDriverPendingMessage": {
+    "placeholders": {
+      "date": {
         "type": "String"
       }
     }
