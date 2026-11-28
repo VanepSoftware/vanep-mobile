@@ -1,13 +1,16 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
-class VanepCheckboxTile extends StatelessWidget {
+class VanepCheckboxTile extends StatefulWidget {
   const VanepCheckboxTile({
     required this.label,
     required this.value,
     required this.onChanged,
     this.hint,
+    this.linkText,
+    this.onLinkTap,
     this.outlined = false,
     super.key,
   });
@@ -16,14 +19,54 @@ class VanepCheckboxTile extends StatelessWidget {
   final bool value;
   final ValueChanged<bool>? onChanged;
   final String? hint;
+  final String? linkText;
+  final VoidCallback? onLinkTap;
 
   // A bordered box with a bold label, for a consent the screen hinges on.
   final bool outlined;
 
   @override
+  State<VanepCheckboxTile> createState() => VanepCheckboxTileState();
+}
+
+class VanepCheckboxTileState extends State<VanepCheckboxTile> {
+  final linkRecognizer = TapGestureRecognizer();
+
+  @override
+  void dispose() {
+    linkRecognizer.dispose();
+    super.dispose();
+  }
+
+  InlineSpan labelSpan(BuildContext context) {
+    final label = widget.label;
+    final linkText = widget.linkText;
+    final start = linkText == null ? -1 : label.indexOf(linkText);
+    if (linkText == null || start < 0) return TextSpan(text: label);
+    linkRecognizer.onTap = widget.onLinkTap;
+    return TextSpan(
+      children: [
+        TextSpan(text: label.substring(0, start)),
+        TextSpan(
+          text: linkText,
+          recognizer: linkRecognizer,
+          style: TextStyle(
+            color: context.palette.action,
+            fontWeight: FontWeight.w600,
+            decoration: TextDecoration.underline,
+          ),
+        ),
+        TextSpan(text: label.substring(start + linkText.length)),
+      ],
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final onChanged = this.onChanged;
-    final hint = this.hint;
+    final onChanged = widget.onChanged;
+    final hint = widget.hint;
+    final value = widget.value;
+    final outlined = widget.outlined;
     final radius = BorderRadius.circular(outlined ? 12 : 8);
     return InkWell(
       borderRadius: radius,
@@ -59,8 +102,8 @@ class VanepCheckboxTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    label,
+                  Text.rich(
+                    labelSpan(context),
                     style: outlined
                         ? context.typography.fieldLabel.copyWith(
                             fontWeight: FontWeight.w700,

@@ -52,6 +52,39 @@ void main() {
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).onChanged, isNull);
   });
 
+  testWidgets('a link inside the label opens without toggling the box', (
+    tester,
+  ) async {
+    var links = 0;
+    final changes = <bool>[];
+    await tester.pumpWidget(
+      localizedHarness(
+        Scaffold(
+          body: VanepCheckboxTile(
+            label: 'Li e concordo, incluindo as cláusulas em destaque.',
+            linkText: 'cláusulas em destaque',
+            onLinkTap: () => links++,
+            value: false,
+            onChanged: changes.add,
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.text(
+        'Li e concordo, incluindo as cláusulas em destaque.',
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
+    await tester.tapOnText(find.textRange.ofSubstring('cláusulas em destaque'));
+    await tester.pump();
+
+    expect(links, 1);
+    expect(changes, isEmpty);
+  });
+
   testWidgets('an outlined tile has a border and a bold label', (tester) async {
     await tester.pumpWidget(
       localizedHarness(
@@ -75,7 +108,14 @@ void main() {
           .first,
     );
     expect((box.decoration! as BoxDecoration).border, isNotNull);
-    final label = tester.widget<Text>(find.text('Autorizo o compartilhamento'));
-    expect(label.style?.fontWeight, FontWeight.w700);
+    final label = tester.widget<RichText>(
+      find
+          .descendant(
+            of: find.byType(VanepCheckboxTile),
+            matching: find.byType(RichText),
+          )
+          .first,
+    );
+    expect(label.text.style?.fontWeight, FontWeight.w700);
   });
 }
