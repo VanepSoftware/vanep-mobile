@@ -1,3 +1,4 @@
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
 import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
@@ -39,4 +40,17 @@ DateTime readInstant(Object? raw) {
 
 DateTime? readOptionalInstant(Object? raw) {
   return raw == null ? null : readInstant(raw);
+}
+
+DocumentType readRequirementType(Object? raw) =>
+    requireRead(DocumentType.fromRequirementApi(raw), 'requirement', raw);
+
+List<Map<String, Object?>> readKnownRequirements(Object? raw) {
+  final entries = raw is List ? raw : const <Object?>[];
+  return [
+    for (final entry in entries)
+      if (entry is Map &&
+          DocumentType.fromRequirementApi(entry['requirement']) != null)
+        Map<String, Object?>.from(entry),
+  ];
 }

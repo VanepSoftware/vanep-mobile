@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/negotiations/data/dtos/proposal_dto.dart';
@@ -61,6 +62,28 @@ void main() {
       expect(summary.startsOn, DateTime(2027, 2, 15));
       expect(summary.validUntil, DateTime.utc(2026, 10, 9, 12));
       expect(summary.hasPendingAdjustment, isTrue);
+    });
+
+    test('reads the credential hold of the current proposal', () {
+      final summary = ClientServiceRequestDto.fromJson(
+        clientServiceRequestJson(currentProposal: proposalSummaryJson()),
+      ).currentProposal!;
+      final held = ClientServiceRequestDto.fromJson(
+        clientServiceRequestJson(
+          currentProposal: proposalSummaryJson(
+            awaitingCredentials: true,
+            pendingCredentials: driverPendingCredentialsJson(),
+          ),
+        ),
+      ).currentProposal!;
+
+      expect(summary.awaitingCredentials, isFalse);
+      expect(summary.pendingCredentials, isNull);
+      expect(held.awaitingCredentials, isTrue);
+      expect(
+        held.pendingCredentials!.map((credential) => credential.inReview),
+        [true, false],
+      );
     });
 
     test('a request without a proposal or a rating reads them as absent', () {
@@ -163,6 +186,65 @@ void main() {
       expect(
         () => ProposalDto.fromJson({...proposalJson(), 'totalAmount': null}),
         throwsFormatException,
+      );
+    });
+
+    test('a proposal not accepted yet has no contract nor credential hold', () {
+      final proposal = ProposalDto.fromJson(proposalJson());
+
+      expect(proposal.contractToken, isNull);
+      expect(proposal.awaitingCredentials, isFalse);
+      expect(proposal.pendingCredentials, isNull);
+    });
+
+    test('an accepted proposal reads the token of its contract', () {
+      final proposal = ProposalDto.fromJson(
+        proposalJson(contractToken: 'contract-1'),
+      );
+
+      expect(proposal.contractToken, 'contract-1');
+    });
+
+    test('the client view reads the hold without the pending documents', () {
+      final proposal = ProposalDto.fromJson(
+        proposalJson(awaitingCredentials: true),
+      );
+
+      expect(proposal.awaitingCredentials, isTrue);
+      expect(proposal.pendingCredentials, isNull);
+    });
+
+    test('the driver view reads each pending document and its review', () {
+      final proposal = ProposalDto.fromJson(
+        proposalJson(
+          awaitingCredentials: true,
+          pendingCredentials: driverPendingCredentialsJson(),
+        ),
+      );
+
+      final pending = proposal.pendingCredentials!;
+      expect(pending.map((credential) => credential.requirement), [
+        DocumentType.vehicleInspection,
+        DocumentType.criminalRecord,
+      ]);
+      expect(pending.map((credential) => credential.inReview), [true, false]);
+    });
+
+    test('a pending document of an unknown requirement is skipped', () {
+      final proposal = ProposalDto.fromJson(
+        proposalJson(
+          pendingCredentials: [
+            {'requirement': 'NEW_REQUIREMENT', 'inReview': true},
+            {'requirement': 'DRIVER_LICENSE', 'inReview': false},
+          ],
+        ),
+      );
+
+      expect(
+        proposal.pendingCredentials!.map(
+          (credential) => credential.requirement,
+        ),
+        [DocumentType.driverLicense],
       );
     });
 
