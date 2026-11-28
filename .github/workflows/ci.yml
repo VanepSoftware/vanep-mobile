@@ -17,7 +17,7 @@ permissions:
 jobs:
   changes:
     name: Detecta mudanças de código
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     outputs:
       code: ${{ steps.filter.outputs.code }}
     steps:
@@ -38,60 +38,95 @@ jobs:
               - '!docs/**'
               - '!openspec/**'
 
-  ci:
+  # Testes em 3 shards paralelos (por arquivo). Cada shard publica seu lcov.
+  # Lint roda só no shard 0 para não repetir o analyze nos outros.
+  test:
+    name: Test (shard ${{ matrix.shard }}/3)
     needs: changes
-    runs-on: ubuntu-latest
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-slim
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
     steps:
-      - name: Docs-only PR — skip
-        if: needs.changes.outputs.code != 'true'
-        run: echo "No code changes — skipping CI"
-
-      - if: needs.changes.outputs.code == 'true'
-        uses: actions/checkout@v7
-
-      - name: Install lcov
-        if: needs.changes.outputs.code == 'true'
-        run: sudo apt-get update && sudo apt-get install -y lcov
+      - uses: actions/checkout@v7
 
       - name: Read FVM config
         id: fvm
-        if: needs.changes.outputs.code == 'true'
         uses: kuhnroyal/flutter-fvm-config-action@v3
         with:
           path: .fvmrc
 
-      - if: needs.changes.outputs.code == 'true'
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ steps.fvm.outputs.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
       - name: Install dependencies
-        if: needs.changes.outputs.code == 'true'
         run: flutter pub get
 
       - name: Generate code (build_runner)
-        if: needs.changes.outputs.code == 'true'
         run: dart run build_runner build --delete-conflicting-outputs
 
       - name: Setup env
-        if: needs.changes.outputs.code == 'true'
         run: cp .env.example .env
 
       - name: Lint
-        if: needs.changes.outputs.code == 'true'
+        if: matrix.shard == 0
         run: flutter analyze --fatal-infos
 
       - name: Test with coverage
-        if: needs.changes.outputs.code == 'true'
-        run: flutter test --coverage
+        run: flutter test --coverage --total-shards=3 --shard-index=${{ matrix.shard }}
 
-      - name: Filter coverage
+      - name: Upload coverage do shard
+        uses: actions/upload-artifact@v4
+        with:
+          name: lcov-shard-${{ matrix.shard }}
+          path: coverage/lcov.info
+
+  # Gate unico: o ruleset do repo exige o check "ci". Roda sempre (inclusive docs-only).
+  ci:
+    needs: [changes, test]
+    if: always()
+    runs-on: ubuntu-slim
+    steps:
+      - name: Docs-only PR — skip
+        if: needs.changes.outputs.code != 'true'
+        run: echo "No code changes — skipping CI"
+
+      - name: Falha se algum shard falhou
+        if: needs.changes.outputs.code == 'true' && needs.test.result != 'success'
+        run: |
+          echo "::error::Testes/lint falharam (resultado: ${{ needs.test.result }})"
+          exit 1
+
+      - if: needs.changes.outputs.code == 'true'
+        uses: actions/checkout@v7
+
+      - name: Install lcov
         if: needs.changes.outputs.code == 'true'
         run: |
+          SUDO=""; command -v sudo >/dev/null 2>&1 && SUDO=sudo
+          $SUDO apt-get update && $SUDO apt-get install -y lcov
+
+      - name: Download coverage dos shards
+        if: needs.changes.outputs.code == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: lcov-shard-*
+          path: shards
+
+      - name: Merge + filter coverage
+        if: needs.changes.outputs.code == 'true'
+        run: |
+          mkdir -p coverage
+          args=""
+          for f in shards/*/lcov.info; do args="$args -a $f"; done
+          lcov --ignore-errors unused $args -o coverage/merged.info
           lcov --ignore-errors unused \
-            --remove coverage/lcov.info \
+            --remove coverage/merged.info \
             'lib/main.dart' \
             'lib/**/generated/**' \
             'lib/**/*.g.dart' \
