@@ -1,0 +1,69 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+
+import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/modules/contracts/data/datasources/contract_remote_datasource.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
+import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
+import 'package:vanep_mobile/modules/contracts/domain/repositories/contract_repository.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
+
+class ContractRepositoryImpl implements ContractRepository {
+  const ContractRepositoryImpl({required this.remote});
+
+  final ContractRemoteDataSource remote;
+
+  @override
+  Future<Result<ContractFailure, Contract>> findContract(String token) {
+    return guardContractCall(() => remote.findContract(token));
+  }
+
+  @override
+  Future<Result<ContractFailure, ContractSummary>> findSummary(String token) {
+    return guardContractCall(() => remote.findSummary(token));
+  }
+
+  @override
+  Future<Result<ContractFailure, ContractPdf>> downloadDocument(
+    String token, {
+    required String version,
+  }) {
+    return guardContractCall(
+      () => remote.downloadDocument(token, version: version),
+    );
+  }
+
+  @override
+  Future<Result<ContractFailure, List<Contract>>> findContractsOfLink(
+    String clientDriverToken,
+  ) {
+    return guardContractCall(
+      () => remote.findContractsOfLink(clientDriverToken),
+    );
+  }
+}
+
+Future<Result<ContractFailure, T>> guardContractCall<T>(
+  Future<T> Function() call,
+) async {
+  try {
+    return Ok(await call());
+  } on DioException catch (exception) {
+    return Err(contractFailureOf(exception.response?.statusCode));
+  } on FormatException {
+    return const Err(ContractFailure.unexpected);
+  } on FileSystemException {
+    return const Err(ContractFailure.unexpected);
+  }
+}
+
+ContractFailure contractFailureOf(int? status) {
+  return switch (status) {
+    null => ContractFailure.network,
+    403 => ContractFailure.forbidden,
+    404 => ContractFailure.notFound,
+    _ => ContractFailure.unexpected,
+  };
+}

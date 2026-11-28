@@ -1,0 +1,73 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/modules/contracts/data/datasources/contract_document_cache.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
+
+void main() {
+  late Directory base;
+  late ContractDocumentCache cache;
+
+  setUp(() async {
+    base = await Directory.systemTemp.createTemp('contract-cache');
+    cache = ContractDocumentCache(baseDirectory: () async => base);
+  });
+
+  tearDown(() => base.delete(recursive: true));
+
+  test('nothing is cached before the first download', () async {
+    expect(await cache.find('c1', version: 'abc'), isNull);
+  });
+
+  test('a saved version is found again with its file name', () async {
+    final saved = await cache.save(
+      'c1',
+      version: 'abc',
+      fileName: 'contrato.pdf',
+      bytes: Uint8List.fromList([1, 2, 3]),
+    );
+
+    expect(saved.fileName, 'contrato.pdf');
+    expect(File(saved.path).readAsBytesSync(), [1, 2, 3]);
+    expect(await cache.find('c1', version: 'abc'), saved);
+  });
+
+  test('a new version replaces the old one of the same contract', () async {
+    final old = await cache.save(
+      'c1',
+      version: 'abc',
+      fileName: 'contrato.pdf',
+      bytes: Uint8List.fromList([1]),
+    );
+    await cache.save(
+      'c2',
+      version: 'abc',
+      fileName: 'outro.pdf',
+      bytes: Uint8List.fromList([9]),
+    );
+
+    await cache.save(
+      'c1',
+      version: 'def',
+      fileName: 'contrato.pdf',
+      bytes: Uint8List.fromList([2]),
+    );
+
+    expect(await cache.find('c1', version: 'abc'), isNull);
+    expect(File(old.path).existsSync(), isFalse);
+    expect(await cache.find('c2', version: 'abc'), isA<ContractPdf>());
+  });
+
+  test('a file name with a path keeps only its last part', () async {
+    final saved = await cache.save(
+      'c1',
+      version: 'abc',
+      fileName: '../../etc/contrato.pdf',
+      bytes: Uint8List.fromList([1]),
+    );
+
+    expect(saved.fileName, 'contrato.pdf');
+    expect(saved.path, startsWith(base.path));
+  });
+}

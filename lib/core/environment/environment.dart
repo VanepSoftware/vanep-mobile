@@ -126,6 +126,17 @@ class Environment {
   String clientDriverContractsEndpoint(String clientDriverToken) =>
       '$clientDriversEndpoint/${Uri.encodeComponent(clientDriverToken)}/contracts';
 
+  String get contractsEndpoint => '$authBaseUrl/api/contracts';
+
+  String contractEndpoint(String contractToken) =>
+      '$contractsEndpoint/${Uri.encodeComponent(contractToken)}';
+
+  String contractSummaryEndpoint(String contractToken) =>
+      '${contractEndpoint(contractToken)}/summary';
+
+  String contractDocumentEndpoint(String contractToken) =>
+      '${contractEndpoint(contractToken)}/document';
+
   String get clientsEndpoint => '$authBaseUrl/api/clients';
 
   String get clientsMeEndpoint => '$clientsEndpoint/me';

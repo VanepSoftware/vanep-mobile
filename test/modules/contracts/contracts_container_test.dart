@@ -1,0 +1,31 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
+import 'package:vanep_mobile/core/environment/environment.dart';
+import 'package:vanep_mobile/core/network/dio_client.dart';
+import 'package:vanep_mobile/modules/contracts/contracts_container.dart';
+import 'package:vanep_mobile/modules/contracts/domain/repositories/contract_repository.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/download_contract_document.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract_summary.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contracts_of_link.dart';
+
+void main() {
+  test('resolves the repository and every use case', () {
+    final getIt = GetIt.asNewInstance()
+      ..registerSingleton<Environment>(
+        const Environment(
+          authBaseUrl: 'https://api.example.com',
+          oauthClientId: 'test-client',
+        ),
+      )
+      ..registerSingleton<Dio>(Dio(), instanceName: authenticatedDioName);
+    registerContractsDependencies(getIt);
+
+    expect(getIt<ContractRepository>(), same(getIt<ContractRepository>()));
+    expect(getIt<FindContract>(), isA<FindContract>());
+    expect(getIt<FindContractSummary>(), isA<FindContractSummary>());
+    expect(getIt<DownloadContractDocument>(), isA<DownloadContractDocument>());
+    expect(getIt<FindContractsOfLink>(), isA<FindContractsOfLink>());
+  });
+}

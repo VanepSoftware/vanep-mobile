@@ -26,6 +26,7 @@ import 'package:vanep_mobile/modules/client_home/client_home_container.dart';
 import 'package:vanep_mobile/modules/client_proposals/client_proposals_container.dart';
 import 'package:vanep_mobile/modules/client_vans/client_vans_container.dart';
 import 'package:vanep_mobile/modules/contract_readiness/contract_readiness_container.dart';
+import 'package:vanep_mobile/modules/contracts/contracts_container.dart';
 import 'package:vanep_mobile/modules/conversations/conversations_container.dart';
 import 'package:vanep_mobile/modules/conversations/data/realtime/app_activity_streams.dart';
 import 'package:vanep_mobile/modules/dependents/dependents_container.dart';
@@ -100,6 +101,7 @@ Future<void> main() async {
   registerIbgeLocationsDependencies(getIt);
   registerSchoolsDependencies(getIt);
   registerContractReadinessDependencies(getIt);
+  registerContractsDependencies(getIt);
   registerNegotiationsDependencies(getIt);
   registerDependentsDependencies(getIt);
   registerAssistantDependencies(getIt);
