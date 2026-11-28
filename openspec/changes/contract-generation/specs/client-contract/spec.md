@@ -6,7 +6,7 @@ Mostra ao responsável o contrato gerado no aceite, com o que ele está contrata
 
 ### Requirement: Detalhe do contrato
 
-O detalhe do contrato SHALL carregar o contrato e o resumo em paralelo e mostrar, de cima para baixo:
+O detalhe do contrato SHALL carregar o contrato e, quando ele tem `document`, o resumo (sem documento o back não tem resumo e o detalhe SHALL abrir mesmo assim, sem as linhas Van e Taxa de reserva e sem "Cláusulas em destaque"), e mostrar, de cima para baixo:
 
 - o cabeçalho "Contrato" com "<primeiros nomes dos filhos> · <nome do motorista>";
 - a linha de situação (próximo requisito);
@@ -50,7 +50,7 @@ Em `AWAITING_SIGNATURES` e com o PDF gerado (`document` presente), o rodapé SHA
 #### Scenario: Contrato sem documento
 
 - **WHEN** o contrato não tem `document`
-- **THEN** a linha "Contrato em PDF" e o rodapé de assinatura não aparecem
+- **THEN** o detalhe abre sem pedir o resumo, e não aparecem "Contrato em PDF", "Cláusulas em destaque", as linhas Van e Taxa de reserva nem o rodapé de assinatura
 
 #### Scenario: Recusar ainda não existe
 

@@ -107,7 +107,7 @@ Notas sobre as regras:
 
 - [ ] 7.1 Criar a branch a partir da `feat/VAN-31-m6-pdf-viewer`
 - [ ] 7.2 Testes primeiro para o mapeador puro `buildContractDetailView(contract, summary, viewer)`: nomes do cabeçalho, total e linha de parcelas, van, dias por aluno ("Seg a sex · quarta só ida"), endereço e horário de embarque (uma linha por dia quando variam), partes, linha de situação por lado, ações por lado e por status. Depois implementar
-- [ ] 7.3 Testes primeiro (`bloc_test`) para o `ContractDetailCubit`: carrega contrato e resumo em paralelo; qualquer falha → erro com tentar de novo; 403/404 → sai. Depois implementar
+- [ ] 7.3 Testes primeiro (`bloc_test`) para o `ContractDetailCubit`: carrega o contrato e, só com `document`, o resumo; qualquer falha → erro com tentar de novo; 403/404 → sai. Depois implementar
 - [ ] 7.4 Testes de widget primeiro para a página de detalhe (lado do responsável), a página de cláusulas em destaque e "Recusar contrato" → "Em breve". Depois implementar, reaproveitando seções e linhas do `core/ui` (R10a/R10b)
 - [ ] 7.5 Testes primeiro para as entradas: "Proposta aceita" → detalhe do contrato; proposta `ACCEPTED` com `contractToken` → "Ver contrato"; linha "Contrato" do detalhe da van (aba Vans) → detalhe do contrato da van, e van sem contrato continua como hoje. Depois implementar e remover a folha resumida de contrato do `client_vans` (`_showContractSheet`) com as chaves de ARB que só ela usa (R43)
 - [ ] 7.6 Rodar `make lint` e `make test`; no aparelho: aceitar uma proposta e cair no contrato dela; reabrir por "Encerradas"; abrir pela aba Vans; parar para revisão (R27a)

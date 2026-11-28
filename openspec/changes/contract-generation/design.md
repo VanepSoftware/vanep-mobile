@@ -114,9 +114,9 @@ O montar proposta carrega `LoadMyCompliance` (use case de domínio do `driver_do
 
 Vans `blocked` aparecem desativadas com o primeiro motivo ("Vistoria vencida") e "Resolver" (abre Documentos). Se a van escolhida está `awaitingReview`, ou as credenciais do próprio motorista estão, aparece o aviso da 7c. Se mesmo assim o envio voltar `SendCredentialsInvalid`, a folha da 7b lista os códigos que o back mandou — quem decide é o back.
 
-### D7. Detalhe do contrato = contrato + resumo, lidos em paralelo
+### D7. Detalhe do contrato = contrato + resumo, quando houver documento
 
-O `ContractDetailCubit` carrega `findContract` e `findSummary` em paralelo e expõe uma `ContractDetailView` montada por um mapeador puro (placa e modelo da van pelo resumo; dias por aluno pelos slots dos itens; endereço e horário de embarque pelo item; partes pelos nomes; ações por lado e por status). A mesma página atende os dois lados com um `ContractViewer` (`client` / `driver`), porque as telas 3 e 9 do canvas têm o mesmo layout, com linha de situação e ações diferentes.
+O `ContractDetailCubit` carrega `findContract` e, só se o contrato tem `document`, `findSummary` (o back monta o resumo a partir do documento e responde 404 `contract.document.not_found` sem ele: contratos antigos e os criados pelo admin). Sem resumo, a tela abre sem as linhas Van e Taxa de reserva e sem "Cláusulas em destaque". O cubit expõe uma `ContractDetailView` montada por um mapeador puro (placa e modelo da van pelo resumo; dias por aluno pelos slots dos itens; endereço e horário de embarque pelo item; partes pelos nomes; ações por lado e por status). A mesma página atende os dois lados com um `ContractViewer` (`client` / `driver`), porque as telas 3 e 9 do canvas têm o mesmo layout, com linha de situação e ações diferentes.
 
 ### D8. Linha de situação no lugar do card azul
 
