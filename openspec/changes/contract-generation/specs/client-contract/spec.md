@@ -13,7 +13,7 @@ O detalhe do contrato SHALL carregar o contrato e o resumo em paralelo e mostrar
 - "Resumo do contrato": o total em destaque ("R$ 3.600"), "R$ 300/mês · 12x · todo dia 10" e as linhas Motorista, Van ("Master · QJK2D87"), Aluno(s) ("Pedro · Colégio Delta"), Dias (pelos slots do item: "Seg a sex", "Seg a sex · quarta só ida"), Período ("1 fev a 17 dez 2027") e Taxa de reserva (só quando houver);
 - "Embarque": Endereço (rua, número e complemento; bairro e cidade) e o horário de embarque da ida ("~11:50"); com horários diferentes por dia, uma linha por dia;
 - "Partes": o responsável ("Responsável") e o motorista ("Motorista"), com avatar de iniciais, sem CPF;
-- as linhas "Cláusulas em destaque" e "Contrato em PDF";
+- as linhas "Cláusulas em destaque" e "Contrato em PDF" (esta só quando o contrato tem `document`; contratos criados pelo admin podem não ter);
 - a nota "Alterações de escola, endereço ou dias exigem aditivo aceito pelas duas partes.";
 - as ações (requisito "Ações").
 
@@ -45,7 +45,12 @@ A situação SHALL ser uma linha, não um card. Em `AWAITING_SIGNATURES`, o resp
 
 ### Requirement: Ações
 
-Em `AWAITING_SIGNATURES`, o rodapé SHALL mostrar "Recusar contrato" (secundário, texto de perigo) e "Revisar e assinar" (principal). "Revisar e assinar" SHALL abrir a revisão do contrato. "Recusar contrato" SHALL abrir "Em breve". Os outros status SHALL ficar sem rodapé.
+Em `AWAITING_SIGNATURES` e com o PDF gerado (`document` presente), o rodapé SHALL mostrar "Recusar contrato" (secundário, texto de perigo) e "Revisar e assinar" (principal). "Revisar e assinar" SHALL abrir a revisão do contrato. "Recusar contrato" SHALL abrir "Em breve". Os outros status SHALL ficar sem rodapé.
+
+#### Scenario: Contrato sem documento
+
+- **WHEN** o contrato não tem `document`
+- **THEN** a linha "Contrato em PDF" e o rodapé de assinatura não aparecem
 
 #### Scenario: Recusar ainda não existe
 

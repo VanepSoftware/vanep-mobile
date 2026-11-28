@@ -125,9 +125,10 @@ O canvas tira o card azul de status: a situação é uma linha. `AWAITING_SIGNAT
 ### D9. Revisão no app com o `pdfrx`
 
 - O `ContractDocumentCubit` baixa o PDF uma vez por `pdfSha256` para o cache do app (`path_provider`), com `?v=<pdfSha256>`, para o cache HTTP nunca servir um arquivo velho, e expõe `loading` / `ready(ContractPdf)` / `failure`.
-- `VanepPdfView` em `lib/core/ui/` encapsula o `pdfrx` e informa a página atual e o total de páginas. É o único arquivo que importa o `pdfrx`.
-- **Revisão (3b/3c)**: a caixa "Li e concordo… cláusulas em destaque" fica desabilitada até a última página ter aparecido pelo menos uma vez; "Assinar contrato" só habilita com a caixa marcada e abre a `VanepComingSoonPage`. O link "cláusulas em destaque" abre a 3a.
-- **Visualizador (4a–4c)**: a mesma visualização sem a caixa, com "Compartilhar" (`share_plus`) e "Baixar" (reaproveitando o jeito de baixar arquivo do `driver_documents`).
+- `VanepPdfView` em `lib/core/ui/` encapsula o `pdfrx` e informa a página atual e o total de páginas. É o único arquivo que importa o `pdfrx`. O PDF do contrato usa a `VanepPdfView` dentro das próprias páginas, `ContractPdfPage` e `ContractReviewPage`, e não a `VanepPdfViewerPage`, porque cada uma tem o seu rodapé (ações ou a caixa).
+- **Revisão (3b/3c)**: a caixa "Li e concordo… cláusulas em destaque" fica desabilitada até a última página ter aparecido pelo menos uma vez; "Assinar contrato" só habilita com a caixa marcada e abre a `VanepComingSoonPage`. O link "cláusulas em destaque" abre a 3a. A regra da caixa fica num `ContractReviewCubit`.
+- **Visualizador (4a–4c)**: a mesma visualização sem a caixa, com "Compartilhar" (`FileSharer` em `core/share`, sobre o `share_plus`) e "Baixar" (`FileSaver` em `core/media`, que salva pelo diálogo do sistema com o `FilePicker.saveFile`, para a cópia ficar fora do app; o download do `driver_documents` só guarda no cache).
+- **Contrato sem documento** (criado pelo admin, `document` nulo): sem `pdfSha256` para baixar, o detalhe não mostra "Contrato em PDF" nem "Revisar e assinar"/"Recusar contrato".
 
 *Alternativa considerada:* `flutter_pdfview` (visualização nativa). Rejeitada pelo dono em favor do `pdfrx`. *Alternativa considerada:* abrir no visualizador do sistema com o `open_filex`. Rejeitada: ele não diz se a pessoa chegou à última página.
 
@@ -145,11 +146,13 @@ O `ClientVansRemoteDataSource` para de chamar o endpoint de contratos e de ler J
 |---|---|
 | Responsável · "Proposta aceita" · "Revisar e assinar contrato" | Detalhe do contrato (3) do `acceptedProposal.contractToken` |
 | Responsável · detalhe de uma proposta `ACCEPTED` com `contractToken` | "Ver contrato" → detalhe do contrato (3) |
-| Responsável · Vans · detalhe da van · linha "Contrato" | Detalhe do contrato (3) do contrato escolhido para a van; a folha antiga sai |
+| Responsável · Vans · detalhe da van · linha "Contrato" (também quando se chega à van pelo detalhe do dependente) | Detalhe do contrato (3) do contrato escolhido para a van; a folha antiga sai |
 | Motorista · proposta `ACCEPTED` com `contractToken` | "Ver contrato" → detalhe do contrato (9) |
 | Detalhe do contrato · "Cláusulas em destaque" | Cláusulas (3a) |
 | Detalhe do contrato · "Contrato em PDF" | Visualizador (4a–4c) |
 | Detalhe do contrato · "Revisar e assinar" (responsável, `AWAITING_SIGNATURES`) | Revisão (3b/3c) |
+
+Todas as entradas passam por uma função só no `app.dart`, `openContract(context, token, viewer: client | driver)`, com as mesmas ações de cláusulas, PDF e revisão para os dois lados; o lado do motorista nunca mostra as de assinatura.
 
 ### D13. Card de cadastro do motorista em 4 etapas
 
@@ -161,7 +164,7 @@ Chave do Genwork **VAN-31** (decisão do dono). A pilha é uma fila (decisão do
 
 ### D15. Um visualizador de PDF no app, também para os documentos do motorista
 
-`VanepPdfView` / `VanepPdfViewerPage` (D9) substituem o visualizador do sistema em todo o app. A change `driver-documents` escolheu o `open_filex` (D10 dela) só para não ter biblioteca de PDF — o scanner já dá as imagens das páginas para a prévia; nenhum outro motivo está registrado. Com o `pdfrx` no app, manter dois jeitos de abrir PDF fere a R06 e a R10b. Os dois pontos de uso ("Abrir PDF" na conferência do envio M5 e "Ver arquivo" pelo `DocumentFileCubit`) passam a abrir a `VanepPdfViewerPage`; `FileOpener`, `SystemFileOpener` e `open_filex` saem quando ninguém mais usar. Essa fase não depende das fases de contrato e pode ir para produção sozinha.
+`VanepPdfView` / `VanepPdfViewerPage` (D9) substituem o visualizador do sistema em todo o app (o contrato usa a `VanepPdfView` nas próprias páginas, D9). A change `driver-documents` escolheu o `open_filex` (D10 dela) só para não ter biblioteca de PDF — o scanner já dá as imagens das páginas para a prévia; nenhum outro motivo está registrado. Com o `pdfrx` no app, manter dois jeitos de abrir PDF fere a R06 e a R10b. Os dois pontos de uso ("Abrir PDF" na conferência do envio M5 e "Ver arquivo" pelo `DocumentFileCubit`) passam a abrir a `VanepPdfViewerPage`; `FileOpener`, `SystemFileOpener` e `open_filex` saem quando ninguém mais usar. Essa fase não depende das fases de contrato e pode ir para produção sozinha.
 
 ## Risks / Trade-offs
 

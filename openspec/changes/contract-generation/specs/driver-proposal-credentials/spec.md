@@ -78,7 +78,7 @@ O campo da taxa de reserva no montar proposta (`ComposerMoneyField`, rótulo `pr
 
 ### Requirement: Propostas travadas por credencial na lista
 
-A lista de propostas do motorista SHALL ler `awaitingCredentials` e `pendingCredentials` do resumo da proposta (o back já manda). Uma proposta com credencial pendente que depende do motorista (`inReview: false`) SHALL ir para "Pendentes" com o selo "<documento> · reenvie"; uma proposta em que todas as pendentes estão `inReview: true` SHALL ficar em "Aguardando resposta" com o selo "<documento> em análise". Com mais de uma credencial, o selo SHALL citar a primeira e "+n".
+A lista de propostas do motorista SHALL ler `awaitingCredentials` e `pendingCredentials` do resumo da proposta (o back já manda). Uma proposta com credencial pendente que depende do motorista (`inReview: false`) SHALL ir para "Pendentes" com o selo "<documento> · reenvie"; uma proposta em que todas as pendentes estão `inReview: true` SHALL ficar em "Aguardando resposta" com o selo "<documento> em análise". Com mais de uma credencial, o selo SHALL citar primeiro a que depende do motorista (se houver; senão, a primeira) e "+n", em que n conta as demais.
 
 #### Scenario: Travada por certidão
 

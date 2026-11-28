@@ -105,7 +105,7 @@ Um aceite recusado SHALL abrir uma folha por `AcceptRejection`, sobre a proposta
 
 ### Requirement: "Proposta aceita" abre o contrato
 
-"Revisar e assinar contrato" em "Proposta aceita" SHALL abrir o detalhe do contrato do `contractToken`. O detalhe de uma proposta `ACCEPTED` com `contractToken` SHALL mostrar "Ver contrato", que abre o mesmo detalhe.
+"Revisar e assinar contrato" em "Proposta aceita" SHALL aparecer só quando a proposta aceita tem `contractToken`, e SHALL abrir o detalhe desse contrato. O detalhe de uma proposta `ACCEPTED` com `contractToken` SHALL mostrar "Ver contrato", que abre o mesmo detalhe.
 
 #### Scenario: Proposta aceita aberta de novo
 

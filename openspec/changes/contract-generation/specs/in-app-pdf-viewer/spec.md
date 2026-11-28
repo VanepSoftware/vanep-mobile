@@ -6,7 +6,7 @@ Um visualizador de PDF compartilhado para o app inteiro, para que contratos e do
 
 ### Requirement: Visualizador de PDF compartilhado
 
-`lib/core/ui/` SHALL ter a `VanepPdfView` (as páginas do PDF com zoom e rolagem vertical, o indicador "Página n de N" e um callback com a página atual e o total de páginas) e a `VanepPdfViewerPage` (a visualização numa página com app bar, título, legenda e ações opcionais). Elas SHALL ser o único código que importa o pacote de PDF (`pdfrx`). Os módulos SHALL NOT renderizar PDF de outro jeito (R10b).
+`lib/core/ui/` SHALL ter a `VanepPdfView` (as páginas do PDF com zoom e rolagem vertical, o indicador "Página n de N" e um callback com a página atual e o total de páginas) e a `VanepPdfViewerPage` (a visualização numa página com app bar, título, legenda e ações opcionais). Elas SHALL ser o único código que importa o pacote de PDF (`pdfrx`). Os módulos SHALL NOT renderizar PDF de outro jeito (R10b); uma página com rodapé próprio, como as do contrato, SHALL usar a `VanepPdfView` dentro dela.
 
 #### Scenario: Indicador de página
 
