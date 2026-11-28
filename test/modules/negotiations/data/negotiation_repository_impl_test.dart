@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/negotiations/data/dtos/proposal_dto.dart';
 import 'package:vanep_mobile/modules/negotiations/data/dtos/service_request_dto.dart';
 import 'package:vanep_mobile/modules/negotiations/data/repositories/client_negotiation_repository_impl.dart';
@@ -56,6 +57,86 @@ void main() {
       expect(
         await failureOf(dioFailure(400)),
         const NegotiationInvalidFailure(),
+      );
+    });
+
+    test('409 keeps the code of the problem next to the detail', () async {
+      expect(
+        await failureOf(
+          dioFailure(
+            409,
+            body: {
+              'code': 'proposal.accept.slot_taken',
+              'detail': 'Um dos dependentes já tem contrato.',
+            },
+          ),
+        ),
+        const NegotiationConflictFailure(
+          detail: 'Um dos dependentes já tem contrato.',
+          code: 'proposal.accept.slot_taken',
+        ),
+      );
+    });
+
+    test('422 keeps the code of the problem next to the detail', () async {
+      expect(
+        await failureOf(
+          dioFailure(
+            422,
+            body: {
+              'code': 'proposal.driver_address_required',
+              'detail': 'Cadastre seu endereço.',
+            },
+          ),
+        ),
+        const NegotiationRejectedFailure(
+          detail: 'Cadastre seu endereço.',
+          code: 'proposal.driver_address_required',
+        ),
+      );
+    });
+
+    test('422 reads the failed credentials, skipping unknown ones', () async {
+      expect(
+        await failureOf(
+          dioFailure(
+            422,
+            body: {
+              'code': 'proposal.credentials.invalid',
+              'detail': 'Documentos pendentes.',
+              'failedCredentials': [
+                'CRIMINAL_RECORD',
+                'NEW_REQUIREMENT',
+                'VEHICLE_INSPECTION',
+              ],
+            },
+          ),
+        ),
+        const NegotiationRejectedFailure(
+          detail: 'Documentos pendentes.',
+          code: 'proposal.credentials.invalid',
+          failedCredentials: [
+            DocumentType.criminalRecord,
+            DocumentType.vehicleInspection,
+          ],
+        ),
+      );
+    });
+
+    test('400 keeps the code of the missing consent', () async {
+      expect(
+        await failureOf(
+          dioFailure(
+            400,
+            body: {
+              'code': 'proposal.accept.consent_required',
+              'field': 'childDataConsent',
+            },
+          ),
+        ),
+        const NegotiationInvalidFailure(
+          code: 'proposal.accept.consent_required',
+        ),
       );
     });
 

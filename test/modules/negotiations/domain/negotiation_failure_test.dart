@@ -24,6 +24,21 @@ void main() {
     );
   });
 
+  test('failures with the same detail differ by the code of the problem', () {
+    expect(
+      const NegotiationConflictFailure(detail: 'x', code: 'proposal.expired'),
+      isNot(equals(const NegotiationConflictFailure(detail: 'x'))),
+    );
+    expect(
+      const NegotiationRejectedFailure(detail: 'x', code: 'a'),
+      isNot(equals(const NegotiationRejectedFailure(detail: 'x', code: 'b'))),
+    );
+    expect(
+      const NegotiationInvalidFailure(code: 'proposal.accept.consent_required'),
+      isNot(equals(const NegotiationInvalidFailure())),
+    );
+  });
+
   test('a conflict and a rejection with the same detail differ', () {
     expect(
       const NegotiationConflictFailure(detail: 'x'),
