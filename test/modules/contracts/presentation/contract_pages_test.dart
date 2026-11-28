@@ -125,6 +125,23 @@ void main() {
     expect(calls, ['clauses Pedro', 'pdf c1', 'review c1', 'refuse']);
   });
 
+  testWidgets('a contract without its summary opens without the clauses', (
+    tester,
+  ) async {
+    await pumpDetail(
+      tester,
+      ContractDetailState(
+        status: ContractDetailStatus.ready,
+        contract: contract,
+      ),
+    );
+
+    expect(find.text('Resumo do contrato'), findsOneWidget);
+    expect(find.text('Master · QJK2D87'), findsNothing);
+    expect(find.text('Cláusulas em destaque'), findsNothing);
+    expect(find.text('Partes'), findsOneWidget);
+  });
+
   testWidgets('another status has no footer', (tester) async {
     await pumpDetail(
       tester,

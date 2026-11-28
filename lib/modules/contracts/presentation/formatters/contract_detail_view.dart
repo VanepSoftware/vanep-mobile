@@ -50,6 +50,7 @@ class ContractDetailView extends Equatable {
     required this.boardingRows,
     required this.parties,
     required this.showsSignActions,
+    required this.hasClauses,
     this.statusHint,
   });
 
@@ -73,6 +74,8 @@ class ContractDetailView extends Equatable {
 
   final bool showsSignActions;
 
+  final bool hasClauses;
+
   @override
   List<Object?> get props => [
     caption,
@@ -85,13 +88,14 @@ class ContractDetailView extends Equatable {
     boardingRows,
     parties,
     showsSignActions,
+    hasClauses,
   ];
 }
 
 ContractDetailView buildContractDetailView(
   AppLocalizations l10n, {
   required Contract contract,
-  required ContractSummary summary,
+  required ContractSummary? summary,
   required ContractViewer viewer,
 }) {
   final children = contractChildrenNames(l10n, contract);
@@ -123,6 +127,7 @@ ContractDetailView buildContractDetailView(
       ContractParty(name: contract.driverName, role: l10n.contractPartyDriver),
     ],
     showsSignActions: isClient && isAwaiting,
+    hasClauses: summary != null,
   );
 }
 
@@ -166,11 +171,11 @@ String contractStatusLabel(AppLocalizations l10n, ContractStatus? status) {
 List<ContractDetailRow> contractSummaryRows(
   AppLocalizations l10n,
   Contract contract,
-  ContractSummary summary,
+  ContractSummary? summary,
 ) {
   final items = contract.items;
-  final vehicle = summary.vehicle;
-  final fee = summary.enrollmentFeeCents;
+  final vehicle = summary?.vehicle;
+  final fee = summary?.enrollmentFeeCents;
   return [
     ContractDetailRow(
       label: l10n.contractRowDriver,

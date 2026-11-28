@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
-import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
@@ -16,7 +15,11 @@ import '../contracts_mocks.dart';
 void main() {
   late MockFindContract findContract;
   late MockFindContractSummary findSummary;
-  final contract = TestContract(token: 'c1');
+  final contract = TestContract(
+    token: 'c1',
+    document: const TestContractDocumentInfo(),
+  );
+  final contractWithoutDocument = TestContract(token: 'c1');
   final summary = TestContractSummary();
 
   setUp(() {
@@ -46,24 +49,40 @@ void main() {
     ],
   );
 
-  test('asks for the contract and the summary at the same time', () async {
-    final pendingContract = Completer<Result<ContractFailure, Contract>>();
-    final pendingSummary =
-        Completer<Result<ContractFailure, ContractSummary>>();
-    when(() => findContract('c1')).thenAnswer((_) => pendingContract.future);
-    when(() => findSummary('c1')).thenAnswer((_) => pendingSummary.future);
-    final cubit = build();
-    addTearDown(cubit.close);
+  test(
+    'asks for the summary only once the contract has its document',
+    () async {
+      final pendingContract = Completer<Result<ContractFailure, Contract>>();
+      when(() => findContract('c1')).thenAnswer((_) => pendingContract.future);
+      final cubit = build();
+      addTearDown(cubit.close);
 
-    final loading = cubit.load();
-    await Future<void>.delayed(Duration.zero);
+      final loading = cubit.load();
+      await Future<void>.delayed(Duration.zero);
 
-    verify(() => findContract('c1')).called(1);
-    verify(() => findSummary('c1')).called(1);
-    pendingContract.complete(Ok(contract));
-    pendingSummary.complete(Ok(summary));
-    await loading;
-  });
+      verifyNever(() => findSummary(any()));
+      pendingContract.complete(Ok(contract));
+      await loading;
+      verify(() => findSummary('c1')).called(1);
+    },
+  );
+
+  blocTest<ContractDetailCubit, ContractDetailState>(
+    'a contract without its document opens without the summary',
+    setUp: () =>
+        when(() => findContract('c1'))
+            .thenAnswer((_) async => Ok(contractWithoutDocument)),
+    build: build,
+    act: (cubit) => cubit.load(),
+    expect: () => [
+      const ContractDetailState(status: ContractDetailStatus.loading),
+      ContractDetailState(
+        status: ContractDetailStatus.ready,
+        contract: contractWithoutDocument,
+      ),
+    ],
+    verify: (_) => verifyNever(() => findSummary(any())),
+  );
 
   for (final failure in [ContractFailure.network, ContractFailure.unexpected]) {
     blocTest<ContractDetailCubit, ContractDetailState>(

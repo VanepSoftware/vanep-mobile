@@ -235,4 +235,23 @@ void main() {
       ],
     );
   });
+
+  test('without the summary there is no van, fee nor clauses', () {
+    final view = buildContractDetailView(
+      l10n,
+      contract: TestContract(items: const [pedro]),
+      summary: null,
+      viewer: ContractViewer.client,
+    );
+
+    expect(
+      [for (final row in view.summaryRows) row.label],
+      ['Motorista', 'Aluno', 'Dias', 'Período'],
+    );
+    expect(view.hasClauses, isFalse);
+  });
+
+  test('with the summary the clauses are there', () {
+    expect(viewOf().hasClauses, isTrue);
+  });
 }

@@ -158,3 +158,17 @@ class TestContractSummary implements ContractSummary {
   @override
   final List<ContractClause> clauses;
 }
+
+class TestContractDocumentInfo implements ContractDocumentInfo {
+  const TestContractDocumentInfo({
+    this.templateVersion = 1,
+    this.pdfSha256 = 'abc',
+  });
+
+  @override
+  final int templateVersion;
+  @override
+  final String pdfSha256;
+  @override
+  DateTime get generatedAt => DateTime.utc(2026, 11, 28);
+}

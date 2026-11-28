@@ -66,7 +66,7 @@ class ContractDetailPage extends StatelessWidget {
       builder: (context, state) {
         final contract = state.contract;
         final summary = state.summary;
-        final view = contract == null || summary == null
+        final view = contract == null
             ? null
             : buildContractDetailView(
                 l10n,
@@ -81,12 +81,12 @@ class ContractDetailPage extends StatelessWidget {
             caption: view?.caption,
           ),
           body: switch (state.status) {
-            ContractDetailStatus.ready
-                when view != null && contract != null && summary != null =>
+            ContractDetailStatus.ready when view != null && contract != null =>
               ContractDetailBody(
                 view: view,
-                onOpenClauses: () =>
-                    actions.onOpenClauses(summary, view.childrenNames),
+                onOpenClauses: summary == null
+                    ? null
+                    : () => actions.onOpenClauses(summary, view.childrenNames),
                 onOpenPdf: () => actions.onOpenPdf(contract),
               ),
             ContractDetailStatus.failed => VanepErrorView(
@@ -120,7 +120,7 @@ class ContractDetailBody extends StatelessWidget {
   });
 
   final ContractDetailView view;
-  final VoidCallback onOpenClauses;
+  final VoidCallback? onOpenClauses;
   final VoidCallback onOpenPdf;
 
   @override
@@ -179,11 +179,12 @@ class ContractDetailBody extends StatelessWidget {
         const SizedBox(height: contractSectionSpacing),
         VanepMenuCard(
           items: [
-            VanepMenuItem(
-              label: l10n.contractClausesRow,
-              icon: Icons.gavel_outlined,
-              onTap: onOpenClauses,
-            ),
+            if (onOpenClauses case final onOpenClauses?)
+              VanepMenuItem(
+                label: l10n.contractClausesRow,
+                icon: Icons.gavel_outlined,
+                onTap: onOpenClauses,
+              ),
             VanepMenuItem(
               label: l10n.contractPdfRow,
               icon: Icons.picture_as_pdf_outlined,

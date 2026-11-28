@@ -18,27 +18,44 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
 
   final FindContractSummary findContractSummary;
 
+  // The back builds the summary from the contract document, so a contract
+  // without one (old or created by the admin) has no summary to ask for.
   Future<void> load() async {
     emit(const ContractDetailState(status: ContractDetailStatus.loading));
-    final (contractResult, summaryResult) = await (
-      findContract(contractToken),
-      findContractSummary(contractToken),
-    ).wait;
+    final contractResult = await findContract(contractToken);
     if (isClosed) return;
     final contract = contractResult.valueOrNull;
-    final summary = summaryResult.valueOrNull;
-    if (contract != null && summary != null) {
+    if (contract == null) {
       emit(
         ContractDetailState(
-          status: ContractDetailStatus.ready,
-          contract: contract,
-          summary: summary,
+          status: statusOfFailure(contractResult.errorOrNull),
         ),
       );
       return;
     }
-    final failure = contractResult.errorOrNull ?? summaryResult.errorOrNull;
-    emit(ContractDetailState(status: statusOfFailure(failure)));
+    if (contract.document == null) {
+      emit(
+        ContractDetailState(
+          status: ContractDetailStatus.ready,
+          contract: contract,
+        ),
+      );
+      return;
+    }
+    final summaryResult = await findContractSummary(contractToken);
+    if (isClosed) return;
+    final summary = summaryResult.valueOrNull;
+    emit(
+      summary == null
+          ? ContractDetailState(
+              status: statusOfFailure(summaryResult.errorOrNull),
+            )
+          : ContractDetailState(
+              status: ContractDetailStatus.ready,
+              contract: contract,
+              summary: summary,
+            ),
+    );
   }
 }
 
