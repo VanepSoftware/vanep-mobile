@@ -1,7 +1,11 @@
 import 'package:vanep_mobile/core/domain/calendar_days.dart';
+import 'package:vanep_mobile/core/domain/document_situation.dart';
+import 'package:vanep_mobile/core/formatters/document_situation_label.dart';
+import 'package:vanep_mobile/core/formatters/document_type_label.dart';
 import 'package:vanep_mobile/core/formatters/installments_formatter.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/credential_hold.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_turn.dart';
@@ -135,4 +139,14 @@ String? proposalDraftErrorLabel(
 
 String formatDriverVan(AppLocalizations l10n, DriverVan van) {
   return '${l10n.negotiationVehicle(van.model, van.manufactureYear, van.capacity)} · ${van.plate}';
+}
+
+String credentialHoldLabel(AppLocalizations l10n, CredentialHold hold) {
+  final label = hold.dependsOnDriver
+      ? l10n.driverProposalsCredentialResend(
+          documentTypeLabel(l10n, hold.first),
+        )
+      : documentSituationLabel(l10n, hold.first, DocumentSituation.inReview);
+  if (hold.othersCount == 0) return label;
+  return l10n.driverProposalsCredentialMore(label, hold.othersCount);
 }

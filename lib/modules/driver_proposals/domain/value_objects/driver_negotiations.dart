@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/credential_hold.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_turn.dart';
@@ -37,12 +38,15 @@ class DriverNegotiations extends Equatable {
 
   List<DriverServiceRequest> get pending => [
     for (final request in requests)
-      if (driverTurnOf(request).isDriversTurn) request,
+      if (driverTurnOf(request).isDriversTurn || isHeldOnDriverSide(request))
+        request,
   ];
 
   List<DriverServiceRequest> get awaiting => [
     for (final request in requests)
-      if (driverTurnOf(request) == DriverTurn.waitingForFamily) request,
+      if (driverTurnOf(request) == DriverTurn.waitingForFamily &&
+          !isHeldOnDriverSide(request))
+        request,
   ];
 
   bool get isEmpty => pending.isEmpty && awaiting.isEmpty;
@@ -69,4 +73,9 @@ class DriverNegotiations extends Equatable {
 
   @override
   List<Object?> get props => [requests, loadedAt, totalCount, page, isLastPage];
+}
+
+bool isHeldOnDriverSide(DriverServiceRequest request) {
+  return driverTurnOf(request) == DriverTurn.waitingForFamily &&
+      isHeldByDriver(request.currentProposal);
 }

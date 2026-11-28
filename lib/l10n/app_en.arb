@@ -4248,5 +4248,24 @@
   "contractBoardingFullAddressNote": "The full address only comes with the contract.",
   "contractClausesRowHint": "What the family reads before signing",
   "contractFullPdfRow": "Full contract PDF",
-  "contractFullPdfRowHint": "Read, download or share"
+  "contractFullPdfRowHint": "Read, download or share",
+  "driverProposalsCredentialResend": "{document} · resend",
+  "@driverProposalsCredentialResend": {
+    "placeholders": {
+      "document": {
+        "type": "String"
+      }
+    }
+  },
+  "driverProposalsCredentialMore": "{label} +{count}",
+  "@driverProposalsCredentialMore": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

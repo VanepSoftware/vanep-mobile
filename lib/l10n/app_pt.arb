@@ -2233,5 +2233,7 @@
   "contractBoardingFullAddressNote": "O endereço completo chega só com o contrato.",
   "contractClausesRowHint": "O que a família lê antes de assinar",
   "contractFullPdfRow": "Contrato completo em PDF",
-  "contractFullPdfRowHint": "Ler, baixar ou compartilhar"
+  "contractFullPdfRowHint": "Ler, baixar ou compartilhar",
+  "driverProposalsCredentialResend": "{document} · reenvie",
+  "driverProposalsCredentialMore": "{label} +{count}"
 }

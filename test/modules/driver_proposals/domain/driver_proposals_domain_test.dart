@@ -3,6 +3,7 @@ import 'package:vanep_mobile/core/domain/document_situation.dart';
 import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/compliance_state.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/submission_status.dart';
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/credential_hold.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_negotiations.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_proposal_detail.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/offer_eligibility.dart';
@@ -25,6 +26,26 @@ void main() {
 
       expect(negotiations.pending, [newRequestForSiblings, adjustmentRequest]);
       expect(negotiations.awaiting, [awaitingRequest]);
+    });
+
+    test('a proposal held by a document of the driver is pending', () {
+      final held = heldRequest(const [
+        TestPendingCredential(DocumentType.criminalRecord),
+      ]);
+      final negotiations = driverNegotiationsOf([held]);
+
+      expect(negotiations.pending, [held]);
+      expect(negotiations.awaiting, isEmpty);
+    });
+
+    test('a proposal waiting only for Vanep keeps awaiting the family', () {
+      final held = heldRequest(const [
+        TestPendingCredential(DocumentType.vehicleInspection, inReview: true),
+      ]);
+      final negotiations = driverNegotiationsOf([held]);
+
+      expect(negotiations.pending, isEmpty);
+      expect(negotiations.awaiting, [held]);
     });
 
     test('a closed request is in neither group', () {
@@ -544,6 +565,66 @@ void main() {
             .withPersonalAddress(PersonalAddressStatus.missing)
             .lacksPersonalAddress,
         isTrue,
+      );
+    });
+  });
+
+  group('credentialHoldOf', () {
+    test('a proposal without pending credentials has no hold', () {
+      expect(credentialHoldOf(awaitingRequest.currentProposal), isNull);
+      expect(credentialHoldOf(null), isNull);
+    });
+
+    test('one document of the driver names it', () {
+      expect(
+        credentialHoldOf(
+          heldRequest(const [
+            TestPendingCredential(DocumentType.criminalRecord),
+          ]).currentProposal,
+        ),
+        const CredentialHold(
+          first: DocumentType.criminalRecord,
+          dependsOnDriver: true,
+          othersCount: 0,
+        ),
+      );
+    });
+
+    test('the document of the driver comes first among the others', () {
+      expect(
+        credentialHoldOf(
+          heldRequest(const [
+            TestPendingCredential(
+              DocumentType.vehicleInspection,
+              inReview: true,
+            ),
+            TestPendingCredential(DocumentType.criminalRecord),
+            TestPendingCredential(DocumentType.driverLicense, inReview: true),
+          ]).currentProposal,
+        ),
+        const CredentialHold(
+          first: DocumentType.criminalRecord,
+          dependsOnDriver: true,
+          othersCount: 2,
+        ),
+      );
+    });
+
+    test('documents only in review wait for Vanep', () {
+      expect(
+        credentialHoldOf(
+          heldRequest(const [
+            TestPendingCredential(
+              DocumentType.vehicleInspection,
+              inReview: true,
+            ),
+          ]).currentProposal,
+        ),
+        const CredentialHold(
+          first: DocumentType.vehicleInspection,
+          dependsOnDriver: false,
+          othersCount: 0,
+        ),
       );
     });
   });

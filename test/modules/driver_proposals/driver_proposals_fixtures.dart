@@ -117,3 +117,20 @@ const testPersonalAddress = PersonalAddress(
   stateUf: 'DF',
   countryIsoCode: 'BR',
 );
+
+DriverServiceRequest heldRequest(
+  List<TestPendingCredential> credentials, {
+  String token = 'request-held',
+}) {
+  return TestDriverServiceRequest(
+    token: token,
+    status: ServiceRequestStatus.answered,
+    currentProposal: TestProposalSummary(
+      token: 'proposal-held',
+      validUntil: DateTime(2026, 10, 7, 12),
+      awaitingCredentials: true,
+      pendingCredentials: credentials,
+    ),
+    clientFirstName: 'Teles',
+  );
+}

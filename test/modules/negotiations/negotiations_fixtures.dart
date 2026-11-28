@@ -1,3 +1,4 @@
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/pending_credential.dart';
@@ -527,4 +528,14 @@ class TestProposal implements Proposal {
 
   @override
   final DateTime updatedAt;
+}
+
+class TestPendingCredential implements PendingCredential {
+  const TestPendingCredential(this.requirement, {this.inReview = false});
+
+  @override
+  final DocumentType requirement;
+
+  @override
+  final bool inReview;
 }
