@@ -8,7 +8,11 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf
 const String contractsCacheFolderName = 'vanep_contracts';
 
 // One folder per contract and PDF version (its sha256): the same version is
-// read again without a request, and a new version replaces the old one.
+// read again without a request, and a new version replaces the old one. The
+// PDF is written to a ".part" file and renamed when complete, so an app killed
+// mid-write never leaves a broken PDF that would be served from the cache.
+const String partialFileSuffix = '.part';
+
 class ContractDocumentCache {
   ContractDocumentCache({Future<Directory> Function()? baseDirectory})
     : baseDirectory = baseDirectory ?? getTemporaryDirectory;
@@ -19,7 +23,7 @@ class ContractDocumentCache {
     final folder = await versionFolderOf(token, version);
     if (!folder.existsSync()) return null;
     for (final entry in folder.listSync()) {
-      if (entry is File) {
+      if (entry is File && !entry.path.endsWith(partialFileSuffix)) {
         return ContractPdf(
           path: entry.path,
           fileName: lastSegmentOf(entry.path),
@@ -41,8 +45,9 @@ class ContractDocumentCache {
       version,
     )).create(recursive: true);
     final name = lastSegmentOf(fileName);
-    final file = File('${folder.path}/$name');
-    await file.writeAsBytes(bytes, flush: true);
+    final partial = File('${folder.path}/$name$partialFileSuffix');
+    await partial.writeAsBytes(bytes, flush: true);
+    final file = await partial.rename('${folder.path}/$name');
     return ContractPdf(path: file.path, fileName: name);
   }
 

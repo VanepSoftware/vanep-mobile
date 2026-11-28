@@ -70,4 +70,28 @@ void main() {
     expect(saved.fileName, 'contrato.pdf');
     expect(saved.path, startsWith(base.path));
   });
+
+  test('a write cut in the middle is never found as the PDF', () async {
+    final folder = Directory('${base.path}/vanep_contracts/c1-abc')
+      ..createSync(recursive: true);
+    File('${folder.path}/contrato.pdf.part').writeAsBytesSync([1]);
+
+    expect(await cache.find('c1', version: 'abc'), isNull);
+  });
+
+  test('saving leaves only the finished PDF in the folder', () async {
+    final saved = await cache.save(
+      'c1',
+      version: 'abc',
+      fileName: 'contrato.pdf',
+      bytes: Uint8List.fromList([1, 2]),
+    );
+
+    expect(
+      Directory(File(saved.path).parent.path)
+          .listSync()
+          .map((entry) => lastSegmentOf(entry.path)),
+      ['contrato.pdf'],
+    );
+  });
 }
