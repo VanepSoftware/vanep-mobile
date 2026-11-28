@@ -19,7 +19,7 @@ O detalhe do contrato do motorista SHALL usar a mesma página do responsável (d
 
 - o cabeçalho "Contrato" com "<primeiros nomes dos filhos> · <nome do responsável>";
 - a linha de situação: em `AWAITING_SIGNATURES`, "Aguardando <primeiro nome do responsável> assinar" com o ícone de ampulheta, sem contagem de horas;
-- "Resumo do contrato": total, "12x de R$ 620 · todo dia 10", Van, Período, Taxa de reserva (quando houver);
+- "Resumo do contrato": total, "R$ 620/mês · 12x · todo dia 10", Van, Período, Taxa de reserva (quando houver);
 - "Alunos": uma linha por item, "<nome> · <escola>" com os dias e trechos ("Seg a sex · ida e volta");
 - "Embarque": Endereço (completo, do item) e o horário de embarque, com a nota "O endereço completo chega só com o contrato.";
 - "Partes": o responsável ("Responsável") e o motorista ("Motorista · você");

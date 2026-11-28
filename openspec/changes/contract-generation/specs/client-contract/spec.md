@@ -10,8 +10,8 @@ O detalhe do contrato SHALL carregar o contrato e o resumo em paralelo e mostrar
 
 - o cabeçalho "Contrato" com "<primeiros nomes dos filhos> · <nome do motorista>";
 - a linha de situação (próximo requisito);
-- "Resumo do contrato": o total em destaque ("R$ 3.600"), "12x de R$ 300 · todo dia 10" e as linhas Motorista, Van ("Master · QJK2D87"), Aluno(s) ("Pedro · Colégio Delta"), Dias (pelos slots do item: "Seg a sex", "Seg a sex · quarta só ida"), Período ("1º fev a 17 dez 2027") e Taxa de reserva (só quando houver);
-- "Embarque": Endereço (rua, número e complemento; bairro e cidade) e o horário de embarque da ida ("~11h50"); com horários diferentes por dia, uma linha por dia;
+- "Resumo do contrato": o total em destaque ("R$ 3.600"), "R$ 300/mês · 12x · todo dia 10" e as linhas Motorista, Van ("Master · QJK2D87"), Aluno(s) ("Pedro · Colégio Delta"), Dias (pelos slots do item: "Seg a sex", "Seg a sex · quarta só ida"), Período ("1 fev a 17 dez 2027") e Taxa de reserva (só quando houver);
+- "Embarque": Endereço (rua, número e complemento; bairro e cidade) e o horário de embarque da ida ("~11:50"); com horários diferentes por dia, uma linha por dia;
 - "Partes": o responsável ("Responsável") e o motorista ("Motorista"), com avatar de iniciais, sem CPF;
 - as linhas "Cláusulas em destaque" e "Contrato em PDF";
 - a nota "Alterações de escola, endereço ou dias exigem aditivo aceito pelas duas partes.";

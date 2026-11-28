@@ -74,11 +74,11 @@ Os DTOs convertem os números `BigDecimal` do JSON em centavos inteiros na front
 
 | `SendRejection` | code |
 |---|---|
-| `driverAddressRequired` | `proposal.driver_address_required` |
-| `credentialsInvalid(List<DocumentType>)` | `proposal.credentials.invalid` + `failedCredentials` |
+| `SendDriverAddressRequired` | `proposal.driver_address_required` |
+| `SendCredentialsInvalid(List<DocumentType>)` | `proposal.credentials.invalid` + `failedCredentials` |
 | `null` (desconhecido) | tratamento genérico com o `detail` |
 
-O mapeamento fica num lugar só, em `negotiations/domain/value_objects/`; as telas decidem pelo value object, nunca por string. O texto de cada folha vem do ARB (o texto do canvas), não do `detail` do back, porque o texto do canvas é específico da tela ("O Pedro já possui…").
+O mapeamento fica num lugar só, em `negotiations/domain/value_objects/`; as telas decidem pelo value object, nunca por string. O texto de cada folha vem do ARB (o texto do canvas), não do `detail` do back, porque o texto do canvas é específico da tela ("Pedro já possui…").
 
 *Nota:* a PR aberta #207 (VAN-89) cria um `ApiProblem` compartilhado em `core/network`. Por decisão do dono, esta change parte da `main`; quando a #207 entrar, a leitura do `code` passa para o `ApiProblem` e os value objects ficam como estão (Riscos).
 
@@ -112,7 +112,7 @@ O montar proposta carrega `LoadMyCompliance` (use case de domínio do `driver_do
 - `awaitingReview(reasons)` quando o que falta tem um envio `PENDING` (depende da Vanep);
 - `eligible` nos outros casos.
 
-Vans `blocked` aparecem desativadas com o primeiro motivo ("Vistoria vencida") e "Resolver" (abre Documentos). Se a van escolhida está `awaitingReview`, ou as credenciais do próprio motorista estão, aparece o aviso da 7c. Se mesmo assim o envio voltar `credentialsInvalid`, a folha da 7b lista os códigos que o back mandou — quem decide é o back.
+Vans `blocked` aparecem desativadas com o primeiro motivo ("Vistoria vencida") e "Resolver" (abre Documentos). Se a van escolhida está `awaitingReview`, ou as credenciais do próprio motorista estão, aparece o aviso da 7c. Se mesmo assim o envio voltar `SendCredentialsInvalid`, a folha da 7b lista os códigos que o back mandou — quem decide é o back.
 
 ### D7. Detalhe do contrato = contrato + resumo, lidos em paralelo
 

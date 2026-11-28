@@ -37,7 +37,7 @@ O montar proposta SHALL carregar o compliance do motorista (`LoadMyCompliance`) 
 
 ### Requirement: Aviso de credencial em análise
 
-Quando a van escolhida ou as credenciais do próprio motorista estão `awaitingReview`, o montar proposta SHALL mostrar no topo "<documento> em análise" — "Você pode enviar. A família só poderá aceitar quando a Vanep liberar o documento." — e "Enviar proposta" SHALL continuar habilitado. Com mais de um documento em análise, o título SHALL ser "Documentos em análise".
+Quando a van escolhida ou as credenciais do próprio motorista estão `awaitingReview`, o montar proposta SHALL mostrar no topo "<documento> em análise", sem o nome da van ("Vistoria em análise"), — "Você pode enviar. A família só poderá aceitar quando a Vanep liberar o documento." — e "Enviar proposta" SHALL continuar habilitado. Com mais de um documento em análise, o título SHALL ser "Documentos em análise".
 
 #### Scenario: Envio com vistoria em análise
 
@@ -46,12 +46,12 @@ Quando a van escolhida ou as credenciais do próprio motorista estão `awaitingR
 
 ### Requirement: Envio bloqueado pelas credenciais do motorista
 
-Quando o envio volta `SendRejection.credentialsInvalid`, o app SHALL abrir a folha "Proposta não enviada" — "Estes documentos dependem de você. Envie a versão nova para poder mandar a proposta:" — listando cada credencial recusada pelo back com o nome do documento, a placa da van para documento de van e a situação quando o compliance carregado souber ("Vencida", "Recusada", "Pendente de envio"). Ações: "Fechar" e "Ver documentos". O rascunho SHALL ser mantido.
+Quando o envio volta `SendCredentialsInvalid` (subtipo de `SendRejection`), o app SHALL abrir a folha "Proposta não enviada" — "Estes documentos dependem de você. Envie a versão nova para poder mandar a proposta:" — listando cada credencial recusada pelo back numa linha: no título, a situação quando o compliance carregado souber ("Vistoria vencida", "Certidão criminal recusada", pelas mensagens com gênero do requisito "Nome e situação do documento") ou só o nome do documento (`documentTypeLabel`); embaixo, a van ("Sprinter · SDF4E21") para documento de van, ou "Documento pessoal". Se a lista vier vazia (o back citou só requisitos que o app não conhece), a folha SHALL mostrar um texto genérico, sem lista. Ações: "Fechar" e "Ver documentos". O rascunho SHALL ser mantido.
 
 #### Scenario: Duas credenciais recusadas
 
 - **WHEN** o back responde 422 `proposal.credentials.invalid` com `["CRIMINAL_RECORD", "VEHICLE_INSPECTION"]`
-- **THEN** a folha lista "Antecedentes criminais · Recusada" e "Vistoria · Sprinter · SDF4E21 · Vencida"
+- **THEN** a folha lista "Certidão criminal recusada" com "Documento pessoal" embaixo, e "Vistoria vencida" com "Sprinter · SDF4E21" embaixo
 
 #### Scenario: Rascunho mantido
 
@@ -60,7 +60,7 @@ Quando o envio volta `SendRejection.credentialsInvalid`, o app SHALL abrir a fol
 
 ### Requirement: Endereço pessoal obrigatório para enviar
 
-O montar proposta SHALL consultar `FindMyPersonalAddress` (`auth/domain`) ao abrir e ao voltar do formulário de endereço. Sem endereço, SHALL mostrar no topo "Cadastre seu endereço para enviar" — "Ele vai no contrato para identificar você." — com "Cadastrar endereço", e "Enviar proposta" SHALL ficar desabilitado. "Cadastrar endereço" SHALL chamar o callback `openPersonalAddress` que o `app.dart` passa ao `driver_proposals` (R02). Se a consulta falhar, o envio SHALL continuar habilitado e o back decide. Se o envio voltar `SendRejection.driverAddressRequired`, o mesmo aviso SHALL aparecer.
+O montar proposta SHALL consultar `FindMyPersonalAddress` (`auth/domain`) ao abrir e ao voltar do formulário de endereço. Sem endereço, SHALL mostrar no topo "Cadastre seu endereço para enviar" — "Ele vai no contrato para identificar você." — com "Cadastrar endereço", e "Enviar proposta" SHALL ficar desabilitado. "Cadastrar endereço" SHALL chamar o callback `openPersonalAddress` que o `app.dart` passa ao `driver_proposals` (R02). Se a consulta falhar, o envio SHALL continuar habilitado e o back decide. Se o envio voltar `SendDriverAddressRequired`, o mesmo aviso SHALL aparecer.
 
 #### Scenario: Endereço cadastrado
 
@@ -83,7 +83,7 @@ A lista de propostas do motorista SHALL ler `awaitingCredentials` e `pendingCred
 #### Scenario: Travada por certidão
 
 - **WHEN** o resumo tem `pendingCredentials: [{requirement: CRIMINAL_RECORD, inReview: false}]`
-- **THEN** o card fica em "Pendentes" com "Antecedentes criminais · reenvie"
+- **THEN** o card fica em "Pendentes" com "Certidão criminal · reenvie"
 
 #### Scenario: Esperando a Vanep
 

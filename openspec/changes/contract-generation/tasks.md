@@ -37,8 +37,8 @@ Notas sobre as regras:
 
 ## Preparação — branch da spec (`feat/VAN-31-spec-contract-generation`)
 
-- [ ] 0.1 Criar a branch a partir da `main`, só com `openspec/changes/contract-generation/`
-- [ ] 0.2 Abrir o PR da spec (só depois de aprovação explícita); ele é a base de toda a pilha
+- [x] 0.1 Criar a branch a partir da `main`, só com `openspec/changes/contract-generation/`
+- [ ] 0.2 Abrir o PR da spec (só depois de aprovação explícita); ele é a base de toda a pilha — *pendente: a pilha fica só local até o dono liberar o PR*
 
 ## 1. Fase 1 — `DocumentType` no core e dados da negociação (`feat/VAN-31-m1-negotiation-data`)
 
@@ -47,7 +47,7 @@ Notas sobre as regras:
 - [ ] 1.3 Mover `driver_documents/domain/value_objects/document_type.dart` (`DocumentType` e `DocumentKind`) para `lib/core/domain/document_type.dart` e o `documentTypeLabel` para `lib/core/formatters/`, trocando os imports, sem cópia; `grep -rn "enum DocumentType" lib` encontra uma definição; os testes do `driver_documents` continuam verdes
 - [ ] 1.4 Testes primeiro para o `ProposalDto` e o `ProposalSummaryDto` com JSON do back local (`VAN-31/6-document-http`): `contractToken` (nulo e preenchido), `awaitingCredentials`, `pendingCredentials` (nulo para o responsável; duas entradas com `inReview` para o motorista, lidas como `DocumentType`). Depois adicionar os getters em `Proposal`, `ProposalSummary` e `PendingCredential` (D5), atualizar os DTOs e rodar `make build`
 - [ ] 1.5 Testes primeiro para o `negotiationFailureFrom`: 409 e 422 guardam `detail` e `code`; 400 guarda `code` (`proposal.accept.consent_required`); `failedCredentials` vira uma lista. Depois adicionar o `code` nas três falhas
-- [ ] 1.6 Testes primeiro para `AcceptRejection.fromCode` e `SendRejection.fromFailure` (cada linha das tabelas do D3; desconhecido → `null`; `credentialsInvalid` com os `DocumentType`); depois implementá-los em `negotiations/domain/value_objects/`
+- [ ] 1.6 Testes primeiro para `AcceptRejection.fromCode` e `SendRejection.fromFailure` (cada linha das tabelas do D3; desconhecido → `null`; `SendCredentialsInvalid` com os `DocumentType`); depois implementá-los em `negotiations/domain/value_objects/`
 - [ ] 1.7 Atualizar os testes existentes que montam `Proposal`, `ProposalSummary` ou as falhas, para cada teste passar nesta branch sozinha
 - [ ] 1.8 Rodar `make lint` e `make test`; parar para revisão (R27a)
 - [ ] 1.9 Abrir o PR (só depois de aprovação explícita)
@@ -67,7 +67,7 @@ Notas sobre as regras:
 - [ ] 3.1 Criar a branch a partir da `feat/VAN-31-m2-client-accept`
 - [ ] 3.2 Testes primeiro para os textos de situação com gênero (vencido/a, recusado/a, pendente, em análise) para os 7 tipos; depois adicionar as mensagens `select` no `app_pt.arb` e no `app_en.arb` e a função em `core/formatters/`; rodar `make translate`
 - [ ] 3.3 Testes primeiro para `offerEligibilityOf` (D6): cada `ComplianceState` com e sem envio pendente, para requisitos do motorista e da van, requisitos opcionais ignorados; primeiro motivo; depois implementar
-- [ ] 3.4 Testes primeiro (`bloc_test`) para o montar proposta: carrega o compliance com as vans (falha → todas selecionáveis); van bloqueada não é selecionável; aviso de análise; `FindMyPersonalAddress` sem endereço → aviso e envio desabilitado, que somem depois de salvar o endereço (falha na consulta → envio habilitado); `SendRejection.credentialsInvalid` → dados da folha com nomes, placa e situações, rascunho mantido; `driverAddressRequired` → aviso. Depois implementar
+- [ ] 3.4 Testes primeiro (`bloc_test`) para o montar proposta: carrega o compliance com as vans (falha → todas selecionáveis); van bloqueada não é selecionável; aviso de análise; `FindMyPersonalAddress` sem endereço → aviso e envio desabilitado, que somem depois de salvar o endereço (falha na consulta → envio habilitado); `SendCredentialsInvalid` → dados da folha com nomes, placa e situações, rascunho mantido; `SendDriverAddressRequired` → aviso. Depois implementar
 - [ ] 3.5 Testes de widget primeiro para o seletor de van (7a), o aviso de análise (7c), a folha de bloqueio (7b), o aviso de endereço (8d) e a linha de apoio "Garante a vaga." no campo da taxa (chave própria, rótulo compartilhado intacto). Depois implementar e passar o callback `openPersonalAddress` no `app.dart`
 - [ ] 3.6 Rodar `make lint` e `make test`; no aparelho contra o back local: enviar com van vencida, com documento em análise, com certidão recusada, sem endereço; parar para revisão (R27a)
 - [ ] 3.7 Abrir o PR (só depois de aprovação explícita)

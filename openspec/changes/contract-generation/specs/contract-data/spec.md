@@ -39,7 +39,7 @@ Os endpoints SHALL vir do `Environment` (R09).
 
 ### Requirement: Modelo do contrato
 
-`Contract` SHALL ter: `token`, `status` (`ContractStatus`), `clientName`, `driverName`, `vehicleToken` (anulável), `startsOn`, `endsOn`, `totalAmountCents`, `installments`, `installmentAmountCents`, `lastInstallmentAmountCents`, `dueDay`, `items` e `document` (anulável, para contratos criados pelo admin). `ContractItem` SHALL ter os nomes do dependente e da escola, o endereço completo de embarque (rua, número, complemento, bairro, cidade, CEP) e os `ScheduleSlot`s reaproveitados do `negotiations`. O dinheiro SHALL ser centavos inteiros, convertidos na fronteira do DTO.
+`Contract` SHALL ter: `token`, `status` (`ContractStatus`), `clientName`, `driverName`, `vehicleToken` (anulável), `startsOn`, `endsOn`, `totalAmountCents`, `installments`, `installmentAmountCents`, `lastInstallmentAmountCents`, `dueDay`, `items` e `document` (anulável, para contratos criados pelo admin). `ContractItem` SHALL ter os nomes do dependente e da escola, o endereço completo de embarque (rua, número, complemento, bairro, cidade, CEP) e os `ScheduleSlot`s reaproveitados de `core/domain/schedule/`. O dinheiro SHALL ser centavos inteiros, convertidos na fronteira do DTO.
 
 #### Scenario: Valor com centavos
 

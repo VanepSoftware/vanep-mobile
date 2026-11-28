@@ -38,7 +38,7 @@ Antes de abrir a folha de consentimento, o app SHALL consultar a prontidão cont
 
 ### Requirement: Folha de consentimento
 
-A folha SHALL ter o título "Aceitar proposta" e: Motorista (nome), Valor ("12x de R$ 300"), Início ("1º fev 2027"), e a caixa "Autorizo o compartilhamento dos dados do <primeiro nome ou nomes> com o motorista" com a linha de apoio "Nome, escola e endereço de embarque, exclusivamente para a prestação do serviço (LGPD).". O "Aceitar" da folha SHALL ficar desabilitado até a caixa ser marcada; "Voltar" fecha a folha sem aceitar. Se o back responder `consentRequired` (400), a folha SHALL abrir de novo com a caixa desmarcada.
+A folha SHALL ter o título "Aceitar proposta" e: Motorista (nome), Valor ("R$ 300/mês · 12x", pelo `formatInstallments`), Início ("1 fev 2027", pelo `formatCalendarDate`), e a caixa "Autorizo o compartilhamento dos dados de <primeiro nome ou nomes> com o motorista" (sem artigo: o pedido e a proposta não trazem o gênero do aluno) com a linha de apoio "Nome, escola e endereço de embarque, exclusivamente para a prestação do serviço (LGPD).". O "Aceitar" da folha SHALL ficar desabilitado até a caixa ser marcada; "Voltar" fecha a folha sem aceitar. Se o back responder `consentRequired` (400), a folha SHALL abrir de novo com a caixa desmarcada.
 
 #### Scenario: Caixa desmarcada
 
@@ -48,7 +48,7 @@ A folha SHALL ter o título "Aceitar proposta" e: Motorista (nome), Valor ("12x 
 #### Scenario: Dois filhos
 
 - **WHEN** a proposta é para o Pedro e a Ana
-- **THEN** a caixa diz "Autorizo o compartilhamento dos dados do Pedro e da Ana com o motorista"
+- **THEN** a caixa diz "Autorizo o compartilhamento dos dados de Pedro e Ana com o motorista"
 
 #### Scenario: Aceite com sucesso
 
@@ -75,8 +75,8 @@ Um aceite recusado SHALL abrir uma folha por `AcceptRejection`, sobre a proposta
 
 | Recusa | Título | Texto | Ações |
 |---|---|---|---|
-| `slotTaken` | Horário já contratado | "O <nome> já possui contrato assinado em um dos dias e trechos desta proposta. Solicite ao motorista uma nova versão sem esses horários." Com mais de um filho: "Um dos alunos já possui…" | Fechar · Pedir ajuste |
-| `stale` | Proposta desatualizada | "Houve alterações desde o envio, como escola, endereço ou dias do <nome>, ou a van oferecida. Solicite uma nova versão ao motorista." | Fechar · Pedir ajuste |
+| `slotTaken` | Horário já contratado | "<nome> já possui contrato assinado em um dos dias e trechos desta proposta. Solicite ao motorista uma nova versão sem esses horários." Com mais de um filho: "Um dos alunos já possui…" | Fechar · Pedir ajuste |
+| `stale` | Proposta desatualizada | "Houve alterações desde o envio, como escola, endereço ou dias de <nome>, ou a van oferecida. Solicite uma nova versão ao motorista." | Fechar · Pedir ajuste |
 | `expired` | Proposta expirada | "A validade terminou em <dd/mm>. O pedido permanece aberto por mais 3 dias para o envio de uma nova versão." | Fechar · Abrir conversa |
 | `clientAddressRequired` | Endereço obrigatório | "O contrato identifica as partes pelo endereço. Cadastre o seu para concluir o aceite." | Agora não · Cadastrar |
 | `driverPending` | Aceite indisponível | "O motorista está regularizando a documentação. O aceite será liberado após a aprovação da Vanep. Se isso não ocorrer até <dd/mm>, a proposta expira." | Fechar · Abrir conversa |
