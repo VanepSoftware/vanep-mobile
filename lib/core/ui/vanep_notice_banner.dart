@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/core/ui/vanep_link_button.dart';
 
 const double noticeIconSize = 22;
 
@@ -11,18 +12,23 @@ class VanepNoticeBanner extends StatelessWidget {
     this.title,
     this.message,
     this.icon = Icons.info_outline,
+    this.actionLabel,
+    this.onAction,
     super.key,
   }) : assert(title != null || message != null);
 
   final String? title;
   final String? message;
   final IconData icon;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final title = this.title;
     final message = this.message;
+    final actionLabel = this.actionLabel;
     final centered = title == null || message == null;
     return Material(
       color: palette.warningSurface,
@@ -60,6 +66,10 @@ class VanepNoticeBanner extends StatelessWidget {
                         height: 1.45,
                       ),
                     ),
+                  if (actionLabel != null) ...[
+                    const SizedBox(height: 4),
+                    VanepLinkButton(label: actionLabel, onPressed: onAction),
+                  ],
                 ],
               ),
             ),

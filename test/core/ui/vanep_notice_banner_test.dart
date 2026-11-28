@@ -55,4 +55,24 @@ void main() {
     );
     expect(find.byType(Text), findsOneWidget);
   });
+
+  testWidgets('an action under the message reports taps', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      localizedHarness(
+        Scaffold(
+          body: VanepNoticeBanner(
+            title: 'Cadastre seu endereço para enviar',
+            message: 'Ele vai no contrato.',
+            actionLabel: 'Cadastrar endereço',
+            onAction: () => taps++,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Cadastrar endereço'));
+
+    expect(taps, 1);
+  });
 }
