@@ -2735,6 +2735,7 @@
   "clientVansDependentsSection": "Dependents in this van",
   "clientVansChatDriver": "Chat with driver",
   "clientVansContractDetails": "View contract",
+  "clientVansContractStatusUnknown": "Status not informed",
   "clientVansActiveBadge": "Active",
   "clientVansPendingBadge": "Pending",
   "clientVansDueDay": "Due every day {day}",

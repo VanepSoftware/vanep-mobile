@@ -1233,6 +1233,7 @@
   "clientVansDependentsSection": "Dependentes nesta van",
   "clientVansChatDriver": "Conversar com motorista",
   "clientVansContractDetails": "Ver contrato",
+  "clientVansContractStatusUnknown": "Situação não informada",
   "clientVansActiveBadge": "Ativa",
   "clientVansPendingBadge": "Pendente",
   "clientVansDueDay": "Vencimento todo dia {day}",
