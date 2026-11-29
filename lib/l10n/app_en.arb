@@ -1639,6 +1639,33 @@
   "dependentSchoolSearchPrompt": "Search for the school by its name.",
   "dependentSchoolSearchEmpty": "No school found with this name.",
   "dependentSchoolSearchUnavailable": "School search is unavailable. Try again in a moment.",
+  "placeDistanceMeters": "{meters} m",
+  "placeDistanceKilometers": "{kilometers} km",
+  "placeSuggestionDistanceAndRegion": "{distance} · {region}",
+  "@placeDistanceMeters": {
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      }
+    }
+  },
+  "@placeDistanceKilometers": {
+    "placeholders": {
+      "kilometers": {
+        "type": "String"
+      }
+    }
+  },
+  "@placeSuggestionDistanceAndRegion": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "region": {
+        "type": "String"
+      }
+    }
+  },
   "dependentSchoolDaysWeek": "Week",
   "dependentSchoolDaysLoadError": "Could not load the school days.",
   "dependentSchoolDayHasClass": "{day}: has class",
@@ -3432,7 +3459,6 @@
   "assistantNoShowReasonReturnedHome": "Had to go back home",
   "assistantNoShowReasonPickedUpByGuardian": "Picked up by the guardian",
   "assistantNoShowReasonSick": "Felt sick",
-  "assistantStatusNotGoingToday": "Not going today",
   "assistantHomeGreeting": "Hi, {name}!",
   "@assistantHomeGreeting": {
     "placeholders": {
@@ -3441,7 +3467,6 @@
       }
     }
   },
-  "assistantHomeNoVanSubtitle": "Your assistant account is ready.",
   "assistantHomeNoVanTitle": "No van yet",
   "assistantHomeNoVanBody": "Ask the driver to invite you",
   "assistantHomeNoVanHint": "The invite arrives at this e-mail and shows up here for you to accept.",
@@ -3467,7 +3492,6 @@
   "assistantHomeCapabilityHidden": "Prices, contracts and documents: only the driver",
   "assistantHomeInviteSubtitle": "You received an invite.",
   "assistantHomeTodayOutbound": "Today · outbound",
-  "assistantHomeTodayReturn": "Today · return",
   "assistantHomeNotStarted": "Not started",
   "assistantHomeNoTripToday": "No route today",
   "assistantHomeVanLabel": "{driver} · {model} {plate}",
@@ -3532,7 +3556,6 @@
   "assistantHomeFirstStops": "First stops",
   "assistantHomeNextStops": "Next stops",
   "assistantHomeSeeAll": "See all",
-  "assistantHomeOnRoute": "On route",
   "assistantHomeOnRouteSince": "{driver} · {leg} · since {time}",
   "@assistantHomeOnRouteSince": {
     "placeholders": {
@@ -3815,17 +3838,10 @@
     }
   },
   "assistantStopsOrderByDriver": "Stop order set by the driver.",
-  "assistantAbsencesSubtitle": "{driver} · {shift}",
-  "@assistantAbsencesSubtitle": {
-    "placeholders": {
-      "driver": {
-        "type": "String"
-      },
-      "shift": {
-        "type": "String"
-      }
-    }
-  },
+  "assistantSkipReasonTitleBoarding": "Why didn't they board?",
+  "assistantSkipReasonTitleDropOff": "Why didn't they get off?",
+  "assistantSkipReasonOtherLabel": "Describe the reason",
+  "assistantSkipReasonConfirm": "Confirm",
   "assistantAbsencesToday": "Today",
   "assistantAbsencesUpcoming": "Next days",
   "assistantAbsencesNobodyToday": "Nobody is missing today.",
@@ -3893,6 +3909,35 @@
     }
   },
   "assistantVanDetailKeep": "Stay",
+  "assistantFormerLinksTitle": "Former links",
+  "assistantFormerLinksInfo": "You no longer see the route or the students of these vans.",
+  "assistantFormerLinkPeriod": "{start} – {end}",
+  "@assistantFormerLinkPeriod": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantFormerLinksEmpty": "No former links.",
+  "assistantStatusNotGoingToday": "Not going today",
+  "assistantHomeNoVanSubtitle": "Your assistant account is ready.",
+  "assistantHomeTodayReturn": "Today · return",
+  "assistantHomeOnRoute": "On route",
+  "assistantAbsencesSubtitle": "{driver} · {shift}",
+  "@assistantAbsencesSubtitle": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      },
+      "shift": {
+        "type": "String"
+      }
+    }
+  },
   "assistantStudentToday": "Today · {status}",
   "@assistantStudentToday": {
     "placeholders": {
@@ -3933,10 +3978,6 @@
   "assistantStudentSiblingsTitle": "In the same van",
   "assistantStudentGuardianTitle": "Guardian",
   "assistantStudentDriverNoteTitle": "Driver's note",
-  "assistantSkipReasonTitleBoarding": "Why didn't they board?",
-  "assistantSkipReasonTitleDropOff": "Why didn't they get off?",
-  "assistantSkipReasonOtherLabel": "Describe the reason",
-  "assistantSkipReasonConfirm": "Confirm",
   "assistantHistoryTitle": "Boarding history",
   "assistantHistoryLastDays": "Last 30 days",
   "assistantHistoryBoardedAndDropped": "Boarded {boarded} · got off {dropped}",
@@ -3968,19 +4009,5 @@
   },
   "assistantHistoryNotGoing": "Did not go",
   "assistantHistoryNoRecord": "No record",
-  "assistantHistoryEmpty": "No records in the last 30 days.",
-  "assistantFormerLinksTitle": "Former links",
-  "assistantFormerLinksInfo": "You no longer see the route or the students of these vans.",
-  "assistantFormerLinkPeriod": "{start} – {end}",
-  "@assistantFormerLinkPeriod": {
-    "placeholders": {
-      "start": {
-        "type": "String"
-      },
-      "end": {
-        "type": "String"
-      }
-    }
-  },
-  "assistantFormerLinksEmpty": "No former links."
+  "assistantHistoryEmpty": "No records in the last 30 days."
 }
