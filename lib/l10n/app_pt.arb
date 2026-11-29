@@ -2083,5 +2083,15 @@
   "assistantSkipReasonTitleBoarding": "Por que não embarcou?",
   "assistantSkipReasonTitleDropOff": "Por que não desceu?",
   "assistantSkipReasonOtherLabel": "Descreva o motivo",
-  "assistantSkipReasonConfirm": "Confirmar"
+  "assistantSkipReasonConfirm": "Confirmar",
+  "assistantAbsencesToday": "Hoje",
+  "assistantAbsencesUpcoming": "Próximos dias",
+  "assistantAbsencesNobodyToday": "Ninguém falta hoje.",
+  "assistantAbsenceKindNotGoing": "Não vai",
+  "assistantAbsenceKindOutboundOnly": "Só ida",
+  "assistantAbsenceKindReturnOnly": "Só volta",
+  "assistantAbsenceKindStopChange": "Parada",
+  "assistantAbsenceStopChange": "Na volta: {place}",
+  "assistantAbsenceDate": "{weekday}, {date}",
+  "assistantAbsencesFooter": "Ausências chegam pela família. Trocas de parada são aprovadas pelo motorista."
 }
