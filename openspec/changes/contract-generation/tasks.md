@@ -99,8 +99,8 @@ Notas sobre as regras:
 - [x] 5.4 Adicionar `contracts_container.dart` e registrá-lo no `main.dart`; um teste do service locator resolve cada use case
 - [x] 5.5 Testes primeiro: a regra de escolha do contrato da van sobre `Contract` (mesma prioridade de hoje); as telas de Vans mostram os mesmos dados de antes. Depois fazer o `client_vans` usar o `FindContractsOfLink` e apagar o `ClientVanContract` e a leitura de JSON de contrato do `ClientVansRemoteDataSource` (R06a)
 - [x] 5.6 `grep -rn "ClientVanContract\|clientDriverContractsEndpoint" lib` só encontra o datasource do `contracts`
-- [ ] 5.7 Rodar `make lint` e `make test`; ler um contrato gerado, o resumo e o PDF contra o back local com os usuários do seed; no aparelho, a aba Vans com e sem contrato; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
-- [ ] 5.8 Abrir o PR (só depois de aprovação explícita)
+- [x] 5.7 Rodar `make lint` e `make test`; ler um contrato gerado, o resumo e o PDF contra o back local com os usuários do seed; no aparelho, a aba Vans com e sem contrato; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
+- [x] 5.8 Abrir o PR (só depois de aprovação explícita)
 
 ## 6. Fase 6 — Visualizador de PDF no app (`feat/VAN-31-m6-pdf-viewer`)
 
