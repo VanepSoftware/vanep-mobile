@@ -39,7 +39,7 @@ Notas sobre as regras:
 ## Preparação — branch da spec (`feat/VAN-31-spec-contract-generation`)
 
 - [x] 0.1 Criar a branch a partir da `main`, só com `openspec/changes/contract-generation/`
-- [ ] 0.2 Abrir o PR da spec (só depois de aprovação explícita); ele é a base de toda a pilha — *pendente: a pilha fica só local até o dono liberar o PR*
+- [x] 0.2 Abrir o PR da spec (só depois de aprovação explícita); ele é a base de toda a pilha
 
 ## 1. Fase 1 — `DocumentType` no core e dados da negociação (`feat/VAN-31-m1-negotiation-data`)
 
