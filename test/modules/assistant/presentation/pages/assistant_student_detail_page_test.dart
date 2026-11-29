@@ -133,6 +133,10 @@ void main() {
       expect(find.text('Desembarque pelo portão lateral.'), findsOneWidget);
       expect(find.text('Responsável'), findsOneWidget);
       expect(find.text('Patrícia Santos'), findsOneWidget);
+      final callGuardian = tester.widget<IconButton>(
+        find.widgetWithIcon(IconButton, Icons.call),
+      );
+      expect(callGuardian.onPressed, isNull);
     });
   });
 }

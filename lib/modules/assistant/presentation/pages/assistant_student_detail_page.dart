@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
-import 'package:vanep_mobile/core/phone/phone_caller.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_initial_avatar.dart';
@@ -300,14 +299,13 @@ class AssistantStudentDetailBody extends StatelessWidget {
                 guardian.relationship,
                 style: typography.cardSubtitle,
               ),
+              // TODO(VAN-74): the guardian contact is mocked until the
+              // assistant student read exists; enable the call when it does.
               trailing: IconButton(
                 tooltip: l10n.assistantHomeCallDriverNamed(
                   firstNameOf(guardian.name),
                 ),
-                onPressed: switch (guardian.phone) {
-                  final phone? => () => getIt<PhoneCaller>().callPhone(phone),
-                  null => null,
-                },
+                onPressed: null,
                 icon: const Icon(Icons.call),
               ),
             ),
