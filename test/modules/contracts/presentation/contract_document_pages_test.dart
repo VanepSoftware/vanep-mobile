@@ -204,7 +204,6 @@ void main() {
               ),
             ],
             child: ContractReviewPage(
-              caption: 'Pedro · João Pedro Lima',
               pagesBuilder: pages.build,
               actions: ContractReviewActions(
                 onOpenClauses: () => calls.add('clauses'),
@@ -228,7 +227,6 @@ void main() {
       await tester.pump();
 
       expect(find.text('Revisar contrato'), findsOneWidget);
-      expect(find.text('Pedro · João Pedro Lima'), findsOneWidget);
       expect(
         find.text('Leia o contrato até o fim para habilitar a assinatura.'),
         findsOneWidget,
@@ -288,7 +286,6 @@ void main() {
               ),
             ],
             child: ContractReviewPage(
-              caption: 'Pedro',
               pagesBuilder: pages.build,
               actions: ContractReviewActions(
                 onOpenClauses: () {},

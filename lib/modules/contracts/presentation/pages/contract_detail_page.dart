@@ -22,6 +22,7 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detai
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_widgets.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_schedule_table.dart';
 
 const double contractSectionSpacing = 20;
 
@@ -33,8 +34,7 @@ class ContractDetailActions {
     required this.onRefuse,
   });
 
-  final void Function(ContractSummary summary, String childrenNames)
-  onOpenClauses;
+  final void Function(ContractSummary summary) onOpenClauses;
   final void Function(Contract contract) onOpenPdf;
   final void Function(
     Contract contract,
@@ -87,10 +87,7 @@ class ContractDetailPage extends StatelessWidget {
         return ContractDocumentLifecycle(
           child: Scaffold(
             backgroundColor: context.palette.surface,
-            appBar: VanepAppBar(
-              title: l10n.contractDetailTitle,
-              caption: view?.caption,
-            ),
+            appBar: VanepAppBar(title: l10n.contractDetailTitle),
             body: switch (state.status) {
               ContractDetailStatus.ready
                   when view != null && contract != null =>
@@ -101,10 +98,7 @@ class ContractDetailPage extends StatelessWidget {
                     view: view,
                     onOpenClauses: summary == null
                         ? null
-                        : () => actions.onOpenClauses(
-                            summary,
-                            view.childrenNames,
-                          ),
+                        : () => actions.onOpenClauses(summary),
                     onOpenPdf: () => actions.onOpenPdf(contract),
                     onRefuse: summary != null && view.showsSignActions
                         ? actions.onRefuse
@@ -211,8 +205,11 @@ class ContractDetailBody extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final student in view.studentLines)
+                  for (final (index, student) in view.studentLines.indexed) ...[
+                    if (index > 0)
+                      Divider(height: 32, color: context.palette.divider),
                     ContractStudentRow(student: student),
+                  ],
                 ],
               ),
             ),
@@ -258,8 +255,11 @@ class ContractDetailBody extends StatelessWidget {
           child: VanepCard(
             child: Column(
               children: [
-                for (final party in view.parties)
+                for (final (index, party) in view.parties.indexed) ...[
+                  if (index > 0)
+                    Divider(height: 12, color: context.palette.divider),
                   ContractPartyRow(party: party),
+                ],
               ],
             ),
           ),
@@ -374,6 +374,8 @@ class ContractStudentCardView extends StatelessWidget {
           Divider(height: 24, color: context.palette.divider),
           for (final row in student.rows)
             VanepInfoRow(label: row.label, values: row.values),
+          const SizedBox(height: 12),
+          ContractScheduleTable(days: student.scheduleDays),
         ],
       ),
     );
@@ -387,15 +389,13 @@ class ContractStudentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(student.title, style: context.typography.cardTitle),
-          Text(student.subtitle, style: context.typography.cardSubtitle),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(student.title, style: context.typography.cardTitle),
+        const SizedBox(height: 12),
+        ContractScheduleTable(days: student.scheduleDays),
+      ],
     );
   }
 }

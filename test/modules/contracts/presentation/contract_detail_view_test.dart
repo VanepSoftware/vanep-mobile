@@ -85,13 +85,6 @@ void main() {
   bool hasRow(List<ContractDetailRow> rows, String label) =>
       rows.any((row) => row.label == label);
 
-  List<String> studentValuesOf(ContractDetailView view, String label) =>
-      valuesOf(view.studentCards.single.rows, label);
-
-  test('the client header names the children and the driver', () {
-    expect(viewOf().caption, 'Pedro · João Pedro Lima');
-  });
-
   test('the summary has the total, the installments and the terms', () {
     final view = viewOf();
 
@@ -105,12 +98,23 @@ void main() {
     expect(hasRow(view.summaryRows, 'Dias'), isFalse);
   });
 
-  test('each student gets a card with the school, shift and days', () {
+  test('each student gets a card with the school, shift and pickup', () {
     final student = viewOf().studentCards.single;
 
-    expect(student.name, 'Pedro');
+    expect(student.name, 'Pedro Oliveira');
     expect(student.subtitle, 'Colégio Delta · tarde');
-    expect(valuesOf(student.rows, 'Dias'), ['Seg a sex']);
+    expect([for (final row in student.rows) row.label], ['Embarque']);
+    expect(valuesOf(student.rows, 'Embarque'), ['QNL 5, Conj. F, casa 12']);
+  });
+
+  test('every student shows the table, even with the same times each day', () {
+    final view = viewOf();
+
+    expect(view.studentCards.single.scheduleDays, [
+      for (final day in ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'])
+        ContractScheduleDay(day: day, outbound: '12:05', homebound: '18:00'),
+    ]);
+    expect(view.boardingRows, isEmpty);
   });
 
   test('a student riding in two shifts shows only the school', () {
@@ -143,7 +147,7 @@ void main() {
     );
   });
 
-  test('wednesday only outbound is told after the days', () {
+  test('a day missing a leg leaves a gap in the table', () {
     final view = viewOf(
       items: [
         TestContractItem(
@@ -160,32 +164,13 @@ void main() {
       ],
     );
 
-    expect(studentValuesOf(view, 'Dias'), ['Seg a sex · quarta só ida']);
+    final days = view.studentCards.single.scheduleDays;
+    expect(days.map((day) => day.day), ['Seg', 'Ter', 'Qua', 'Qui', 'Sex']);
+    expect(days[2], const ContractScheduleDay(day: 'Qua', outbound: '12:05'));
+    expect(days.first.homebound, '12:05');
   });
 
-  test('the student card has the pickup street and the outbound time', () {
-    final view = viewOf();
-
-    expect(studentValuesOf(view, 'Embarque'), ['QNL 5, Conj. F, casa 12']);
-    expect(studentValuesOf(view, 'Horário'), ['~12:05']);
-    expect(view.boardingRows, isEmpty);
-  });
-
-  test('a student with no outbound leg has no pickup time', () {
-    final view = viewOf(
-      items: [
-        TestContractItem(
-          slots: [
-            TestScheduleSlot(weekday: Weekday.monday, leg: RouteLeg.homebound),
-          ],
-        ),
-      ],
-    );
-
-    expect(hasRow(view.studentCards.single.rows, 'Horário'), isFalse);
-  });
-
-  test('pickup times that change by day get one line per day', () {
+  test('times that change by day get one row per day', () {
     final view = viewOf(
       items: [
         TestContractItem(
@@ -201,7 +186,10 @@ void main() {
       ],
     );
 
-    expect(studentValuesOf(view, 'Horário'), ['Seg ~12:05', 'Ter ~06:40']);
+    expect(view.studentCards.single.scheduleDays, const [
+      ContractScheduleDay(day: 'Seg', outbound: '12:05'),
+      ContractScheduleDay(day: 'Ter', outbound: '06:40'),
+    ]);
   });
 
   test('two students get a card each', () {
@@ -215,20 +203,13 @@ void main() {
       ],
     );
 
-    expect(view.caption, 'Pedro e Ana · João Pedro Lima');
     expect(
       [for (final student in view.studentCards) student.name],
-      ['Pedro', 'Ana'],
+      ['Pedro Oliveira', 'Ana Oliveira'],
     );
     expect(
-      [
-        for (final student in view.studentCards)
-          valuesOf(student.rows, 'Horário'),
-      ],
-      [
-        ['~12:05'],
-        ['~12:05'],
-      ],
+      [for (final student in view.studentCards) student.scheduleDays.length],
+      [5, 5],
     );
   });
 
@@ -251,7 +232,6 @@ void main() {
   test('the driver waits for the client by the first name', () {
     final view = viewOf(viewer: ContractViewer.driver);
 
-    expect(view.caption, 'Pedro · Maria Oliveira');
     expect(view.statusLine, 'Aguardando Maria assinar');
     expect(view.statusHint, isNull);
     expect(view.showsSignActions, isFalse);
@@ -469,10 +449,9 @@ void main() {
       );
     }
 
-    test('names the children and the guardian, waiting for her', () {
+    test('waits for the guardian by her first name', () {
       final view = driverViewOf();
 
-      expect(view.caption, 'Theo e Alice · Paula Andrade');
       expect(view.statusLine, 'Aguardando Paula assinar');
       expect(view.showsWaitingIcon, isTrue);
       expect(view.showsSignActions, isFalse);
@@ -485,23 +464,59 @@ void main() {
       );
     });
 
-    test('each student gets a line with the days and legs', () {
-      expect(driverViewOf().studentLines, const [
+    test('each student gets a line with the school and the table', () {
+      final week = [
+        for (final day in ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'])
+          ContractScheduleDay(day: day, outbound: '12:05', homebound: '18:00'),
+      ];
+      expect(driverViewOf().studentLines, [
         ContractStudentLine(
-          title: 'Theo · Colégio Horizonte',
-          subtitle: 'Seg a sex · ida e volta',
+          title: 'Theo Andrade · Colégio Horizonte',
+          scheduleDays: week,
         ),
         ContractStudentLine(
-          title: 'Alice · Colégio Horizonte',
-          subtitle: 'Seg a sex · ida e volta',
+          title: 'Alice Andrade · Colégio Horizonte',
+          scheduleDays: week,
         ),
+      ]);
+    });
+
+    test('a student whose days differ gets their own rows', () {
+      final view = buildContractDetailView(
+        l10n,
+        contract: TestContract(
+          clientName: 'Paula Andrade',
+          items: [
+            TestContractItem(
+              dependentName: 'Alice Andrade',
+              schoolName: 'Colégio Horizonte',
+              slots: [
+                TestScheduleSlot(
+                  weekday: Weekday.monday,
+                  leg: RouteLeg.outbound,
+                ),
+                TestScheduleSlot(
+                  weekday: Weekday.tuesday,
+                  leg: RouteLeg.homebound,
+                ),
+              ],
+            ),
+          ],
+        ),
+        summary: null,
+        viewer: ContractViewer.driver,
+      );
+
+      expect(view.studentLines.single.scheduleDays, const [
+        ContractScheduleDay(day: 'Seg', outbound: '12:05'),
+        ContractScheduleDay(day: 'Ter', homebound: '12:05'),
       ]);
     });
 
     test('the pickup keeps the full address and its note', () {
       expect(
         [for (final row in driverViewOf().boardingRows) row.label],
-        ['Endereço', 'Horário'],
+        ['Endereço'],
       );
       expect(driverViewOf().studentCards, isEmpty);
       expect(

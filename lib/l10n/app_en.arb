@@ -4128,17 +4128,6 @@
     }
   },
   "contractDetailTitle": "Contract",
-  "contractDetailCaption": "{children} · {name}",
-  "@contractDetailCaption": {
-    "placeholders": {
-      "children": {
-        "type": "String"
-      },
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "contractStatusAwaitingYourSignature": "Awaiting your signature",
   "contractStatusAwaitingYourSignatureHint": "Then the driver signs.",
   "contractStatusAwaitingClientSignature": "Awaiting {name}'s signature",
@@ -4174,7 +4163,8 @@
   "contractRowVan": "Van",
   "contractRowStudent": "Student",
   "contractRowStudents": "Students",
-  "contractRowDays": "Days",
+  "contractScheduleTitle": "Days and times",
+  "contractScheduleNoTrip": "No trip",
   "contractRowPeriod": "Period",
   "contractRowEnrollmentFee": "Reservation fee",
   "contractVanLine": "{model} · {plate}",
@@ -4210,44 +4200,8 @@
       }
     }
   },
-  "contractDaysOutboundOnly": "{day} outbound only",
-  "@contractDaysOutboundOnly": {
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
-  },
-  "contractDaysHomeboundOnly": "{day} return only",
-  "@contractDaysHomeboundOnly": {
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
-  },
   "contractBoardingTitle": "Pickup",
   "contractRowAddress": "Address",
-  "contractRowPickup": "Time",
-  "contractPickupTime": "~{time}",
-  "@contractPickupTime": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "contractPickupTimeOfDay": "{day} ~{time}",
-  "@contractPickupTimeOfDay": {
-    "placeholders": {
-      "day": {
-        "type": "String"
-      },
-      "time": {
-        "type": "String"
-      }
-    }
-  },
   "contractPartiesTitle": "Parties",
   "contractPartyClient": "Guardian",
   "contractPartyDriver": "Driver",
@@ -4271,14 +4225,6 @@
   "contractPdfGenerating": "Generating…",
   "contractPdfUnavailable": "Unavailable right now",
   "contractClausesTitle": "Highlighted clauses",
-  "contractClausesCaption": "Contract of {children}",
-  "@contractClausesCaption": {
-    "placeholders": {
-      "children": {
-        "type": "String"
-      }
-    }
-  },
   "contractClausesIntro": "Clauses that limit the rights of the contracting party, highlighted as the Consumer Protection Code requires (art. 54, § 4).",
   "proposalSeeContract": "See contract",
   "contractPdfTitle": "Contract",

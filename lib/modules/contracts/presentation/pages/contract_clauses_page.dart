@@ -7,24 +7,16 @@ import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
 
 class ContractClausesPage extends StatelessWidget {
-  const ContractClausesPage({
-    required this.summary,
-    required this.childrenNames,
-    super.key,
-  });
+  const ContractClausesPage({required this.summary, super.key});
 
   final ContractSummary summary;
-  final String childrenNames;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: context.palette.surface,
-      appBar: VanepAppBar(
-        title: l10n.contractClausesTitle,
-        caption: l10n.contractClausesCaption(childrenNames),
-      ),
+      appBar: VanepAppBar(title: l10n.contractClausesTitle),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         children: [

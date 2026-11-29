@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import 'package:vanep_mobile/core/domain/schedule/legs_summary.dart';
+import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
@@ -40,15 +40,29 @@ class ContractParty extends Equatable {
   List<Object?> get props => [name, role];
 }
 
+// One weekday of a student's routine; a null time means no trip that leg.
+class ContractScheduleDay extends Equatable {
+  const ContractScheduleDay({required this.day, this.outbound, this.homebound});
+
+  final String day;
+
+  final String? outbound;
+
+  final String? homebound;
+
+  @override
+  List<Object?> get props => [day, outbound, homebound];
+}
+
 class ContractStudentLine extends Equatable {
-  const ContractStudentLine({required this.title, required this.subtitle});
+  const ContractStudentLine({required this.title, required this.scheduleDays});
 
   final String title;
 
-  final String subtitle;
+  final List<ContractScheduleDay> scheduleDays;
 
   @override
-  List<Object?> get props => [title, subtitle];
+  List<Object?> get props => [title, scheduleDays];
 }
 
 class ContractStudentCard extends Equatable {
@@ -56,6 +70,7 @@ class ContractStudentCard extends Equatable {
     required this.name,
     required this.subtitle,
     required this.rows,
+    required this.scheduleDays,
   });
 
   final String name;
@@ -64,14 +79,14 @@ class ContractStudentCard extends Equatable {
 
   final List<ContractDetailRow> rows;
 
+  final List<ContractScheduleDay> scheduleDays;
+
   @override
-  List<Object?> get props => [name, subtitle, rows];
+  List<Object?> get props => [name, subtitle, rows, scheduleDays];
 }
 
 class ContractDetailView extends Equatable {
   const ContractDetailView({
-    required this.caption,
-    required this.childrenNames,
     required this.statusLine,
     required this.totalAmount,
     required this.installmentsLine,
@@ -97,10 +112,6 @@ class ContractDetailView extends Equatable {
     this.clausesHint,
     this.pdfHint,
   });
-
-  final String caption;
-
-  final String childrenNames;
 
   final String statusLine;
 
@@ -151,8 +162,6 @@ class ContractDetailView extends Equatable {
 
   @override
   List<Object?> get props => [
-    caption,
-    childrenNames,
     statusLine,
     statusHint,
     totalAmount,
@@ -292,7 +301,6 @@ ContractDetailView buildContractDetailView(
   required ContractViewer viewer,
   bool isDocumentSlow = false,
 }) {
-  final children = contractChildrenNames(l10n, contract);
   final isAwaiting = contract.status == ContractStatus.awaitingSignatures;
   final isClient = viewer == ContractViewer.client;
   final document = contractDocumentViewOf(
@@ -301,11 +309,6 @@ ContractDetailView buildContractDetailView(
   );
   final isDocumentInProgress = document.isInProgress;
   return ContractDetailView(
-    caption: l10n.contractDetailCaption(
-      children,
-      isClient ? contract.driverName : contract.clientName,
-    ),
-    childrenNames: children,
     statusLine: contractStatusLineOf(l10n, contract, viewer),
     statusHint: isClient && isAwaiting
         ? l10n.contractStatusAwaitingYourSignatureHint
@@ -351,12 +354,6 @@ ContractDetailView buildContractDetailView(
     pdfLabel: isClient ? l10n.contractPdfRow : l10n.contractFullPdfRow,
     pdfHint: isClient ? null : l10n.contractFullPdfRowHint,
   );
-}
-
-String contractChildrenNames(AppLocalizations l10n, Contract contract) {
-  return joinFirstNames(l10n, [
-    for (final item in contract.items) item.dependentName,
-  ]);
 }
 
 String contractStatusLineOf(
@@ -453,11 +450,8 @@ List<ContractStudentLine> driverStudentLines(
   return [
     for (final item in contract.items)
       ContractStudentLine(
-        title: l10n.contractStudentLine(
-          firstNameOf(item.dependentName),
-          item.schoolName,
-        ),
-        subtitle: contractDaysLabel(l10n, item.slots, namesRoundTrip: true),
+        title: l10n.contractStudentLine(item.dependentName, item.schoolName),
+        scheduleDays: contractScheduleDays(l10n, item.slots),
       ),
   ];
 }
@@ -469,21 +463,15 @@ List<ContractStudentCard> clientStudentCards(
   return [
     for (final item in contract.items)
       ContractStudentCard(
-        name: firstNameOf(item.dependentName),
+        name: item.dependentName,
         subtitle: contractSchoolAndShift(l10n, item),
         rows: [
-          ContractDetailRow(
-            label: l10n.contractRowDays,
-            values: [contractDaysLabel(l10n, item.slots)],
-          ),
           ContractDetailRow(
             label: l10n.contractBoardingTitle,
             values: [contractStreetLine(item)],
           ),
-          if (contractPickupLines(l10n, item.slots) case final lines
-              when lines.isNotEmpty)
-            ContractDetailRow(label: l10n.contractRowPickup, values: lines),
         ],
+        scheduleDays: contractScheduleDays(l10n, item.slots),
       ),
   ];
 }
@@ -512,21 +500,11 @@ List<ContractDetailRow> contractBoardingRows(
           isSingle
               ? contractStreetLine(item)
               : l10n.contractNamedLine(
-                  firstNameOf(item.dependentName),
+                  item.dependentName,
                   contractStreetLine(item),
                 ),
           contractPlaceLine(item),
         ],
-      ],
-    ),
-    ContractDetailRow(
-      label: l10n.contractRowPickup,
-      values: [
-        for (final item in items)
-          for (final line in contractPickupLines(l10n, item.slots))
-            isSingle
-                ? line
-                : l10n.contractNamedLine(firstNameOf(item.dependentName), line),
       ],
     ),
   ];
@@ -547,58 +525,29 @@ String contractPlaceLine(ContractItem item) {
   ].where((part) => part.trim().isNotEmpty).join(' · ');
 }
 
-// "Seg a sex", or "Seg a sex · quarta só ida" when some days miss one leg.
-String contractDaysLabel(
-  AppLocalizations l10n,
-  List<ScheduleSlot> slots, {
-  bool namesRoundTrip = false,
-}) {
-  final legsByDay = <Weekday, Set<RouteLeg>>{};
+ClockTime? _timeOf(List<ScheduleSlot> slots, Weekday day, RouteLeg leg) {
   for (final slot in slots) {
-    legsByDay.putIfAbsent(slot.weekday, () => {}).add(slot.leg);
+    if (slot.weekday == day && slot.leg == leg) return slot.pickupTime;
   }
-  final days = [
-    for (final day in Weekday.values)
-      if (legsByDay.containsKey(day)) day,
-  ];
-  final summary = summarizeSlots(slots);
-  final parts = [formatWeekdayList(l10n, days)];
-  if (summary == LegsSummary.mixed) {
-    for (final day in days) {
-      final legs = legsByDay[day]!;
-      if (legs.length == 2) continue;
-      final dayName = weekdayLabel(l10n, day).toLowerCase();
-      parts.add(
-        legs.contains(RouteLeg.outbound)
-            ? l10n.contractDaysOutboundOnly(dayName)
-            : l10n.contractDaysHomeboundOnly(dayName),
-      );
-    }
-  } else if (summary != null &&
-      (namesRoundTrip || summary != LegsSummary.roundTrip)) {
-    parts.add(legsSummaryLabel(l10n, summary));
-  }
-  return parts.join(' · ');
+  return null;
 }
 
-List<String> contractPickupLines(
+// One row per weekday with a trip, in week order.
+List<ContractScheduleDay> contractScheduleDays(
   AppLocalizations l10n,
   List<ScheduleSlot> slots,
 ) {
-  final outbound = [
-    for (final day in Weekday.values)
-      for (final slot in slots)
-        if (slot.weekday == day && slot.leg == RouteLeg.outbound) slot,
-  ];
-  final times = {for (final slot in outbound) slot.pickupTime};
-  if (times.length == 1) {
-    return [l10n.contractPickupTime(formatClockTime(times.single))];
+  String? labelOf(ClockTime? time) {
+    return time == null ? null : formatClockTime(time);
   }
+
   return [
-    for (final slot in outbound)
-      l10n.contractPickupTimeOfDay(
-        weekdayShortLabel(l10n, slot.weekday),
-        formatClockTime(slot.pickupTime),
-      ),
+    for (final day in Weekday.values)
+      if (slots.any((slot) => slot.weekday == day))
+        ContractScheduleDay(
+          day: weekdayShortLabel(l10n, day),
+          outbound: labelOf(_timeOf(slots, day, RouteLeg.outbound)),
+          homebound: labelOf(_timeOf(slots, day, RouteLeg.homebound)),
+        ),
   ];
 }

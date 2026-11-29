@@ -23,13 +23,11 @@ class ContractReviewActions {
 
 class ContractReviewPage extends StatelessWidget {
   const ContractReviewPage({
-    required this.caption,
     required this.actions,
     this.pagesBuilder = pdfrxPages,
     super.key,
   });
 
-  final String caption;
   final ContractReviewActions actions;
   final PdfPagesBuilder pagesBuilder;
 
@@ -39,7 +37,7 @@ class ContractReviewPage extends StatelessWidget {
     final review = context.read<ContractReviewCubit>();
     return Scaffold(
       backgroundColor: context.palette.surface,
-      appBar: VanepAppBar(title: l10n.contractReviewTitle, caption: caption),
+      appBar: VanepAppBar(title: l10n.contractReviewTitle),
       body: SafeArea(
         child: BlocBuilder<ContractDocumentCubit, ContractDocumentState>(
           builder: (context, state) => ContractDocumentView(

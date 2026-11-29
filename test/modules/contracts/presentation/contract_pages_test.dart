@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
+import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
@@ -17,6 +18,7 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detai
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_schedule_table.dart';
 
 import '../../../core/ui/localized_harness.dart';
 import '../../negotiations/negotiations_fixtures.dart';
@@ -72,8 +74,7 @@ void main() {
           child: ContractDetailPage(
             viewer: viewer,
             actions: ContractDetailActions(
-              onOpenClauses: (summary, children) =>
-                  calls.add('clauses $children'),
+              onOpenClauses: (_) => calls.add('clauses'),
               onOpenPdf: (contract) => calls.add('pdf ${contract.token}'),
               onReview: (contract, _, _) =>
                   calls.add('review ${contract.token}'),
@@ -92,7 +93,6 @@ void main() {
     await pumpDetail(tester, ready());
 
     expect(find.text('Contrato'), findsOneWidget);
-    expect(find.text('Pedro · João Pedro Lima'), findsOneWidget);
     expect(find.text('Aguardando sua assinatura'), findsOneWidget);
     expect(find.text('Em seguida, o motorista assina.'), findsOneWidget);
     expect(find.text('Resumo do contrato'), findsOneWidget);
@@ -100,13 +100,25 @@ void main() {
     expect(find.byIcon(Icons.draw_outlined), findsOneWidget);
     expect(find.text('Taxa de reserva'), findsOneWidget);
     expect(find.text('Aluno'), findsOneWidget);
-    expect(find.text('Pedro'), findsOneWidget);
+    expect(find.text('Pedro Oliveira'), findsOneWidget);
     expect(find.text('Colégio Delta · tarde'), findsOneWidget);
-    expect(find.text('Seg a sex'), findsOneWidget);
     expect(find.text('Embarque'), findsOneWidget);
-    expect(find.text('Horário'), findsOneWidget);
+    expect(find.text('Dias e horários'), findsOneWidget);
+    expect(find.byType(ContractScheduleTable), findsOneWidget);
+    expect(find.text('Ida'), findsOneWidget);
+    expect(find.text('Volta'), findsOneWidget);
     expect(find.text('Partes'), findsOneWidget);
     expect(find.text('Maria Oliveira'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.byType(ContractPartyRow).first,
+          matching: find.byType(VanepCard),
+        ),
+        matching: find.byType(Divider),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Responsável'), findsOneWidget);
     expect(find.textContaining('CPF'), findsNothing);
     expect(find.text('Cláusulas em destaque'), findsOneWidget);
@@ -130,7 +142,7 @@ void main() {
     await tester.tap(find.text('Recusar contrato'));
     await tester.pump();
 
-    expect(calls, ['clauses Pedro', 'pdf c1', 'review c1', 'refuse']);
+    expect(calls, ['clauses', 'pdf c1', 'review c1', 'refuse']);
   });
 
   testWidgets('a contract without its summary opens without the clauses', (
@@ -189,8 +201,9 @@ void main() {
     expect(find.byIcon(Icons.hourglass_top), findsOneWidget);
     expect(find.byType(VanepNoticeBanner), findsOneWidget);
     expect(find.text('Alunos'), findsOneWidget);
-    expect(find.text('Pedro · Colégio Delta'), findsOneWidget);
-    expect(find.text('Seg a sex · ida e volta'), findsOneWidget);
+    expect(find.text('Pedro Oliveira · Colégio Delta'), findsOneWidget);
+    expect(find.byType(ContractScheduleTable), findsOneWidget);
+    expect(find.text('Seg'), findsOneWidget);
     expect(
       find.text('O endereço completo chega só com o contrato.'),
       findsOneWidget,
@@ -239,7 +252,7 @@ void main() {
       await tester.tap(find.text('Contrato em PDF'));
       await tester.tap(find.text('Gerando documento…'));
       await tester.tap(find.text('Cláusulas em destaque'));
-      expect(calls, ['clauses Pedro']);
+      expect(calls, ['clauses']);
     });
 
     testWidgets('a slow document refreshes from the notice', (tester) async {
@@ -358,7 +371,7 @@ void main() {
                     child: ContractDetailPage(
                       viewer: ContractViewer.client,
                       actions: ContractDetailActions(
-                        onOpenClauses: (_, _) {},
+                        onOpenClauses: (_) {},
                         onOpenPdf: (_) {},
                         onReview: (_, _, _) {},
                         onRefuse: () {},
@@ -408,13 +421,10 @@ void main() {
     );
 
     await tester.pumpWidget(
-      localizedHarness(
-        ContractClausesPage(summary: summary, childrenNames: 'Pedro'),
-      ),
+      localizedHarness(ContractClausesPage(summary: summary)),
     );
 
     expect(find.text('Cláusulas em destaque'), findsOneWidget);
-    expect(find.text('Contrato de Pedro'), findsOneWidget);
     expect(
       find.text(
         'Cláusulas que limitam direitos do contratante, em destaque conforme '
@@ -434,13 +444,13 @@ void main() {
   test('the actions keep the summary for the clauses page', () {
     ContractSummary? opened;
     final actions = ContractDetailActions(
-      onOpenClauses: (summary, _) => opened = summary,
+      onOpenClauses: (summary) => opened = summary,
       onOpenPdf: (_) {},
       onReview: (_, _, _) {},
       onRefuse: () {},
     );
 
-    actions.onOpenClauses(summary, 'Pedro');
+    actions.onOpenClauses(summary);
 
     expect(opened, summary);
   });

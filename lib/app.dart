@@ -663,8 +663,7 @@ Future<void> openContract(
 ContractDetailActions contractDetailActions(BuildContext context) {
   final l10n = AppLocalizations.of(context)!;
   return ContractDetailActions(
-    onOpenClauses: (summary, childrenNames) =>
-        openContractClauses(context, summary, childrenNames),
+    onOpenClauses: (summary) => openContractClauses(context, summary),
     onOpenPdf: (contract) => openContractPdf(context, contract),
     onReview: (contract, summary, view) => openContractReview(
       context,
@@ -683,14 +682,12 @@ ContractDetailActions contractDetailActions(BuildContext context) {
 Future<void> openContractClauses(
   BuildContext context,
   ContractSummary summary,
-  String childrenNames,
 ) {
   return Navigator.of(context).push(
     rolePageRoute<void>(
       context: context,
       settings: const RouteSettings(name: '/contracts/clauses'),
-      builder: (_) =>
-          ContractClausesPage(summary: summary, childrenNames: childrenNames),
+      builder: (_) => ContractClausesPage(summary: summary),
     ),
   );
 }
@@ -764,10 +761,8 @@ Future<void> openContractReview(
         ],
         child: Builder(
           builder: (pageContext) => ContractReviewPage(
-            caption: view.caption,
             actions: ContractReviewActions(
-              onOpenClauses: () =>
-                  openContractClauses(pageContext, summary, view.childrenNames),
+              onOpenClauses: () => openContractClauses(pageContext, summary),
               onSign: () => openComingSoonPage(
                 pageContext,
                 title: l10n.contractSign,
