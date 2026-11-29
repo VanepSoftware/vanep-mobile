@@ -47,7 +47,7 @@ O montar proposta SHALL carregar o compliance do motorista (`LoadMyCompliance`) 
 
 ### Requirement: Aviso de credencial em análise
 
-Quando a van escolhida ou as credenciais do próprio motorista estão `awaitingReview`, o montar proposta SHALL mostrar no topo "<documento> em análise", sem o nome da van ("Vistoria em análise"), — "Você pode enviar. A família só poderá aceitar quando a Vanep liberar o documento." — e "Enviar proposta" SHALL continuar habilitado. Com mais de um documento em análise, o título SHALL ser "Documentos em análise".
+Quando a van escolhida ou as credenciais do próprio motorista estão `awaitingReview`, o montar proposta SHALL mostrar no topo "<documento> em análise", sem o nome da van ("Vistoria em análise"), — "Você pode enviar. O aceite depende da aprovação da Vanep." — e "Enviar proposta" SHALL continuar habilitado. Com mais de um documento em análise, o título SHALL ser "Documentos em análise".
 
 #### Scenario: Envio com vistoria em análise
 
@@ -70,11 +70,11 @@ Quando o envio volta `SendCredentialsInvalid` (subtipo de `SendRejection`), o ap
 
 ### Requirement: Endereço pessoal obrigatório para enviar
 
-O montar proposta SHALL consultar `FindMyPersonalAddress` (`auth/domain`) ao abrir e ao voltar do formulário de endereço. Sem endereço, SHALL mostrar no topo "Cadastre seu endereço para enviar" — "Ele vai no contrato para identificar você." — com "Cadastrar endereço", e "Enviar proposta" SHALL ficar desabilitado. "Cadastrar endereço" SHALL chamar o callback `openPersonalAddress` que o `app.dart` passa ao `driver_proposals` (R02). Se a consulta falhar, o envio SHALL continuar habilitado e o back decide. Se o envio voltar `SendDriverAddressRequired`, o mesmo aviso SHALL aparecer.
+O montar proposta SHALL consultar `FindMyPersonalAddress` (`auth/domain`) ao abrir e ao voltar do formulário de endereço. Sem endereço, SHALL mostrar no topo "Cadastre seu endereço" — "Necessário para enviar a proposta." — como um aviso inteiro tocável, e "Enviar proposta" SHALL ficar desabilitado. Tocar no aviso SHALL chamar o callback `openPersonalAddress` que o `app.dart` passa ao `driver_proposals` (R02). Se a consulta falhar, o envio SHALL continuar habilitado e o back decide. Se o envio voltar `SendDriverAddressRequired`, o mesmo aviso SHALL aparecer.
 
 #### Scenario: Endereço cadastrado
 
-- **WHEN** o motorista toca em "Cadastrar endereço", salva e volta
+- **WHEN** o motorista toca no aviso de endereço, salva e volta
 - **THEN** o aviso some e "Enviar proposta" fica habilitado
 
 ### Requirement: Texto da taxa de reserva
