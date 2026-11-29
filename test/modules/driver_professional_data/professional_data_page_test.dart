@@ -45,7 +45,8 @@ void main() {
     onOpenServiceAreas: () => opened.add('areas'),
     onOpenPersonalDocuments: () => opened.add('personal'),
     onOpenVanDocuments: () => opened.add('vans'),
-    onOpenComingSoon: (title) => opened.add('soon:$title'),
+    onOpenEdit: (token) async => opened.add('edit:$token'),
+    onOpenPublicProfile: (token) => opened.add('public:$token'),
   );
 
   Future<void> pump(
@@ -123,6 +124,7 @@ void main() {
   });
 
   testWidgets('the attendance rows open their screens', (tester) async {
+    when(() => cubit.load()).thenAnswer((_) async {});
     await pump(tester, ready(approvedDriver));
 
     await tester.tap(find.text('Áreas de atendimento'));
@@ -132,10 +134,11 @@ void main() {
 
     expect(opened, [
       'areas',
-      'soon:Expediente',
-      'soon:Espera no ponto',
-      'soon:Preço "a partir de"',
+      'edit:driver-1',
+      'edit:driver-1',
+      'edit:driver-1',
     ]);
+    verify(() => cubit.load()).called(3);
     expect(find.text('Aceitando novos alunos'), findsOneWidget);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
   });
@@ -196,13 +199,28 @@ void main() {
     expect(find.textContaining('pendente'), findsNothing);
   });
 
-  testWidgets('the CNPJ row is optional and coming soon', (tester) async {
+  testWidgets('the pencil and the public profile button open their screens', (
+    tester,
+  ) async {
+    when(() => cubit.load()).thenAnswer((_) async {});
+    await pump(tester, ready(approvedDriver));
+
+    await tester.tap(find.byTooltip('Editar foto e apresentação'));
+    await tester.tap(find.text('Ver perfil público'));
+
+    expect(opened, ['edit:driver-1', 'public:driver-1']);
+  });
+
+  testWidgets('the CNPJ row is optional and opens the edit screen', (
+    tester,
+  ) async {
+    when(() => cubit.load()).thenAnswer((_) async {});
     await pump(tester, ready(approvedDriver));
 
     expect(find.text('CNPJ'), findsOneWidget);
     expect(find.text('Opcional'), findsOneWidget);
     await tester.tap(find.text('CNPJ'));
-    expect(opened, ['soon:CNPJ']);
+    expect(opened, ['edit:driver-1']);
   });
 
   testWidgets('a failed profile shows the error and retries', (tester) async {

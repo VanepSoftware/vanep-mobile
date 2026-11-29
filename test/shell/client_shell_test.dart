@@ -59,8 +59,9 @@ class MockPlaceAutocompleteDataSource extends Mock
 
 PlaceAutocompleteController buildAutocomplete() {
   final datasource = MockPlaceAutocompleteDataSource();
-  when(() => datasource.findSuggestions(any(), any()))
-      .thenAnswer((_) async => const Ok([]));
+  when(
+    () => datasource.findSuggestions(any(), any()),
+  ).thenAnswer((_) async => const Ok([]));
   return PlaceAutocompleteController(datasource: datasource);
 }
 
@@ -109,6 +110,7 @@ Widget _harness(
         openDriverSearch: openDriverSearch ?? (_) async {},
         openConversationChat: openConversationChat ?? (_, _) async {},
         openClientProposals: openClientProposals ?? (_) async {},
+        openFamilyInvite: (_) async {},
         openProposalDetail: (_, _) async {},
         openNegotiationChat: (_, _) async {},
         openPushChat: openPushChat ?? (_, _) async {},

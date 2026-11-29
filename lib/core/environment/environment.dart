@@ -97,8 +97,17 @@ class Environment {
 
   String get driversRecommendedEndpoint => '$driversEndpoint/recommended';
 
+  String driverEndpoint(String driverToken) =>
+      '$driversEndpoint/${Uri.encodeComponent(driverToken)}';
+
   String driverProfileEndpoint(String driverToken) =>
       '$driversEndpoint/${Uri.encodeComponent(driverToken)}/profile';
+
+  String familyInviteEndpoint(String code) =>
+      '$authBaseUrl/api/family-invites/${Uri.encodeComponent(code)}';
+
+  String familyInviteAcceptEndpoint(String code) =>
+      '${familyInviteEndpoint(code)}/accept';
 
   String get clientDriversEndpoint => '$authBaseUrl/api/client-drivers';
 
@@ -141,6 +150,8 @@ class Environment {
   String get driverTripsStartEndpoint => '$driversMeEndpoint/trips/start';
 
   String get driverOccupancyEndpoint => '$driversMeEndpoint/occupancy';
+
+  String get driverFamiliesEndpoint => '$driversMeEndpoint/families';
 
   String get driverAvailabilityEndpoint => '$driversMeEndpoint/availability';
 

@@ -32,6 +32,7 @@ class HomeCallbacks {
   int addAddress = 0;
   int addDependent = 0;
   int proposals = 0;
+  int driverInvite = 0;
   final openedRequests = <String>[];
   final chats = <String>[];
 }
@@ -49,6 +50,7 @@ Widget clientHomeHarness(ClientHomeCubit cubit, HomeCallbacks callbacks) {
           onAddAddressTapped: () => callbacks.addAddress++,
           onAddDependentTapped: () => callbacks.addDependent++,
           onProposalsTapped: () => callbacks.proposals++,
+          onDriverInviteTapped: () => callbacks.driverInvite++,
           onProposalTapped: (request) =>
               callbacks.openedRequests.add(request.token),
           onNegotiationChatTapped: (request) =>
@@ -153,6 +155,24 @@ void main() {
 
       await tester.tap(find.text('Adicionar meu endereço'));
       expect(callbacks.addAddress, 1);
+    });
+
+    testWidgets('the driver invite row opens the invite screen', (
+      tester,
+    ) async {
+      await pumpReady(
+        tester,
+        testClientHome(
+          today: const FirstStepsSection(
+            hasAddress: false,
+            hasDependents: false,
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Recebi um convite do motorista'));
+
+      expect(callbacks.driverInvite, 1);
     });
 
     testWidgets('with the address done it asks for a dependent', (

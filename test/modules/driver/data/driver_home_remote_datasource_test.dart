@@ -139,6 +139,18 @@ void main() {
     );
 
     when(
+      () => dio.get<Map<String, dynamic>>(
+        testEnvironment.driverFamiliesEndpoint,
+      ),
+    ).thenAnswer(
+      (_) async => Response(
+        requestOptions: RequestOptions(),
+        statusCode: 200,
+        data: {'total': 2},
+      ),
+    );
+
+    when(
       () => dio.post<Map<String, dynamic>>(
         testEnvironment.driverTripsStartEndpoint,
         data: any(named: 'data'),
@@ -159,7 +171,7 @@ void main() {
     expect(data.todayTrip?.label, 'MORNING');
     expect(data.outsideWorkingHours, isTrue);
     expect(data.studentCount, 5);
-    expect(data.familiesInApp, 3);
+    expect(data.familiesInApp, 2);
     expect(data.nextConfirmation, isNull);
     expect(data.contactLabel, isNull);
 
@@ -173,7 +185,7 @@ void main() {
   });
 
   test(
-    'keeps the home without a family counter when occupancy fails',
+    'keeps the home without a family counter when the families call fails',
     () async {
       when(
         () => dio.get<Map<String, dynamic>>(
@@ -214,6 +226,11 @@ void main() {
       when(
         () => dio.get<Map<String, dynamic>>(
           testEnvironment.driverOccupancyEndpoint,
+        ),
+      ).thenThrow(DioException(requestOptions: RequestOptions()));
+      when(
+        () => dio.get<Map<String, dynamic>>(
+          testEnvironment.driverFamiliesEndpoint,
         ),
       ).thenThrow(DioException(requestOptions: RequestOptions()));
 
