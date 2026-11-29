@@ -94,10 +94,14 @@ void main() {
     expect(find.text('Em seguida, o motorista assina.'), findsOneWidget);
     expect(find.text('Resumo do contrato'), findsOneWidget);
     expect(find.text('Master · QJK2D87'), findsOneWidget);
-    expect(find.text('Pedro · Colégio Delta'), findsOneWidget);
-    expect(find.text('Seg a sex'), findsOneWidget);
+    expect(find.byIcon(Icons.draw_outlined), findsOneWidget);
     expect(find.text('Taxa de reserva'), findsOneWidget);
+    expect(find.text('Aluno'), findsOneWidget);
+    expect(find.text('Pedro'), findsOneWidget);
+    expect(find.text('Colégio Delta · tarde'), findsOneWidget);
+    expect(find.text('Seg a sex'), findsOneWidget);
     expect(find.text('Embarque'), findsOneWidget);
+    expect(find.text('Horário'), findsOneWidget);
     expect(find.text('Partes'), findsOneWidget);
     expect(find.text('Maria Oliveira'), findsOneWidget);
     expect(find.text('Responsável'), findsOneWidget);
@@ -119,6 +123,7 @@ void main() {
     await tester.tap(find.text('Cláusulas em destaque'));
     await tester.tap(find.text('Contrato em PDF'));
     await tester.tap(find.text('Revisar e assinar'));
+    await tester.ensureVisible(find.text('Recusar contrato'));
     await tester.tap(find.text('Recusar contrato'));
     await tester.pump();
 

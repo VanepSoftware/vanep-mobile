@@ -7,6 +7,7 @@ import 'package:vanep_mobile/core/formatters/weekday_label.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_expiry_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_info_row.dart';
+import 'package:vanep_mobile/core/ui/vanep_inline_note.dart';
 import 'package:vanep_mobile/core/ui/vanep_installment_price.dart';
 import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
 import 'package:vanep_mobile/core/ui/vanep_week_legs_grid.dart';
@@ -119,28 +120,7 @@ class DetailSection extends StatelessWidget {
 
 typedef DetailInfoRow = VanepInfoRow;
 
-class DetailNotice extends StatelessWidget {
-  const DetailNotice({
-    required this.text,
-    this.icon = Icons.info_outline,
-    super.key,
-  });
-
-  final String text;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 18, color: context.palette.textSecondary),
-        const SizedBox(width: 8),
-        Expanded(child: Text(text, style: context.typography.cardSubtitle)),
-      ],
-    );
-  }
-}
+typedef DetailNotice = VanepInlineNote;
 
 class ProposalValueCard extends StatelessWidget {
   const ProposalValueCard({

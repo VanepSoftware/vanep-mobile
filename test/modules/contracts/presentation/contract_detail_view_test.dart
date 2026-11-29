@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
+import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -78,6 +79,9 @@ void main() {
   bool hasRow(List<ContractDetailRow> rows, String label) =>
       rows.any((row) => row.label == label);
 
+  List<String> studentValuesOf(ContractDetailView view, String label) =>
+      valuesOf(view.studentCards.single.rows, label);
+
   test('the client header names the children and the driver', () {
     expect(viewOf().caption, 'Pedro · João Pedro Lima');
   });
@@ -89,10 +93,38 @@ void main() {
     expect(view.installmentsLine, 'R\$${nbsp}300/mês · 12x · todo dia 10');
     expect(valuesOf(view.summaryRows, 'Motorista'), ['João Pedro Lima']);
     expect(valuesOf(view.summaryRows, 'Van'), ['Master · QJK2D87']);
-    expect(valuesOf(view.summaryRows, 'Aluno'), ['Pedro · Colégio Delta']);
-    expect(valuesOf(view.summaryRows, 'Dias'), ['Seg a sex']);
     expect(valuesOf(view.summaryRows, 'Período'), ['1 fev a 17 dez 2027']);
     expect(hasRow(view.summaryRows, 'Taxa de reserva'), isFalse);
+    expect(hasRow(view.summaryRows, 'Aluno'), isFalse);
+    expect(hasRow(view.summaryRows, 'Dias'), isFalse);
+  });
+
+  test('each student gets a card with the school, shift and days', () {
+    final student = viewOf().studentCards.single;
+
+    expect(student.name, 'Pedro');
+    expect(student.subtitle, 'Colégio Delta · tarde');
+    expect(valuesOf(student.rows, 'Dias'), ['Seg a sex']);
+  });
+
+  test('a student riding in two shifts shows only the school', () {
+    final view = viewOf(
+      items: [
+        TestContractItem(
+          schoolName: 'Colégio Delta',
+          slots: [
+            TestScheduleSlot(weekday: Weekday.monday, leg: RouteLeg.outbound),
+            TestScheduleSlot(
+              weekday: Weekday.tuesday,
+              leg: RouteLeg.outbound,
+              shift: OperationShift.morning,
+            ),
+          ],
+        ),
+      ],
+    );
+
+    expect(view.studentCards.single.subtitle, 'Colégio Delta');
   });
 
   test('a reservation fee shows its row', () {
@@ -122,17 +154,29 @@ void main() {
       ],
     );
 
-    expect(valuesOf(view.summaryRows, 'Dias'), ['Seg a sex · quarta só ida']);
+    expect(studentValuesOf(view, 'Dias'), ['Seg a sex · quarta só ida']);
   });
 
-  test('the pickup has the full address and the outbound time', () {
+  test('the student card has the pickup street and the outbound time', () {
     final view = viewOf();
 
-    expect(valuesOf(view.boardingRows, 'Endereço'), [
-      'QNL 5, Conj. F, casa 12',
-      'Taguatinga · Brasília',
-    ]);
-    expect(valuesOf(view.boardingRows, 'Horário'), ['~12:05']);
+    expect(studentValuesOf(view, 'Embarque'), ['QNL 5, Conj. F, casa 12']);
+    expect(studentValuesOf(view, 'Horário'), ['~12:05']);
+    expect(view.boardingRows, isEmpty);
+  });
+
+  test('a student with no outbound leg has no pickup time', () {
+    final view = viewOf(
+      items: [
+        TestContractItem(
+          slots: [
+            TestScheduleSlot(weekday: Weekday.monday, leg: RouteLeg.homebound),
+          ],
+        ),
+      ],
+    );
+
+    expect(hasRow(view.studentCards.single.rows, 'Horário'), isFalse);
   });
 
   test('pickup times that change by day get one line per day', () {
@@ -151,13 +195,10 @@ void main() {
       ],
     );
 
-    expect(valuesOf(view.boardingRows, 'Horário'), [
-      'Seg ~12:05',
-      'Ter ~06:40',
-    ]);
+    expect(studentValuesOf(view, 'Horário'), ['Seg ~12:05', 'Ter ~06:40']);
   });
 
-  test('two students are each named in their rows', () {
+  test('two students get a card each', () {
     final view = viewOf(
       items: [
         pedro,
@@ -169,18 +210,20 @@ void main() {
     );
 
     expect(view.caption, 'Pedro e Ana · João Pedro Lima');
-    expect(valuesOf(view.summaryRows, 'Alunos'), [
-      'Pedro · Colégio Delta',
-      'Ana · Colégio Delta',
-    ]);
-    expect(valuesOf(view.summaryRows, 'Dias'), [
-      'Pedro: Seg a sex',
-      'Ana: Seg a sex',
-    ]);
-    expect(valuesOf(view.boardingRows, 'Horário'), [
-      'Pedro: ~12:05',
-      'Ana: ~12:05',
-    ]);
+    expect(
+      [for (final student in view.studentCards) student.name],
+      ['Pedro', 'Ana'],
+    );
+    expect(
+      [
+        for (final student in view.studentCards)
+          valuesOf(student.rows, 'Horário'),
+      ],
+      [
+        ['~12:05'],
+        ['~12:05'],
+      ],
+    );
   });
 
   test('the parties are the guardian and the driver, without a CPF', () {
@@ -195,6 +238,7 @@ void main() {
 
     expect(view.statusLine, 'Aguardando sua assinatura');
     expect(view.statusHint, 'Em seguida, o motorista assina.');
+    expect(view.showsSignatureIcon, isTrue);
     expect(view.showsSignActions, isTrue);
   });
 
@@ -246,7 +290,7 @@ void main() {
 
     expect(
       [for (final row in view.summaryRows) row.label],
-      ['Motorista', 'Aluno', 'Dias', 'Período'],
+      ['Motorista', 'Período'],
     );
     expect(view.hasClauses, isFalse);
   });

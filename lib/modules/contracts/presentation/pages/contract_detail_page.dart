@@ -6,6 +6,7 @@ import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_info_row.dart';
+import 'package:vanep_mobile/core/ui/vanep_inline_note.dart';
 import 'package:vanep_mobile/core/ui/vanep_initial_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_menu_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
@@ -88,6 +89,7 @@ class ContractDetailPage extends StatelessWidget {
                     ? null
                     : () => actions.onOpenClauses(summary, view.childrenNames),
                 onOpenPdf: () => actions.onOpenPdf(contract),
+                onRefuse: view.showsSignActions ? actions.onRefuse : null,
               ),
             ContractDetailStatus.failed => VanepErrorView(
               message: l10n.contractLoadError,
@@ -100,10 +102,7 @@ class ContractDetailPage extends StatelessWidget {
           },
           bottomNavigationBar:
               view != null && contract != null && view.showsSignActions
-              ? ContractSignFooter(
-                  onRefuse: actions.onRefuse,
-                  onReview: () => actions.onReview(contract),
-                )
+              ? ContractSignFooter(onReview: () => actions.onReview(contract))
               : null,
         );
       },
@@ -116,23 +115,23 @@ class ContractDetailBody extends StatelessWidget {
     required this.view,
     required this.onOpenClauses,
     required this.onOpenPdf,
+    this.onRefuse,
     super.key,
   });
 
   final ContractDetailView view;
   final VoidCallback? onOpenClauses;
   final VoidCallback onOpenPdf;
+  final VoidCallback? onRefuse;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final statusHint = view.statusHint;
+    final onRefuse = this.onRefuse;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
-        Text(view.statusLine, style: context.typography.sectionTitle),
-        if (statusHint != null)
-          Text(statusHint, style: context.typography.cardSubtitle),
+        ContractStatusCard(view: view),
         const SizedBox(height: contractSectionSpacing),
         VanepSection(
           title: l10n.contractSummaryTitle,
@@ -145,25 +144,44 @@ class ContractDetailBody extends StatelessWidget {
                   view.installmentsLine,
                   style: context.typography.cardSubtitle,
                 ),
-                const SizedBox(height: 8),
+                Divider(height: 24, color: context.palette.divider),
                 for (final row in view.summaryRows)
                   VanepInfoRow(label: row.label, values: row.values),
               ],
             ),
           ),
         ),
-        const SizedBox(height: contractSectionSpacing),
-        VanepSection(
-          title: l10n.contractBoardingTitle,
-          child: VanepCard(
+        if (view.studentCards.isNotEmpty) ...[
+          const SizedBox(height: contractSectionSpacing),
+          VanepSection(
+            title: view.studentCards.length == 1
+                ? l10n.contractRowStudent
+                : l10n.contractRowStudents,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final row in view.boardingRows)
-                  VanepInfoRow(label: row.label, values: row.values),
+                for (final (index, student) in view.studentCards.indexed) ...[
+                  if (index > 0) const SizedBox(height: 10),
+                  ContractStudentCardView(student: student),
+                ],
               ],
             ),
           ),
-        ),
+        ],
+        if (view.boardingRows.isNotEmpty) ...[
+          const SizedBox(height: contractSectionSpacing),
+          VanepSection(
+            title: l10n.contractBoardingTitle,
+            child: VanepCard(
+              child: Column(
+                children: [
+                  for (final row in view.boardingRows)
+                    VanepInfoRow(label: row.label, values: row.values),
+                ],
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: contractSectionSpacing),
         VanepSection(
           title: l10n.contractPartiesTitle,
@@ -182,7 +200,7 @@ class ContractDetailBody extends StatelessWidget {
             if (onOpenClauses case final onOpenClauses?)
               VanepMenuItem(
                 label: l10n.contractClausesRow,
-                icon: Icons.gavel_outlined,
+                icon: Icons.format_list_bulleted,
                 onTap: onOpenClauses,
               ),
             VanepMenuItem(
@@ -193,11 +211,89 @@ class ContractDetailBody extends StatelessWidget {
           ],
         ),
         const SizedBox(height: contractSectionSpacing),
-        Text(
-          l10n.contractAmendmentNote,
-          style: context.typography.cardSubtitle,
+        VanepInlineNote(
+          text: l10n.contractAmendmentNote,
+          icon: Icons.edit_note,
         ),
+        if (onRefuse != null) ...[
+          const SizedBox(height: contractSectionSpacing),
+          VanepSecondaryButton(
+            label: l10n.contractRefuse,
+            isDestructive: true,
+            onPressed: onRefuse,
+          ),
+        ],
       ],
+    );
+  }
+}
+
+class ContractStatusCard extends StatelessWidget {
+  const ContractStatusCard({required this.view, super.key});
+
+  final ContractDetailView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final statusHint = view.statusHint;
+    return VanepCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          if (view.showsSignatureIcon) ...[
+            Icon(Icons.draw_outlined, size: 22, color: context.palette.warning),
+            const SizedBox(width: 12),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(view.statusLine, style: context.typography.sectionTitle),
+                if (statusHint != null)
+                  Text(statusHint, style: context.typography.cardSubtitle),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ContractStudentCardView extends StatelessWidget {
+  const ContractStudentCardView({required this.student, super.key});
+
+  final ContractStudentCard student;
+
+  @override
+  Widget build(BuildContext context) {
+    return VanepCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              VanepInitialAvatar(name: student.name, seed: student.name),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(student.name, style: context.typography.cardTitle),
+                    Text(
+                      student.subtitle,
+                      style: context.typography.cardSubtitle,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Divider(height: 24, color: context.palette.divider),
+          for (final row in student.rows)
+            VanepInfoRow(label: row.label, values: row.values),
+        ],
+      ),
     );
   }
 }
@@ -231,43 +327,17 @@ class ContractPartyRow extends StatelessWidget {
 }
 
 class ContractSignFooter extends StatelessWidget {
-  const ContractSignFooter({
-    required this.onRefuse,
-    required this.onReview,
-    super.key,
-  });
+  const ContractSignFooter({required this.onReview, super.key});
 
-  final VoidCallback onRefuse;
   final VoidCallback onReview;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return SafeArea(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-        decoration: BoxDecoration(
-          color: context.palette.card,
-          border: Border(top: BorderSide(color: context.palette.divider)),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: VanepSecondaryButton(
-                label: l10n.contractRefuse,
-                isDestructive: true,
-                onPressed: onRefuse,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: VanepPrimaryButton(
-                label: l10n.contractReviewAndSign,
-                onPressed: onReview,
-              ),
-            ),
-          ],
-        ),
+    return VanepBottomBar(
+      child: VanepPrimaryButton(
+        label: l10n.contractReviewAndSign,
+        onPressed: onReview,
       ),
     );
   }

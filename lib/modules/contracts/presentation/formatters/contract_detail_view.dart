@@ -39,6 +39,23 @@ class ContractParty extends Equatable {
   List<Object?> get props => [name, role];
 }
 
+class ContractStudentCard extends Equatable {
+  const ContractStudentCard({
+    required this.name,
+    required this.subtitle,
+    required this.rows,
+  });
+
+  final String name;
+
+  final String subtitle;
+
+  final List<ContractDetailRow> rows;
+
+  @override
+  List<Object?> get props => [name, subtitle, rows];
+}
+
 class ContractDetailView extends Equatable {
   const ContractDetailView({
     required this.caption,
@@ -52,6 +69,8 @@ class ContractDetailView extends Equatable {
     required this.showsSignActions,
     required this.hasClauses,
     this.statusHint,
+    this.showsSignatureIcon = false,
+    this.studentCards = const [],
   });
 
   final String caption;
@@ -76,6 +95,10 @@ class ContractDetailView extends Equatable {
 
   final bool hasClauses;
 
+  final bool showsSignatureIcon;
+
+  final List<ContractStudentCard> studentCards;
+
   @override
   List<Object?> get props => [
     caption,
@@ -89,6 +112,8 @@ class ContractDetailView extends Equatable {
     parties,
     showsSignActions,
     hasClauses,
+    showsSignatureIcon,
+    studentCards,
   ];
 }
 
@@ -121,13 +146,15 @@ ContractDetailView buildContractDetailView(
       contract.dueDay,
     ),
     summaryRows: contractSummaryRows(l10n, contract, summary),
-    boardingRows: contractBoardingRows(l10n, contract),
+    boardingRows: isClient ? const [] : contractBoardingRows(l10n, contract),
     parties: [
       ContractParty(name: contract.clientName, role: l10n.contractPartyClient),
       ContractParty(name: contract.driverName, role: l10n.contractPartyDriver),
     ],
     showsSignActions: isClient && isAwaiting,
     hasClauses: summary != null,
+    showsSignatureIcon: isClient && isAwaiting,
+    studentCards: isClient ? clientStudentCards(l10n, contract) : const [],
   );
 }
 
@@ -173,7 +200,6 @@ List<ContractDetailRow> contractSummaryRows(
   Contract contract,
   ContractSummary? summary,
 ) {
-  final items = contract.items;
   final vehicle = summary?.vehicle;
   final fee = summary?.enrollmentFeeCents;
   return [
@@ -187,26 +213,6 @@ List<ContractDetailRow> contractSummaryRows(
         values: [l10n.contractVanLine(vehicle.model, vehicle.plate)],
       ),
     ContractDetailRow(
-      label: items.length == 1
-          ? l10n.contractRowStudent
-          : l10n.contractRowStudents,
-      values: [
-        for (final item in items)
-          l10n.contractStudentLine(
-            firstNameOf(item.dependentName),
-            item.schoolName,
-          ),
-      ],
-    ),
-    ContractDetailRow(
-      label: l10n.contractRowDays,
-      values: namedPerItem(
-        l10n,
-        items,
-        (item) => contractDaysLabel(l10n, item.slots),
-      ),
-    ),
-    ContractDetailRow(
       label: l10n.contractRowPeriod,
       values: [formatCalendarRange(l10n, contract.startsOn, contract.endsOn)],
     ),
@@ -216,6 +222,42 @@ List<ContractDetailRow> contractSummaryRows(
         values: [formatMoney(l10n, fee)],
       ),
   ];
+}
+
+List<ContractStudentCard> clientStudentCards(
+  AppLocalizations l10n,
+  Contract contract,
+) {
+  return [
+    for (final item in contract.items)
+      ContractStudentCard(
+        name: firstNameOf(item.dependentName),
+        subtitle: contractSchoolAndShift(l10n, item),
+        rows: [
+          ContractDetailRow(
+            label: l10n.contractRowDays,
+            values: [contractDaysLabel(l10n, item.slots)],
+          ),
+          ContractDetailRow(
+            label: l10n.contractBoardingTitle,
+            values: [contractStreetLine(item)],
+          ),
+          if (contractPickupLines(l10n, item.slots) case final lines
+              when lines.isNotEmpty)
+            ContractDetailRow(label: l10n.contractRowPickup, values: lines),
+        ],
+      ),
+  ];
+}
+
+// "Colégio Delta · tarde" when every slot shares one shift, else the school.
+String contractSchoolAndShift(AppLocalizations l10n, ContractItem item) {
+  final shifts = {for (final slot in item.slots) slot.shift};
+  if (shifts.length != 1) return item.schoolName;
+  return l10n.contractStudentLine(
+    item.schoolName,
+    operationShiftLabel(l10n, shifts.single).toLowerCase(),
+  );
 }
 
 List<ContractDetailRow> contractBoardingRows(
@@ -249,18 +291,6 @@ List<ContractDetailRow> contractBoardingRows(
                 : l10n.contractNamedLine(firstNameOf(item.dependentName), line),
       ],
     ),
-  ];
-}
-
-List<String> namedPerItem(
-  AppLocalizations l10n,
-  List<ContractItem> items,
-  String Function(ContractItem item) valueOf,
-) {
-  if (items.length == 1) return [valueOf(items.single)];
-  return [
-    for (final item in items)
-      l10n.contractNamedLine(firstNameOf(item.dependentName), valueOf(item)),
   ];
 }
 
