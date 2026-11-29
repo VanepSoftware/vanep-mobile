@@ -56,22 +56,21 @@ void main() {
     expect(find.byType(Text), findsOneWidget);
   });
 
-  testWidgets('an action under the message reports taps', (tester) async {
+  testWidgets('a notice that leads somewhere is tapped whole, with a chevron', (
+    tester,
+  ) async {
     var taps = 0;
-    await tester.pumpWidget(
-      localizedHarness(
-        Scaffold(
-          body: VanepNoticeBanner(
-            title: 'Cadastre seu endereço para enviar',
-            message: 'Ele vai no contrato.',
-            actionLabel: 'Cadastrar endereço',
-            onAction: () => taps++,
-          ),
-        ),
+    await pumpBanner(
+      tester,
+      VanepNoticeBanner(
+        title: 'Cadastre seu endereço',
+        message: 'Necessário para enviar a proposta.',
+        onTap: () => taps++,
       ),
     );
 
-    await tester.tap(find.text('Cadastrar endereço'));
+    expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+    await tester.tap(find.text('Necessário para enviar a proposta.'));
 
     expect(taps, 1);
   });

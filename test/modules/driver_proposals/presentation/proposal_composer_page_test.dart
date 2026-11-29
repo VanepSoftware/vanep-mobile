@@ -764,10 +764,7 @@ void main() {
 
       expect(find.text('Vistoria em análise'), findsOneWidget);
       expect(
-        find.text(
-          'Você pode enviar. A família só poderá aceitar quando a Vanep '
-          'liberar o documento.',
-        ),
+        find.text('Você pode enviar. O aceite depende da aprovação da Vanep.'),
         findsOneWidget,
       );
       expect(find.text('Vistoria vencida'), findsNothing);
@@ -805,12 +802,9 @@ void main() {
         readyState(personalAddress: PersonalAddressStatus.missing),
       );
 
-      expect(find.text('Cadastre seu endereço para enviar'), findsOneWidget);
-      expect(
-        find.text('Ele vai no contrato para identificar você.'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Cadastrar endereço'));
+      expect(find.text('Cadastre seu endereço'), findsOneWidget);
+      expect(find.text('Necessário para enviar a proposta.'), findsOneWidget);
+      await tester.tap(find.text('Cadastre seu endereço'));
       await tester.pumpAndSettle();
 
       expect(calls, ['address']);
@@ -820,7 +814,7 @@ void main() {
     testWidgets('with an address there is no address banner', (tester) async {
       await pumpComposer(tester, readyState());
 
-      expect(find.text('Cadastre seu endereço para enviar'), findsNothing);
+      expect(find.text('Cadastre seu endereço'), findsNothing);
     });
 
     testWidgets('the reservation fee says it holds the seat', (tester) async {

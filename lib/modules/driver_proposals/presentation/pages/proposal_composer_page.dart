@@ -204,8 +204,8 @@ class ProposalComposerBody extends StatelessWidget {
             icon: Icons.home_outlined,
             title: l10n.proposalComposerAddressTitle,
             message: l10n.proposalComposerAddressMessage,
-            actionLabel: l10n.proposalComposerAddressAction,
-            onAction: () async {
+            onTapHint: l10n.proposalComposerAddressAction,
+            onTap: () async {
               await actions.onOpenPersonalAddress();
               await cubit.refreshPersonalAddress();
             },
@@ -229,7 +229,7 @@ class ProposalComposerBody extends StatelessWidget {
         ],
         if (reviewIssues.isNotEmpty) ...[
           VanepNoticeBanner(
-            icon: Icons.hourglass_empty,
+            icon: Icons.hourglass_top,
             title: reviewIssues.length == 1
                 ? documentSituationLabel(
                     l10n,
@@ -469,49 +469,11 @@ class ComposerBlockedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final palette = context.palette;
-    return Material(
-      color: palette.warningSurface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(VanepTheme.cardRadius),
-        side: BorderSide(color: palette.warningBorder),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              Icon(Icons.error, size: 22, color: palette.warning),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      sendBlockersTitle(l10n, blockers),
-                      style: context.typography.sectionTitle.copyWith(
-                        color: palette.warningText,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.proposalComposerDriverBlockedMessage,
-                      style: context.typography.cardSubtitle.copyWith(
-                        color: palette.warningText,
-                        height: 1.45,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(Icons.chevron_right, size: 22, color: palette.warning),
-            ],
-          ),
-        ),
-      ),
+    return VanepNoticeBanner(
+      icon: Icons.error,
+      title: sendBlockersTitle(l10n, blockers),
+      message: l10n.proposalComposerDriverBlockedMessage,
+      onTap: onTap,
     );
   }
 }
