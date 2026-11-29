@@ -9,6 +9,7 @@ import 'package:vanep_mobile/core/ui/vanep_info_row.dart';
 import 'package:vanep_mobile/core/ui/vanep_inline_note.dart';
 import 'package:vanep_mobile/core/ui/vanep_initial_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_menu_card.dart';
+import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
@@ -309,11 +310,14 @@ class ContractStatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final statusHint = view.statusHint;
-    final icon = view.showsSignatureIcon
-        ? Icons.draw_outlined
-        : view.showsWaitingIcon
-        ? Icons.hourglass_empty
-        : null;
+    if (view.showsWaitingIcon) {
+      return VanepNoticeBanner(
+        icon: Icons.hourglass_top,
+        title: view.statusLine,
+        message: statusHint,
+      );
+    }
+    final icon = view.showsSignatureIcon ? Icons.draw_outlined : null;
     return VanepCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(

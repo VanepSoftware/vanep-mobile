@@ -186,7 +186,8 @@ void main() {
     await pumpDetail(tester, ready(), viewer: ContractViewer.driver);
 
     expect(find.text('Aguardando Maria assinar'), findsOneWidget);
-    expect(find.byIcon(Icons.hourglass_empty), findsOneWidget);
+    expect(find.byIcon(Icons.hourglass_top), findsOneWidget);
+    expect(find.byType(VanepNoticeBanner), findsOneWidget);
     expect(find.text('Alunos'), findsOneWidget);
     expect(find.text('Pedro · Colégio Delta'), findsOneWidget);
     expect(find.text('Seg a sex · ida e volta'), findsOneWidget);
