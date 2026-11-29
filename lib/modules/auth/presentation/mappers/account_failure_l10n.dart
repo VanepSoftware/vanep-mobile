@@ -55,7 +55,6 @@ String accountFieldIssueMessage(
     ) => l10n.accountIssuePasswordWeak,
     (_, AccountFieldIssue.mismatch) => l10n.accountIssuePasswordMismatch,
     (_, AccountFieldIssue.notAccepted) => l10n.accountIssueTermsNotAccepted,
-    (_, AccountFieldIssue.notPositive) => l10n.accountIssueBasePriceNotPositive,
     (AccountField.document, AccountFieldIssue.duplicate) =>
       l10n.accountIssueDocumentDuplicate,
     (AccountField.phone, AccountFieldIssue.duplicate) =>

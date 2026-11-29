@@ -148,15 +148,10 @@ void main() {
     await tester.tap(find.text('Áreas de atendimento'));
     await tester.tap(find.text('Expediente'));
     await tester.tap(find.text('Espera no ponto'));
-    await tester.tap(find.text('Preço "a partir de"'));
 
-    expect(opened, [
-      'areas',
-      'edit:driver-1',
-      'edit:driver-1',
-      'edit:driver-1',
-    ]);
-    verify(() => cubit.load()).called(3);
+    expect(find.text('Preço "a partir de"'), findsNothing);
+    expect(opened, ['areas', 'edit:driver-1', 'edit:driver-1']);
+    verify(() => cubit.load()).called(2);
     expect(find.text('Aceitando novos alunos'), findsOneWidget);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
   });

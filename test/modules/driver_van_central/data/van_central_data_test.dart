@@ -78,7 +78,7 @@ void main() {
     });
 
     test(
-      'reads whether the driver accepts students and the base price',
+      'reads whether the driver accepts students',
       () async {
         when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
           (_) async => okResponse(Map<String, dynamic>.of(driverMeJson)),
@@ -87,7 +87,6 @@ void main() {
         final attendance = await remote.fetchAttendance();
 
         expect(attendance.acceptingStudents, isTrue);
-        expect(attendance.basePriceCents, 32050);
         verify(
           () => dio.get<Map<String, dynamic>>(
             'http://10.0.2.2:8080/api/drivers/me',
@@ -96,19 +95,15 @@ void main() {
       },
     );
 
-    test('a driver without a base price has none', () async {
+    test('a driver that stopped accepting students reads as closed', () async {
       when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
-        (_) async => okResponse(<String, dynamic>{
-          ...driverMeJson,
-          'available': false,
-          'basePrice': null,
-        }),
+        (_) async =>
+            okResponse(<String, dynamic>{...driverMeJson, 'available': false}),
       );
 
       final attendance = await remote.fetchAttendance();
 
       expect(attendance.acceptingStudents, isFalse);
-      expect(attendance.basePriceCents, isNull);
     });
 
     test('replaces the availability with a full body', () async {

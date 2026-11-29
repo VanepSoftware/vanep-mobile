@@ -123,7 +123,9 @@ void main() {
     expect(find.byType(SignupPage), findsOneWidget);
   });
 
-  testWidgets('driver form asks for the driver fields', (tester) async {
+  testWidgets('driver form asks for experience and CNPJ, not a price', (
+    tester,
+  ) async {
     givenState(
       const SignupState(form: SignupForm(type: UserType.driver), stepIndex: 2),
     );
@@ -134,7 +136,7 @@ void main() {
 
     expect(find.text('Cadastro de motorista'), findsOneWidget);
     expect(find.text('Etapa 3 de 4'), findsOneWidget);
-    expect(find.text('Valor base (R\$)'), findsOneWidget);
+    expect(find.text('Valor base (R\$)'), findsNothing);
     expect(find.text('CNPJ (próprio ou da empresa)'), findsOneWidget);
   });
 
@@ -147,7 +149,7 @@ void main() {
 
     expect(find.text('Cadastro de pai/responsável'), findsOneWidget);
     expect(find.text('Etapa 2 de 3'), findsOneWidget);
-    expect(find.text('Valor base (R\$)'), findsNothing);
+    expect(find.text('CNPJ (próprio ou da empresa)'), findsNothing);
   });
 
   testWidgets('typing the name reaches the cubit', (tester) async {

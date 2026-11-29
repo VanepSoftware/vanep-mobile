@@ -176,12 +176,6 @@ class VanCentralMenus extends StatelessWidget {
                   : serviceAreasSummary(l10n, serviceAreas),
               onTap: actions.onOpenServiceAreas,
             ),
-            if (attendance != null)
-              comingSoonItem(
-                l10n.vanCentralBasePrice,
-                Icons.sell_outlined,
-                basePriceSummary(l10n, attendance),
-              ),
           ],
         ),
       ],

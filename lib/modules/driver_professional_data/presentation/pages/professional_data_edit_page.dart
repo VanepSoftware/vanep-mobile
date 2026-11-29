@@ -78,9 +78,6 @@ class _ProfessionalDataEditFormState extends State<ProfessionalDataEditForm> {
   late final _experience = TextEditingController(
     text: widget.data.experienceYears?.toString() ?? '',
   );
-  late final _price = TextEditingController(
-    text: widget.data.basePrice.toStringAsFixed(2).replaceAll('.', ','),
-  );
   late final _wait = TextEditingController(
     text: widget.data.waitToleranceMinutes?.toString() ?? '',
   );
@@ -94,14 +91,10 @@ class _ProfessionalDataEditFormState extends State<ProfessionalDataEditForm> {
   void dispose() {
     _bio.dispose();
     _experience.dispose();
-    _price.dispose();
     _wait.dispose();
     _cnpj.dispose();
     super.dispose();
   }
-
-  double? get _parsedPrice =>
-      double.tryParse(_price.text.trim().replaceAll(',', '.'));
 
   bool _validNumber(String text) {
     final value = text.trim();
@@ -111,10 +104,7 @@ class _ProfessionalDataEditFormState extends State<ProfessionalDataEditForm> {
   String get _cnpjDigits => _cnpj.text.replaceAll(RegExp(r'\D'), '');
 
   bool get _valid {
-    final price = _parsedPrice;
-    return price != null &&
-        price >= 0 &&
-        _validNumber(_experience.text) &&
+    return _validNumber(_experience.text) &&
         _validNumber(_wait.text) &&
         (_cnpjDigits.isEmpty || _cnpjDigits.length == 14);
   }
@@ -129,7 +119,6 @@ class _ProfessionalDataEditFormState extends State<ProfessionalDataEditForm> {
         bio: bio.isEmpty ? null : bio,
         cnpj: _cnpjDigits.isEmpty ? null : _cnpjDigits,
         experienceYears: int.tryParse(_experience.text.trim()),
-        basePrice: _parsedPrice!,
         workStartTime: _start,
         workEndTime: _end,
         workDays: [
@@ -196,18 +185,6 @@ class _ProfessionalDataEditFormState extends State<ProfessionalDataEditForm> {
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           errorText: numberError(_experience.text),
-        ),
-        const SizedBox(height: 16),
-        VanepTextField(
-          label: l10n.professionalEditBasePrice,
-          controller: _price,
-          onChanged: (_) {},
-          enabled: enabled,
-          isRequired: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          errorText: _submitted && (_parsedPrice ?? -1) < 0
-              ? l10n.professionalEditPriceInvalid
-              : null,
         ),
         const SizedBox(height: 16),
         Row(

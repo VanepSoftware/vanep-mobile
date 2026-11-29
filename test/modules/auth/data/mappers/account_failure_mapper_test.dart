@@ -44,7 +44,6 @@ void main() {
       envelope('validation_error', [
         {'field': 'name', 'message': 'Informe o nome.'},
         {'field': 'document', 'message': 'CPF inválido.'},
-        {'field': 'driverFieldsComplete', 'message': 'Informe o valor base.'},
         {'field': 'somethingElse', 'message': '?'},
       ]),
     );
@@ -54,7 +53,6 @@ void main() {
       const AccountValidationFailure({
         AccountField.name: AccountFieldIssue.rejected,
         AccountField.document: AccountFieldIssue.rejected,
-        AccountField.basePrice: AccountFieldIssue.rejected,
       }),
     );
   });

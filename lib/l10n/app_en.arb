@@ -71,7 +71,6 @@
   "signupDocumentHint": "000.000.000-00",
   "signupPhoneHint": "(00) 00000-0000",
   "signupBirthDateHint": "mm/dd/yyyy",
-  "signupBasePriceHint": "0.00",
   "signupExperienceYearsHint": "0",
   "signupCnpjHint": "00.000.000/0000-00",
   "signupTitleClient": "Parent/guardian sign-up",
@@ -84,7 +83,6 @@
   "signupFieldGender": "Sex",
   "signupFieldCnpj": "CNPJ (yours or your company's)",
   "signupFieldExperienceYears": "Years of experience",
-  "signupFieldBasePrice": "Base price (R$)",
   "signupAcceptTerms": "I accept the terms of use",
   "emailCodeSentTo": "We sent a 6-digit code to {email}.",
   "@emailCodeSentTo": {
@@ -148,7 +146,6 @@
     }
   },
   "accountIssueTermsNotAccepted": "You must accept the terms of use.",
-  "accountIssueBasePriceNotPositive": "The base price must be greater than zero.",
   "accountIssueEmailDuplicate": "An account with this email already exists.",
   "accountIssueDocumentDuplicate": "An account with this CPF already exists.",
   "accountIssuePhoneDuplicate": "An account with this phone already exists.",
@@ -520,14 +517,6 @@
   "driverVanFailureNetwork": "No connection to the server. Try again.",
   "driverVanFailureUnexpected": "Something went wrong. Try again.",
   "driverVansLoadError": "Could not load your van.",
-  "driverBasePriceFrom": "from {price}",
-  "@driverBasePriceFrom": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
   "driverRequestQuoteButton": "Request a quote",
   "assistantEnterWithInvite": "Enter as assistant",
   "assistantInviteTitle": "Assistant invitation",
@@ -1551,9 +1540,6 @@
   "vanCentralServiceAreas": "Service areas",
   "vanCentralServiceAreasHint": "Neighborhoods and schools you serve",
   "vanCentralServiceAreasNone": "No areas yet",
-  "vanCentralBasePrice": "\"Starting at\" price",
-  "vanCentralBasePriceValue": "{price}/month in search",
-  "vanCentralBasePriceNone": "No price set",
   "vanCentralLoadError": "Could not load the van hub.",
   "vanCentralAttendanceError": "Could not change whether you accept new students. Try again.",
   "negotiationShiftVaries": "shift varies",
@@ -2837,7 +2823,6 @@
   },
   "findVanSortNearest": "Nearest",
   "findVanSortRating": "Highest rated",
-  "findVanSortPrice": "Lowest price",
   "findVanSortExperience": "Most experienced",
   "findVanSortSheetTitle": "Sort drivers",
   "findVanNewOnVanep": "New on Vanep",
@@ -2851,9 +2836,6 @@
   },
   "findVanSpotsAvailable": "Spots available",
   "findVanSpotsFull": "No spots available",
-  "findVanPriceStartingFrom": "starting at",
-  "findVanPerMonth": "/mo",
-  "findVanPriceOnRequest": "On request",
   "findVanProfileButton": "Profile",
   "findVanRequestQuoteButton": "Request quote",
   "driverProfileRatingSummary": "{rating} · {count, plural, =1{1 review} other{{count} reviews}}",
@@ -2888,16 +2870,7 @@
   },
   "driverProfileVerifiedBadge": "Verified by Vanep",
   "driverProfileBioSectionTitle": "Introduction",
-  "driverProfileVacanciesSectionTitle": "Spots & price",
-  "driverProfileStartingFromLabel": "Starting from",
-  "driverProfileStartingFromValue": "Starting from {price}",
-  "@driverProfileStartingFromValue": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
+  "driverProfileVacanciesSectionTitle": "Spots",
   "driverProfileVansSectionTitle": "Vans",
   "driverProfileVanModelYear": "{model} · {year}",
   "@driverProfileVanModelYear": {
@@ -3397,7 +3370,6 @@
   "professionalEditTitle": "Edit professional data",
   "professionalEditBio": "About you",
   "professionalEditExperience": "Years of experience",
-  "professionalEditBasePrice": "\"Starting at\" price (R$/month)",
   "professionalEditWorkStart": "Work day starts",
   "professionalEditWorkEnd": "Work day ends",
   "professionalEditWorkDays": "Work days",
@@ -3407,7 +3379,6 @@
   "professionalEditSave": "Save",
   "professionalEditSaved": "Data saved.",
   "professionalEditSaveError": "Could not save. Check the fields and try again.",
-  "professionalEditPriceInvalid": "Enter a valid price",
   "professionalEditNumberInvalid": "Enter a valid number",
   "professionalEditCnpjInvalid": "CNPJ must have 14 digits",
   "familyInviteTitle": "Driver invite",

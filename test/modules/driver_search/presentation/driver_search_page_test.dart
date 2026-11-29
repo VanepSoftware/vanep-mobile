@@ -271,7 +271,7 @@ void main() {
     expect(selected, ['d2']);
   });
 
-  testWidgets('a result shows base price without vehicle or seat count', (
+  testWidgets('a result shows no price, vehicle or seat count', (
     tester,
   ) async {
     seed(
@@ -283,7 +283,6 @@ void main() {
             name: 'Carlos Souza',
             rating: 4.9,
             experienceYears: 8,
-            basePrice: 320,
             available: true,
             serviceAreas: ['QNL 5', 'Taguatinga'],
           ),
@@ -296,9 +295,10 @@ void main() {
       harness(cubit, autocomplete, onQuoteRequested: requested.add),
     );
 
-    expect(find.text('a partir de'), findsOneWidget);
-    expect(find.text('R\$\u00a0320'), findsOneWidget);
-    expect(find.text('/mês'), findsOneWidget);
+    expect(find.text('a partir de'), findsNothing);
+    expect(find.text('Sob consulta'), findsNothing);
+    expect(find.text('/mês'), findsNothing);
+    expect(find.textContaining('R\$'), findsNothing);
     expect(find.text('QNL 5 · Taguatinga'), findsNothing);
     expect(find.textContaining('lugares'), findsNothing);
     expect(find.text('4,9'), findsOneWidget);
@@ -464,7 +464,7 @@ void main() {
         results: rankedResults,
       ),
     );
-    when(() => cubit.setSortOrder(DriverSearchSortOrder.lowestPrice))
+    when(() => cubit.setSortOrder(DriverSearchSortOrder.highestRating))
         .thenReturn(null);
 
     await tester.pumpWidget(harness(cubit, autocomplete));
@@ -472,10 +472,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Ordenar motoristas'), findsOneWidget);
-    await tester.tap(find.text('Menor preço'));
+    expect(find.text('Menor preço'), findsNothing);
+    await tester.tap(find.text('Melhor avaliação'));
     await tester.pumpAndSettle();
 
-    verify(() => cubit.setSortOrder(DriverSearchSortOrder.lowestPrice))
+    verify(() => cubit.setSortOrder(DriverSearchSortOrder.highestRating))
         .called(1);
   });
 
@@ -657,7 +658,6 @@ void main() {
             token: 'd-tight',
             name: 'Carlos Souza',
             rating: 4.9,
-            basePrice: 1320,
             experienceYears: 8,
             available: true,
             serviceAreas: ['Taguatinga'],

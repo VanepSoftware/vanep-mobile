@@ -8,7 +8,6 @@ enum AccountField {
   birthDate,
   gender,
   acceptTerms,
-  basePrice,
   cnpj,
   experienceYears,
   code;
@@ -23,7 +22,6 @@ enum AccountField {
       'birthDate' => AccountField.birthDate,
       'gender' => AccountField.gender,
       'acceptTerms' => AccountField.acceptTerms,
-      'basePrice' || 'driverFieldsComplete' => AccountField.basePrice,
       'cnpj' => AccountField.cnpj,
       'experienceYears' => AccountField.experienceYears,
       'code' => AccountField.code,
@@ -40,7 +38,6 @@ enum AccountFieldIssue {
   missingSpecialCharacter,
   mismatch,
   notAccepted,
-  notPositive,
   duplicate,
   rejected,
 }

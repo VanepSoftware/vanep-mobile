@@ -42,7 +42,6 @@ const carlosProfileJson = {
   'rating': 4.8,
   'bio': 'Levo criança há 8 anos.',
   'experienceYears': 8,
-  'basePrice': 350.0,
   'available': true,
   'serviceAreas': ['Taguatinga', 'Ceilândia', 'Águas Claras'],
   'vehicles': [
