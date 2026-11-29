@@ -7,6 +7,8 @@ class VanepAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.caption,
     this.actions,
     this.titleWidget,
+    this.leading,
+    this.backgroundColor,
     super.key,
   });
 
@@ -14,6 +16,8 @@ class VanepAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? titleWidget;
   final String? caption;
   final List<Widget>? actions;
+  final Widget? leading;
+  final Color? backgroundColor;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -22,7 +26,8 @@ class VanepAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final title = this.title;
     return AppBar(
-      backgroundColor: context.palette.card,
+      backgroundColor: backgroundColor ?? context.palette.card,
+      leading: leading,
       foregroundColor: context.palette.textPrimary,
       surfaceTintColor: Colors.transparent,
       elevation: 0,

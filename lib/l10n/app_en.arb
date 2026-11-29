@@ -2069,17 +2069,7 @@
     }
   },
   "proposalAcceptedTitle": "Proposal accepted",
-  "proposalAcceptedContract": "Contract for {names} with {driver} generated for signature.",
-  "@proposalAcceptedContract": {
-    "placeholders": {
-      "names": {
-        "type": "String"
-      },
-      "driver": {
-        "type": "String"
-      }
-    }
-  },
+  "proposalAcceptedContract": "Contract generated for signature.",
   "proposalAcceptedSummaryTitle": "Summary",
   "proposalAcceptedDays": "Days",
   "proposalAcceptedNextStepsTitle": "Next steps",
@@ -2087,6 +2077,7 @@
   "proposalAcceptedStepYourSignature": "Your signature",
   "proposalAcceptedStepDriverSignature": "Driver's signature",
   "proposalAcceptedStepTripsStart": "Trips start",
+  "proposalAcceptedStepCurrent": "Current step",
   "proposalAcceptedOtherNegotiations": "When you sign the contract, the other negotiations for {names} are closed.",
   "@proposalAcceptedOtherNegotiations": {
     "placeholders": {

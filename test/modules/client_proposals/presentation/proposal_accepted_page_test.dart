@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
+import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_accepted_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 
@@ -56,12 +57,7 @@ void main() {
     await pumpAccepted(tester);
 
     expect(find.text('Proposta aceita'), findsOneWidget);
-    expect(
-      find.text(
-        'Contrato de Ana e Pedro com Carlos Souza gerado para assinatura.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Contrato gerado para assinatura.'), findsOneWidget);
     expect(find.text('Resumo'), findsOneWidget);
     expect(find.text('R\$${nbsp}300/mês · 12x'), findsOneWidget);
     expect(find.text('15 fev a 17 dez 2027'), findsOneWidget);
@@ -77,6 +73,10 @@ void main() {
     expect(find.text('Aceite da proposta'), findsOneWidget);
     expect(find.text('25/10 13:40'), findsOneWidget);
     expect(find.text('Sua assinatura'), findsOneWidget);
+    final currentDots = tester
+        .widgetList<VanepCurrentDot>(find.byType(VanepCurrentDot))
+        .where((dot) => dot.isCurrent);
+    expect(currentDots.single.semanticLabel, 'Etapa atual');
     expect(find.text('Assinatura do motorista'), findsOneWidget);
     expect(find.text('Início das viagens'), findsOneWidget);
     expect(find.text('15 fev 2027'), findsOneWidget);
@@ -99,6 +99,15 @@ void main() {
     expect(find.byType(VanepComingSoonPage), findsNothing);
 
     await tester.tap(find.text('Assinar depois'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ProposalAcceptedPage), findsNothing);
+  });
+
+  testWidgets('the close button leaves the page', (tester) async {
+    await pumpAccepted(tester);
+
+    await tester.tap(find.byType(CloseButton));
     await tester.pumpAndSettle();
 
     expect(find.byType(ProposalAcceptedPage), findsNothing);
