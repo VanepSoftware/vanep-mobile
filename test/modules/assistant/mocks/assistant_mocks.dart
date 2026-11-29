@@ -11,6 +11,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/modules/assistant/data/datasources/mocked_assistant_absences_datasource.dart';
 import 'package:vanep_mobile/modules/assistant/data/datasources/mocked_assistant_route_datasource.dart';
 import 'package:vanep_mobile/modules/assistant/domain/repositories/assistant_absences_repository.dart';
+import 'package:vanep_mobile/modules/assistant/domain/repositories/assistant_van_detail_repository.dart';
 import 'package:vanep_mobile/modules/assistant/domain/usecases/find_assistant_absences.dart';
 import 'package:vanep_mobile/modules/assistant/domain/repositories/assistant_repository.dart';
 import 'package:vanep_mobile/modules/assistant/domain/repositories/assistant_route_repository.dart';
@@ -82,6 +83,9 @@ class MockAssistantAbsencesDataSource extends Mock
     implements AssistantAbsencesDataSource {}
 
 class MockFindAssistantAbsences extends Mock implements FindAssistantAbsences {}
+
+class MockAssistantVanDetailRepository extends Mock
+    implements AssistantVanDetailRepository {}
 
 class MockAssistantVansCubit extends MockCubit<AssistantVansState>
     implements AssistantVansCubit {}
