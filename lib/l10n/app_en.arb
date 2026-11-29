@@ -3922,5 +3922,92 @@
       }
     }
   },
-  "assistantFormerLinksEmpty": "No former links."
+  "assistantFormerLinksEmpty": "No former links.",
+  "assistantStatusNotGoingToday": "Not going today",
+  "assistantHomeNoVanSubtitle": "Your assistant account is ready.",
+  "assistantHomeTodayReturn": "Today · return",
+  "assistantHomeOnRoute": "On route",
+  "assistantAbsencesSubtitle": "{driver} · {shift}",
+  "@assistantAbsencesSubtitle": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      },
+      "shift": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantStudentToday": "Today · {status}",
+  "@assistantStudentToday": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantStudentTodayAwaiting": "waiting to board",
+  "assistantStudentTodayOnBoard": "on board",
+  "assistantStudentTodayDroppedOff": "dropped off",
+  "assistantStudentTodayNoShow": "did not board",
+  "assistantStudentBoardingTitle": "Boarding and drop-off",
+  "assistantStudentPickup": "Boarding",
+  "assistantStudentDropOff": "Drop-off",
+  "assistantStudentReturn": "Return",
+  "assistantStudentWindow": "Window {start}–{end}",
+  "@assistantStudentWindow": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantStudentReturnDeparture": "Leaves at {time}",
+  "@assistantStudentReturnDeparture": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantStudentSameStop": "same stop",
+  "assistantStudentDaysTitle": "Days and legs",
+  "assistantStudentSiblingsTitle": "In the same van",
+  "assistantStudentGuardianTitle": "Guardian",
+  "assistantStudentDriverNoteTitle": "Driver's note",
+  "assistantHistoryTitle": "Boarding history",
+  "assistantHistoryLastDays": "Last 30 days",
+  "assistantHistoryBoardedAndDropped": "Boarded {boarded} · got off {dropped}",
+  "@assistantHistoryBoardedAndDropped": {
+    "placeholders": {
+      "boarded": {
+        "type": "String"
+      },
+      "dropped": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantHistoryBoarded": "Boarded {time}",
+  "@assistantHistoryBoarded": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantHistoryNoShow": "Did not board · {reason}",
+  "@assistantHistoryNoShow": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantHistoryNotGoing": "Did not go",
+  "assistantHistoryNoRecord": "No record",
+  "assistantHistoryEmpty": "No records in the last 30 days."
 }
