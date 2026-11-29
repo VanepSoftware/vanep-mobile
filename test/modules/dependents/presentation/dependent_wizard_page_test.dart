@@ -51,7 +51,6 @@ void main() {
     );
     dependents = DependentsCubit(
       findMyDependents: MockFindMyDependents(),
-      setDefaultDependent: MockSetDefaultDependent(),
       deleteDependent: MockRemoveDependent(),
       findContractReadiness: findContractReadiness,
     );

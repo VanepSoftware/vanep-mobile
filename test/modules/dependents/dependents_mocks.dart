@@ -15,7 +15,6 @@ import 'package:vanep_mobile/modules/dependents/domain/usecases/find_school_sear
 import 'package:vanep_mobile/modules/dependents/domain/usecases/find_school_days.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/remove_dependent.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/replace_school_days.dart';
-import 'package:vanep_mobile/modules/dependents/domain/usecases/set_default_dependent.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/update_dependent.dart';
 import 'package:vanep_mobile/modules/dependents/domain/value_objects/dependent_changes.dart';
 import 'package:vanep_mobile/modules/dependents/domain/value_objects/dependent_draft.dart';
@@ -41,8 +40,6 @@ class MockFindMyDependents extends Mock implements FindMyDependents {}
 class MockCreateDependent extends Mock implements CreateDependent {}
 
 class MockUpdateDependent extends Mock implements UpdateDependent {}
-
-class MockSetDefaultDependent extends Mock implements SetDefaultDependent {}
 
 class MockRemoveDependent extends Mock implements RemoveDependent {}
 

@@ -52,5 +52,6 @@ const occupancyDto = DriverOccupancyDto(
 
 const attendanceDto = DriverAttendanceDto(
   acceptingStudents: true,
+  approved: true,
   basePriceCents: 32000,
 );

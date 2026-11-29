@@ -7,7 +7,6 @@ class TestDependent implements Dependent {
     required this.name,
     this.birthDate,
     this.gender,
-    this.isDefault = false,
     this.address,
     this.school,
     this.document,
@@ -24,9 +23,6 @@ class TestDependent implements Dependent {
 
   @override
   final Gender? gender;
-
-  @override
-  final bool isDefault;
 
   @override
   final DependentAddress? address;
@@ -109,7 +105,6 @@ const testHelenaDependent = TestDependent(
   name: 'Helena Souza',
   birthDate: '2015-03-22',
   gender: Gender.female,
-  isDefault: true,
 );
 
 const testMiguelDependent = TestDependent(
