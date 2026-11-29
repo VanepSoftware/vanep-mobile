@@ -2,13 +2,18 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
-import 'package:vanep_mobile/modules/assistant/data/datasources/mocked_assistant_vans_datasource.dart';
+import 'package:vanep_mobile/modules/assistant/data/datasources/assistant_remote_datasource.dart';
+import 'package:vanep_mobile/modules/assistant/data/datasources/mocked_assistant_former_links_datasource.dart';
 import 'package:vanep_mobile/modules/assistant/data/repositories/assistant_vans_repository_impl.dart';
 import 'package:vanep_mobile/modules/assistant/domain/usecases/find_assistant_former_links.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_former_links_cubit.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/pages/assistant_former_links_page.dart';
+
+class MockAssistantRemoteDataSource extends Mock
+    implements AssistantRemoteDataSource {}
 
 Widget localizedApp(Widget body) {
   return MaterialApp(
@@ -32,7 +37,10 @@ void main() {
   group('former links (VAN-68)', () {
     test('the repository returns the mocked former links', () async {
       final repository = AssistantVansRepositoryImpl(
-        dataSource: const MockedAssistantVansDataSource(clock: fixedClock),
+        remote: MockAssistantRemoteDataSource(),
+        formerLinks: const MockedAssistantFormerLinksDataSource(
+          clock: fixedClock,
+        ),
       );
 
       final result = await repository.findFormerLinks();
@@ -45,7 +53,10 @@ void main() {
       build: () => AssistantFormerLinksCubit(
         findFormerLinks: FindAssistantFormerLinks(
           AssistantVansRepositoryImpl(
-            dataSource: const MockedAssistantVansDataSource(clock: fixedClock),
+            remote: MockAssistantRemoteDataSource(),
+            formerLinks: const MockedAssistantFormerLinksDataSource(
+              clock: fixedClock,
+            ),
           ),
         ),
       ),
@@ -57,8 +68,9 @@ void main() {
     );
 
     testWidgets('the page shows the van and the period', (tester) async {
-      final links = await const MockedAssistantVansDataSource(clock: fixedClock)
-          .findFormerLinks();
+      final links = await const MockedAssistantFormerLinksDataSource(
+        clock: fixedClock,
+      ).findFormerLinks();
       await tester.pumpWidget(
         localizedApp(AssistantFormerLinksBody(links: links)),
       );

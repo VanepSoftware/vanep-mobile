@@ -25,8 +25,6 @@ import 'package:vanep_mobile/modules/assistant/domain/usecases/find_assistant_ho
 import 'package:vanep_mobile/modules/assistant/domain/usecases/find_assistant_today_route.dart';
 import 'package:vanep_mobile/modules/assistant/domain/usecases/mark_present_in_van.dart';
 import 'package:vanep_mobile/modules/assistant/domain/usecases/undo_stop_confirmation.dart';
-import 'package:vanep_mobile/modules/assistant/data/datasources/mocked_assistant_students_datasource.dart';
-import 'package:vanep_mobile/modules/assistant/data/datasources/mocked_assistant_vans_datasource.dart';
 import 'package:vanep_mobile/modules/assistant/data/repositories/assistant_repository_impl.dart';
 import 'package:vanep_mobile/modules/assistant/data/repositories/assistant_students_repository_impl.dart';
 import 'package:vanep_mobile/modules/assistant/data/repositories/assistant_vans_repository_impl.dart';
@@ -80,14 +78,14 @@ void registerAssistantDependencies(GetIt getIt) {
     ..registerFactory<AssistantVanSelectorCubit>(
       () => AssistantVanSelectorCubit(getLinkedVans: getIt<GetLinkedVans>()),
     )
-    ..registerSingleton<AssistantVansDataSource>(
-      const MockedAssistantVansDataSource(),
-    )
     ..registerSingleton<AssistantVansRepository>(
-      AssistantVansRepositoryImpl(dataSource: getIt<AssistantVansDataSource>()),
+      AssistantVansRepositoryImpl(remote: getIt<AssistantRemoteDataSource>()),
     )
     ..registerFactory<FindAssistantVans>(
       () => FindAssistantVans(getIt<AssistantVansRepository>()),
+    )
+    ..registerFactory<RespondToAssistantInvite>(
+      () => RespondToAssistantInvite(getIt<AssistantRepository>()),
     )
     ..registerFactory<AssistantFormerLinksCubit>(
       () => AssistantFormerLinksCubit(
@@ -99,15 +97,12 @@ void registerAssistantDependencies(GetIt getIt) {
     ..registerFactory<AssistantVansCubit>(
       () => AssistantVansCubit(
         findAssistantVans: getIt<FindAssistantVans>(),
-        respondToInvite: RespondToAssistantInvite(getIt<AssistantRepository>()),
+        respondToAssistantInvite: getIt<RespondToAssistantInvite>(),
       ),
-    )
-    ..registerSingleton<AssistantStudentsDataSource>(
-      const MockedAssistantStudentsDataSource(),
     )
     ..registerSingleton<AssistantStudentsRepository>(
       AssistantStudentsRepositoryImpl(
-        dataSource: getIt<AssistantStudentsDataSource>(),
+        remote: getIt<AssistantRemoteDataSource>(),
       ),
     )
     ..registerFactory<FindAssistantStudents>(

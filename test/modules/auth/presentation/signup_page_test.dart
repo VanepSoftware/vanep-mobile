@@ -98,7 +98,7 @@ void main() {
 
   testWidgets('Continuar asks the cubit for the next step', (tester) async {
     givenState(const SignupState(form: SignupForm(type: UserType.client)));
-    when(() => cubit.nextStep()).thenReturn(null);
+    when(() => cubit.nextStep()).thenAnswer((_) async {});
 
     await tester.pumpWidget(authTestApp(signupPage()));
     await tester.tap(find.widgetWithText(FilledButton, 'Continuar'));
@@ -145,7 +145,7 @@ void main() {
 
     await tester.pumpWidget(authTestApp(signupPage()));
 
-    expect(find.text('Cadastro de cliente'), findsOneWidget);
+    expect(find.text('Cadastro de pai/responsável'), findsOneWidget);
     expect(find.text('Etapa 2 de 3'), findsOneWidget);
     expect(find.text('Valor base (R\$)'), findsNothing);
   });
@@ -170,7 +170,7 @@ void main() {
 
     expect(find.text('Revise e confirme'), findsOneWidget);
     expect(find.text('Ana Cliente'), findsOneWidget);
-    expect(find.text('Sou cliente (responsável)'), findsOneWidget);
+    expect(find.text('Sou pai/responsável'), findsOneWidget);
     verify(() => cubit.updateAcceptTerms(false)).called(1);
   });
 
@@ -330,9 +330,8 @@ void main() {
         Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute<void>(builder: (_) => signupPage())),
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute<void>(builder: (_) => signupPage())),
               child: const Text('abrir'),
             ),
           ),
