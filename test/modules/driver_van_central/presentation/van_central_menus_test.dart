@@ -40,6 +40,7 @@ void main() {
                 onOpenServiceAreas: () {},
                 onOpenStudents: () {},
                 onOpenVanDocuments: () {},
+                onOpenAssistants: () {},
                 onOpenComingSoon: (_) {},
                 onAcceptingStudentsChanged: (_) {},
               ),

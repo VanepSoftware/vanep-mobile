@@ -56,9 +56,12 @@ import 'package:vanep_mobile/modules/drivers/presentation/cubit/drivers_cubit.da
 import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_profile_page.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/cubit/driver_search_cubit.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/pages/driver_search_page.dart';
-import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/modules/driver_professional_data/presentation/cubit/professional_data_cubit.dart';
 import 'package:vanep_mobile/modules/driver_professional_data/presentation/pages/professional_data_page.dart';
+import 'package:vanep_mobile/modules/family_invite/presentation/cubit/family_invite_cubit.dart';
+import 'package:vanep_mobile/modules/family_invite/presentation/pages/family_invite_page.dart';
+import 'package:vanep_mobile/modules/driver_professional_data/presentation/cubit/professional_data_edit_cubit.dart';
+import 'package:vanep_mobile/modules/driver_professional_data/presentation/pages/professional_data_edit_page.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/pages/personal_documents_page.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/widgets/document_source_sheet.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/pages/document_submission_flow_page.dart';
@@ -79,6 +82,7 @@ import 'package:vanep_mobile/modules/driver_van_central/presentation/cubit/van_c
 import 'package:vanep_mobile/modules/driver_vans/presentation/pages/driver_van_registration_page.dart';
 import 'package:vanep_mobile/modules/driver_vans/presentation/pages/driver_vans_page.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_checklist_cubit.dart';
+import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_students_cubit.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_van_selector_cubit.dart';
 import 'package:vanep_mobile/modules/profile/presentation/cubit/profile_summary_cubit.dart';
 import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
@@ -255,6 +259,9 @@ class AuthGate extends StatelessWidget {
                 BlocProvider<AssistantChecklistCubit>(
                   create: (_) => getIt<AssistantChecklistCubit>(),
                 ),
+                BlocProvider<AssistantStudentsCubit>(
+                  create: (_) => getIt<AssistantStudentsCubit>(),
+                ),
                 BlocProvider<ProfileSummaryCubit>(
                   create: (_) => getIt<ProfileSummaryCubit>(),
                 ),
@@ -296,6 +303,7 @@ class AuthGate extends StatelessWidget {
                       viewerSide: ConversationParticipant.client,
                     ),
                 openClientProposals: openClientProposals,
+                openFamilyInvite: openFamilyInvite,
                 openProposalDetail: openProposalDetail,
                 openNegotiationChat: openClientNegotiationChat,
                 openPushChat: (context, target) => openPushChatTarget(
@@ -352,6 +360,19 @@ Route<void> clientProposalsRoute(BuildContext context) {
           onSeeRequest: (request) => openProposalDetail(context, request),
           onChat: (request) => openClientNegotiationChat(context, request),
         ),
+      ),
+    ),
+  );
+}
+
+Future<void> openFamilyInvite(BuildContext context) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/client/family-invite'),
+      builder: (_) => BlocProvider<FamilyInviteCubit>(
+        create: (_) => getIt<FamilyInviteCubit>(),
+        child: const FamilyInvitePage(),
       ),
     ),
   );
@@ -539,7 +560,12 @@ Future<void> openProposalAccepted(
   );
 }
 
-Future<void> openDriverProfile(BuildContext context, String driverToken) {
+/// [canRequestQuote] is false when the driver looks at their own profile.
+Future<void> openDriverProfile(
+  BuildContext context,
+  String driverToken, {
+  bool canRequestQuote = true,
+}) {
   return Navigator.of(context).push(
     rolePageRoute<void>(
       context: context,
@@ -548,8 +574,9 @@ Future<void> openDriverProfile(BuildContext context, String driverToken) {
         create: (_) =>
             getIt<DriverProfileCubit>(param1: driverToken)..loadProfile(),
         child: DriverProfilePage(
-          onQuoteRequested: (driverToken) =>
-              openQuoteRequest(context, driverToken),
+          onQuoteRequested: canRequestQuote
+              ? (driverToken) => openQuoteRequest(context, driverToken)
+              : null,
         ),
       ),
     ),
@@ -856,7 +883,6 @@ Future<void> openDriverProfessionalData(BuildContext context) {
         ],
         child: Builder(
           builder: (pageContext) {
-            final l10n = AppLocalizations.of(pageContext)!;
             final compliance = pageContext.read<DriverComplianceCubit>();
             return ProfessionalDataPage(
               actions: ProfessionalDataActions(
@@ -867,15 +893,34 @@ Future<void> openDriverProfessionalData(BuildContext context) {
                 ),
                 onOpenVanDocuments: () =>
                     openDriverVanDocuments(pageContext, compliance: compliance),
-                onOpenComingSoon: (title) => openComingSoonPage(
+                onOpenEdit: (driverToken) =>
+                    openDriverProfessionalDataEdit(pageContext, driverToken),
+                onOpenPublicProfile: (driverToken) => openDriverProfile(
                   pageContext,
-                  title: title,
-                  message: l10n.comingSoon,
+                  driverToken,
+                  canRequestQuote: false,
                 ),
               ),
             );
           },
         ),
+      ),
+    ),
+  );
+}
+
+Future<void> openDriverProfessionalDataEdit(
+  BuildContext context,
+  String driverToken,
+) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/driver/professional-data/edit'),
+      builder: (_) => BlocProvider<ProfessionalDataEditCubit>(
+        create: (_) =>
+            getIt<ProfessionalDataEditCubit>(param1: driverToken)..load(),
+        child: const ProfessionalDataEditPage(),
       ),
     ),
   );

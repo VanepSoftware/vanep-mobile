@@ -97,12 +97,25 @@ class Environment {
 
   String get driversRecommendedEndpoint => '$driversEndpoint/recommended';
 
+  String driverEndpoint(String driverToken) =>
+      '$driversEndpoint/${Uri.encodeComponent(driverToken)}';
+
   String driverProfileEndpoint(String driverToken) =>
       '$driversEndpoint/${Uri.encodeComponent(driverToken)}/profile';
+
+  String familyInviteEndpoint(String code) =>
+      '$authBaseUrl/api/family-invites/${Uri.encodeComponent(code)}';
+
+  String familyInviteAcceptEndpoint(String code) =>
+      '${familyInviteEndpoint(code)}/accept';
 
   String get clientDriversEndpoint => '$authBaseUrl/api/client-drivers';
 
   String get clientDriversMeEndpoint => '$clientDriversEndpoint/me';
+
+  String get driverRatingsEndpoint => '$authBaseUrl/api/driver-ratings';
+
+  String get driverRatingStatusEndpoint => '$driverRatingsEndpoint/status';
 
   String clientDriverContractsEndpoint(String clientDriverToken) =>
       '$clientDriversEndpoint/${Uri.encodeComponent(clientDriverToken)}/contracts';
@@ -110,6 +123,8 @@ class Environment {
   String get clientsEndpoint => '$authBaseUrl/api/clients';
 
   String get clientsMeEndpoint => '$clientsEndpoint/me';
+
+  String get clientDayEndpoint => '$clientsMeEndpoint/day';
 
   String get contractReadinessEndpoint =>
       '$clientsMeEndpoint/contract-readiness';
@@ -135,6 +150,8 @@ class Environment {
   String get driverTripsStartEndpoint => '$driversMeEndpoint/trips/start';
 
   String get driverOccupancyEndpoint => '$driversMeEndpoint/occupancy';
+
+  String get driverFamiliesEndpoint => '$driversMeEndpoint/families';
 
   String get driverAvailabilityEndpoint => '$driversMeEndpoint/availability';
 
@@ -171,6 +188,13 @@ class Environment {
   String get driverCnhsEndpoint => '$authBaseUrl/api/driver-cnhs';
 
   String get myVehiclesEndpoint => '$vehiclesEndpoint/me';
+
+  String get notificationsEndpoint => '$authBaseUrl/api/notifications';
+
+  String notificationReadEndpoint(String token) =>
+      '$notificationsEndpoint/${Uri.encodeComponent(token)}/read';
+
+  String get notificationsReadAllEndpoint => '$notificationsEndpoint/read-all';
 
   String vehiclePhotoEndpoint(String vehicleToken, String slot) =>
       '$vehiclesEndpoint/${Uri.encodeComponent(vehicleToken)}/$slot';

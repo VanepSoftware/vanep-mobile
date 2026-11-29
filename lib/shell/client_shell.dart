@@ -46,6 +46,7 @@ class ClientShell extends StatefulWidget {
     required this.openDriverProfile,
     required this.openConversationChat,
     required this.openClientProposals,
+    required this.openFamilyInvite,
     required this.openProposalDetail,
     required this.openNegotiationChat,
     required this.openPushChat,
@@ -63,6 +64,7 @@ class ClientShell extends StatefulWidget {
   openConversationChat;
 
   final Future<void> Function(BuildContext context) openClientProposals;
+  final Future<void> Function(BuildContext context) openFamilyInvite;
 
   final Future<void> Function(
     BuildContext context,
@@ -115,6 +117,7 @@ class ClientShellState extends State<ClientShell> {
               onAddDependentTapped: () =>
                   selectShellTab(clientShellDependentsTabIndex),
               onProposalsTapped: () => widget.openClientProposals(context),
+              onDriverInviteTapped: () => _openFamilyInvite(context),
               onProposalTapped: (request) =>
                   openProposalAndReloadHome(context, request),
               onNegotiationChatTapped: (request) =>
@@ -175,6 +178,13 @@ class ClientShellState extends State<ClientShell> {
     if (index == clientShellDependentsTabIndex) {
       context.read<DependentsCubit>().loadDependents();
     }
+  }
+
+  Future<void> _openFamilyInvite(BuildContext context) async {
+    final homeCubit = context.read<ClientHomeCubit>();
+    final vansCubit = context.read<ClientVansCubit>();
+    await widget.openFamilyInvite(context);
+    await Future.wait([homeCubit.loadHome(), vansCubit.loadVans()]);
   }
 
   Future<void> openProposalAndReloadHome(
