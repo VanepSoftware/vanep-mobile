@@ -1639,6 +1639,33 @@
   "dependentSchoolSearchPrompt": "Search for the school by its name.",
   "dependentSchoolSearchEmpty": "No school found with this name.",
   "dependentSchoolSearchUnavailable": "School search is unavailable. Try again in a moment.",
+  "placeDistanceMeters": "{meters} m",
+  "placeDistanceKilometers": "{kilometers} km",
+  "placeSuggestionDistanceAndRegion": "{distance} · {region}",
+  "@placeDistanceMeters": {
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      }
+    }
+  },
+  "@placeDistanceKilometers": {
+    "placeholders": {
+      "kilometers": {
+        "type": "String"
+      }
+    }
+  },
+  "@placeSuggestionDistanceAndRegion": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "region": {
+        "type": "String"
+      }
+    }
+  },
   "dependentSchoolDaysWeek": "Week",
   "dependentSchoolDaysLoadError": "Could not load the school days.",
   "dependentSchoolDayHasClass": "{day}: has class",
@@ -3811,6 +3838,10 @@
     }
   },
   "assistantStopsOrderByDriver": "Stop order set by the driver.",
+  "assistantSkipReasonTitleBoarding": "Why didn't they board?",
+  "assistantSkipReasonTitleDropOff": "Why didn't they get off?",
+  "assistantSkipReasonOtherLabel": "Describe the reason",
+  "assistantSkipReasonConfirm": "Confirm",
   "assistantAbsencesToday": "Today",
   "assistantAbsencesUpcoming": "Next days",
   "assistantAbsencesNobodyToday": "Nobody is missing today.",
@@ -3837,9 +3868,5 @@
       }
     }
   },
-  "assistantAbsencesFooter": "Absences come from the family. Stop changes are approved by the driver.",
-  "assistantSkipReasonTitleBoarding": "Why didn't they board?",
-  "assistantSkipReasonTitleDropOff": "Why didn't they get off?",
-  "assistantSkipReasonOtherLabel": "Describe the reason",
-  "assistantSkipReasonConfirm": "Confirm"
+  "assistantAbsencesFooter": "Absences come from the family. Stop changes are approved by the driver."
 }

@@ -789,6 +789,9 @@
   "dependentSchoolSearchPrompt": "Busque a escola pelo nome.",
   "dependentSchoolSearchEmpty": "Nenhuma escola encontrada com esse nome.",
   "dependentSchoolSearchUnavailable": "A busca de escolas está indisponível. Tente de novo em instantes.",
+  "placeDistanceMeters": "{meters} m",
+  "placeDistanceKilometers": "{kilometers} km",
+  "placeSuggestionDistanceAndRegion": "{distance} · {region}",
   "dependentSchoolDaysWeek": "Semana",
   "dependentSchoolDaysLoadError": "Não foi possível carregar os dias e turnos.",
   "dependentSchoolDayHasClass": "{day}: tem aula",
@@ -2077,6 +2080,10 @@
   "assistantStopsNotGoing": "{name} não vai hoje",
   "assistantStopsDropOffCount": "{count, plural, =1{Desembarque · 1 aluno} other{Desembarque · {count} alunos}}",
   "assistantStopsOrderByDriver": "Ordem das paradas definida pelo motorista.",
+  "assistantSkipReasonTitleBoarding": "Por que não embarcou?",
+  "assistantSkipReasonTitleDropOff": "Por que não desceu?",
+  "assistantSkipReasonOtherLabel": "Descreva o motivo",
+  "assistantSkipReasonConfirm": "Confirmar",
   "assistantAbsencesToday": "Hoje",
   "assistantAbsencesUpcoming": "Próximos dias",
   "assistantAbsencesNobodyToday": "Ninguém falta hoje.",
@@ -2086,9 +2093,5 @@
   "assistantAbsenceKindStopChange": "Parada",
   "assistantAbsenceStopChange": "Na volta: {place}",
   "assistantAbsenceDate": "{weekday}, {date}",
-  "assistantAbsencesFooter": "Ausências chegam pela família. Trocas de parada são aprovadas pelo motorista.",
-  "assistantSkipReasonTitleBoarding": "Por que não embarcou?",
-  "assistantSkipReasonTitleDropOff": "Por que não desceu?",
-  "assistantSkipReasonOtherLabel": "Descreva o motivo",
-  "assistantSkipReasonConfirm": "Confirmar"
+  "assistantAbsencesFooter": "Ausências chegam pela família. Trocas de parada são aprovadas pelo motorista."
 }
