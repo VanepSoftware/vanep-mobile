@@ -102,9 +102,7 @@ void main() {
   }
 
   group('structure', () {
-    testWidgets('the header shows the name, the age and the default mark', (
-      tester,
-    ) async {
+    testWidgets('the header shows the name and the age', (tester) async {
       seed(readyWith([testHelenaDependent, pedro]));
 
       await openDetail(tester, 'dep-helena');
@@ -112,7 +110,7 @@ void main() {
       expect(find.text('Helena'), findsOneWidget);
       expect(find.text('Dependente'), findsOneWidget);
       expect(find.text('Helena Souza'), findsOneWidget);
-      expect(find.textContaining('dependente padrão'), findsOneWidget);
+      expect(find.textContaining('dependente padrão'), findsNothing);
     });
 
     testWidgets('the readiness card shows only while something is missing', (
@@ -355,37 +353,6 @@ void main() {
       ),
       findsOneWidget,
     );
-  });
-
-  group('default dependent menu', () {
-    testWidgets('offers to set as default for another dependent', (
-      tester,
-    ) async {
-      when(() => dependents.chooseDefault(any())).thenAnswer((_) async {});
-      seed(readyWith([testHelenaDependent, pedro]));
-      await openDetail(tester, 'dep-pedro');
-
-      await tester.tap(find.byTooltip('Mais opções'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Definir como padrão'));
-      await tester.pumpAndSettle();
-
-      verify(() => dependents.chooseDefault('dep-pedro')).called(1);
-    });
-
-    testWidgets('is not offered for the default dependent', (tester) async {
-      seed(readyWith([testHelenaDependent, pedro]));
-      await openDetail(tester, 'dep-helena');
-
-      expect(find.byTooltip('Mais opções'), findsNothing);
-    });
-
-    testWidgets('is not offered with a single dependent', (tester) async {
-      seed(readyWith([pedro]));
-      await openDetail(tester, 'dep-pedro');
-
-      expect(find.byTooltip('Mais opções'), findsNothing);
-    });
   });
 
   group('removal', () {

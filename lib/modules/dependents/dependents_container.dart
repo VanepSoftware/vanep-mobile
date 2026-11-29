@@ -22,7 +22,6 @@ import 'package:vanep_mobile/modules/dependents/domain/usecases/find_my_dependen
 import 'package:vanep_mobile/modules/dependents/domain/usecases/find_school_days.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/remove_dependent.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/replace_school_days.dart';
-import 'package:vanep_mobile/modules/dependents/domain/usecases/set_default_dependent.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/update_dependent.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_detail_cubit.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_personal_data_cubit.dart';
@@ -60,9 +59,6 @@ void registerDependentsDependencies(GetIt getIt) {
     ..registerFactory<UpdateDependent>(
       () => UpdateDependent(getIt<DependentRepository>()),
     )
-    ..registerFactory<SetDefaultDependent>(
-      () => SetDefaultDependent(getIt<DependentRepository>()),
-    )
     ..registerFactory<RemoveDependent>(
       () => RemoveDependent(getIt<DependentRepository>()),
     )
@@ -75,7 +71,6 @@ void registerDependentsDependencies(GetIt getIt) {
     ..registerFactory<DependentsCubit>(
       () => DependentsCubit(
         findMyDependents: getIt<FindMyDependents>(),
-        setDefaultDependent: getIt<SetDefaultDependent>(),
         deleteDependent: getIt<RemoveDependent>(),
         findContractReadiness: getIt<FindContractReadiness>(),
       ),

@@ -56,7 +56,7 @@ void main() {
     );
   }
 
-  testWidgets('the default dependent is marked in the row title', (
+  testWidgets('rows show only the first name', (
     tester,
   ) async {
     seed(
@@ -69,7 +69,7 @@ void main() {
     await tester.pumpWidget(listHarness(cubit));
 
     expect(find.byType(DependentListRow), findsNWidgets(2));
-    expect(find.text('Helena · Padrão'), findsOneWidget);
+    expect(find.text('Helena'), findsOneWidget);
     expect(find.text('Miguel'), findsOneWidget);
   });
 
@@ -167,7 +167,7 @@ void main() {
     verify(cubit.loadDependents).called(1);
   });
 
-  testWidgets('a failed default change shows its message', (tester) async {
+  testWidgets('a load failure shows its message', (tester) async {
     whenListen(
       cubit,
       Stream.value(

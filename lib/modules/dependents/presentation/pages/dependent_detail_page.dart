@@ -111,20 +111,12 @@ class DependentDetailView extends StatelessWidget {
           );
         }
         final gaps = dependentsState.gapsOf(token);
-        final canSetDefault =
-            dependentsState.canChooseDefault && !dependent.isDefault;
 
         return Scaffold(
           backgroundColor: context.palette.surface,
           appBar: VanepAppBar(
             title: dependentFirstName(dependent.name),
             caption: l10n.dependentDetailCaption,
-            actions: [
-              if (canSetDefault)
-                DependentDetailMenu(
-                  onSetDefault: () => setAsDefault(context, dependent),
-                ),
-            ],
           ),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
@@ -282,29 +274,6 @@ class DependentSchoolRoutineCard extends StatelessWidget {
   }
 }
 
-class DependentDetailMenu extends StatelessWidget {
-  const DependentDetailMenu({required this.onSetDefault, super.key});
-
-  final VoidCallback onSetDefault;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
-    return PopupMenuButton<VoidCallback>(
-      tooltip: l10n.dependentDetailMoreOptions,
-      icon: const Icon(Icons.more_vert),
-      onSelected: (action) => action(),
-      itemBuilder: (_) => [
-        PopupMenuItem(
-          value: onSetDefault,
-          child: Text(l10n.dependentsSetDefault),
-        ),
-      ],
-    );
-  }
-}
-
 Future<void> editDependent(
   BuildContext context,
   Future<Dependent?> Function() openEditor,
@@ -408,9 +377,11 @@ ClientVansCubit? _tryReadClientVansCubit(BuildContext context) {
 ClientVan? findVanForDependent(List<ClientVan> vans, Dependent dependent) {
   final targetName = dependent.name.trim().toLowerCase();
   for (final van in vans) {
-    if (van.dependents.any((d) =>
-        d.token == dependent.token ||
-        d.name.trim().toLowerCase() == targetName)) {
+    if (van.dependents.any(
+      (d) =>
+          d.token == dependent.token ||
+          d.name.trim().toLowerCase() == targetName,
+    )) {
       return van;
     }
   }
@@ -432,9 +403,11 @@ Future<void> openLinkedVan(BuildContext context, Dependent dependent) async {
     await openClientVanDetail(
       context,
       van: matchingVan,
-      onChatWithDriver: () => openChatDirectlyForClientVan(context, matchingVan),
+      onChatWithDriver: () =>
+          openChatDirectlyForClientVan(context, matchingVan),
       onDependentTapped: (vanDep) async {
-        final isSameDependent = vanDep.token == dependent.token ||
+        final isSameDependent =
+            vanDep.token == dependent.token ||
             vanDep.name.trim().toLowerCase() ==
                 dependent.name.trim().toLowerCase();
         if (isSameDependent) {
@@ -466,17 +439,6 @@ Future<void> openLinkedVan(BuildContext context, Dependent dependent) async {
 
   final l10n = AppLocalizations.of(context)!;
   VanepFeedback.showInfo(context, l10n.dependentNoLinkedVan);
-}
-
-
-Future<void> setAsDefault(BuildContext context, Dependent dependent) async {
-  final l10n = AppLocalizations.of(context)!;
-  final dependents = context.read<DependentsCubit>();
-  await dependents.chooseDefault(dependent.token);
-  if (!context.mounted) return;
-  if (dependents.state.defaultToken == dependent.token) {
-    VanepFeedback.showInfo(context, l10n.dependentsDefaultUpdated);
-  }
 }
 
 Future<void> confirmRemoval(BuildContext context, Dependent dependent) async {
