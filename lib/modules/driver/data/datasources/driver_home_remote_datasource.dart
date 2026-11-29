@@ -27,10 +27,14 @@ class DriverHomeRemoteDataSource {
     final results = await Future.wait<Object?>([
       _fetchTodayTripsSafe(),
       _fetchClientLinksSafe(),
+      _fetchStudentsOrNull(),
+      _fetchFamiliesOrNull(),
     ]);
 
     final trips = results[0] as List<DriverTripDto>;
     final clientLinks = results[1] as List<Map<String, Object?>>;
+    final students = results[2] as int?;
+    final families = results[3] as int?;
 
     _shiftByTripId
       ..clear()
@@ -40,6 +44,8 @@ class DriverHomeRemoteDataSource {
       onboarding: onboarding,
       trips: trips,
       clientLinks: clientLinks,
+      students: students,
+      families: families,
     );
   }
 
@@ -75,6 +81,32 @@ class DriverHomeRemoteDataSource {
         .whereType<Map<String, dynamic>>()
         .map(Map<String, Object?>.from)
         .toList();
+  }
+
+  /// The driver's student total, or null when it cannot be read: the home then
+  /// falls back to the active links instead of breaking.
+  Future<int?> _fetchStudentsOrNull() async {
+    try {
+      final response = await dio.get<Map<String, dynamic>>(
+        environment.driverOccupancyEndpoint,
+      );
+      return driverStudentsFromJson(response.data);
+    } on DioException {
+      return null;
+    }
+  }
+
+  /// How many families are in the app, or null when it cannot be read: the
+  /// counter is then left out instead of breaking the home.
+  Future<int?> _fetchFamiliesOrNull() async {
+    try {
+      final response = await dio.get<Map<String, dynamic>>(
+        environment.driverFamiliesEndpoint,
+      );
+      return driverFamiliesFromJson(response.data);
+    } on DioException {
+      return null;
+    }
   }
 
   String _resolveShift(String tripId) {

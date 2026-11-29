@@ -25,13 +25,15 @@ class ProfessionalDataActions {
     required this.onOpenServiceAreas,
     required this.onOpenPersonalDocuments,
     required this.onOpenVanDocuments,
-    required this.onOpenComingSoon,
+    required this.onOpenEdit,
+    required this.onOpenPublicProfile,
   });
 
   final VoidCallback onOpenServiceAreas;
   final VoidCallback onOpenPersonalDocuments;
   final VoidCallback onOpenVanDocuments;
-  final ValueChanged<String> onOpenComingSoon;
+  final Future<void> Function(String driverToken) onOpenEdit;
+  final ValueChanged<String> onOpenPublicProfile;
 }
 
 class ProfessionalDataPage extends StatelessWidget {
@@ -93,12 +95,17 @@ class ProfessionalDataContent extends StatelessWidget {
     final cubit = context.read<ProfessionalDataCubit>();
     final attendance = state.attendance;
     final compliance = context.watch<DriverComplianceCubit>().state.compliance;
-    VanepMenuItem comingSoon(String label, IconData icon, {String? subtitle}) {
+    Future<void> edit() async {
+      await actions.onOpenEdit(summary.token);
+      if (context.mounted) await cubit.load();
+    }
+
+    VanepMenuItem editItem(String label, IconData icon, {String? subtitle}) {
       return VanepMenuItem(
         label: label,
         icon: icon,
         subtitle: subtitle,
-        onTap: () => actions.onOpenComingSoon(label),
+        onTap: edit,
       );
     }
 
@@ -107,9 +114,8 @@ class ProfessionalDataContent extends StatelessWidget {
       children: [
         ProfessionalHeaderCard(
           summary: summary,
-          onEdit: () => actions.onOpenComingSoon(l10n.professionalDataEdit),
-          onPublicProfile: () =>
-              actions.onOpenComingSoon(l10n.professionalDataPublicProfile),
+          onEdit: edit,
+          onPublicProfile: () => actions.onOpenPublicProfile(summary.token),
         ),
         const SizedBox(height: 22),
         ProfessionalSection(
@@ -120,10 +126,10 @@ class ProfessionalDataContent extends StatelessWidget {
               icon: Icons.map_outlined,
               onTap: actions.onOpenServiceAreas,
             ),
-            comingSoon(l10n.professionalDataWorkHours, Icons.schedule),
-            comingSoon(l10n.professionalDataWaitTime, Icons.timer_outlined),
-            comingSoon(l10n.vanCentralBasePrice, Icons.sell_outlined),
-            if (attendance != null)
+            editItem(l10n.professionalDataWorkHours, Icons.schedule),
+            editItem(l10n.professionalDataWaitTime, Icons.timer_outlined),
+            editItem(l10n.vanCentralBasePrice, Icons.sell_outlined),
+            if (attendance != null && attendance.approved)
               VanepMenuItem(
                 label: l10n.vanCentralAccepting,
                 icon: Icons.how_to_reg_outlined,
@@ -170,7 +176,7 @@ class ProfessionalDataContent extends StatelessWidget {
         ProfessionalSection(
           title: l10n.professionalDataCompanySection,
           items: [
-            comingSoon(
+            editItem(
               l10n.professionalDataCnpj,
               Icons.business_center_outlined,
               subtitle: l10n.documentStateOptional,
