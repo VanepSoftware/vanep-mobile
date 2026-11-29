@@ -32,3 +32,41 @@ Future<String?> loadMinAppVersion(
   final value = remoteConfig.getString(minAppVersionKey).trim();
   return value.isEmpty ? null : value;
 }
+
+/// Whether the installed [versionName] is below [minAppVersion].
+///
+/// Only the semantic version is compared (`1.0.0 < 1.0.1`); the build number
+/// after `+` is ignored. Returns false when either side is null, empty,
+/// `"0.0.0"` (the in-app default), or not a valid version, so a failed fetch
+/// or a typo in Remote Config never locks users out.
+bool isBelowMinAppVersion({
+  required String? installedVersion,
+  required String? minAppVersion,
+}) {
+  final min = _parseVersion(minAppVersion);
+  final installed = _parseVersion(installedVersion);
+  if (min == null || installed == null) return false;
+  if (min.every((part) => part == 0)) return false;
+  for (var i = 0; i < 3; i++) {
+    if (installed[i] != min[i]) return installed[i] < min[i];
+  }
+  return false;
+}
+
+List<int>? _parseVersion(String? raw) {
+  final value = raw?.trim();
+  if (value == null || value.isEmpty) return null;
+  final core = value.split('+').first.split('-').first;
+  final parts = core.split('.');
+  if (parts.isEmpty || parts.length > 3) return null;
+  try {
+    final numbers = parts.map(int.parse).toList();
+    if (numbers.any((part) => part < 0)) return null;
+    while (numbers.length < 3) {
+      numbers.add(0);
+    }
+    return numbers;
+  } on FormatException {
+    return null;
+  }
+}
