@@ -152,8 +152,8 @@ Notas sobre as regras:
 - [x] 10.1 Criar a branch a partir da `feat/VAN-31-m9-driver-contract`
 - [x] 10.2 Testes primeiro para o agrupamento da lista (credencial pendente com `inReview: false` → "Pendentes"; todas `inReview: true` → "Aguardando resposta") e o texto do selo ("<documento> · reenvie", "<documento> em análise", "+n"); depois implementar sobre os campos que a fase 1 trouxe para o `ProposalSummary`
 - [x] 10.3 Teste de widget primeiro para o card de cadastro: quatro etapas numeradas em ordem, "Continuar", nenhum dos seis rótulos antigos. Depois mudar o `DriverIncompleteCard`, apagar as chaves de ARB antigas e atualizar o `TODO(VAN-66)` (D13)
-- [ ] 10.4 Rodar `make lint` e `make test`; no aparelho contra o back local: lista com proposta travada pelo motorista e pela Vanep; Início de um motorista com cadastro incompleto; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
-- [ ] 10.5 Abrir o PR (só depois de aprovação explícita)
+- [x] 10.4 Rodar `make lint` e `make test`; no aparelho contra o back local: lista com proposta travada pelo motorista e pela Vanep; Início de um motorista com cadastro incompleto; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
+- [x] 10.5 Abrir o PR (só depois de aprovação explícita)
 
 ## 11. Fase 11 — Cadastro do motorista ligado ao back e M0 · Documentos (`feat/VAN-31-m11-driver-onboarding-flow`)
 
