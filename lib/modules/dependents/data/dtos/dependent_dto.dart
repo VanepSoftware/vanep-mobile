@@ -20,6 +20,8 @@ abstract class DependentAddressDto
     @Default('') String cityToken,
     @Default('') String cityName,
     @Default('') String stateUf,
+    double? cityLatitude,
+    double? cityLongitude,
   }) = _DependentAddressDto;
 
   factory DependentAddressDto.fromJson(Map<String, Object?> json) =>
@@ -47,7 +49,6 @@ abstract class DependentDto with _$DependentDto implements Dependent {
     @Default('') String name,
     String? birthDate,
     @JsonKey(fromJson: Gender.fromApi, toJson: Gender.toApi) Gender? gender,
-    @Default(false) bool isDefault,
     DependentAddressDto? address,
     DependentSchoolDto? school,
     String? document,

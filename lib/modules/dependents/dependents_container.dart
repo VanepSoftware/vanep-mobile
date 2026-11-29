@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 
 import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/core/network/dio_client.dart';
+import 'package:vanep_mobile/core/location/device_location_source.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_datasource.dart';
 import 'package:vanep_mobile/core/places/school_place_types.dart';
@@ -21,8 +22,8 @@ import 'package:vanep_mobile/modules/dependents/domain/usecases/create_dependent
 import 'package:vanep_mobile/modules/dependents/domain/usecases/find_my_dependents.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/find_school_days.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/remove_dependent.dart';
+import 'package:vanep_mobile/modules/dependents/domain/usecases/find_school_search_center.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/replace_school_days.dart';
-import 'package:vanep_mobile/modules/dependents/domain/usecases/set_default_dependent.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/update_dependent.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_detail_cubit.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_personal_data_cubit.dart';
@@ -60,9 +61,6 @@ void registerDependentsDependencies(GetIt getIt) {
     ..registerFactory<UpdateDependent>(
       () => UpdateDependent(getIt<DependentRepository>()),
     )
-    ..registerFactory<SetDefaultDependent>(
-      () => SetDefaultDependent(getIt<DependentRepository>()),
-    )
     ..registerFactory<RemoveDependent>(
       () => RemoveDependent(getIt<DependentRepository>()),
     )
@@ -75,9 +73,14 @@ void registerDependentsDependencies(GetIt getIt) {
     ..registerFactory<DependentsCubit>(
       () => DependentsCubit(
         findMyDependents: getIt<FindMyDependents>(),
-        setDefaultDependent: getIt<SetDefaultDependent>(),
         deleteDependent: getIt<RemoveDependent>(),
         findContractReadiness: getIt<FindContractReadiness>(),
+      ),
+    )
+    ..registerFactory<FindSchoolSearchCenter>(
+      () => FindSchoolSearchCenter(
+        findMyPersonalAddress: getIt<FindMyPersonalAddress>(),
+        deviceLocation: getIt<DeviceLocationSource>(),
       ),
     )
     ..registerFactoryParam<DependentDetailCubit, String, void>(
@@ -100,6 +103,7 @@ void registerDependentsDependencies(GetIt getIt) {
           datasource: getIt<PlaceAutocompleteDataSource>(),
           includedPrimaryTypes: schoolPlacePrimaryTypes,
         ),
+        findSchoolSearchCenter: getIt<FindSchoolSearchCenter>(),
         resolveSchool: getIt<ResolveSchool>(),
         updateDependent: getIt<UpdateDependent>(),
       ),

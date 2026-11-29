@@ -40,14 +40,6 @@ class DependentRemoteDataSource {
     return readDependent(response.data);
   }
 
-  Future<Dependent> markAsDefault(String token) async {
-    final response = await dio.patch<Map<String, dynamic>>(
-      '$endpoint/$token',
-      data: const {'isDefault': true},
-    );
-    return readDependent(response.data);
-  }
-
   Future<void> removeDependent(String token) async {
     await dio.delete<void>('$endpoint/$token');
   }

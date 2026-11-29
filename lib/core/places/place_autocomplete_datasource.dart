@@ -3,7 +3,9 @@ import 'package:flutter/foundation.dart';
 
 import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/core/places/place_autocomplete_cache.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_failure.dart';
+import 'package:vanep_mobile/core/places/place_search_center.dart';
 import 'package:vanep_mobile/core/places/place_suggestion.dart';
 
 const placesRegionCode = 'br';
@@ -34,7 +36,28 @@ PlaceSuggestion? toPlaceSuggestion(Map<String, Object?> prediction) {
     placeId: placeId,
     primaryText: primary ?? readNestedText(prediction['text']) ?? placeId,
     secondaryText: secondary ?? '',
+    distanceMeters: readDistanceMeters(prediction['distanceMeters']),
   );
+}
+
+int? readDistanceMeters(Object? node) {
+  return node is num ? node.round() : null;
+}
+
+Map<String, Object?> toLatLngJson(PlaceSearchCenter center) {
+  return {'latitude': center.latitude, 'longitude': center.longitude};
+}
+
+Map<String, Object?> buildLocationBiasBody(PlaceSearchCenter center) {
+  return {
+    'locationBias': {
+      'circle': {
+        'center': toLatLngJson(center),
+        'radius': placeSearchBiasRadiusMeters,
+      },
+    },
+    'origin': toLatLngJson(center),
+  };
 }
 
 String? readNestedText(Object? node) {
@@ -48,17 +71,28 @@ class PlaceAutocompleteDataSource {
     required this.dio,
     required this.environment,
     required this.platform,
+    this.cache,
   });
 
   final Dio dio;
   final Environment environment;
   final TargetPlatform platform;
+  final PlaceAutocompleteCache? cache;
 
-  Future<Result<PlaceAutocompleteFailure, List<PlaceSuggestion>>> findSuggestions(
+  Future<Result<PlaceAutocompleteFailure, List<PlaceSuggestion>>>
+  findSuggestions(
     String input,
     String sessionToken, {
     List<String> includedPrimaryTypes = const [],
+    PlaceSearchCenter? searchCenter,
   }) async {
+    final cacheKey = placeAutocompleteCacheKey(
+      input: input,
+      regionCode: placesRegionCode,
+      includedPrimaryTypes: includedPrimaryTypes,
+    );
+    final cached = cache?.read(cacheKey);
+    if (cached != null) return Ok(cached);
     try {
       final response = await dio.post<Map<String, dynamic>>(
         environment.placesAutocompleteEndpoint,
@@ -68,6 +102,7 @@ class PlaceAutocompleteDataSource {
           'includedRegionCodes': [placesRegionCode],
           if (includedPrimaryTypes.isNotEmpty)
             'includedPrimaryTypes': includedPrimaryTypes,
+          if (searchCenter != null) ...buildLocationBiasBody(searchCenter),
         },
         options: Options(
           headers: {
@@ -77,8 +112,11 @@ class PlaceAutocompleteDataSource {
         ),
       );
       final body = response.data;
-      if (body == null) return const Ok([]);
-      return Ok(parsePlaceSuggestions(Map<String, Object?>.from(body)));
+      final suggestions = body == null
+          ? const <PlaceSuggestion>[]
+          : parsePlaceSuggestions(Map<String, Object?>.from(body));
+      await cache?.write(cacheKey, suggestions);
+      return Ok(suggestions);
     } on DioException catch (exception) {
       return Err(failureFromStatus(exception));
     } on StateError {

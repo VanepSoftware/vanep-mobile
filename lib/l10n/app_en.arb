@@ -377,9 +377,6 @@
   "dependentsAdd": "Add dependent",
   "dependentsRetry": "Try again",
   "dependentsLoadError": "Could not load your dependents.",
-  "dependentsDefaultBadge": "Default",
-  "dependentsSetDefault": "Set as default",
-  "dependentsDefaultUpdated": "Default dependent updated.",
   "dependentsAgeYears": "{count, plural, =0{under 1 year} =1{1 year} other{{count} years}}",
   "@dependentsAgeYears": {
     "placeholders": {
@@ -1564,20 +1561,7 @@
   "mapAdjustAction": "Adjust on map",
   "dependentsAddTooltip": "Add dependent",
   "dependentsIncomplete": "Incomplete profile",
-  "dependentsTitleWithDefault": "{name} · {badge}",
-  "@dependentsTitleWithDefault": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "badge": {
-        "type": "String"
-      }
-    }
-  },
   "dependentDetailCaption": "Dependent",
-  "dependentDetailMoreOptions": "More options",
-  "dependentDetailDefaultNote": "default dependent",
   "dependentDetailGroupSchool": "School and routine",
   "dependentDetailGroupVan": "Van and contract",
   "dependentDetailGroupRegistration": "Registration",
@@ -1655,6 +1639,33 @@
   "dependentSchoolSearchPrompt": "Search for the school by its name.",
   "dependentSchoolSearchEmpty": "No school found with this name.",
   "dependentSchoolSearchUnavailable": "School search is unavailable. Try again in a moment.",
+  "placeDistanceMeters": "{meters} m",
+  "placeDistanceKilometers": "{kilometers} km",
+  "placeSuggestionDistanceAndRegion": "{distance} · {region}",
+  "@placeDistanceMeters": {
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      }
+    }
+  },
+  "@placeDistanceKilometers": {
+    "placeholders": {
+      "kilometers": {
+        "type": "String"
+      }
+    }
+  },
+  "@placeSuggestionDistanceAndRegion": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "region": {
+        "type": "String"
+      }
+    }
+  },
   "dependentSchoolDaysWeek": "Week",
   "dependentSchoolDaysLoadError": "Could not load the school days.",
   "dependentSchoolDayHasClass": "{day}: has class",
@@ -3471,5 +3482,447 @@
   "familyInviteAccepted": "Invite accepted. You are now linked to the driver.",
   "familyInviteNotFound": "We could not find this invite. Check the code or the link.",
   "familyInviteConflict": "This invite cannot be accepted right now. Talk to the driver.",
-  "familyInviteNetwork": "Could not reach the server. Try again."
+  "familyInviteNetwork": "Could not reach the server. Try again.",
+  "dependentsDefaultBadge": "Default",
+  "dependentsSetDefault": "Set as default",
+  "dependentsDefaultUpdated": "Default dependent updated.",
+  "clientHomeInspectionDeadline": "{driver} has until {date} to fix it",
+  "@clientHomeInspectionDeadline": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dependentsTitleWithDefault": "{name} · {badge}",
+  "@dependentsTitleWithDefault": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "badge": {
+        "type": "String"
+      }
+    }
+  },
+  "dependentDetailMoreOptions": "More options",
+  "dependentDetailDefaultNote": "default dependent",
+  "assistantSelectedVan": "Selected van",
+  "assistantNoShowReasonNotAtStop": "Not at the stop",
+  "assistantNoShowReasonReturnedHome": "Had to go back home",
+  "assistantNoShowReasonPickedUpByGuardian": "Picked up by the guardian",
+  "assistantNoShowReasonSick": "Felt sick",
+  "assistantHomeGreeting": "Hi, {name}!",
+  "@assistantHomeGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantHomeNoVanTitle": "No van yet",
+  "assistantHomeNoVanBody": "Ask the driver to invite you",
+  "assistantHomeNoVanHint": "The invite arrives at this e-mail and shows up here for you to accept.",
+  "assistantHomeCopyEmail": "Copy e-mail",
+  "assistantHomeEmailCopied": "E-mail copied",
+  "assistantHomeShareEmail": "Send my e-mail to the driver",
+  "assistantHomeShareEmailMessage": "My e-mail to invite me as the van assistant on Vanep: {email}",
+  "@assistantHomeShareEmailMessage": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantHomeHowItWorksTitle": "How it works",
+  "assistantHomeHowItWorksInvite": "The driver invites you from their app, with your e-mail.",
+  "assistantHomeHowItWorksAccept": "You accept it here. The invite lasts 72 hours.",
+  "assistantHomeHowItWorksConfirm": "On the day, you confirm each student boarding and getting off.",
+  "assistantHomeCapabilitiesTitle": "What you see in the app",
+  "assistantHomeCapabilityRoute": "Today's route and student list",
+  "assistantHomeCapabilityConfirm": "Confirm boarding and drop-off",
+  "assistantHomeCapabilityNoShow": "Mark who didn't show up",
+  "assistantHomeCapabilityHidden": "Prices, contracts and documents: only the driver",
+  "assistantHomeInviteSubtitle": "You received an invite.",
+  "assistantHomeTodayOutbound": "Today · outbound",
+  "assistantHomeNotStarted": "Not started",
+  "assistantHomeNoTripToday": "No route today",
+  "assistantHomeVanLabel": "{driver} · {model} {plate}",
+  "@assistantHomeVanLabel": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      },
+      "model": {
+        "type": "String"
+      },
+      "plate": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantHomeStudentsCount": "{count, plural, =1{1 student} other{{count} students}}",
+  "@assistantHomeStudentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantHomeStopsCount": "{count, plural, =1{1 stop} other{{count} stops}}",
+  "@assistantHomeStopsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantHomeAbsencesCount": "{count, plural, =1{1 absence} other{{count} absences}}",
+  "@assistantHomeAbsencesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantHomePresentInVan": "I'm in the van",
+  "assistantHomePresentConfirmed": "You're in the van",
+  "assistantHomeChecklistOpensHint": "The checklist opens when the route starts.",
+  "assistantHomeNotGoingToday": "Not going today",
+  "assistantHomeNotifiedByFamily": "Notified by the family · {time}",
+  "@assistantHomeNotifiedByFamily": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantHomeNotifiedByDriver": "Notified by the driver · {time}",
+  "@assistantHomeNotifiedByDriver": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantHomeNotifiedYesterday": "Notified yesterday",
+  "assistantHomeFirstStops": "First stops",
+  "assistantHomeNextStops": "Next stops",
+  "assistantHomeSeeAll": "See all",
+  "assistantHomeOnRouteSince": "{driver} · {leg} · since {time}",
+  "@assistantHomeOnRouteSince": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      },
+      "leg": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantHomeLegOutbound": "outbound",
+  "assistantHomeLegReturn": "return",
+  "assistantHomeHomeBoarding": "Boarding at home",
+  "assistantHomeSchoolBoarding": "Boarding at school",
+  "assistantHomeSchoolArrival": "Arrival at school",
+  "assistantHomeHomeDropOff": "Drop-off at home",
+  "assistantHomeOnBoardOfTotal": "{onBoard} of {total} on board",
+  "@assistantHomeOnBoardOfTotal": {
+    "placeholders": {
+      "onBoard": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantHomeOnBoard": "{count} on board",
+  "@assistantHomeOnBoard": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantHomeStopNumber": "Stop {number} of {total}",
+  "@assistantHomeStopNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantHomeVanArriving": "Van arriving",
+  "assistantHomeAtSchool": "At school",
+  "assistantHomeDeselectNotBoarded": "Untick who didn't board",
+  "assistantHomeDeselectNotDroppedOff": "Untick who isn't getting off",
+  "assistantHomeSwipeToConfirm": "Swipe to confirm ({count})",
+  "@assistantHomeSwipeToConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantHomeConfirmBoardingSemantics": "{count, plural, =1{Confirm boarding of 1 student} other{Confirm boarding of {count} students}}",
+  "@assistantHomeConfirmBoardingSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantHomeConfirmDropOffSemantics": "{count, plural, =1{Confirm drop-off of 1 student} other{Confirm drop-off of {count} students}}",
+  "@assistantHomeConfirmDropOffSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantHomeGettingOffHere": "{count, plural, =1{1 student gets off here} other{{count} students get off here}}",
+  "@assistantHomeGettingOffHere": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantHomeContinuingTo": "{count, plural, =1{{names} goes on to {school}} other{{names} go on to {school}}}",
+  "@assistantHomeContinuingTo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      },
+      "school": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantHomeNamesAnd": "{first} and {last}",
+  "@assistantHomeNamesAnd": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantHomeOnBoardRowTitle": "Students on board",
+  "assistantHomeOnBoardRowSubtitle": "{onBoard} of {total} · {awaiting} waiting",
+  "@assistantHomeOnBoardRowSubtitle": {
+    "placeholders": {
+      "onBoard": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "awaiting": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantHomeDropOffLine": "Drop-off · {names}",
+  "@assistantHomeDropOffLine": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantHomeStopConfirmed": "{count, plural, =1{1 student confirmed} other{{count} students confirmed}}",
+  "@assistantHomeStopConfirmed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantHomeUndo": "Undo",
+  "assistantHomePausedTitle": "Access paused on {date}",
+  "@assistantHomePausedTitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantHomePausedBy": "{driver} paused your access",
+  "@assistantHomePausedBy": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantHomePausedBody": "You won't see the route or the students until access is resumed.",
+  "assistantHomeCallDriverNamed": "Call {driver}",
+  "@assistantHomeCallDriverNamed": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantHomeOtherVan": "Your other van",
+  "assistantHomeActive": "Active",
+  "assistantHomeSeeOtherVanRoute": "See this van's route",
+  "assistantHomePausedInfo": "If the link ends, the van moves to Vans › Former links.",
+  "assistantHomeShortcuts": "Shortcuts",
+  "assistantHomeShortcutRoute": "Route and stops",
+  "assistantHomeShortcutAbsences": "Absences and changes",
+  "assistantHomeShortcutCallDriver": "Call the driver",
+  "assistantHomeRetry": "Try again",
+  "assistantOnboardSubtitle": "{driver} · {leg} · {stopKind}",
+  "@assistantOnboardSubtitle": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      },
+      "leg": {
+        "type": "String"
+      },
+      "stopKind": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantOnboardAwaitingCount": "{count} waiting",
+  "@assistantOnboardAwaitingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantOnboardNoShowCount": "{count, plural, =1{1 did not board} other{{count} did not board}}",
+  "@assistantOnboardNoShowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantOnboardSectionOnBoard": "On board",
+  "assistantOnboardSectionAwaiting": "Waiting to board",
+  "assistantOnboardSectionNoShow": "Did not board",
+  "assistantOnboardNobodyOnBoard": "Nobody on board yet.",
+  "assistantOnboardStop": "Stop {number}",
+  "@assistantOnboardStop": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantOnboardNow": "Now",
+  "assistantOnboardCorrect": "Correct",
+  "assistantOnboardCorrectTitle": "Correct boarding",
+  "assistantOnboardCorrectBody": "Did {name} board after all?",
+  "@assistantOnboardCorrectBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantOnboardCorrectSemantics": "Confirm boarding of {name}",
+  "@assistantOnboardCorrectSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantStopsSubtitle": "{driver} · {shift} · {stops}",
+  "@assistantStopsSubtitle": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      },
+      "shift": {
+        "type": "String"
+      },
+      "stops": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantStopsOutbound": "Outbound",
+  "assistantStopsReturn": "Return",
+  "assistantStopsNoShow": "{name} {reason}",
+  "@assistantStopsNoShow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantStopsNotGoing": "{name} is not going today",
+  "@assistantStopsNotGoing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantStopsDropOffCount": "{count, plural, =1{Drop-off · 1 student} other{Drop-off · {count} students}}",
+  "@assistantStopsDropOffCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantStopsOrderByDriver": "Stop order set by the driver.",
+  "assistantSkipReasonTitleBoarding": "Why didn't they board?",
+  "assistantSkipReasonTitleDropOff": "Why didn't they get off?",
+  "assistantSkipReasonOtherLabel": "Describe the reason",
+  "assistantSkipReasonConfirm": "Confirm",
+  "assistantAbsencesToday": "Today",
+  "assistantAbsencesUpcoming": "Next days",
+  "assistantAbsencesNobodyToday": "Nobody is missing today.",
+  "assistantAbsenceKindNotGoing": "Not going",
+  "assistantAbsenceKindOutboundOnly": "Outbound only",
+  "assistantAbsenceKindReturnOnly": "Return only",
+  "assistantAbsenceKindStopChange": "Stop",
+  "assistantAbsenceStopChange": "On the way back: {place}",
+  "@assistantAbsenceStopChange": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantAbsenceDate": "{weekday}, {date}",
+  "@assistantAbsenceDate": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantAbsencesFooter": "Absences come from the family. Stop changes are approved by the driver."
 }

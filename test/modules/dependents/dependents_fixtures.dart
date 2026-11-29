@@ -7,7 +7,6 @@ class TestDependent implements Dependent {
     required this.name,
     this.birthDate,
     this.gender,
-    this.isDefault = false,
     this.address,
     this.school,
     this.document,
@@ -24,9 +23,6 @@ class TestDependent implements Dependent {
 
   @override
   final Gender? gender;
-
-  @override
-  final bool isDefault;
 
   @override
   final DependentAddress? address;
@@ -66,6 +62,8 @@ class TestDependentAddress implements DependentAddress {
     this.cityToken = 'city-brasilia',
     this.cityName = 'Brasília',
     this.stateUf = 'DF',
+    this.cityLatitude,
+    this.cityLongitude,
   });
 
   @override
@@ -94,6 +92,12 @@ class TestDependentAddress implements DependentAddress {
 
   @override
   final String stateUf;
+
+  @override
+  final double? cityLatitude;
+
+  @override
+  final double? cityLongitude;
 }
 
 const testHelenaDependent = TestDependent(
@@ -101,7 +105,6 @@ const testHelenaDependent = TestDependent(
   name: 'Helena Souza',
   birthDate: '2015-03-22',
   gender: Gender.female,
-  isDefault: true,
 );
 
 const testMiguelDependent = TestDependent(
@@ -114,4 +117,19 @@ const testMiguelDependent = TestDependent(
 const testDependentWithoutBirthDate = TestDependent(
   token: 'dep-sem-nascimento',
   name: 'Ana Souza',
+);
+
+const testDependentInBrasilia = TestDependent(
+  token: 'dep-helena',
+  name: 'Helena Souza',
+  address: TestDependentAddress(
+    cityLatitude: -15.7843,
+    cityLongitude: -47.9081,
+  ),
+);
+
+const testDependentWithAddressWithoutCoordinates = TestDependent(
+  token: 'dep-helena',
+  name: 'Helena Souza',
+  address: TestDependentAddress(),
 );

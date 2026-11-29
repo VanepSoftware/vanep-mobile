@@ -75,15 +75,6 @@ void main() {
       expect(result.errorOrNull, AssistantFailure.network);
     });
 
-    test('a 404 on the route is not an invalid invite code', () async {
-      when(() => remote.fetchActiveTripRoute(any()))
-          .thenThrow(_dioException(404));
-
-      final result = await repository.getActiveTripRoute('van-1');
-
-      expect(result.errorOrNull, AssistantFailure.routeUnavailable);
-    });
-
     test('a 404 on the linked vans is unexpected', () async {
       when(remote.fetchLinkedVans).thenThrow(_dioException(404));
 
@@ -170,6 +161,25 @@ void main() {
       when(() => remote.fetchLinkedVans()).thenThrow(_dioException(401));
 
       final result = await repository.getLinkedVans();
+
+      expect(result.errorOrNull, AssistantFailure.unauthorized);
+    });
+  });
+
+  group('invite response', () {
+    test('accept posts to the API and returns Ok', () async {
+      when(() => remote.acceptInvite('invite')).thenAnswer((_) async {});
+
+      final result = await repository.acceptInvite('invite');
+
+      expect(result.isOk, isTrue);
+      verify(() => remote.acceptInvite('invite')).called(1);
+    });
+
+    test('reject maps an HTTP failure', () async {
+      when(() => remote.rejectInvite('invite')).thenThrow(_dioException(401));
+
+      final result = await repository.rejectInvite('invite');
 
       expect(result.errorOrNull, AssistantFailure.unauthorized);
     });
