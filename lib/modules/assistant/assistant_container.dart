@@ -3,7 +3,17 @@ import 'package:get_it/get_it.dart';
 
 import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/core/network/dio_client.dart';
+import 'package:vanep_mobile/modules/assistant/data/datasources/assistant_home_scenario.dart';
+import 'package:vanep_mobile/modules/assistant/domain/usecases/respond_to_assistant_invite.dart';
 import 'package:vanep_mobile/modules/assistant/data/datasources/assistant_remote_datasource.dart';
+import 'package:vanep_mobile/modules/assistant/data/datasources/mocked_assistant_route_datasource.dart';
+import 'package:vanep_mobile/modules/assistant/data/repositories/assistant_route_repository_impl.dart';
+import 'package:vanep_mobile/modules/assistant/domain/repositories/assistant_route_repository.dart';
+import 'package:vanep_mobile/modules/assistant/domain/usecases/confirm_stop_passengers.dart';
+import 'package:vanep_mobile/modules/assistant/domain/usecases/find_assistant_home_overview.dart';
+import 'package:vanep_mobile/modules/assistant/domain/usecases/find_assistant_today_route.dart';
+import 'package:vanep_mobile/modules/assistant/domain/usecases/mark_present_in_van.dart';
+import 'package:vanep_mobile/modules/assistant/domain/usecases/undo_stop_confirmation.dart';
 import 'package:vanep_mobile/modules/assistant/data/repositories/assistant_repository_impl.dart';
 import 'package:vanep_mobile/modules/assistant/data/repositories/assistant_students_repository_impl.dart';
 import 'package:vanep_mobile/modules/assistant/data/repositories/assistant_vans_repository_impl.dart';
@@ -12,18 +22,22 @@ import 'package:vanep_mobile/modules/assistant/domain/repositories/assistant_stu
 import 'package:vanep_mobile/modules/assistant/domain/repositories/assistant_vans_repository.dart';
 import 'package:vanep_mobile/modules/assistant/domain/usecases/find_assistant_students.dart';
 import 'package:vanep_mobile/modules/assistant/domain/usecases/find_assistant_vans.dart';
-import 'package:vanep_mobile/modules/assistant/domain/usecases/respond_to_assistant_invite.dart';
-import 'package:vanep_mobile/modules/assistant/domain/usecases/get_active_trip_route.dart';
 import 'package:vanep_mobile/modules/assistant/domain/usecases/get_linked_vans.dart';
-import 'package:vanep_mobile/modules/assistant/domain/usecases/record_no_show.dart';
 import 'package:vanep_mobile/modules/assistant/domain/usecases/register_assistant_with_invite.dart';
-import 'package:vanep_mobile/modules/assistant/domain/usecases/update_checklist_status.dart';
 import 'package:vanep_mobile/modules/assistant/domain/usecases/validate_assistant_invite.dart';
-import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_checklist_cubit.dart';
+import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_home_cubit.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_invite_cubit.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_van_selector_cubit.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_students_cubit.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_vans_cubit.dart';
+
+AssistantRouteDataSource assistantRouteDataSourceFor(String scenarioName) {
+  return MockedAssistantRouteDataSource(
+    scenario:
+        AssistantHomeScenario.fromName(scenarioName) ??
+        AssistantHomeScenario.beforeRoute,
+  );
+}
 
 void registerAssistantDependencies(GetIt getIt) {
   final environment = getIt<Environment>();
@@ -48,6 +62,9 @@ void registerAssistantDependencies(GetIt getIt) {
     ..registerFactory<GetLinkedVans>(
       () => GetLinkedVans(getIt<AssistantRepository>()),
     )
+    ..registerFactory<AssistantVanSelectorCubit>(
+      () => AssistantVanSelectorCubit(getLinkedVans: getIt<GetLinkedVans>()),
+    )
     ..registerSingleton<AssistantVansRepository>(
       AssistantVansRepositoryImpl(remote: getIt<AssistantRemoteDataSource>()),
     )
@@ -63,25 +80,6 @@ void registerAssistantDependencies(GetIt getIt) {
         respondToAssistantInvite: getIt<RespondToAssistantInvite>(),
       ),
     )
-    ..registerFactory<GetActiveTripRoute>(
-      () => GetActiveTripRoute(getIt<AssistantRepository>()),
-    )
-    ..registerFactory<UpdateChecklistStatus>(
-      () => UpdateChecklistStatus(getIt<AssistantRepository>()),
-    )
-    ..registerFactory<RecordNoShow>(
-      () => RecordNoShow(getIt<AssistantRepository>()),
-    )
-    ..registerFactory<AssistantVanSelectorCubit>(
-      () => AssistantVanSelectorCubit(getLinkedVans: getIt<GetLinkedVans>()),
-    )
-    ..registerFactory<AssistantChecklistCubit>(
-      () => AssistantChecklistCubit(
-        getActiveTripRoute: getIt<GetActiveTripRoute>(),
-        updateChecklistStatus: getIt<UpdateChecklistStatus>(),
-        recordNoShow: getIt<RecordNoShow>(),
-      ),
-    )
     ..registerSingleton<AssistantStudentsRepository>(
       AssistantStudentsRepositoryImpl(
         remote: getIt<AssistantRemoteDataSource>(),
@@ -93,6 +91,39 @@ void registerAssistantDependencies(GetIt getIt) {
     ..registerFactory<AssistantStudentsCubit>(
       () => AssistantStudentsCubit(
         findAssistantStudents: getIt<FindAssistantStudents>(),
+      ),
+    )
+    ..registerSingleton<AssistantRouteDataSource>(
+      assistantRouteDataSourceFor(environment.assistantHomeScenario),
+    )
+    ..registerSingleton<AssistantRouteRepository>(
+      AssistantRouteRepositoryImpl(
+        dataSource: getIt<AssistantRouteDataSource>(),
+      ),
+    )
+    ..registerFactory<FindAssistantHomeOverview>(
+      () => FindAssistantHomeOverview(getIt<AssistantRouteRepository>()),
+    )
+    ..registerFactory<FindAssistantTodayRoute>(
+      () => FindAssistantTodayRoute(getIt<AssistantRouteRepository>()),
+    )
+    ..registerFactory<ConfirmStopPassengers>(
+      () => ConfirmStopPassengers(getIt<AssistantRouteRepository>()),
+    )
+    ..registerFactory<UndoStopConfirmation>(
+      () => UndoStopConfirmation(getIt<AssistantRouteRepository>()),
+    )
+    ..registerFactory<MarkPresentInVan>(
+      () => MarkPresentInVan(getIt<AssistantRouteRepository>()),
+    )
+    ..registerFactory<AssistantHomeCubit>(
+      () => AssistantHomeCubit(
+        findHomeOverview: getIt<FindAssistantHomeOverview>(),
+        findTodayRoute: getIt<FindAssistantTodayRoute>(),
+        confirmStopPassengers: getIt<ConfirmStopPassengers>(),
+        undoStopConfirmation: getIt<UndoStopConfirmation>(),
+        markPresentInVan: getIt<MarkPresentInVan>(),
+        respondToInvite: RespondToAssistantInvite(getIt<AssistantRepository>()),
       ),
     )
     ..registerFactoryParam<AssistantInviteCubit, String?, void>(
