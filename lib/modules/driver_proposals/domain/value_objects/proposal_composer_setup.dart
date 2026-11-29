@@ -31,6 +31,19 @@ class BlockedCredential extends Equatable {
   List<Object?> get props => [type, situation, van];
 }
 
+// A document that keeps the proposal from going: the driver's own, or one of
+// a van's when no van can go in the proposal.
+class SendBlocker extends Equatable {
+  const SendBlocker(this.issue, {this.van});
+
+  final CredentialIssue issue;
+
+  final DriverVan? van;
+
+  @override
+  List<Object?> get props => [issue, van];
+}
+
 // The van of the previous version was blocked and the composer picked the
 // only offerable one by itself, so the driver must be told.
 class VanSwap extends Equatable {
@@ -133,7 +146,39 @@ class ProposalComposerSetup extends Equatable {
     return offerEligibilityOf(vehicle, compliance.driverRequirements);
   }
 
-  bool canOffer(DriverVan van) => eligibilityOf(van) is! OfferBlocked;
+  // Only the van's own documents: the driver's block every van alike and are
+  // told once, apart from the vans.
+  OfferEligibility vanEligibilityOf(DriverVan van) {
+    if (compliance == null) return const OfferEligible();
+    final vehicle = vehicleComplianceOf(van);
+    if (vehicle == null) return offerEligibilityOfUnlistedVan(const []);
+    return offerEligibilityOf(vehicle, const []);
+  }
+
+  List<CredentialIssue> blockingIssuesOf(DriverVan van) {
+    return switch (vanEligibilityOf(van)) {
+      OfferBlocked(:final issues) => issues,
+      _ => const [],
+    };
+  }
+
+  List<CredentialIssue> get driverBlockingIssues {
+    final compliance = this.compliance;
+    if (compliance == null) return const [];
+    return switch (offerEligibilityOf(null, compliance.driverRequirements)) {
+      OfferBlocked(:final issues) => issues,
+      _ => const [],
+    };
+  }
+
+  bool canOffer(DriverVan van) => vanEligibilityOf(van) is! OfferBlocked;
+
+  List<SendBlocker> get sendBlockers => [
+    for (final issue in driverBlockingIssues) SendBlocker(issue),
+    if (offerableVans.isEmpty)
+      for (final van in vans)
+        for (final issue in blockingIssuesOf(van)) SendBlocker(issue, van: van),
+  ];
 
   List<CredentialIssue> get reviewIssues {
     final compliance = this.compliance;
@@ -194,7 +239,7 @@ class ProposalComposerSetup extends Equatable {
     }
     final previous = vanOfToken(previousToken);
     final chosen = vanOfToken(chosenToken);
-    final eligibility = previous == null ? null : eligibilityOf(previous);
+    final eligibility = previous == null ? null : vanEligibilityOf(previous);
     if (previous == null || chosen == null || eligibility is! OfferBlocked) {
       return recordedVanSwap;
     }

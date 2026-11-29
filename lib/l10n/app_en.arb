@@ -2336,8 +2336,51 @@
   },
   "proposalComposerVanTitle": "Van",
   "proposalComposerEnrollmentFeeSupport": "Holds the seat.",
-  "proposalComposerVanBlockedNote": "Only vans with documents up to date can go in the proposal.",
   "proposalComposerVanResolve": "Fix",
+  "proposalComposerVanName": "{model} · {plate}",
+  "@proposalComposerVanName": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      },
+      "plate": {
+        "type": "String"
+      }
+    }
+  },
+  "proposalComposerBlockedExpired": "{count, plural, =1{1 expired document} other{{count} expired documents}}",
+  "@proposalComposerBlockedExpired": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "proposalComposerBlockedRejected": "{count, plural, =1{1 rejected document} other{{count} rejected documents}}",
+  "@proposalComposerBlockedRejected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "proposalComposerBlockedMissing": "{count, plural, =1{1 pending document} other{{count} pending documents}}",
+  "@proposalComposerBlockedMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "proposalComposerBlockedMixed": "{count, plural, =1{1 document needs attention} other{{count} documents need attention}}",
+  "@proposalComposerBlockedMixed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "proposalComposerDriverBlockedMessage": "Sending proposals is blocked until they are sorted out",
   "proposalComposerReviewMany": "Documents in review",
   "proposalComposerReviewMessage": "You can send it. The family can only accept once Vanep releases the document.",
   "proposalComposerAddressTitle": "Add your address to send",
@@ -2351,7 +2394,7 @@
   "proposalBlockedPersonalDocument": "Personal document",
   "proposalComposerNoVan": "Register a van to send the proposal.",
   "proposalComposerRegisterVan": "Register van",
-  "proposalComposerChooseVan": "Choose the van for this proposal.",
+  "proposalComposerChooseVan": "Choose the van",
   "proposalComposerValidityTitle": "Proposal validity",
   "proposalComposerValidityHint": "How long the family has to accept. After that, the proposal expires. Up to {max} days.",
   "@proposalComposerValidityHint": {

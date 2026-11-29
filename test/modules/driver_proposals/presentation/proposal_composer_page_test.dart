@@ -293,11 +293,37 @@ void main() {
     );
   });
 
+  Future<void> openVans(WidgetTester tester) async {
+    await tester.tap(find.byType(ComposerVanSelect));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the van comes before the values', (tester) async {
+    await pumpComposer(tester, readyState());
+
+    expect(
+      tester.getTopLeft(find.text('Van')).dy,
+      lessThan(tester.getTopLeft(find.text('Valores')).dy),
+    );
+  });
+
   testWidgets('one van is shown without asking', (tester) async {
     await pumpComposer(tester, readyState());
 
-    expect(find.text('Master 2019 · 15 lugares · JKL1A23'), findsOneWidget);
-    expect(find.text('Escolha a van desta proposta.'), findsNothing);
+    expect(find.text('Master · JKL1A23'), findsOneWidget);
+    expect(find.text('15 lugares'), findsOneWidget);
+    expect(find.text('Escolha a van'), findsNothing);
+    expect(find.byType(ComposerVanOption), findsNothing);
+
+    await openVans(tester);
+
+    expect(
+      find.descendant(
+        of: find.byType(ComposerVanOption),
+        matching: find.byIcon(Icons.check),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('two vans ask to choose one', (tester) async {
@@ -307,10 +333,14 @@ void main() {
       readyState(vans: const [masterVan, sprinterVan]),
     );
 
-    await tester.tap(find.text('Sprinter 2021 · 18 lugares · ABC1D23'));
+    expect(find.text('Escolha a van'), findsOneWidget);
 
-    expect(find.text('Escolha a van desta proposta.'), findsOneWidget);
+    await openVans(tester);
+    await tester.tap(find.text('Sprinter · ABC1D23'));
+    await tester.pumpAndSettle();
+
     verify(() => cubit.chooseVehicle('van-sprinter')).called(1);
+    expect(find.byType(ComposerVanOption), findsNothing);
   });
 
   testWidgets('without a van it leads to the van registration', (tester) async {
@@ -464,24 +494,150 @@ void main() {
         ),
       );
 
+      expect(find.byType(ComposerBlockedCard), findsNothing);
+      await openVans(tester);
       expect(find.text('Vistoria vencida'), findsOneWidget);
+      expect(find.text('Resolver'), findsNothing);
       expect(
-        find.text('Só vans com documentos em dia podem ir na proposta.'),
+        find.descendant(
+          of: find.byType(ComposerVanOption),
+          matching: find.byIcon(Icons.chevron_right),
+        ),
         findsOneWidget,
       );
-      await tester.tap(find.text('Sprinter 2021 · 18 lugares · ABC1D23'));
-      verifyNever(() => cubit.chooseVehicle('van-sprinter'));
 
-      await tester.tap(find.text('Resolver'));
+      await tester.tap(find.text('Sprinter · ABC1D23'));
       await tester.pumpAndSettle();
 
+      verifyNever(() => cubit.chooseVehicle('van-sprinter'));
       expect(calls, ['van docs van-sprinter']);
       verify(() => cubit.refreshCompliance()).called(1);
     });
 
-    testWidgets('a reason of the driver resolves in the personal documents', (
+    testWidgets('a blocked van lists every document of its own', (
       tester,
     ) async {
+      await pumpComposer(
+        tester,
+        readyState(
+          vans: const [masterVan, sprinterVan],
+          compliance: TestCompliance(
+            vehicles: [
+              TestVehicle(
+                token: 'van-master',
+                plate: 'JKL1A23',
+                model: 'Master',
+                requirements: const [],
+              ),
+              TestVehicle(
+                token: 'van-sprinter',
+                plate: 'ABC1D23',
+                model: 'Sprinter',
+                requirements: [
+                  TestRequirement(
+                    type: DocumentType.vehicleInspection,
+                    state: ComplianceState.expired,
+                  ),
+                  TestRequirement(
+                    type: DocumentType.vehicleRegistration,
+                    state: ComplianceState.rejected,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+
+      await openVans(tester);
+      expect(find.text('Vistoria vencida'), findsOneWidget);
+      expect(find.text('CRLV recusado'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ComposerVanOption),
+          matching: find.byIcon(Icons.chevron_right),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('with no van to offer, its documents count in the card', (
+      tester,
+    ) async {
+      await pumpComposer(
+        tester,
+        readyState(
+          vans: const [masterVan],
+          compliance: TestCompliance(
+            driverRequirements: [
+              TestRequirement(
+                type: DocumentType.criminalRecord,
+                state: ComplianceState.expired,
+              ),
+            ],
+            vehicles: [
+              TestVehicle(
+                token: 'van-master',
+                plate: 'JKL1A23',
+                model: 'Master',
+                requirements: [
+                  TestRequirement(
+                    type: DocumentType.vehicleRegistration,
+                    state: ComplianceState.expired,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.text('2 documentos vencidos'), findsOneWidget);
+      expect(
+        find.text('Envio de propostas bloqueado até a regularização'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('2 documentos vencidos'));
+      await tester.pumpAndSettle();
+
+      expect(calls, ['personal docs']);
+      verify(() => cubit.refreshCompliance()).called(1);
+    });
+
+    testWidgets('only van documents lead to that van', (tester) async {
+      await pumpComposer(
+        tester,
+        readyState(
+          vans: const [masterVan],
+          compliance: TestCompliance(
+            vehicles: [
+              TestVehicle(
+                token: 'van-master',
+                plate: 'JKL1A23',
+                model: 'Master',
+                requirements: [
+                  TestRequirement(
+                    type: DocumentType.vehicleRegistration,
+                    state: ComplianceState.expired,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('1 documento vencido'));
+      await tester.pumpAndSettle();
+
+      expect(calls, ['van docs van-master']);
+    });
+
+    testWidgets('the driver documents are counted once, above the vans', (
+      tester,
+    ) async {
+      when(() => cubit.chooseVehicle(any())).thenReturn(null);
       await pumpComposer(
         tester,
         readyState(
@@ -491,6 +647,10 @@ void main() {
               TestRequirement(
                 type: DocumentType.driverLicense,
                 state: ComplianceState.expired,
+              ),
+              TestRequirement(
+                type: DocumentType.criminalRecord,
+                state: ComplianceState.rejected,
               ),
             ],
             vehicles: [
@@ -511,8 +671,15 @@ void main() {
         ),
       );
 
-      expect(find.text('CNH vencida'), findsNWidgets(2));
-      await tester.tap(find.text('Resolver').first);
+      expect(find.text('2 documentos com pendência'), findsOneWidget);
+      await openVans(tester);
+      expect(find.text('CNH vencida'), findsNothing);
+
+      await tester.tap(find.text('Sprinter · ABC1D23'));
+      await tester.pumpAndSettle();
+      verify(() => cubit.chooseVehicle('van-sprinter')).called(1);
+
+      await tester.tap(find.text('2 documentos com pendência'));
       await tester.pumpAndSettle();
 
       expect(calls, ['personal docs']);
@@ -564,8 +731,16 @@ void main() {
         readyState(vans: const [sprinterVan], compliance: expiredSprinter),
       );
 
+      expect(find.text('Escolha a van'), findsOneWidget);
+      await openVans(tester);
       expect(find.text('Vistoria vencida'), findsOneWidget);
-      expect(find.text('Resolver'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ComposerVanOption),
+          matching: find.byIcon(Icons.chevron_right),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a document in review is announced and the send stays', (

@@ -222,6 +222,128 @@ void main() {
       expect(setup.draft.vehicleToken, 'van-master');
     });
 
+    test('the driver documents block apart, all of them, not the van', () {
+      final setup = ProposalComposerSetup.from(
+        request: newRequestForSiblings,
+        vans: const [masterVan],
+        compliance: TestCompliance(
+          driverRequirements: [
+            TestRequirement(
+              type: DocumentType.driverLicense,
+              state: ComplianceState.expired,
+            ),
+            TestRequirement(
+              type: DocumentType.criminalRecord,
+              state: ComplianceState.rejected,
+            ),
+          ],
+          vehicles: [
+            TestVehicle(
+              token: 'van-master',
+              plate: 'JKL1A23',
+              model: 'Master',
+              requirements: const [],
+            ),
+          ],
+        ),
+      );
+
+      expect(setup.driverBlockingIssues, const [
+        CredentialIssue(DocumentType.driverLicense, DocumentSituation.expired),
+        CredentialIssue(
+          DocumentType.criminalRecord,
+          DocumentSituation.rejected,
+        ),
+      ]);
+      expect(setup.blockingIssuesOf(masterVan), isEmpty);
+      expect(setup.canOffer(masterVan), isTrue);
+      expect(setup.draft.vehicleToken, 'van-master');
+    });
+
+    test('a van lists every document of its own that blocks it', () {
+      final setup = ProposalComposerSetup.from(
+        request: newRequestForSiblings,
+        vans: const [masterVan],
+        compliance: TestCompliance(
+          vehicles: [
+            TestVehicle(
+              token: 'van-master',
+              plate: 'JKL1A23',
+              model: 'Master',
+              requirements: [
+                TestRequirement(
+                  type: DocumentType.vehicleInspection,
+                  state: ComplianceState.expired,
+                ),
+                TestRequirement(
+                  type: DocumentType.vehicleRegistration,
+                  state: ComplianceState.missing,
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+
+      expect(setup.blockingIssuesOf(masterVan), hasLength(2));
+      expect(setup.driverBlockingIssues, isEmpty);
+    });
+
+    test('with no van to offer, its documents block the sending', () {
+      final setup = ProposalComposerSetup.from(
+        request: newRequestForSiblings,
+        vans: const [masterVan],
+        compliance: TestCompliance(
+          driverRequirements: [
+            TestRequirement(
+              type: DocumentType.criminalRecord,
+              state: ComplianceState.expired,
+            ),
+          ],
+          vehicles: [
+            TestVehicle(
+              token: 'van-master',
+              plate: 'JKL1A23',
+              model: 'Master',
+              requirements: [
+                TestRequirement(
+                  type: DocumentType.vehicleRegistration,
+                  state: ComplianceState.expired,
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+
+      expect(setup.sendBlockers, const [
+        SendBlocker(
+          CredentialIssue(
+            DocumentType.criminalRecord,
+            DocumentSituation.expired,
+          ),
+        ),
+        SendBlocker(
+          CredentialIssue(
+            DocumentType.vehicleRegistration,
+            DocumentSituation.expired,
+          ),
+          van: masterVan,
+        ),
+      ]);
+    });
+
+    test('a blocked van does not block the sending if another can go', () {
+      final setup = ProposalComposerSetup.from(
+        request: newRequestForSiblings,
+        vans: const [masterVan, sprinterVan],
+        compliance: expiredSprinter,
+      );
+
+      expect(setup.blockingIssuesOf(sprinterVan), isNotEmpty);
+      expect(setup.sendBlockers, isEmpty);
+    });
+
     test('a blocked van of the previous version tells about the swap', () {
       final setup = ProposalComposerSetup.from(
         request: adjustmentRequest,
