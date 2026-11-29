@@ -73,8 +73,8 @@ Notas sobre as regras:
 - [x] 3.3 Testes primeiro para `offerEligibilityOf` (D6): cada `ComplianceState` com e sem envio pendente, para requisitos do motorista e da van, requisitos opcionais ignorados; primeiro motivo; depois implementar
 - [x] 3.4 Testes primeiro (`bloc_test`) para o montar proposta: carrega o compliance com as vans (falha → todas selecionáveis); van bloqueada não é selecionável; aviso de análise; `FindMyPersonalAddress` sem endereço → aviso e envio desabilitado, que somem depois de salvar o endereço (falha na consulta → envio habilitado); `SendCredentialsInvalid` → dados da folha com nomes, placa e situações, rascunho mantido; `SendDriverAddressRequired` → aviso. Depois implementar
 - [x] 3.5 Testes de widget primeiro para o seletor de van (7a), o aviso de análise (7c), a folha de bloqueio (7b), o aviso de endereço (8d) e a linha de apoio "Garante a vaga." no campo da taxa (chave própria, rótulo compartilhado intacto). Depois implementar e passar o callback `openPersonalAddress` no `app.dart`
-- [ ] 3.6 Rodar `make lint` e `make test`; no aparelho contra o back local: enviar com van vencida, com documento em análise, com certidão recusada, sem endereço; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
-- [ ] 3.7 Abrir o PR (só depois de aprovação explícita)
+- [x] 3.6 Rodar `make lint` e `make test`; no aparelho contra o back local: enviar com van vencida, com documento em análise, com certidão recusada, sem endereço; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
+- [x] 3.7 Abrir o PR (só depois de aprovação explícita)
 
 ## 4. Fase 4 — Domínio do contrato (`feat/VAN-31-m4-contract-domain`)
 
