@@ -14,7 +14,9 @@ import 'package:vanep_mobile/core/crash_reporting/crash_reporting.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/core/media/media_container.dart';
+import 'package:vanep_mobile/core/location/location_container.dart';
 import 'package:vanep_mobile/core/places/places_container.dart';
+import 'package:vanep_mobile/core/phone/phone_container.dart';
 import 'package:vanep_mobile/core/share/share_container.dart';
 import 'package:vanep_mobile/modules/auth/auth_container.dart';
 import 'package:vanep_mobile/modules/auth/data/datasources/auth_local_datasource.dart';
@@ -88,7 +90,9 @@ Future<void> main() async {
     getIt,
     autocompleteCacheBox: await openPlaceAutocompleteCacheBox(),
   );
+  registerLocationDependencies(getIt);
   registerShareDependencies(getIt);
+  registerPhoneDependencies(getIt);
   registerDriverServiceAreasDependencies(getIt);
   registerDriverSearchDependencies(getIt);
   registerIbgeLocationsDependencies(getIt);

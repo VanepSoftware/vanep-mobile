@@ -158,6 +158,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(UserType.client);
+    registerDependentWidgetFallbacks();
   });
 
   setUp(() {
