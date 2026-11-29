@@ -63,8 +63,8 @@ Notas sobre as regras:
 - [x] 2.3 Testes primeiro (`bloc_test`) para o `AcceptConsentCubit` (desmarcada → não confirma; marcada → confirma) e para o `ProposalDetailCubit`: "Aceitar" consulta a prontidão (gap `ADDRESS` → folha de endereço; falha → segue); `accept(consent)` com sucesso abre "Proposta aceita"; cada `AcceptRejection` fica exposta para a folha dela (`consentRequired` reabre a folha de consentimento); código desconhecido mantém o tratamento do `detail` de hoje; `awaitingCredentials` desabilita o aceite. Depois implementar
 - [x] 2.4 Testes primeiro para a entrada do chat: `openProposalAcceptance` abre o detalhe com o fluxo de aceite por cima, sem aceitar sozinho. Depois trocar a entrada e remover `confirmProposalAcceptance`, `acceptsOnOpen`, `loadAndAccept` e as chaves de ARB da confirmação antiga (R43)
 - [x] 2.5 Testes de widget primeiro para a folha de consentimento, o aviso "Aguardando liberação" e as cinco folhas de recusa com textos (`<dd/mm>` = `validUntil`) e ações ("Pedir ajuste", "Abrir conversa", "Cadastrar" → callback `openPersonalAddress`). Depois implementar, com todos os textos no ARB (R10), e passar o callback no `app.dart`
-- [ ] 2.6 Rodar `make lint` e `make test`; no aparelho contra o back local: aceitar pelo rodapé e pelo chat; aceitar sem endereço; cada recusa (horário tomado, desatualizada, vencida, sem endereço, motorista regularizando); proposta segurada; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
-- [ ] 2.7 Abrir o PR (só depois de aprovação explícita)
+- [x] 2.6 Rodar `make lint` e `make test`; no aparelho contra o back local: aceitar pelo rodapé e pelo chat; aceitar sem endereço; cada recusa (horário tomado, desatualizada, vencida, sem endereço, motorista regularizando); proposta segurada; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
+- [x] 2.7 Abrir o PR (só depois de aprovação explícita)
 
 ## 3. Fase 3 — Montar proposta do motorista (`feat/VAN-31-m3-driver-composer`)
 
