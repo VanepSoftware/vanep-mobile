@@ -63,7 +63,7 @@ const _clientMenu = [
 const _driverMenu = [
   ProfileMenuSection([
     _enabledPersonalData,
-    ProfileMenuEntry(id: ProfileMenuId.professionalData, enabled: false),
+    ProfileMenuEntry(id: ProfileMenuId.professionalData, enabled: true),
   ], title: ProfileMenuSectionTitle.account),
   _settingsSection,
   _signOutSection,
@@ -74,7 +74,7 @@ const _assistantMenu = [
     _enabledPersonalData,
   ], title: ProfileMenuSectionTitle.account),
   ProfileMenuSection([
-    ProfileMenuEntry(id: ProfileMenuId.assistantInvite, enabled: false),
+    ProfileMenuEntry(id: ProfileMenuId.assistantInvite, enabled: true),
   ], title: ProfileMenuSectionTitle.services),
   _settingsSection,
   _signOutSection,

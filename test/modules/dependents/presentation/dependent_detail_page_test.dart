@@ -22,11 +22,18 @@ import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_sch
 import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_school_page.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_readiness_card.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_school_week_bar.dart';
+import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
+import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_state.dart';
+import 'package:vanep_mobile/modules/client_vans/presentation/pages/client_van_detail_page.dart';
 import 'package:vanep_mobile/modules/schools/domain/entities/school.dart';
 
+import '../../client_vans/fixtures/client_vans_fixture.dart';
 import '../dependents_fixtures.dart';
 import '../dependents_mocks.dart';
 import 'dependents_page_harness.dart';
+
+class MockClientVansCubit extends MockCubit<ClientVansState>
+    implements ClientVansCubit {}
 
 const pedro = TestDependent(
   token: 'dep-pedro',
@@ -95,9 +102,7 @@ void main() {
   }
 
   group('structure', () {
-    testWidgets('the header shows the name, the age and the default mark', (
-      tester,
-    ) async {
+    testWidgets('the header shows the name and the age', (tester) async {
       seed(readyWith([testHelenaDependent, pedro]));
 
       await openDetail(tester, 'dep-helena');
@@ -105,7 +110,7 @@ void main() {
       expect(find.text('Helena'), findsOneWidget);
       expect(find.text('Dependente'), findsOneWidget);
       expect(find.text('Helena Souza'), findsOneWidget);
-      expect(find.textContaining('dependente padrão'), findsOneWidget);
+      expect(find.textContaining('dependente padrão'), findsNothing);
     });
 
     testWidgets('the readiness card shows only while something is missing', (
@@ -154,6 +159,35 @@ void main() {
       expect(find.text('Não informado'), findsNothing);
       expect(find.byType(DependentSchoolWeekBar), findsOneWidget);
     });
+
+    testWidgets(
+      'tapping Van menu item opens ClientVanDetailPage when van is linked',
+      (tester) async {
+        final vansCubit = MockClientVansCubit();
+        whenListen(
+          vansCubit,
+          const Stream<ClientVansState>.empty(),
+          initialState: ClientVansState(
+            status: ClientVansStatus.loaded,
+            vans: [testClientVan],
+          ),
+        );
+        getIt.registerSingleton<ClientVansCubit>(vansCubit);
+
+        const lucas = TestDependent(token: 'dep-test-01', name: 'Lucas Silva');
+        seed(readyWith([lucas]));
+
+        await openDetail(tester, 'dep-test-01');
+
+        await tester.ensureVisible(find.text('Van'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Van'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Mercedes-Benz Sprinter 415 CDI'), findsWidgets);
+        expect(find.text('ABC-4E21'), findsOneWidget);
+      },
+    );
 
     testWidgets('the school row shows only the name of the school', (
       tester,
@@ -257,35 +291,68 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
-  group('default dependent menu', () {
-    testWidgets('offers to set as default for another dependent', (
-      tester,
-    ) async {
-      when(() => dependents.chooseDefault(any())).thenAnswer((_) async {});
-      seed(readyWith([testHelenaDependent, pedro]));
-      await openDetail(tester, 'dep-pedro');
+  testWidgets('tapping Van redirects directly to the linked van detail', (
+    tester,
+  ) async {
+    final vansCubit = MockClientVansCubit();
+    whenListen(
+      vansCubit,
+      const Stream<ClientVansState>.empty(),
+      initialState: ClientVansState(
+        status: ClientVansStatus.loaded,
+        vans: [testClientVan],
+      ),
+    );
+    when(() => vansCubit.loadVans()).thenAnswer((_) async {});
+    getIt.registerSingleton<ClientVansCubit>(vansCubit);
 
-      await tester.tap(find.byTooltip('Mais opções'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Definir como padrão'));
-      await tester.pumpAndSettle();
+    const lucas = TestDependent(token: 'dep-test-01', name: 'Lucas Silva');
+    seed(readyWith([lucas]));
+    await openDetail(tester, 'dep-test-01');
 
-      verify(() => dependents.chooseDefault('dep-pedro')).called(1);
-    });
+    expect(
+      find.text('Mercedes-Benz Sprinter 415 CDI · Carlos Alberto Silva'),
+      findsOneWidget,
+    );
 
-    testWidgets('is not offered for the default dependent', (tester) async {
-      seed(readyWith([testHelenaDependent, pedro]));
-      await openDetail(tester, 'dep-helena');
+    await tester.tap(find.text('Van'));
+    await tester.pumpAndSettle();
 
-      expect(find.byTooltip('Mais opções'), findsNothing);
-    });
+    expect(find.byType(ClientVanDetailPage), findsOneWidget);
+    expect(find.text('ABC-4E21'), findsOneWidget);
+  });
 
-    testWidgets('is not offered with a single dependent', (tester) async {
-      seed(readyWith([pedro]));
-      await openDetail(tester, 'dep-pedro');
+  testWidgets('shows feedback when dependent has no linked van', (
+    tester,
+  ) async {
+    final vansCubit = MockClientVansCubit();
+    whenListen(
+      vansCubit,
+      const Stream<ClientVansState>.empty(),
+      initialState: ClientVansState(
+        status: ClientVansStatus.loaded,
+        vans: [testClientVan],
+      ),
+    );
+    when(() => vansCubit.loadVans()).thenAnswer((_) async {});
+    getIt.registerSingleton<ClientVansCubit>(vansCubit);
 
-      expect(find.byTooltip('Mais opções'), findsNothing);
-    });
+    seed(readyWith([pedro]));
+    await openDetail(tester, 'dep-pedro');
+
+    await tester.tap(find.text('Van'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ClientVanDetailPage), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.text(
+          'Este dependente ainda não está vinculado a uma van.',
+        ),
+      ),
+      findsOneWidget,
+    );
   });
 
   group('removal', () {

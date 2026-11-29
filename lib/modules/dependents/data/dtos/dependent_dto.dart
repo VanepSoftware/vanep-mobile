@@ -47,7 +47,6 @@ abstract class DependentDto with _$DependentDto implements Dependent {
     @Default('') String name,
     String? birthDate,
     @JsonKey(fromJson: Gender.fromApi, toJson: Gender.toApi) Gender? gender,
-    @Default(false) bool isDefault,
     DependentAddressDto? address,
     DependentSchoolDto? school,
     String? document,

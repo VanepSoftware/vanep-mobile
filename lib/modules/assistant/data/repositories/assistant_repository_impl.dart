@@ -18,7 +18,7 @@ class AssistantRepositoryImpl implements AssistantRepository {
   Future<Result<AssistantFailure, AssistantInvite>> validateInvite(
     String codeOrToken,
   ) {
-    return guardAssistantCall(() => remote.validateInvite(codeOrToken));
+    return guardInviteCall(() => remote.validateInvite(codeOrToken));
   }
 
   @override
@@ -40,7 +40,7 @@ class AssistantRepositoryImpl implements AssistantRepository {
       password: password,
       acceptTerms: acceptTerms,
     );
-    return guardAssistantCall(() => remote.registerWithInvite(dto));
+    return guardInviteCall(() => remote.registerWithInvite(dto));
   }
 
   @override
@@ -50,22 +50,35 @@ class AssistantRepositoryImpl implements AssistantRepository {
 
   @override
   Future<Result<AssistantFailure, void>> acceptInvite(String token) {
-    return guardAssistantCall(() => remote.acceptInvite(token));
+    return guardInviteCall(() => remote.acceptInvite(token));
   }
 
   @override
   Future<Result<AssistantFailure, void>> rejectInvite(String token) {
-    return guardAssistantCall(() => remote.rejectInvite(token));
+    return guardInviteCall(() => remote.rejectInvite(token));
   }
 }
 
-Future<Result<AssistantFailure, T>> guardAssistantCall<T>(
+Future<Result<AssistantFailure, T>> guardInviteCall<T>(
   Future<T> Function() call,
-) async {
+) {
+  return guardAssistantCall(call, notFound: AssistantFailure.invalidInviteCode);
+}
+
+Future<Result<AssistantFailure, T>> guardRouteCall<T>(
+  Future<T> Function() call,
+) {
+  return guardAssistantCall(call, notFound: AssistantFailure.routeUnavailable);
+}
+
+Future<Result<AssistantFailure, T>> guardAssistantCall<T>(
+  Future<T> Function() call, {
+  AssistantFailure notFound = AssistantFailure.unexpected,
+}) async {
   try {
     return Ok(await call());
   } on DioException catch (exception) {
-    return Err(mapAssistantFailure(exception));
+    return Err(mapAssistantFailure(exception, notFound: notFound));
   } on FormatException {
     return const Err(AssistantFailure.unexpected);
   } catch (_) {
