@@ -126,8 +126,8 @@ Notas sobre as regras:
 - [ ] 7.5c Testes primeiro: "Proposta aceita" (5d) com o subtítulo "Estamos preparando o seu contrato.", a etapa atual "Documento do contrato" com spinner e "Gerando" entre o aceite e "Sua assinatura", e o botão "Ver contrato" (só com `contractToken`); `pushNavigationTargetFrom` com o tipo `CONTRACT_DOCUMENT_READY` → `null`. Depois trocar os textos de "Proposta aceita" e apagar a chave `proposalAcceptedReviewAndSign` se ninguém mais usar (R43)
 - [ ] 7.5d Teste primeiro: em "Proposta aceita", a etapa "Sua assinatura" aparece só com o rótulo, sem prazo nem "Faltam …" (o prazo conta do documento `READY` e é da VAN-32)
 - [ ] 7.5e Testes primeiro: "Proposta aceita" segue o documento do contrato (`AcceptedDocumentStep`): `READY` → "Pronto", "Sua assinatura" atual e o subtítulo de pronto; demorando e `FAILED` sem spinner; o `app.dart` liga a página ao `ContractDetailCubit` do `contractToken`, pausa ao abrir o detalhe e retoma ao voltar. Depois implementar (D17)
-- [ ] 7.6 Rodar `make lint` e `make test`; no aparelho: aceitar uma proposta e cair no contrato dela; reabrir por "Encerradas"; abrir pela aba Vans; contra o back local, o aviso "Gerando…" virando o contrato pronto sozinho, o "demorando" (job do PDF parado) e o `FAILED`; app em segundo plano e de volta; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29; de novo com o D17 em 2026-11-30*
-- [ ] 7.7 Abrir o PR (só depois de aprovação explícita)
+- [x] 7.6 Rodar `make lint` e `make test`; no aparelho: aceitar uma proposta e cair no contrato dela; reabrir por "Encerradas"; abrir pela aba Vans; contra o back local, o aviso "Gerando…" virando o contrato pronto sozinho, o "demorando" (job do PDF parado) e o `FAILED`; app em segundo plano e de volta; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29; de novo com o D17 em 2026-11-30*
+- [x] 7.7 Abrir o PR (só depois de aprovação explícita)
 
 ## 8. Fase 8 — Revisão do contrato e PDF (`feat/VAN-31-m8-contract-document`)
 
