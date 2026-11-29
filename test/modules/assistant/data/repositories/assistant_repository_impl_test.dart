@@ -75,6 +75,14 @@ void main() {
       expect(result.errorOrNull, AssistantFailure.network);
     });
 
+    test('a 404 on the linked vans is unexpected', () async {
+      when(remote.fetchLinkedVans).thenThrow(_dioException(404));
+
+      final result = await repository.getLinkedVans();
+
+      expect(result.errorOrNull, AssistantFailure.unexpected);
+    });
+
     test('returns Err(invalidInviteCode) when status is 404', () async {
       when(() => remote.validateInvite(any())).thenThrow(_dioException(404));
 

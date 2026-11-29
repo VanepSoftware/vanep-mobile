@@ -29,6 +29,7 @@ class ClientHomeTab extends StatelessWidget {
     required this.onAddAddressTapped,
     required this.onAddDependentTapped,
     required this.onProposalsTapped,
+    required this.onDriverInviteTapped,
     required this.onProposalTapped,
     required this.onNegotiationChatTapped,
     super.key,
@@ -41,6 +42,7 @@ class ClientHomeTab extends StatelessWidget {
   final VoidCallback onAddAddressTapped;
   final VoidCallback onAddDependentTapped;
   final VoidCallback onProposalsTapped;
+  final VoidCallback onDriverInviteTapped;
   final void Function(ClientServiceRequest request) onProposalTapped;
   final void Function(ClientServiceRequest request) onNegotiationChatTapped;
 
@@ -72,6 +74,7 @@ class ClientHomeTab extends StatelessWidget {
                     onAddAddressTapped: onAddAddressTapped,
                     onAddDependentTapped: onAddDependentTapped,
                     onProposalsTapped: onProposalsTapped,
+                    onDriverInviteTapped: onDriverInviteTapped,
                     negotiationActions: HomeNegotiationActions(
                       onProposalTapped: onProposalTapped,
                       onChatTapped: onNegotiationChatTapped,
@@ -128,6 +131,7 @@ class ClientHomeBlocks extends StatelessWidget {
     required this.onAddAddressTapped,
     required this.onAddDependentTapped,
     required this.onProposalsTapped,
+    required this.onDriverInviteTapped,
     required this.negotiationActions,
     super.key,
   });
@@ -137,6 +141,7 @@ class ClientHomeBlocks extends StatelessWidget {
   final VoidCallback onAddAddressTapped;
   final VoidCallback onAddDependentTapped;
   final VoidCallback onProposalsTapped;
+  final VoidCallback onDriverInviteTapped;
   final HomeNegotiationActions negotiationActions;
 
   @override
@@ -152,6 +157,7 @@ class ClientHomeBlocks extends StatelessWidget {
           onAddAddressTapped: onAddAddressTapped,
           onAddDependentTapped: onAddDependentTapped,
           onProposalsTapped: onProposalsTapped,
+          onDriverInviteTapped: onDriverInviteTapped,
         ),
         if (!home.needsYou.isEmpty) ...[
           const SizedBox(height: homeBlockSpacing),

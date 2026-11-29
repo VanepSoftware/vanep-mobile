@@ -9,8 +9,6 @@ import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_vans
 import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_vans_state.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/modules/assistant/data/datasources/mocked_assistant_route_datasource.dart';
-import 'package:vanep_mobile/modules/assistant/data/datasources/mocked_assistant_students_datasource.dart';
-import 'package:vanep_mobile/modules/assistant/data/datasources/mocked_assistant_vans_datasource.dart';
 import 'package:vanep_mobile/modules/assistant/domain/repositories/assistant_repository.dart';
 import 'package:vanep_mobile/modules/assistant/domain/repositories/assistant_route_repository.dart';
 import 'package:vanep_mobile/modules/assistant/domain/usecases/confirm_stop_passengers.dart';
@@ -42,16 +40,13 @@ class MockGetLinkedVans extends Mock implements GetLinkedVans {}
 class MockAssistantVansRepository extends Mock
     implements AssistantVansRepository {}
 
-class MockAssistantVansDataSource extends Mock
-    implements AssistantVansDataSource {}
-
 class MockFindAssistantVans extends Mock implements FindAssistantVans {}
+
+class MockRespondToAssistantInvite extends Mock
+    implements RespondToAssistantInvite {}
 
 class MockAssistantStudentsRepository extends Mock
     implements AssistantStudentsRepository {}
-
-class MockAssistantStudentsDataSource extends Mock
-    implements AssistantStudentsDataSource {}
 
 class MockFindAssistantStudents extends Mock
     implements FindAssistantStudents {}
@@ -76,9 +71,6 @@ class MockMarkPresentInVan extends Mock implements MarkPresentInVan {}
 
 class MockAssistantHomeCubit extends MockCubit<AssistantHomeState>
     implements AssistantHomeCubit {}
-
-class MockRespondToAssistantInvite extends Mock
-    implements RespondToAssistantInvite {}
 
 class MockAssistantVansCubit extends MockCubit<AssistantVansState>
     implements AssistantVansCubit {}

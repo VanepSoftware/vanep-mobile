@@ -9,8 +9,6 @@ abstract class Dependent {
 
   Gender? get gender;
 
-  bool get isDefault;
-
   DependentAddress? get address;
 
   DependentSchool? get school;

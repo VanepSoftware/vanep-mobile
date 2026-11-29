@@ -12,20 +12,30 @@ import '../../mocks/assistant_mocks.dart';
 
 void main() {
   late MockFindAssistantVans findAssistantVans;
+  late MockRespondToAssistantInvite respondToInvite;
 
   setUp(() {
     findAssistantVans = MockFindAssistantVans();
+    respondToInvite = MockRespondToAssistantInvite();
   });
+
+  AssistantVansCubit buildCubit() => AssistantVansCubit(
+    findAssistantVans: findAssistantVans,
+    respondToAssistantInvite: respondToInvite,
+  );
+
+  final readyState = AssistantVansState(
+    status: AssistantVansStatus.ready,
+    overview: testAssistantVansOverview,
+  );
+  final inviteToken = testAssistantVansOverview.pendingInvite!.token;
 
   blocTest<AssistantVansCubit, AssistantVansState>(
     'loads the overview',
     build: () {
       when(() => findAssistantVans())
           .thenAnswer((_) async => Ok(testAssistantVansOverview));
-      return AssistantVansCubit(
-        findAssistantVans: findAssistantVans,
-        respondToInvite: MockRespondToAssistantInvite(),
-      );
+      return buildCubit();
     },
     act: (cubit) => cubit.loadVans(),
     expect: () => [
@@ -42,10 +52,7 @@ void main() {
     build: () {
       when(() => findAssistantVans())
           .thenAnswer((_) async => const Err(AssistantFailure.network));
-      return AssistantVansCubit(
-        findAssistantVans: findAssistantVans,
-        respondToInvite: MockRespondToAssistantInvite(),
-      );
+      return buildCubit();
     },
     act: (cubit) => cubit.loadVans(),
     expect: () => [
@@ -67,10 +74,7 @@ void main() {
             ? const Err(AssistantFailure.network)
             : Ok(testAssistantVansOverview);
       });
-      return AssistantVansCubit(
-        findAssistantVans: findAssistantVans,
-        respondToInvite: MockRespondToAssistantInvite(),
-      );
+      return buildCubit();
     },
     act: (cubit) async {
       await cubit.loadVans();
@@ -81,59 +85,50 @@ void main() {
     },
   );
 
-  group('answering the pending invite', () {
-    late MockRespondToAssistantInvite respondToInvite;
-    final ready = AssistantVansState(
-      status: AssistantVansStatus.ready,
-      overview: testAssistantVansOverview,
-    );
+  blocTest<AssistantVansCubit, AssistantVansState>(
+    'accepts the invite, reloads the overview and tells the user',
+    build: () {
+      when(() => respondToInvite(inviteToken, InviteResponse.accept))
+          .thenAnswer((_) async => const Ok(null));
+      when(() => findAssistantVans())
+          .thenAnswer((_) async => Ok(testAssistantVansOverview));
+      return buildCubit();
+    },
+    seed: () => readyState,
+    act: (cubit) => cubit.respondToInvite(InviteResponse.accept),
+    expect: () => [
+      readyState.copyWith(respondingInvite: InviteResponse.accept),
+      readyState.copyWith(
+        notice: const InviteRespondedNotice(InviteResponse.accept),
+      ),
+    ],
+    verify: (_) => verify(() => findAssistantVans()).called(1),
+  );
 
-    setUp(() => respondToInvite = MockRespondToAssistantInvite());
+  blocTest<AssistantVansCubit, AssistantVansState>(
+    'keeps the invite and reports the failure when rejecting fails',
+    build: () {
+      when(() => respondToInvite(inviteToken, InviteResponse.reject))
+          .thenAnswer((_) async => const Err(AssistantFailure.network));
+      return buildCubit();
+    },
+    seed: () => readyState,
+    act: (cubit) => cubit.respondToInvite(InviteResponse.reject),
+    expect: () => [
+      readyState.copyWith(respondingInvite: InviteResponse.reject),
+      readyState.copyWith(
+        notice: const InviteResponseFailedNotice(AssistantFailure.network),
+      ),
+    ],
+    verify: (_) => verifyNever(() => findAssistantVans()),
+  );
 
-    blocTest<AssistantVansCubit, AssistantVansState>(
-      'accepting reloads the vans',
-      build: () {
-        when(
-          () => respondToInvite(
-            testAssistantVansOverview.pendingInvite!.token,
-            InviteResponse.accept,
-          ),
-        ).thenAnswer((_) async => const Ok(null));
-        when(() => findAssistantVans())
-            .thenAnswer((_) async => Ok(testAssistantVansOverview));
-        return AssistantVansCubit(
-          findAssistantVans: findAssistantVans,
-          respondToInvite: respondToInvite,
-        );
-      },
-      seed: () => ready,
-      act: (cubit) => cubit.answerInvite(InviteResponse.accept),
-      verify: (_) => verify(() => findAssistantVans()).called(1),
-    );
-
-    blocTest<AssistantVansCubit, AssistantVansState>(
-      'a failed answer keeps the list and reports the failure',
-      build: () {
-        when(
-          () => respondToInvite(
-            testAssistantVansOverview.pendingInvite!.token,
-            InviteResponse.reject,
-          ),
-        ).thenAnswer((_) async => const Err(AssistantFailure.network));
-        return AssistantVansCubit(
-          findAssistantVans: findAssistantVans,
-          respondToInvite: respondToInvite,
-        );
-      },
-      seed: () => ready,
-      act: (cubit) => cubit.answerInvite(InviteResponse.reject),
-      expect: () => [
-        AssistantVansState(
-          status: AssistantVansStatus.ready,
-          overview: testAssistantVansOverview,
-          failure: AssistantFailure.network,
-        ),
-      ],
-    );
-  });
+  blocTest<AssistantVansCubit, AssistantVansState>(
+    'ignores a second answer while one is in flight',
+    build: buildCubit,
+    seed: () => readyState.copyWith(respondingInvite: InviteResponse.accept),
+    act: (cubit) => cubit.respondToInvite(InviteResponse.reject),
+    expect: () => const <AssistantVansState>[],
+    verify: (_) => verifyZeroInteractions(respondToInvite),
+  );
 }

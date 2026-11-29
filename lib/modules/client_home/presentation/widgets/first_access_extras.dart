@@ -6,7 +6,9 @@ import 'package:vanep_mobile/modules/client_home/presentation/widgets/home_build
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
 class DriverInviteRow extends StatelessWidget {
-  const DriverInviteRow({super.key});
+  const DriverInviteRow({required this.onTap, super.key});
+
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -17,8 +19,7 @@ class DriverInviteRow extends StatelessWidget {
           leading: const HomeIconBubble(icon: Icons.mark_email_unread_outlined),
           title: l10n.clientHomeDriverInviteTitle,
           subtitle: l10n.clientHomeDriverInviteMessage,
-          onTap: () =>
-              openUnavailableFeature(context, l10n.clientHomeDriverInviteTitle),
+          onTap: onTap,
         ),
       ],
     );

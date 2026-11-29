@@ -1,9 +1,6 @@
-import 'dart:async';
-
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:vanep_mobile/core/domain/gender.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/failures/contract_readiness_failure.dart';
@@ -14,21 +11,6 @@ import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependents_st
 
 import '../dependents_fixtures.dart';
 import '../dependents_mocks.dart';
-
-const helenaNotDefault = TestDependent(
-  token: 'dep-helena',
-  name: 'Helena Souza',
-  birthDate: '2015-03-22',
-  gender: Gender.female,
-);
-
-const miguelAsDefault = TestDependent(
-  token: 'dep-miguel',
-  name: 'Miguel Souza',
-  birthDate: '2018-11-04',
-  gender: Gender.male,
-  isDefault: true,
-);
 
 const helenaMissingSchool = ContractReadiness(
   ready: false,
@@ -49,16 +31,13 @@ const everyoneReady = ContractReadiness(ready: true, gaps: []);
 
 void main() {
   late MockFindMyDependents findMyDependents;
-  late MockSetDefaultDependent setDefaultDependent;
   late MockRemoveDependent removeDependent;
   late MockFindContractReadiness findContractReadiness;
-  late Completer<Result<DependentFailure, Dependent>> defaultChangeInFlight;
 
   setUpAll(registerDependentFallbackValues);
 
   setUp(() {
     findMyDependents = MockFindMyDependents();
-    setDefaultDependent = MockSetDefaultDependent();
     removeDependent = MockRemoveDependent();
     findContractReadiness = MockFindContractReadiness();
     when(() => findContractReadiness(any())).thenAnswer(
@@ -69,7 +48,6 @@ void main() {
 
   DependentsCubit buildCubit() => DependentsCubit(
     findMyDependents: findMyDependents,
-    setDefaultDependent: setDefaultDependent,
     deleteDependent: removeDependent,
     findContractReadiness: findContractReadiness,
   );
@@ -166,68 +144,6 @@ void main() {
   );
 
   blocTest<DependentsCubit, DependentsState>(
-    'choosing a default patches it and both rows show the new default',
-    setUp: () {
-      final lists = [
-        [testHelenaDependent, testMiguelDependent],
-        [helenaNotDefault, miguelAsDefault],
-      ];
-      when(findMyDependents.call).thenAnswer(
-        (_) async => Ok<DependentFailure, List<Dependent>>(lists.removeAt(0)),
-      );
-      when(() => setDefaultDependent(any())).thenAnswer(
-        (_) async => const Ok<DependentFailure, Dependent>(miguelAsDefault),
-      );
-    },
-    build: buildCubit,
-    act: (cubit) async {
-      await cubit.loadDependents();
-      await cubit.chooseDefault('dep-miguel');
-    },
-    verify: (cubit) {
-      verify(() => setDefaultDependent('dep-miguel')).called(1);
-      expect(cubit.state.defaultToken, 'dep-miguel');
-      expect(cubit.state.dependentOf('dep-helena')!.isDefault, isFalse);
-      expect(cubit.state.dependentOf('dep-miguel')!.isDefault, isTrue);
-    },
-  );
-
-  blocTest<DependentsCubit, DependentsState>(
-    'a single dependent cannot have its default changed',
-    setUp: () => listReturns([testHelenaDependent]),
-    build: buildCubit,
-    act: (cubit) async {
-      await cubit.loadDependents();
-      await cubit.chooseDefault('dep-helena');
-    },
-    verify: (cubit) {
-      expect(cubit.state.canChooseDefault, isFalse);
-      verifyNever(() => setDefaultDependent(any()));
-    },
-  );
-
-  blocTest<DependentsCubit, DependentsState>(
-    'a failed default change keeps the previous default',
-    setUp: () {
-      listReturns([testHelenaDependent, testMiguelDependent]);
-      when(() => setDefaultDependent(any())).thenAnswer(
-        (_) async =>
-            const Err<DependentFailure, Dependent>(DependentNetworkFailure()),
-      );
-    },
-    build: buildCubit,
-    act: (cubit) async {
-      await cubit.loadDependents();
-      await cubit.chooseDefault('dep-miguel');
-    },
-    verify: (cubit) {
-      expect(cubit.state.defaultToken, 'dep-helena');
-      expect(cubit.state.failure, const DependentNetworkFailure());
-      verify(findMyDependents.call).called(1);
-    },
-  );
-
-  blocTest<DependentsCubit, DependentsState>(
     'reloading a ready list does not go back to a full-page loading',
     setUp: () => listReturns([testHelenaDependent, testMiguelDependent]),
     seed: () => const DependentsState(
@@ -241,32 +157,6 @@ void main() {
     verify: (cubit) {
       expect(cubit.state.status, DependentsStatus.ready);
       expect(cubit.state.isLoading, isFalse);
-    },
-  );
-
-  blocTest<DependentsCubit, DependentsState>(
-    'a second default choice while one is in flight is ignored',
-    setUp: () {
-      defaultChangeInFlight = Completer<Result<DependentFailure, Dependent>>();
-      listReturns([testHelenaDependent, testMiguelDependent]);
-      when(() => setDefaultDependent(any()))
-          .thenAnswer((_) => defaultChangeInFlight.future);
-    },
-    seed: () => const DependentsState(
-      status: DependentsStatus.ready,
-      dependents: [testHelenaDependent, testMiguelDependent],
-    ),
-    build: buildCubit,
-    act: (cubit) async {
-      final first = cubit.chooseDefault('dep-miguel');
-      await cubit.chooseDefault('dep-miguel');
-      defaultChangeInFlight.complete(
-        const Ok<DependentFailure, Dependent>(testMiguelDependent),
-      );
-      await first;
-    },
-    verify: (_) {
-      verify(() => setDefaultDependent('dep-miguel')).called(1);
     },
   );
 
@@ -348,11 +238,11 @@ void main() {
 
   group('removeDependent', () {
     blocTest<DependentsCubit, DependentsState>(
-      'deletes and reloads to show the default the back promoted',
+      'deletes and reloads the list',
       setUp: () {
         when(() => removeDependent(any()))
             .thenAnswer((_) async => const Ok<DependentFailure, void>(null));
-        listReturns([miguelAsDefault]);
+        listReturns([testMiguelDependent]);
       },
       seed: () => const DependentsState(
         status: DependentsStatus.ready,
@@ -364,8 +254,7 @@ void main() {
       },
       verify: (cubit) {
         verify(() => removeDependent('dep-helena')).called(1);
-        expect(cubit.state.dependents, [miguelAsDefault]);
-        expect(cubit.state.defaultToken, 'dep-miguel');
+        expect(cubit.state.dependents, [testMiguelDependent]);
       },
     );
 
