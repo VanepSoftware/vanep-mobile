@@ -481,7 +481,7 @@ void main() {
     );
     await tester.pumpWidget(harness());
 
-    await tester.tap(find.text('Cadastrar dependente'));
+    await tester.tap(find.text('Continuar'));
     await tester.pumpAndSettle();
 
     expect(find.text('Gerencie quem viaja na van'), findsOneWidget);

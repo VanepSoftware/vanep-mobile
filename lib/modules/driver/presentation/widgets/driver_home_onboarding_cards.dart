@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
+import 'package:vanep_mobile/core/ui/vanep_steps_card.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver/domain/entities/driver_home_data.dart';
 import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_main_card.dart';
@@ -25,107 +25,34 @@ class DriverIncompleteCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final current = progress.currentStep;
-    final total = RegistrationStep.values.length;
-    return DriverNavyCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l10n
-                .driverHomeIncompleteProgress(progress.doneCount, total)
-                .toUpperCase(),
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.72,
-              color: DriverHomeTokens.brandMeter,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            l10n.driverHomeIncompleteTitle,
-            style: const TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
-              height: 1.2,
-              letterSpacing: -0.3,
-            ),
-          ),
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: progress.doneCount / total,
-              minHeight: 6,
-              backgroundColor: const Color(0x29FFFFFF),
-              valueColor: const AlwaysStoppedAnimation(
-                DriverHomeTokens.brandMeter,
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          for (final (index, step) in RegistrationStep.values.indexed)
-            DriverRegistrationStepRow(
-              number: '${index + 1}',
-              title: registrationStepTitle(l10n, step),
-              hint: step == current
-                  ? registrationStepHint(l10n, progress, step)
-                  : null,
-              state: progress.isDone(step)
-                  ? RegistrationStepState.done
-                  : step == current
-                  ? RegistrationStepState.current
-                  : RegistrationStepState.pending,
-              lineAbove: index == 0
-                  ? null
-                  : progress.isDone(RegistrationStep.values[index - 1]),
-              lineBelow: index == RegistrationStep.values.length - 1
-                  ? null
-                  : progress.isDone(step),
-              onTap: () => navigation.openRegistrationStep(step, progress),
-            ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 48,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: DriverHomeTokens.brand,
-                disabledBackgroundColor: const Color(0xB3FFFFFF),
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              onPressed: current == null
-                  ? onSubmit
-                  : () => navigation.openRegistrationStep(current, progress),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    current == null
-                        ? l10n.driverHomeSubmitRegistration
-                        : l10n.driverHomeIncompleteContinue,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: DriverHomeTokens.brand,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(
-                    current == null ? Icons.send_outlined : Icons.arrow_forward,
-                    size: 18,
-                    color: DriverHomeTokens.brand,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+    return VanepStepsCard(
+      overline: l10n.driverHomeIncompleteProgress(
+        progress.doneCount,
+        RegistrationStep.values.length,
       ),
+      title: l10n.driverHomeIncompleteTitle,
+      steps: [
+        for (final step in RegistrationStep.values)
+          VanepStep(
+            title: registrationStepTitle(l10n, step),
+            hint: step == current
+                ? registrationStepHint(l10n, progress, step)
+                : null,
+            state: progress.isDone(step)
+                ? VanepStepState.done
+                : step == current
+                ? VanepStepState.current
+                : VanepStepState.pending,
+            onTap: () => navigation.openRegistrationStep(step, progress),
+          ),
+      ],
+      actionLabel: current == null
+          ? l10n.driverHomeSubmitRegistration
+          : l10n.vanepStepsContinue,
+      actionIcon: current == null ? Icons.send_outlined : Icons.arrow_forward,
+      onAction: current == null
+          ? onSubmit
+          : () => navigation.openRegistrationStep(current, progress),
     );
   }
 }
@@ -161,158 +88,6 @@ String registrationStepHint(
   },
   RegistrationStep.serviceAreas => l10n.driverHomeStepServiceAreasHint,
 };
-
-enum RegistrationStepState { done, current, pending }
-
-class DriverRegistrationStepRow extends StatelessWidget {
-  const DriverRegistrationStepRow({
-    required this.number,
-    required this.title,
-    required this.state,
-    required this.onTap,
-    this.hint,
-    this.lineAbove,
-    this.lineBelow,
-    super.key,
-  });
-
-  final String number;
-  final String title;
-  final String? hint;
-  final RegistrationStepState state;
-  final VoidCallback onTap;
-
-  /// Track segments linking this step to its neighbours, like a timeline:
-  /// null for none, true when the stretch is already walked (lit).
-  final bool? lineAbove;
-  final bool? lineBelow;
-
-  static Widget segment(bool? walked) => Expanded(
-    child: walked == null
-        ? const SizedBox.shrink()
-        : Center(
-            child: Container(
-              width: 2,
-              color: walked
-                  ? DriverHomeTokens.brandMeter
-                  : const Color(0x33FFFFFF),
-            ),
-          ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final done = state == RegistrationStepState.done;
-    final current = state == RegistrationStepState.current;
-    return Semantics(
-      button: true,
-      label: done
-          ? l10n.driverHomeStepDone(title)
-          : current
-          ? l10n.driverHomeStepCurrent(title)
-          : null,
-      hint: current ? hint : null,
-      excludeSemantics: done || current,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: 28,
-                  child: Column(
-                    children: [
-                      segment(lineAbove),
-                      Container(
-                        width: 28,
-                        height: 28,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: done ? DriverHomeTokens.brandMeter : null,
-                          border: done
-                              ? null
-                              : Border.all(
-                                  color: current
-                                      ? DriverHomeTokens.brandMeter
-                                      : const Color(0x59FFFFFF),
-                                  width: 2,
-                                ),
-                          // The current step is marked by a halo, like
-                          // VanepCurrentDot, not by a word.
-                          boxShadow: current
-                              ? const [
-                                  BoxShadow(
-                                    color: Color(0x478EC5FF),
-                                    spreadRadius: 4,
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        child: done
-                            ? const Icon(
-                                Icons.check,
-                                size: 17,
-                                color: VanepColors.brandNavyDeep,
-                              )
-                            : Text(
-                                number,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  color: current
-                                      ? DriverHomeTokens.brandMeter
-                                      : const Color(0xCCFFFFFF),
-                                ),
-                              ),
-                      ),
-                      segment(lineBelow),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 12),
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: done ? FontWeight.w600 : FontWeight.w700,
-                          color: done ? const Color(0xBFFFFFFF) : Colors.white,
-                        ),
-                      ),
-                      if (hint case final String hint) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          hint,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: Color(0xB8FFFFFF),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 12),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class DriverUnderReviewCard extends StatelessWidget {
   const DriverUnderReviewCard({this.submittedAt, super.key});
@@ -528,7 +303,7 @@ class DriverReviewTimeline extends StatelessWidget {
           title: isRejected
               ? l10n.driverHomeRejectedTitle
               : l10n.driverHomeTimelineInReview,
-          semanticsLabel: l10n.driverHomeStepCurrent(
+          semanticsLabel: l10n.vanepStepCurrent(
             isRejected
                 ? l10n.driverHomeRejectedTitle
                 : l10n.driverHomeTimelineInReview,
