@@ -116,7 +116,7 @@ class ClientShellState extends State<ClientShell> {
               displayName: displayName,
               onMenuTapped: () => scaffoldKey.currentState?.openDrawer(),
               onNotificationsTapped: () => openNotifications(context),
-              onFindVanTapped: () => selectShellTab(clientShellVansTabIndex),
+              onFindVanTapped: () => widget.openDriverSearch(context),
               onAddAddressTapped: () => openAddressFormFromHome(context),
               onAddDependentTapped: () =>
                   selectShellTab(clientShellDependentsTabIndex),

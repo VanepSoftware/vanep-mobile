@@ -246,13 +246,15 @@ void main() {
     expect(find.byType(TextField), findsNothing);
   });
 
-  testWidgets('find a van on home switches to the Vans tab', (tester) async {
-    await tester.pumpWidget(harness());
+  testWidgets('find a van on home opens the search directly', (tester) async {
+    var opened = 0;
+    await tester.pumpWidget(harness(openDriverSearch: (_) async => opened++));
 
     await tester.tap(find.text('Procurar van'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Buscar vans escolares'), findsOneWidget);
+    expect(opened, 1);
+    expect(find.text('Nenhuma van vinculada'), findsOneWidget);
   });
 
   testWidgets('the Mensagens tab lists the client conversations by driver', (
