@@ -20,12 +20,12 @@ DioException dioFailure(int? status) {
 
 void main() {
   late MockConversationRemoteDataSource remote;
-  late MockConversationRealtimeDataSource realtime;
+  late MockConversationEventsDataSource realtime;
   late ConversationRepositoryImpl repository;
 
   setUp(() {
     remote = MockConversationRemoteDataSource();
-    realtime = MockConversationRealtimeDataSource();
+    realtime = MockConversationEventsDataSource();
     repository = ConversationRepositoryImpl(remote: remote, realtime: realtime);
   });
 
@@ -53,24 +53,85 @@ void main() {
   }
 
   test('a malformed payload maps to an unexpected failure', () async {
-    when(
-      remote.listMyConversations,
-    ).thenThrow(const FormatException('bad'));
+    when(remote.listMyConversations).thenThrow(const FormatException('bad'));
 
     final result = await repository.listMyConversations();
 
     expect(result.errorOrNull, const ConversationUnexpectedFailure());
   });
 
-  test('watchConversation forwards the realtime events', () {
-    final received = ConversationMessageReceived(testDriverMessage);
-    when(
-      () => realtime.watchConversation('conversation-1'),
-    ).thenAnswer((_) => Stream.value(received));
-
-    expect(
-      repository.watchConversation('conversation-1'),
-      emitsInOrder([received, emitsDone]),
+  test('watchEvents forwards every realtime event', () {
+    final received = ConversationMessageReceived(
+      'conversation-2',
+      testDriverMessage,
     );
+    when(() => realtime.events).thenAnswer((_) => Stream.value(received));
+
+    expect(repository.watchEvents(), emitsInOrder([received, emitsDone]));
+  });
+
+  test(
+    'watchConversation keeps only its conversation and the reconnections',
+    () {
+      final mine = ConversationMessageReceived(
+        'conversation-1',
+        testDriverMessage,
+      );
+      final other = ConversationMessageReceived(
+        'conversation-2',
+        testClientMessage,
+      );
+      when(() => realtime.events).thenAnswer(
+        (_) => Stream.fromIterable([
+          other,
+          mine,
+          const ConversationRealtimeReconnected(),
+        ]),
+      );
+
+      expect(
+        repository.watchConversation('conversation-1'),
+        emitsInOrder([
+          mine,
+          const ConversationRealtimeReconnected(),
+          emitsDone,
+        ]),
+      );
+    },
+  );
+
+  test(
+    'listMessagesAfter asks the remote for the messages after the anchor',
+    () async {
+      when(
+        () => remote.listMessagesAfter(
+          conversationToken: 'conversation-1',
+          afterMessageToken: 'message-1',
+        ),
+      ).thenAnswer((_) async => [testDriverMessage]);
+
+      final result = await repository.listMessagesAfter(
+        conversationToken: 'conversation-1',
+        afterMessageToken: 'message-1',
+      );
+
+      expect(result.valueOrNull, [testDriverMessage]);
+    },
+  );
+
+  test('listMessagesAfter maps an unknown anchor to not found', () async {
+    when(
+      () => remote.listMessagesAfter(
+        conversationToken: 'conversation-1',
+        afterMessageToken: 'gone',
+      ),
+    ).thenThrow(dioFailure(404));
+
+    final result = await repository.listMessagesAfter(
+      conversationToken: 'conversation-1',
+      afterMessageToken: 'gone',
+    );
+
+    expect(result.errorOrNull, const ConversationNotFoundFailure());
   });
 }

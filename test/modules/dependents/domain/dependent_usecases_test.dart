@@ -9,7 +9,6 @@ import 'package:vanep_mobile/modules/dependents/domain/usecases/find_my_dependen
 import 'package:vanep_mobile/modules/dependents/domain/usecases/find_school_days.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/remove_dependent.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/replace_school_days.dart';
-import 'package:vanep_mobile/modules/dependents/domain/usecases/set_default_dependent.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/update_dependent.dart';
 import 'package:vanep_mobile/modules/dependents/domain/value_objects/dependent_changes.dart';
 import 'package:vanep_mobile/modules/dependents/domain/value_objects/dependent_draft.dart';
@@ -108,16 +107,6 @@ void main() {
     );
   });
 
-  test('SetDefaultDependent asks the repository for that token', () async {
-    when(() => repository.markAsDefault(any())).thenAnswer(
-      (_) async => const Ok<DependentFailure, Dependent>(testMiguelDependent),
-    );
-
-    await SetDefaultDependent(repository)('dep-miguel');
-
-    verify(() => repository.markAsDefault('dep-miguel')).called(1);
-  });
-
   test('RemoveDependent forwards the result of the repository', () async {
     when(() => repository.removeDependent(any())).thenAnswer(
       (_) async => const Err<DependentFailure, void>(
@@ -146,9 +135,8 @@ void main() {
     });
 
     test('FindSchoolDays forwards the result of the repository', () async {
-      when(
-        () => schoolDays.findSchoolDays(any()),
-      ).thenAnswer((_) async => Ok<DependentFailure, SchoolWeek>(week));
+      when(() => schoolDays.findSchoolDays(any()))
+          .thenAnswer((_) async => Ok<DependentFailure, SchoolWeek>(week));
 
       final result = await FindSchoolDays(schoolDays)('dep-helena');
 

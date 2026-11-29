@@ -7,7 +7,9 @@ import 'package:vanep_mobile/modules/conversations/domain/failures/conversation_
 import 'package:vanep_mobile/modules/conversations/domain/usecases/list_conversation_messages.dart';
 import 'package:vanep_mobile/modules/conversations/domain/usecases/list_my_conversations.dart';
 import 'package:vanep_mobile/modules/conversations/domain/usecases/send_conversation_message.dart';
+import 'package:vanep_mobile/modules/conversations/domain/usecases/list_conversation_messages_after.dart';
 import 'package:vanep_mobile/modules/conversations/domain/usecases/watch_conversation.dart';
+import 'package:vanep_mobile/modules/conversations/domain/usecases/watch_conversation_events.dart';
 import 'package:vanep_mobile/modules/conversations/domain/value_objects/conversation_realtime_event.dart';
 
 import '../conversations_fixtures.dart';
@@ -116,7 +118,10 @@ void main() {
   });
 
   test('WatchConversation streams the conversation events', () {
-    final received = ConversationMessageReceived(testDriverMessage);
+    final received = ConversationMessageReceived(
+      'conversation-1',
+      testDriverMessage,
+    );
     when(() => repository.watchConversation('conversation-1')).thenAnswer(
       (_) => Stream.fromIterable([
         received,
@@ -132,6 +137,36 @@ void main() {
         emitsDone,
       ]),
     );
+  });
+
+  test('WatchConversationEvents streams every event', () {
+    final received = ConversationMessageReceived(
+      'conversation-2',
+      testDriverMessage,
+    );
+    when(() => repository.watchEvents())
+        .thenAnswer((_) => Stream.value(received));
+
+    expect(
+      WatchConversationEvents(repository)(),
+      emitsInOrder([received, emitsDone]),
+    );
+  });
+
+  test('ListConversationMessagesAfter forwards the anchor', () async {
+    when(
+      () => repository.listMessagesAfter(
+        conversationToken: 'conversation-1',
+        afterMessageToken: 'message-1',
+      ),
+    ).thenAnswer((_) async => Ok([testDriverMessage]));
+
+    final result = await ListConversationMessagesAfter(repository)(
+      conversationToken: 'conversation-1',
+      afterMessageToken: 'message-1',
+    );
+
+    expect(result.valueOrNull, [testDriverMessage]);
   });
 
   test('isBlankConversationMessage treats whitespace as blank', () {

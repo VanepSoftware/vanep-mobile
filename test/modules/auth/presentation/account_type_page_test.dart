@@ -17,7 +17,7 @@ void main() {
     );
 
     expect(find.text('Como você quer usar a Vanep?'), findsOneWidget);
-    await tester.tap(find.text('Sou cliente (responsável)'));
+    await tester.tap(find.text('Sou pai/responsável'));
     await tester.tap(find.text('Sou motorista'));
     await tester.tap(find.text('Sou assistente'));
 
