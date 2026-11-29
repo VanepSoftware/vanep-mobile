@@ -54,7 +54,7 @@ Notas sobre as regras:
 - [x] 1.6 Testes primeiro para `AcceptRejection.fromCode` e `SendRejection.fromFailure` (cada linha das tabelas do D3; desconhecido → `null`; `SendCredentialsInvalid` com os `DocumentType`); depois implementá-los em `negotiations/domain/value_objects/`
 - [x] 1.7 Atualizar os testes existentes que montam `Proposal`, `ProposalSummary` ou as falhas, para cada teste passar nesta branch sozinha
 - [x] 1.8 Rodar `make lint` e `make test`; parar para revisão (R27a) — *revisão única no fim da pilha, por decisão do dono*
-- [ ] 1.9 Abrir o PR (só depois de aprovação explícita)
+- [x] 1.9 Abrir o PR (só depois de aprovação explícita)
 
 ## 2. Fase 2 — Aceite do responsável (`feat/VAN-31-m2-client-accept`)
 
