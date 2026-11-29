@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/core/media/picked_document.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/failures/document_submission_failure.dart';
@@ -142,6 +143,23 @@ void main() {
     );
 
     await tester.tap(find.text('Abrir PDF'));
+    await tester.pumpAndSettle();
+
+    expect(opened, ['/tmp/vanep_documents/1-crlv.pdf']);
+  });
+
+  testWidgets('the PDF area opens too, with a compact button', (tester) async {
+    final opened = await pumpConfirm(
+      tester,
+      cubitFor(DocumentType.criminalRecord, file: pickedPdf),
+    );
+
+    final button = tester.widget<VanepSecondaryButton>(
+      find.byType(VanepSecondaryButton),
+    );
+    expect(button.compact, isTrue);
+
+    await tester.tap(find.byIcon(Icons.picture_as_pdf_outlined));
     await tester.pumpAndSettle();
 
     expect(opened, ['/tmp/vanep_documents/1-crlv.pdf']);
