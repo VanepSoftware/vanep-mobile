@@ -85,7 +85,10 @@ Future<void> main() async {
   registerDriverDependencies(getIt);
   registerDriverHomeDependencies(getIt);
   registerProfileDependencies(getIt);
-  registerPlacesDependencies(getIt);
+  registerPlacesDependencies(
+    getIt,
+    autocompleteCacheBox: await openPlaceAutocompleteCacheBox(),
+  );
   registerLocationDependencies(getIt);
   registerShareDependencies(getIt);
   registerDriverServiceAreasDependencies(getIt);
