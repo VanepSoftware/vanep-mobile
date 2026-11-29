@@ -36,6 +36,17 @@ class ConversationRemoteDataSource {
     return readConversationMessagePage(data);
   }
 
+  Future<List<ConversationMessage>> listMessagesAfter({
+    required String conversationToken,
+    required String afterMessageToken,
+  }) async {
+    final response = await dio.get<List<dynamic>>(
+      environment.conversationMessagesEndpoint(conversationToken),
+      queryParameters: {'after': afterMessageToken},
+    );
+    return readConversationMessages(response.data);
+  }
+
   Future<ConversationMessage> sendMessage({
     required String conversationToken,
     required String body,

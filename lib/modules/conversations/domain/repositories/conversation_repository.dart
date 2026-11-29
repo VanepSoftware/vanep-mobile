@@ -17,5 +17,13 @@ abstract class ConversationRepository {
     required String body,
   });
 
+  Future<Result<ConversationFailure, List<ConversationMessage>>>
+  listMessagesAfter({
+    required String conversationToken,
+    required String afterMessageToken,
+  });
+
+  Stream<ConversationRealtimeEvent> watchEvents();
+
   Stream<ConversationRealtimeEvent> watchConversation(String conversationToken);
 }

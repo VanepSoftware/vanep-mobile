@@ -75,11 +75,6 @@ class DependentRepositoryImpl implements DependentRepository {
   }
 
   @override
-  Future<Result<DependentFailure, Dependent>> markAsDefault(String token) {
-    return guardDependentCall(() => remote.markAsDefault(token));
-  }
-
-  @override
   Future<Result<DependentFailure, void>> removeDependent(String token) {
     return guardDependentCall(() => remote.removeDependent(token));
   }

@@ -4,7 +4,7 @@ import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
 import 'package:vanep_mobile/modules/dependents/domain/failures/dependent_failure.dart';
 
-enum DependentsStatus { initial, loading, ready, loadFailed, changingDefault }
+enum DependentsStatus { initial, loading, ready, loadFailed }
 
 class DependentsState extends Equatable {
   const DependentsState({
@@ -24,24 +24,11 @@ class DependentsState extends Equatable {
 
   bool get isLoading => status == DependentsStatus.loading;
 
-  bool get isChangingDefault => status == DependentsStatus.changingDefault;
-
-  bool get keepsListVisibleWhileReloading =>
-      status == DependentsStatus.ready || isChangingDefault;
+  bool get keepsListVisibleWhileReloading => status == DependentsStatus.ready;
 
   bool get hasLoadFailed => status == DependentsStatus.loadFailed;
 
-  bool get isEmpty =>
-      status == DependentsStatus.ready && dependents.isEmpty;
-
-  bool get canChooseDefault => dependents.length > 1;
-
-  String? get defaultToken {
-    for (final dependent in dependents) {
-      if (dependent.isDefault) return dependent.token;
-    }
-    return null;
-  }
+  bool get isEmpty => status == DependentsStatus.ready && dependents.isEmpty;
 
   Dependent? dependentOf(String token) {
     for (final dependent in dependents) {
