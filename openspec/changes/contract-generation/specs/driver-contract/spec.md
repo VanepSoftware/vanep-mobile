@@ -17,12 +17,12 @@ A página de proposta do motorista, para uma proposta `ACCEPTED` com `contractTo
 
 O detalhe do contrato do motorista SHALL usar a mesma página do responsável (design D7) e mostrar, de cima para baixo:
 
-- o cabeçalho "Contrato" com "<primeiros nomes dos filhos> · <nome do responsável>";
+- o cabeçalho "Contrato", sem subtítulo;
 - a linha de situação: em `AWAITING_SIGNATURES`, "Aguardando <primeiro nome do responsável> assinar" com o ícone de ampulheta, sem contagem de horas;
 - "Resumo do contrato": total, "R$ 620/mês · 12x · todo dia 10", Van, Período, Taxa de reserva (quando houver);
-- "Alunos": uma linha por item, "<nome> · <escola>" com os dias e trechos ("Seg a sex · ida e volta");
-- "Embarque": Endereço (completo, do item) e o horário de embarque, com a nota "O endereço completo chega só com o contrato.";
-- "Partes": o responsável ("Responsável") e o motorista ("Motorista · você");
+- "Alunos": um bloco por item, separados por uma linha divisória, com "<nome completo> · <escola>" e embaixo a mesma tabela "Dias e horários" do responsável;
+- "Embarque": Endereço (completo, do item), com a nota "O endereço completo chega só com o contrato.";
+- "Partes": o responsável ("Responsável") e o motorista ("Motorista · você"), com uma linha divisória entre eles;
 - as linhas "Cláusulas em destaque" ("O que a família lê antes de assinar") e "Contrato completo em PDF" ("Ler, baixar ou compartilhar").
 
 O motorista SHALL NOT ver as ações do responsável ("Revisar e assinar", "Recusar contrato"). A idade do aluno e a situação de assinatura de cada parte SHALL NOT aparecer (o back não manda).
@@ -30,7 +30,7 @@ O motorista SHALL NOT ver as ações do responsável ("Revisar e assinar", "Recu
 #### Scenario: Dois irmãos
 
 - **WHEN** o contrato é do Theo e da Alice
-- **THEN** "Alunos" tem duas linhas e o cabeçalho diz "Theo e Alice · Paula Andrade"
+- **THEN** "Alunos" tem dois blocos, cada um com o nome completo do aluno e a própria tabela de dias e horários
 
 #### Scenario: Esperando a família
 

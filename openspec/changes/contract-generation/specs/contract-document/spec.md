@@ -6,7 +6,7 @@ Deixa o responsável ler o contrato gerado dentro do app antes de assinar, e dei
 
 ### Requirement: Revisão do contrato
 
-"Revisar e assinar" SHALL abrir "Revisar contrato" com "<filhos> · <nome do motorista>", o PDF do contrato no visualizador do app e, embaixo, a caixa "Li e concordo com os termos do contrato, incluindo as cláusulas em destaque." e o botão "Assinar contrato".
+"Revisar e assinar" SHALL abrir "Revisar contrato", sem subtítulo, com o PDF do contrato no visualizador do app e, embaixo, a caixa "Li e concordo com os termos do contrato, incluindo as cláusulas em destaque." e o botão "Assinar contrato".
 
 - A caixa SHALL ficar desabilitada, com a dica "Leia o contrato até o fim para habilitar a assinatura.", até a última página ter aparecido pelo menos uma vez.
 - "Assinar contrato" SHALL habilitar só com a caixa marcada e SHALL abrir "Em breve" (assinatura é a VAN-32).

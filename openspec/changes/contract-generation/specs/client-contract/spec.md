@@ -8,11 +8,11 @@ Mostra ao responsável o contrato gerado no aceite, com o que ele está contrata
 
 O detalhe do contrato SHALL carregar o contrato e, quando ele tem `document`, o resumo (sem documento o back não tem resumo e o detalhe SHALL abrir mesmo assim, sem as linhas Van e Taxa de reserva e sem "Cláusulas em destaque"), e mostrar, de cima para baixo:
 
-- o cabeçalho "Contrato" com "<primeiros nomes dos filhos> · <nome do motorista>";
+- o cabeçalho "Contrato", sem subtítulo;
 - a linha de situação (próximo requisito);
-- "Resumo do contrato": o total em destaque ("R$ 3.600"), "R$ 300/mês · 12x · todo dia 10" e as linhas Motorista, Van ("Master · QJK2D87"), Aluno(s) ("Pedro · Colégio Delta"), Dias (pelos slots do item: "Seg a sex", "Seg a sex · quarta só ida"), Período ("1 fev a 17 dez 2027") e Taxa de reserva (só quando houver);
-- "Embarque": Endereço (rua, número e complemento; bairro e cidade) e o horário de embarque da ida ("~11:50"); com horários diferentes por dia, uma linha por dia;
-- "Partes": o responsável ("Responsável") e o motorista ("Motorista"), com avatar de iniciais, sem CPF;
+- "Resumo do contrato": o total em destaque ("R$ 3.600"), "R$ 300/mês · 12x · todo dia 10" e as linhas Motorista, Van ("Master · QJK2D87"), Período ("1 fev a 17 dez 2027") e Taxa de reserva (só quando houver);
+- "Aluno" (ou "Alunos"): um card por aluno, com o nome completo, a escola e o turno ("Colégio Delta · tarde"; só a escola quando o aluno anda em mais de um turno), "Embarque" (rua, número e complemento) e "Dias e horários", sempre uma tabela com os horários exatos que o motorista combinou na proposta: uma linha por dia com viagem ("Seg", "Ter"…), uma coluna por trecho que o aluno faz ("Ida", "Volta"; o trecho que ele nunca faz não tem coluna) e "—" onde o dia não tem aquele trecho. A tabela é a mesma com dias iguais ou diferentes;
+- "Partes": o responsável ("Responsável") e o motorista ("Motorista"), com avatar de iniciais, uma linha divisória entre eles e sem CPF;
 - as linhas "Cláusulas em destaque" e "Contrato em PDF" (esta só quando o contrato tem `document`; contratos criados pelo admin podem não ter);
 - a nota "Alterações de escola, endereço ou dias exigem aditivo aceito pelas duas partes.";
 - as ações (requisito "Ações").
@@ -22,7 +22,7 @@ A lista de parcelas, a janela de embarque, o CPF mascarado e o aviso de retirada
 #### Scenario: Quarta só ida
 
 - **WHEN** o item tem ida de segunda a sexta e volta segunda, terça, quinta e sexta
-- **THEN** Dias mostra "Seg a sex · quarta só ida"
+- **THEN** a tabela tem uma linha de "Seg" a "Sex" e a linha "Qua" mostra "—" na coluna "Volta"
 
 #### Scenario: Sem taxa de reserva
 
@@ -59,7 +59,7 @@ Em `AWAITING_SIGNATURES` e com o PDF gerado (`document` presente), o rodapé SHA
 
 ### Requirement: Cláusulas em destaque
 
-"Cláusulas em destaque" SHALL abrir uma página com o título "Cláusulas em destaque", "Contrato do <filhos>" e a introdução "Cláusulas que limitam direitos do contratante, em destaque conforme o Código de Defesa do Consumidor (art. 54, § 4º).", seguida de cada cláusula do resumo com título e texto, na ordem do back.
+"Cláusulas em destaque" SHALL abrir uma página com o título "Cláusulas em destaque", sem subtítulo, e a introdução "Cláusulas que limitam direitos do contratante, em destaque conforme o Código de Defesa do Consumidor (art. 54, § 4º).", seguida de cada cláusula do resumo com título e texto, na ordem do back.
 
 #### Scenario: Cláusulas do back
 

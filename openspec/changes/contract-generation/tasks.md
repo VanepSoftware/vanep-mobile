@@ -106,7 +106,7 @@ Notas sobre as regras:
 ## 7. Fase 7 — Detalhe do contrato do responsável (`feat/VAN-31-m7-client-contract`)
 
 - [ ] 7.1 Criar a branch a partir da `feat/VAN-31-m6-pdf-viewer`
-- [ ] 7.2 Testes primeiro para o mapeador puro `buildContractDetailView(contract, summary, viewer)`: nomes do cabeçalho, total e linha de parcelas, van, dias por aluno ("Seg a sex · quarta só ida"), endereço e horário de embarque (uma linha por dia quando variam), partes, linha de situação por lado, ações por lado e por status. Depois implementar
+- [ ] 7.2 Testes primeiro para o mapeador puro `buildContractDetailView(contract, summary, viewer)`: total e linha de parcelas, van, um card por aluno com o embarque e a tabela de dias e horários (uma linha por dia, uma coluna por trecho, "—" no trecho que o dia não tem), partes, linha de situação por lado, ações por lado e por status. Depois implementar
 - [ ] 7.3 Testes primeiro (`bloc_test`) para o `ContractDetailCubit`: carrega o contrato e, só com `document`, o resumo; qualquer falha → erro com tentar de novo; 403/404 → sai. Depois implementar
 - [ ] 7.4 Testes de widget primeiro para a página de detalhe (lado do responsável), a página de cláusulas em destaque e "Recusar contrato" → "Em breve". Depois implementar, reaproveitando seções e linhas do `core/ui` (R10a/R10b)
 - [ ] 7.5 Testes primeiro para as entradas: "Proposta aceita" → detalhe do contrato; proposta `ACCEPTED` com `contractToken` → "Ver contrato"; linha "Contrato" do detalhe da van (aba Vans) → detalhe do contrato da van, e van sem contrato continua como hoje. Depois implementar e remover a folha resumida de contrato do `client_vans` (`_showContractSheet`) com as chaves de ARB que só ela usa (R43)
@@ -125,7 +125,7 @@ Notas sobre as regras:
 ## 9. Fase 9 — Contrato do motorista (`feat/VAN-31-m9-driver-contract`)
 
 - [ ] 9.1 Criar a branch a partir da `feat/VAN-31-m8-contract-document`
-- [ ] 9.2 Testes primeiro: o mapeador e a página no lado do motorista ("Aguardando Paula assinar", "Alunos", nota do endereço completo, "Motorista · você", sem as ações do responsável, PDF sem a caixa); "Ver contrato" numa proposta `ACCEPTED` do motorista. Depois implementar
+- [ ] 9.2 Testes primeiro: o mapeador e a página no lado do motorista ("Aguardando Paula assinar", "Alunos" com a tabela de dias e horários de cada aluno, nota do endereço completo, "Motorista · você", sem as ações do responsável, PDF sem a caixa); "Ver contrato" numa proposta `ACCEPTED` do motorista. Depois implementar
 - [ ] 9.3 Rodar `make lint` e `make test`; no aparelho: a família aceita, o motorista abre o contrato e o PDF; parar para revisão (R27a)
 - [ ] 9.4 Abrir o PR (só depois de aprovação explícita)
 
