@@ -86,7 +86,7 @@ Notas sobre as regras:
 - [x] 4.5 Testes primeiro para os use cases `FindContract`, `FindContractSummary`, `DownloadContractDocument` e `FindContractsOfLink` contra um repositório falso (repassam e devolvem o `Result`); depois implementá-los
 - [ ] 4.5a Atualizar os testes e as fábricas de teste que montam `ContractDocumentInfo` (o `availability` e o `pdfSha256` anulável), para a fase passar sozinha
 - [x] 4.6 Rodar `make lint` e `make test`; parar para revisão (R27a) — *revisão única no fim da pilha, por decisão do dono*
-- [ ] 4.7 Abrir o PR (só depois de aprovação explícita)
+- [x] 4.7 Abrir o PR (só depois de aprovação explícita)
 
 ## 5. Fase 5 — Dados do contrato e `client_vans` no `contracts` (`feat/VAN-31-m5-contract-data`)
 
