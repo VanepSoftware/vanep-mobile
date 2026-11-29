@@ -1,7 +1,7 @@
 Issue no Genwork: **VAN-31** (decisão do dono: o trabalho do mobile vai na mesma task do back). Branches empilhadas em fila (decisão do dono): a primeira é a branch da spec, `feat/VAN-31-spec-contract-generation`, criada da `main` e só com esta change do openspec; cada fase `feat/VAN-31-m<n>-<nome>` (R12) nasce da branch anterior e o PR dela aponta a anterior como base. Nada em paralelo. A pilha inteira entra na `main` de uma vez. Referência de design: canvas "Vanep — Telas Mobile", seção "Estudo · Contrato gerado no aceite (VAN-31)", extraída em `/Users/joaojales/OpenBot/Shared/vanep/design/van-31-contrato-gerado-no-aceite.md`.
 
 ```
-main ─ spec ─ m1 ─ m2 ─ m3 ─ m4 ─ m5 ─ m6 ─ m7 ─ m8 ─ m9 ─ m10
+main ─ spec ─ m1 ─ m2 ─ m3 ─ m4 ─ m5 ─ m6 ─ m7 ─ m8 ─ m9 ─ m10 ─ m11
 ```
 
 > [!IMPORTANT]
@@ -25,6 +25,7 @@ main ─ spec ─ m1 ─ m2 ─ m3 ─ m4 ─ m5 ─ m6 ─ m7 ─ m8 ─ m9 ─
 | 8 | Revisão do contrato (3b/3c) e estados do PDF (4a–4c) | Fase 7 | — |
 | 9 | Detalhe do contrato do motorista e "Ver contrato" | Fase 8 | — |
 | 10 | Selos de credencial na lista de propostas do motorista e card de cadastro da Início em 4 etapas | Fase 9 | — |
+| 11 | Cadastro do motorista ligado ao back (`GET /me/onboarding`, `POST /me/submit-onboarding`): conclusão por etapa, envio para análise, linha do tempo do card e a M0 · Documentos (D16) | Fase 10 | — |
 
 Notas sobre as regras:
 
@@ -136,3 +137,18 @@ Notas sobre as regras:
 - [ ] 10.3 Teste de widget primeiro para o card de cadastro: quatro etapas numeradas em ordem, "Continuar", nenhum dos seis rótulos antigos. Depois mudar o `DriverIncompleteCard`, apagar as chaves de ARB antigas e atualizar o `TODO(VAN-66)` (D13)
 - [ ] 10.4 Rodar `make lint` e `make test`; no aparelho contra o back local: lista com proposta travada pelo motorista e pela Vanep; Início de um motorista com cadastro incompleto; parar para revisão (R27a)
 - [ ] 10.5 Abrir o PR (só depois de aprovação explícita)
+
+## 11. Fase 11 — Cadastro do motorista ligado ao back e M0 · Documentos (`feat/VAN-31-m11-driver-onboarding-flow`)
+
+- [ ] 11.1 Criar a branch a partir da `feat/VAN-31-m10-driver-badges-registration`
+- [ ] 11.2 Testes primeiro para a leitura do `GET /me/onboarding` (o que falta em cada etapa, CNH reprovada, pendentes da van mais perto de completa, `submittedAt`), das áreas (falha deixa a etapa pendente) e do `POST /me/submit-onboarding` (recusa 422 com `detail`, 500 não é recusa). Depois implementar o `RegistrationProgress`, o DTO, o datasource e o repositório (D16)
+- [ ] 11.3 Testes primeiro para o `submitRegistration` do cubit: envia com as quatro etapas e recarrega; não envia sem áreas; mostra o `detail` da recusa; falha inesperada; o comando seguinte limpa o motivo. Depois implementar
+- [ ] 11.4 Testes de widget primeiro para o card: etapas em ordem sem o rodapé, checks e a etapa atual, linha de apoio de cada caso da CNH, "Enviar para análise" só com as quatro etapas, "Enviado em dd/mm" no card em análise, "Corrigir e reenviar" abre a etapa e "Reenviar para análise" envia. Depois implementar e apagar o `driverHomeIncompleteFooter`
+- [ ] 11.5 Testes primeiro para a M0 (pendências com o aviso de Dados profissionais, sem "Em dia", nada enquanto carrega, a escolha fecha a folha) e para o shell (atalho Documentos abre a M0 e recarrega a Início; "Continuar" e a linha abrem a etapa). Depois implementar a folha, a `LinkedDriverHomeNavigation` e a ligação no `app.dart`
+- [ ] 11.6 Remover o `ServiceAreasOnboardingBanner`, a lógica dele no `DriverShell`, as chaves `serviceAreasOnboarding*` e os testes dele (R43)
+- [ ] 11.6a Visual (pedido do dono): traço ligando as etapas, halo na etapa atual no lugar de "Agora", o `.navy` do canvas numa só `vanepBrandSurfaceDecoration` para todos os perfis; tela Cadastrar Van no padrão dos formulários (`VanepAppBar`, `VanepPageHeader`, campos obrigatórios com exemplo, botão no `VanepBottomBar`, "Concluir" do teclado envia), sem a frase "Cadastre sua van para os clientes…", e "Cadastrar Van" com V maiúsculo
+- [ ] 11.6b Tela "Onde você atende" no padrão do app (pedido do dono): `VanepAppBar` e `VanepPageHeader` sem a frase "Quanto mais específico…", lista "Suas regiões · N de 10" num `VanepMenuCard` com "Cidade inteira" no aviso âmbar, erro do back num `VanepNoticeBanner`, "Salvar regiões" no `VanepBottomBar` só com mudança, "Regiões salvas." e volta ao salvar; falha ao carregar vira erro com "Tentar novamente" e trava a edição (salvar substitui todas as áreas)
+- [ ] 11.6c Card "Em análise" (pedido do dono): linha do tempo com as bolinhas ligadas por um traço (verde até a etapa atual), etapa atual com halo no lugar de "Agora" (vale também para o card de reprovado), sem o link "Ver o que foi enviado"; saem as chaves `driverHomeSeeSentDocuments` e `driverHomeIncompleteStepNow`
+- [ ] 11.6d Revisão da fase: sem o `canSubmit` não lido, o `DriverHomeTokens.brandSheen` órfão, o `homeNavigation` do `DriverShell` que ninguém passa e a releitura do perfil depois das áreas (só servia ao banner; a Central da van já recarrega); cores do card pelos tokens que já existiam; leitor de tela sem repetir o título da etapa atual
+- [ ] 11.7 Rodar `make lint` e `make test`; no aparelho contra o back local: motorista novo passa pelas quatro etapas, envia e cai em "Em análise"; M0 pelo atalho; reprovado reenviando; parar para revisão (R27a)
+- [ ] 11.8 Abrir o PR (só depois de aprovação explícita)

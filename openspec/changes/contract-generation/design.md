@@ -156,7 +156,7 @@ Todas as entradas passam por uma função só no `app.dart`, `openContract(conte
 
 ### D13. Card de cadastro do motorista em 4 etapas
 
-O `DriverIncompleteCard` mostra 4 etapas numeradas — Seus dados, Sua van, Documentos, Áreas de atendimento — no lugar das 6. A etapa atual, a linha de apoio dela, o "2 de 4" e os checks dependem da conclusão por etapa, que o back não expõe (o card de hoje é neutro pelo mesmo motivo); ficam de fora, e o `TODO(VAN-66)` que já existe é mantido e atualizado.
+O `DriverIncompleteCard` mostra 4 etapas numeradas — Seus dados, Sua van, Documentos, Áreas de atendimento — no lugar das 6. Na fase 10 elas ficaram neutras; a fase 11 (D16) liga a conclusão de cada uma.
 
 ### D14. Branches e fases
 
@@ -165,6 +165,20 @@ Chave do Genwork **VAN-31** (decisão do dono). A pilha é uma fila (decisão do
 ### D15. Um visualizador de PDF no app, também para os documentos do motorista
 
 `VanepPdfView` / `VanepPdfViewerPage` (D9) substituem o visualizador do sistema em todo o app (o contrato usa a `VanepPdfView` nas próprias páginas, D9). A change `driver-documents` escolheu o `open_filex` (D10 dela) só para não ter biblioteca de PDF — o scanner já dá as imagens das páginas para a prévia; nenhum outro motivo está registrado. Com o `pdfrx` no app, manter dois jeitos de abrir PDF fere a R06 e a R10b. Os dois pontos de uso ("Abrir PDF" na conferência do envio M5 e "Ver arquivo" pelo `DocumentFileCubit`) passam a abrir a `VanepPdfViewerPage`; `FileOpener`, `SystemFileOpener` e `open_filex` saem quando ninguém mais usar. Essa fase não depende das fases de contrato e pode ir para produção sozinha.
+
+### D16. Cadastro do motorista ligado ao back (fase 11)
+
+O `GET /api/drivers/me/onboarding`, que a Início já chamava só pelo `approvalStatus`, traz `profileStep`, `vehicleStep`, `cnhStep` e `documentsStep` com `completed` e o que falta, além de `canSubmit` e `submittedAt`. O "endpoint que faltava" do TODO(VAN-66) já existe. O card passa a ter checks, a etapa atual marcada, linha de apoio, contagem e barra; o app não lê o `canSubmit`, porque o card só aparece nos estados em que o back aceita o envio e o próprio envio é validado pelo back; Documentos junta `cnhStep` e `documentsStep`, como no 8c.
+
+- **Áreas de atendimento** não é etapa do back (a cidade do `profileStep` aceita o endereço ou uma área). A Início lê `GET /me/service-areas` só fora do aprovado. O app exige uma área antes do envio, mais que o back, porque sem área o motorista não aparece na busca. A falha ao ler deixa a etapa pendente, sem derrubar a Início.
+- **Envio**: ninguém chamava o `POST /me/submit-onboarding`, então o motorista nunca saía do cadastro pelo app. O card ganha "Enviar para análise"; o cubit recarrega, confere as etapas e envia. A recusa do back (400/422) mostra o `detail` dele; outra falha, uma mensagem do app.
+- **Pendentes de Documentos**: a CNH, os pessoais que faltam (`missingDriverTypes`) e os da van mais perto de completa (o back pede uma van completa). Sai "N pendentes", e não "N de 6", para não copiar no app quantos documentos o back exige.
+- **Preço base**: o cadastro no app já exige o preço, então esse item quase nunca falta; se faltar, a etapa abre Dados pessoais, e o preço ainda é "Em breve" em Dados profissionais. Risco aceito.
+- **Reprovado**: com etapa pendente, "Corrigir e reenviar" abre a etapa; sem nenhuma, vira "Reenviar para análise" (o back aceita reenviar do `REJECTED`).
+- **M0**: a folha reaproveita o `VanepMenuCard` e o aviso de pendência de Dados profissionais (o resumo e o texto foram para o módulo `driver_documents`). Um `DriverComplianceCubit` só serve a folha e a lista aberta por ela, e é fechado na volta.
+- **Navegação**: a `LinkedDriverHomeNavigation` estende a navegação "Em breve" e só troca Documentos e as etapas; o `DriverShell` a monta com os destinos do `app.dart` e recarrega a Início na volta. `correctAndResubmit` sai da interface, trocado por `openRegistrationStep`.
+- **Visual do card** (pedido do dono): as bolinhas das etapas ficam ligadas por um traço, como uma linha do tempo; o trecho que sai de uma etapa concluída fica aceso. O fundo azul de todos os perfis segue o `.navy` do canvas (`radial-gradient(120% 90% at 100% 0%, rgba(90,160,255,.26) 0%, transparente 55%)` sobre `#022856`), numa só `vanepBrandSurfaceDecoration` no `core/ui`, usada pelo card do motorista, pelos cards de primeiros passos e van ao vivo do responsável e pelo resumo da Central da van. Saem o radial sólido do motorista, o `brandCardGradient` linear do responsável e o `vanSummarySheen`.
+- **Card "Falta dizer onde você atende"** sai do `DriverShell` (decisão do dono): a etapa 4 cobre o cadastro, e o aprovado sem área fica sem lembrete.
 
 ## Risks / Trade-offs
 

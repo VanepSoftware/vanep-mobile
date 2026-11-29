@@ -24,7 +24,7 @@ A referência de design é o artefato do claude.ai "Vanep — Telas Mobile", pá
   - **Montar proposta**: van com credencial que bloqueia aparece desativada, com o motivo e "Resolver" (7a); envio recusado pelas credenciais do próprio motorista lista quais são, com "Ver documentos" (7b); aviso quando uma credencial está só em análise (7c); aviso e envio desabilitado sem endereço pessoal (8d); a taxa de reserva diz "garante a vaga".
   - **Contrato recém-gerado** (Estudo · 9), aberto pela proposta aceita.
   - **Selos na lista de propostas** para as propostas travadas por credencial (7d), com `awaitingCredentials` e `pendingCredentials`, que o resumo da proposta do back já manda.
-  - **Card de cadastro da Início** em 4 etapas (8c).
+  - **Card de cadastro da Início** em 4 etapas (8c), com a conclusão de cada etapa vinda do back, o destino de cada uma, o envio para análise e a M0 · Documentos (fase 11); sai o card "Falta dizer onde você atende".
 - **Em breve**: "Assinar contrato", "Recusar contrato" e a contagem de horas não são construídos; os botões abrem a página "Em breve" que já existe (assinatura é a VAN-32).
 - **Consolidação (R06a)**: o `client_vans` para de ler contrato por conta própria (`ClientVanContract`, JSON cru, dinheiro em `double`, status em `String`) e passa a ler pelo domínio do `contracts`.
 - **Dependência nova**: `pdfrx`, para a revisão do PDF dentro do app com controle de página.
@@ -40,7 +40,7 @@ A referência de design é o artefato do claude.ai "Vanep — Telas Mobile", pá
 - `contract-document`: revisão do contrato no app e o visualizador do PDF (aberto, carregando, falha, compartilhar, baixar).
 - `driver-proposal-credentials`: as regras do montar proposta para vans, credenciais e endereço pessoal.
 - `driver-contract`: o contrato recém-gerado para o motorista.
-- `driver-home-registration`: o card de cadastro em 4 etapas.
+- `driver-home-registration`: o card de cadastro em 4 etapas, o envio para análise e a M0 · Documentos.
 - `in-app-pdf-viewer`: o visualizador de PDF compartilhado e o uso dele no fluxo de documentos do motorista.
 
 ### Modified Capabilities
@@ -78,4 +78,4 @@ Nenhuma em `openspec/specs/` (ainda vazio). Esta change substitui, na change `se
 | Assinatura (VAN-32) | Não começou | "Assinar contrato" e "Recusar contrato" abrem "Em breve" |
 | PRs abertas #207/#208 (VAN-89, contrato de erros) e #210 (VAN-116, vagas no montar proposta) | Abertas, fora da `main` | Por decisão do dono, esta change parte da `main` atual; quem entrar depois resolve os conflitos (ver `design.md`, Riscos) |
 
-**Fora de escopo:** assinar e recusar o contrato, a contagem do prazo de assinatura, as linhas de comissão e "Você recebe" do montar proposta (fase 9 do spike), a lista de contratos dos dois lados (VAN-63), a navegação pelo push, o CPF mascarado das partes, as parcelas mês a mês, a idade do aluno no contrato, o aviso de que outra proposta será retirada ao assinar (fase 5 do spike) e a conclusão por etapa do card de cadastro do motorista.
+**Fora de escopo:** assinar e recusar o contrato, a contagem do prazo de assinatura, as linhas de comissão e "Você recebe" do montar proposta (fase 9 do spike), a lista de contratos dos dois lados (VAN-63), a navegação pelo push, o CPF mascarado das partes, as parcelas mês a mês, a idade do aluno no contrato, o aviso de que outra proposta será retirada ao assinar (fase 5 do spike).
