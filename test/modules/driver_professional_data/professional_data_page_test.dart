@@ -117,8 +117,15 @@ void main() {
   testWidgets('under review the new students switch is hidden', (tester) async {
     await pump(
       tester,
-      ready(
-        approvedDriver.copyWith(approvalStatus: DriverApprovalStatus.pending),
+      ProfessionalDataState(
+        status: ProfessionalDataStatus.ready,
+        summary: approvedDriver.copyWith(
+          approvalStatus: DriverApprovalStatus.pending,
+        ),
+        attendance: const TestDriverAttendance(
+          acceptingStudents: false,
+          approved: false,
+        ),
       ),
     );
 

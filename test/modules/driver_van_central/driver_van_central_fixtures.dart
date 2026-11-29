@@ -35,11 +35,15 @@ class TestDriverOccupancy implements DriverOccupancy {
 class TestDriverAttendance implements DriverAttendance {
   const TestDriverAttendance({
     required this.acceptingStudents,
+    this.approved = true,
     this.basePriceCents,
   });
 
   @override
   final bool acceptingStudents;
+
+  @override
+  final bool approved;
 
   @override
   final int? basePriceCents;
