@@ -1,3 +1,5 @@
+import 'package:vanep_mobile/modules/assistant/presentation/guards/assistant_route_guard.dart';
+
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
@@ -8,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/conversations_inbox_cubit.dart';
 import 'package:vanep_mobile/app.dart';
+import 'package:vanep_mobile/modules/push_notifications/presentation/cubit/push_navigation_cubit.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_cubit.dart';
@@ -19,6 +22,8 @@ import 'package:vanep_mobile/modules/auth/presentation/cubit/start_session.dart'
 import 'package:vanep_mobile/modules/auth/presentation/pages/login_page.dart';
 import 'package:vanep_mobile/modules/client_home/presentation/cubit/client_home_cubit.dart';
 import 'package:vanep_mobile/modules/client_home/presentation/cubit/client_home_state.dart';
+import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
+import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_state.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependents_cubit.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependents_state.dart';
 import 'package:vanep_mobile/modules/driver/presentation/cubit/driver_home_cubit.dart';
@@ -32,7 +37,12 @@ import 'package:vanep_mobile/core/places/place_autocomplete_datasource.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/cubit/driver_search_cubit.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/cubit/driver_search_state.dart';
+import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_checklist_cubit.dart';
+import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_checklist_state.dart';
+import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_van_selector_cubit.dart';
+import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_van_selector_state.dart';
 import 'package:vanep_mobile/modules/profile/presentation/cubit/profile_summary_cubit.dart';
+import 'package:vanep_mobile/shell/assistant_shell.dart';
 import 'package:vanep_mobile/shell/client_shell.dart';
 import 'package:vanep_mobile/shell/driver_shell.dart';
 
@@ -50,6 +60,15 @@ import 'modules/driver_van_central/driver_van_central_mocks.dart';
 
 Widget _harness(AuthCubit cubit) {
   return MaterialApp(
+    navigatorObservers: [
+      AssistantRouteGuard(
+        isAssistant: () {
+          final state = cubit.state;
+          return state is AuthAuthenticated &&
+              state.session.profile.type == UserType.assistant;
+        },
+      ),
+    ],
     localizationsDelegates: const [
       AppLocalizations.delegate,
       GlobalMaterialLocalizations.delegate,
@@ -58,7 +77,13 @@ Widget _harness(AuthCubit cubit) {
     ],
     supportedLocales: AppLocalizations.supportedLocales,
     locale: const Locale('pt'),
-    home: BlocProvider<AuthCubit>.value(value: cubit, child: const AuthGate()),
+    home: MultiBlocProvider(
+      providers: [
+        BlocProvider<AuthCubit>.value(value: cubit),
+        BlocProvider<PushNavigationCubit>(create: (_) => PushNavigationCubit()),
+      ],
+      child: const AuthGate(),
+    ),
   );
 }
 
@@ -68,10 +93,22 @@ class MockDriverSearchCubit extends MockCubit<DriverSearchState>
 class MockPlaceAutocompleteDataSource extends Mock
     implements PlaceAutocompleteDataSource {}
 
+class MockClientVansCubit extends MockCubit<ClientVansState>
+    implements ClientVansCubit {}
+
+class MockAssistantVanSelectorCubit extends MockCubit<AssistantVanSelectorState>
+    implements AssistantVanSelectorCubit {}
+
+class MockAssistantChecklistCubit extends MockCubit<AssistantChecklistState>
+    implements AssistantChecklistCubit {}
+
 void registerVanCentralCubit() {
   final vanCentralCubit = MockVanCentralCubit();
-  whenListen(vanCentralCubit, const Stream<VanCentralState>.empty(),
-      initialState: const VanCentralState(status: VanCentralStatus.loaded));
+  whenListen(
+    vanCentralCubit,
+    const Stream<VanCentralState>.empty(),
+    initialState: const VanCentralState(status: VanCentralStatus.loaded),
+  );
   when(() => vanCentralCubit.load()).thenAnswer((_) async {});
   getIt.registerFactory<VanCentralCubit>(() => vanCentralCubit);
 }
@@ -146,6 +183,7 @@ void main() {
       const Stream<DriverSearchState>.empty(),
       initialState: const DriverSearchState(),
     );
+    when(searchCubit.loadRecommended).thenAnswer((_) async {});
     final clientHomeCubit = MockClientHomeCubit();
     whenListen(
       clientHomeCubit,
@@ -156,12 +194,19 @@ void main() {
       ),
     );
     when(clientHomeCubit.loadHome).thenAnswer((_) async {});
+    final clientVansCubit = MockClientVansCubit();
+    whenListen(
+      clientVansCubit,
+      const Stream<ClientVansState>.empty(),
+      initialState: const ClientVansState(),
+    );
+    when(clientVansCubit.loadVans).thenAnswer((_) async {});
     final autocompleteDatasource = MockPlaceAutocompleteDataSource();
-    when(
-      () => autocompleteDatasource.findSuggestions(any(), any()),
-    ).thenAnswer((_) async => const Ok([]));
+    when(() => autocompleteDatasource.findSuggestions(any(), any()))
+        .thenAnswer((_) async => const Ok([]));
     getIt
       ..registerFactory<ClientHomeCubit>(() => clientHomeCubit)
+      ..registerFactory<ClientVansCubit>(() => clientVansCubit)
       ..registerFactory<DriversCubit>(() => driversCubit)
       ..registerFactory<ProfileSummaryCubit>(() => profileSummaryCubit)
       ..registerFactory<DriverSearchCubit>(() => searchCubit)
@@ -196,9 +241,8 @@ void main() {
       initialState: const ProfileSummaryState(),
     );
     final autocompleteDatasource = MockPlaceAutocompleteDataSource();
-    when(
-      () => autocompleteDatasource.findSuggestions(any(), any()),
-    ).thenAnswer((_) async => const Ok([]));
+    when(() => autocompleteDatasource.findSuggestions(any(), any()))
+        .thenAnswer((_) async => const Ok([]));
     getIt
       ..registerFactory<DriverHomeCubit>(DriverHomeCubit.new)
       ..registerFactory<ProfileSummaryCubit>(() => profileSummaryCubit)
@@ -222,6 +266,55 @@ void main() {
 
     expect(find.byType(DriverShell), findsOneWidget);
     expect(find.byType(ClientShell), findsNothing);
+  });
+
+  testWidgets('routes an assistant session to the assistant shell', (
+    tester,
+  ) async {
+    final assistantCubit = MockAssistantVanSelectorCubit();
+    whenListen(
+      assistantCubit,
+      const Stream<AssistantVanSelectorState>.empty(),
+      initialState: const AssistantVanSelectorState(),
+    );
+    when(() => assistantCubit.loadVans()).thenAnswer((_) async {});
+    final checklistCubit = MockAssistantChecklistCubit();
+    whenListen(
+      checklistCubit,
+      const Stream<AssistantChecklistState>.empty(),
+      initialState: const AssistantChecklistState(),
+    );
+    final profileSummaryCubit = MockProfileSummaryCubit();
+    whenListen(
+      profileSummaryCubit,
+      const Stream<ProfileSummaryState>.empty(),
+      initialState: const ProfileSummaryState(),
+    );
+    getIt
+      ..registerFactory<AssistantVanSelectorCubit>(() => assistantCubit)
+      ..registerFactory<AssistantChecklistCubit>(() => checklistCubit)
+      ..registerFactory<ProfileSummaryCubit>(() => profileSummaryCubit);
+    addTearDown(getIt.reset);
+
+    final state = AuthAuthenticated(
+      FakeAuthSession(profile: const FakeUserProfile(type: UserType.assistant)),
+    );
+    when(() => cubit.state).thenReturn(state);
+    whenListen(cubit, const Stream<AuthState>.empty(), initialState: state);
+
+    await tester.pumpWidget(_harness(cubit));
+
+    expect(find.byType(AssistantShell), findsOneWidget);
+    expect(find.byType(DriverShell), findsNothing);
+    expect(find.byType(ClientShell), findsNothing);
+    verify(() => assistantCubit.loadVans()).called(1);
+    final context = tester.element(find.byType(AssistantShell));
+    final navigation = openDriverVans(context);
+    await tester.pumpAndSettle();
+    await navigation;
+    expect(tester.takeException(), isNull);
+    expect(find.byType(AssistantShell), findsOneWidget);
+    expect(find.text('Acesso não autorizado.'), findsOneWidget);
   });
 
   testWidgets('starting a session closes the pages pushed over the login', (

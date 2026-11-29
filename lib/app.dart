@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:vanep_mobile/modules/assistant/presentation/guards/assistant_route_guard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -5,8 +8,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/network/api_image_loader.dart';
+import 'package:vanep_mobile/core/media/file_opener.dart';
+import 'package:vanep_mobile/core/network/api_image_provider.dart';
 import 'package:vanep_mobile/core/ui/vanep_brand_splash.dart';
 import 'package:vanep_mobile/core/ui/vanep_intro_gate.dart';
+import 'package:vanep_mobile/core/ui/vanep_upgrade_wall.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_state.dart';
@@ -20,6 +26,7 @@ import 'package:vanep_mobile/modules/conversations/presentation/cubit/chat_cubit
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/conversations_inbox_cubit.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/negotiation_timeline_cubit.dart';
 import 'package:vanep_mobile/modules/client_home/presentation/cubit/client_home_cubit.dart';
+import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/client_proposals_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_adjustment_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_cubit.dart';
@@ -49,12 +56,38 @@ import 'package:vanep_mobile/modules/drivers/presentation/cubit/drivers_cubit.da
 import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_profile_page.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/cubit/driver_search_cubit.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/pages/driver_search_page.dart';
+import 'package:vanep_mobile/modules/driver_professional_data/presentation/cubit/professional_data_cubit.dart';
+import 'package:vanep_mobile/modules/driver_professional_data/presentation/pages/professional_data_page.dart';
+import 'package:vanep_mobile/modules/family_invite/presentation/cubit/family_invite_cubit.dart';
+import 'package:vanep_mobile/modules/family_invite/presentation/pages/family_invite_page.dart';
+import 'package:vanep_mobile/modules/driver_professional_data/presentation/cubit/professional_data_edit_cubit.dart';
+import 'package:vanep_mobile/modules/driver_professional_data/presentation/pages/professional_data_edit_page.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/pages/personal_documents_page.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/widgets/document_source_sheet.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/pages/document_submission_flow_page.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/document_submission_cubit.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/usecases/document_action.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/document_file_cubit.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/pages/document_detail_page.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/pages/document_image_page.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_type.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/usecases/document_groups.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/driver_compliance_cubit.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/formatters/document_labels.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/pages/vehicle_documents_page.dart';
 import 'package:vanep_mobile/modules/driver_service_areas/presentation/cubit/driver_service_areas_cubit.dart';
 import 'package:vanep_mobile/modules/driver_service_areas/presentation/pages/driver_service_areas_page.dart';
 import 'package:vanep_mobile/modules/driver_vans/presentation/cubit/driver_vans_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_central/presentation/cubit/van_central_cubit.dart';
 import 'package:vanep_mobile/modules/driver_vans/presentation/pages/driver_van_registration_page.dart';
 import 'package:vanep_mobile/modules/driver_vans/presentation/pages/driver_vans_page.dart';
+import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_checklist_cubit.dart';
+import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_students_cubit.dart';
+import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_van_selector_cubit.dart';
+import 'package:vanep_mobile/modules/profile/presentation/cubit/profile_summary_cubit.dart';
+import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
+import 'package:vanep_mobile/modules/push_notifications/presentation/cubit/push_navigation_cubit.dart';
+import 'package:vanep_mobile/shell/assistant_shell.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_proposal_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_service_request_cubit.dart';
@@ -68,7 +101,6 @@ import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/proposal_composer_page.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_negotiation_actions.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/request_decline_sheet.dart';
-import 'package:vanep_mobile/modules/profile/presentation/cubit/profile_summary_cubit.dart';
 import 'package:vanep_mobile/modules/settings/domain/value_objects/theme_preference.dart';
 import 'package:vanep_mobile/modules/settings/presentation/cubit/theme_preference_cubit.dart';
 import 'package:vanep_mobile/modules/settings/presentation/mappers/theme_mode_mapper.dart';
@@ -83,9 +115,16 @@ import 'package:vanep_mobile/modules/driver_van_students/presentation/pages/van_
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 
 class VanepApp extends StatelessWidget {
-  const VanepApp({required this.initialThemePreference, super.key});
+  const VanepApp({
+    required this.initialThemePreference,
+    this.minAppVersion,
+    super.key,
+  });
 
   final ThemePreference initialThemePreference;
+
+  /// Blocks the app below this version (see [VanepUpgradeWall]).
+  final String? minAppVersion;
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +139,9 @@ class VanepApp extends StatelessWidget {
             create: (_) =>
                 getIt<ThemePreferenceCubit>(param1: initialThemePreference),
           ),
+          BlocProvider<PushNavigationCubit>.value(
+            value: getIt<PushNavigationCubit>(),
+          ),
         ],
         child:
             BlocSelector<
@@ -109,6 +151,22 @@ class VanepApp extends StatelessWidget {
             >(
               selector: (state) => state.preference,
               builder: (context, themePreference) => MaterialApp(
+                navigatorObservers: [
+                  AssistantRouteGuard(
+                    isAssistant: () {
+                      final state = context.read<AuthCubit>().state;
+                      return state is AuthAuthenticated &&
+                          state.session.profile.type == UserType.assistant;
+                    },
+                  ),
+                ],
+                onGenerateRoute: (settings) =>
+                    AssistantRouteGuard.isRestricted(settings.name)
+                    ? MaterialPageRoute<void>(
+                        settings: settings,
+                        builder: (_) => const SizedBox.shrink(),
+                      )
+                    : null,
                 onGenerateTitle: (context) =>
                     AppLocalizations.of(context)!.appTitle,
                 debugShowCheckedModeBanner: false,
@@ -122,7 +180,10 @@ class VanepApp extends StatelessWidget {
                   GlobalCupertinoLocalizations.delegate,
                 ],
                 supportedLocales: AppLocalizations.supportedLocales,
-                home: const VanepIntroGate(child: AuthGate()),
+                home: VanepUpgradeWall(
+                  minAppVersion: minAppVersion,
+                  child: const VanepIntroGate(child: AuthGate()),
+                ),
               ),
             ),
       ),
@@ -168,6 +229,9 @@ class AuthGate extends StatelessWidget {
                 openMyVans: openDriverVans,
                 openVanRegistration: openDriverVanRegistration,
                 openVanStudents: openDriverVanStudents,
+                openVanDocuments: (context, van) =>
+                    openDriverVanDocuments(context, van: van),
+                openProfessionalData: openDriverProfessionalData,
                 openConversationChat: (context, conversation) =>
                     openInboxConversation(
                       context,
@@ -180,7 +244,29 @@ class AuthGate extends StatelessWidget {
                   onOpenProposal: (request) =>
                       openDriverProposal(context, request),
                 ),
+                openPushChat: (context, target) => openPushChatTarget(
+                  context,
+                  target,
+                  viewerSide: ConversationParticipant.driver,
+                ),
               ),
+            ),
+            UserType.assistant => MultiBlocProvider(
+              providers: [
+                BlocProvider<AssistantVanSelectorCubit>(
+                  create: (_) => getIt<AssistantVanSelectorCubit>()..loadVans(),
+                ),
+                BlocProvider<AssistantChecklistCubit>(
+                  create: (_) => getIt<AssistantChecklistCubit>(),
+                ),
+                BlocProvider<AssistantStudentsCubit>(
+                  create: (_) => getIt<AssistantStudentsCubit>(),
+                ),
+                BlocProvider<ProfileSummaryCubit>(
+                  create: (_) => getIt<ProfileSummaryCubit>(),
+                ),
+              ],
+              child: AssistantShell(profile: session.profile),
             ),
             _ => MultiBlocProvider(
               providers: [
@@ -202,6 +288,9 @@ class AuthGate extends StatelessWidget {
                 BlocProvider<ClientHomeCubit>(
                   create: (_) => getIt<ClientHomeCubit>()..loadHome(),
                 ),
+                BlocProvider<ClientVansCubit>(
+                  create: (_) => getIt<ClientVansCubit>()..loadVans(),
+                ),
               ],
               child: ClientShell(
                 profile: session.profile,
@@ -214,8 +303,14 @@ class AuthGate extends StatelessWidget {
                       viewerSide: ConversationParticipant.client,
                     ),
                 openClientProposals: openClientProposals,
+                openFamilyInvite: openFamilyInvite,
                 openProposalDetail: openProposalDetail,
                 openNegotiationChat: openClientNegotiationChat,
+                openPushChat: (context, target) => openPushChatTarget(
+                  context,
+                  target,
+                  viewerSide: ConversationParticipant.client,
+                ),
               ),
             ),
           },
@@ -234,9 +329,11 @@ class AuthGate extends StatelessWidget {
 Future<void> openDriverSearch(BuildContext context) async {
   final autocomplete = getIt<PlaceAutocompleteController>();
   await Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/search'),
       builder: (_) => BlocProvider<DriverSearchCubit>(
-        create: (_) => getIt<DriverSearchCubit>(),
+        create: (_) => getIt<DriverSearchCubit>()..loadRecommended(),
         child: DriverSearchPage(
           autocomplete: autocomplete,
           onDriverSelected: (driverToken) =>
@@ -251,7 +348,9 @@ Future<void> openDriverSearch(BuildContext context) async {
 }
 
 Route<void> clientProposalsRoute(BuildContext context) {
-  return MaterialPageRoute<void>(
+  return rolePageRoute<void>(
+    context: context,
+    settings: const RouteSettings(name: '/proposals'),
     builder: (_) => BlocProvider<ClientProposalsCubit>(
       create: (_) => getIt<ClientProposalsCubit>()..loadProposals(),
       child: ClientProposalsPage(
@@ -266,13 +365,28 @@ Route<void> clientProposalsRoute(BuildContext context) {
   );
 }
 
+Future<void> openFamilyInvite(BuildContext context) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/client/family-invite'),
+      builder: (_) => BlocProvider<FamilyInviteCubit>(
+        create: (_) => getIt<FamilyInviteCubit>(),
+        child: const FamilyInvitePage(),
+      ),
+    ),
+  );
+}
+
 Future<void> openClientProposals(BuildContext context) {
   return Navigator.of(context).push(clientProposalsRoute(context));
 }
 
 Future<void> openQuoteRequest(BuildContext context, String driverToken) {
   return Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/client/quote'),
       builder: (_) => BlocProvider<QuoteRequestCubit>(
         create: (_) => getIt<QuoteRequestCubit>(param1: driverToken)..load(),
         child: QuoteRequestPage(
@@ -285,11 +399,19 @@ Future<void> openQuoteRequest(BuildContext context, String driverToken) {
                 ),
             onCompleteClientField: (field) =>
                 openClientReadinessField(context, field),
-            onSent: (_) =>
-                Navigator.of(context)
-                    .pushReplacement(clientProposalsRoute(context)),
-            onOpenNegotiation: (request) =>
-                openProposalDetail(context, request),
+            onSent: (request) {
+              final navigator = Navigator.of(context);
+              if (request.conversationToken != null) {
+                navigator.pushReplacement(
+                  clientNegotiationChatRoute(context, request),
+                );
+              } else {
+                navigator.pushReplacement(clientProposalsRoute(context));
+              }
+            },
+            onOpenNegotiation: (request) => request.conversationToken != null
+                ? openClientNegotiationChat(context, request)
+                : openProposalDetail(context, request),
           ),
         ),
       ),
@@ -312,7 +434,9 @@ Future<void> openClientReadinessField(
       return;
   }
   await Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/client/readiness'),
       builder: (_) => BlocProvider<PersonalDataCubit>(
         create: (_) => getIt<PersonalDataCubit>(param1: syncProfile)..load(),
         child: page,
@@ -327,7 +451,9 @@ Route<void> proposalDetailRoute(
   String? proposalToken,
   bool acceptsOnOpen = false,
 }) {
-  return MaterialPageRoute<void>(
+  return rolePageRoute<void>(
+    context: context,
+    settings: const RouteSettings(name: '/proposals/detail'),
     builder: (_) => BlocProvider<ProposalDetailCubit>(
       create: (_) {
         final cubit = getIt<ProposalDetailCubit>(
@@ -388,7 +514,9 @@ Future<bool> openProposalAdjustment(
   Proposal proposal,
 ) async {
   final asked = await Navigator.of(context).push<bool>(
-    MaterialPageRoute<bool>(
+    rolePageRoute<bool>(
+      context: context,
+      settings: const RouteSettings(name: '/proposals/adjustment'),
       builder: (_) => BlocProvider<ProposalAdjustmentCubit>(
         create: (_) => getIt<ProposalAdjustmentCubit>(param1: proposal.token),
         child: ProposalAdjustmentPage(request: request, proposal: proposal),
@@ -423,22 +551,32 @@ Future<void> openProposalAccepted(
   Proposal proposal,
 ) {
   return Navigator.of(context).pushReplacement(
-    MaterialPageRoute<void>(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/proposals/accepted'),
       builder: (_) =>
           ProposalAcceptedPage(request: request, proposal: proposal),
     ),
   );
 }
 
-Future<void> openDriverProfile(BuildContext context, String driverToken) {
+/// [canRequestQuote] is false when the driver looks at their own profile.
+Future<void> openDriverProfile(
+  BuildContext context,
+  String driverToken, {
+  bool canRequestQuote = true,
+}) {
   return Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/client/driver-profile'),
       builder: (_) => BlocProvider<DriverProfileCubit>(
         create: (_) =>
             getIt<DriverProfileCubit>(param1: driverToken)..loadProfile(),
         child: DriverProfilePage(
-          onQuoteRequested: (driverToken) =>
-              openQuoteRequest(context, driverToken),
+          onQuoteRequested: canRequestQuote
+              ? (driverToken) => openQuoteRequest(context, driverToken)
+              : null,
         ),
       ),
     ),
@@ -455,6 +593,63 @@ Future<void> openInboxConversation(
     conversationToken: conversation.token,
     counterpartName: conversationCounterpartName(conversation, viewerSide),
     viewerSide: viewerSide,
+    driverToken: conversation.driverToken,
+  );
+}
+
+Route<void> conversationChatRoute(
+  BuildContext context, {
+  required String conversationToken,
+  required String counterpartName,
+  required ConversationParticipant viewerSide,
+  String? driverToken,
+}) {
+  final l10n = AppLocalizations.of(context);
+  return rolePageRoute<void>(
+    context: context,
+    settings: RouteSettings(name: '/${viewerSide.name}/chat'),
+    builder: (_) => switch (viewerSide) {
+      ConversationParticipant.client => MultiBlocProvider(
+        providers: [
+          BlocProvider<ChatCubit>(
+            create: (_) => getIt<ChatCubit>(param1: conversationToken)..start(),
+          ),
+          BlocProvider<NegotiationTimelineCubit<ClientServiceRequest>>(
+            create: (_) =>
+                getIt<NegotiationTimelineCubit<ClientServiceRequest>>(
+                  param1: conversationToken,
+                )..load(),
+          ),
+        ],
+        child: ChatPage<ClientServiceRequest>(
+          counterpartName: counterpartName,
+          viewerSide: ConversationParticipant.client,
+          counterpartRoleCaption: l10n?.chatCounterpartDriverCaption,
+          onViewDriverProfile: driverToken != null && driverToken.isNotEmpty
+              ? () => openDriverProfile(context, driverToken)
+              : null,
+          negotiationActions: clientNegotiationChatActions(context),
+        ),
+      ),
+      ConversationParticipant.driver => MultiBlocProvider(
+        providers: [
+          BlocProvider<ChatCubit>(
+            create: (_) => getIt<ChatCubit>(param1: conversationToken)..start(),
+          ),
+          BlocProvider<NegotiationTimelineCubit<DriverServiceRequest>>(
+            create: (_) =>
+                getIt<NegotiationTimelineCubit<DriverServiceRequest>>(
+                  param1: conversationToken,
+                )..load(),
+          ),
+        ],
+        child: ChatPage<DriverServiceRequest>(
+          counterpartName: counterpartName,
+          viewerSide: ConversationParticipant.driver,
+          negotiationActions: driverNegotiationChatActions(context),
+        ),
+      ),
+    },
   );
 }
 
@@ -463,50 +658,29 @@ Future<void> openConversationChat(
   required String conversationToken,
   required String counterpartName,
   required ConversationParticipant viewerSide,
+  String? driverToken,
 }) {
   return Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => switch (viewerSide) {
-        ConversationParticipant.client => MultiBlocProvider(
-          providers: [
-            BlocProvider<ChatCubit>(
-              create: (_) =>
-                  getIt<ChatCubit>(param1: conversationToken)..start(),
-            ),
-            BlocProvider<NegotiationTimelineCubit<ClientServiceRequest>>(
-              create: (_) =>
-                  getIt<NegotiationTimelineCubit<ClientServiceRequest>>(
-                    param1: conversationToken,
-                  )..load(),
-            ),
-          ],
-          child: ChatPage<ClientServiceRequest>(
-            counterpartName: counterpartName,
-            viewerSide: ConversationParticipant.client,
-            negotiationActions: clientNegotiationChatActions(context),
-          ),
-        ),
-        ConversationParticipant.driver => MultiBlocProvider(
-          providers: [
-            BlocProvider<ChatCubit>(
-              create: (_) =>
-                  getIt<ChatCubit>(param1: conversationToken)..start(),
-            ),
-            BlocProvider<NegotiationTimelineCubit<DriverServiceRequest>>(
-              create: (_) =>
-                  getIt<NegotiationTimelineCubit<DriverServiceRequest>>(
-                    param1: conversationToken,
-                  )..load(),
-            ),
-          ],
-          child: ChatPage<DriverServiceRequest>(
-            counterpartName: counterpartName,
-            viewerSide: ConversationParticipant.driver,
-            negotiationActions: driverNegotiationChatActions(context),
-          ),
-        ),
-      },
+    conversationChatRoute(
+      context,
+      conversationToken: conversationToken,
+      counterpartName: counterpartName,
+      viewerSide: viewerSide,
+      driverToken: driverToken,
     ),
+  );
+}
+
+Future<void> openPushChatTarget(
+  BuildContext context,
+  ChatPushTarget target, {
+  required ConversationParticipant viewerSide,
+}) {
+  return openConversationChat(
+    context,
+    conversationToken: target.conversationToken,
+    counterpartName: target.counterpartName,
+    viewerSide: viewerSide,
   );
 }
 
@@ -523,18 +697,26 @@ NegotiationChatActions<ClientServiceRequest> clientNegotiationChatActions(
   );
 }
 
+Route<void> clientNegotiationChatRoute(
+  BuildContext context,
+  ClientServiceRequest request,
+) {
+  return conversationChatRoute(
+    context,
+    conversationToken: request.conversationToken!,
+    counterpartName: request.driverName,
+    viewerSide: ConversationParticipant.client,
+    driverToken: request.driverToken,
+  );
+}
+
 Future<void> openClientNegotiationChat(
   BuildContext context,
   ClientServiceRequest request,
 ) async {
-  final conversationToken = request.conversationToken;
-  if (conversationToken == null) return;
-  await openConversationChat(
-    context,
-    conversationToken: conversationToken,
-    counterpartName: request.driverName,
-    viewerSide: ConversationParticipant.client,
-  );
+  if (request.conversationToken == null) return;
+  await Navigator.of(context)
+      .push(clientNegotiationChatRoute(context, request));
 }
 
 DriverNegotiationActions driverNegotiationActions(BuildContext context) {
@@ -554,7 +736,9 @@ Future<void> openDriverServiceRequest(
   DriverServiceRequest request,
 ) {
   return Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/driver/requests'),
       builder: (_) => BlocProvider<DriverServiceRequestCubit>(
         create: (_) =>
             getIt<DriverServiceRequestCubit>(param1: request.token)..load(),
@@ -573,7 +757,9 @@ Future<void> openDriverProposal(
   final proposalToken = request.currentProposal?.token;
   if (proposalToken == null) return openDriverServiceRequest(context, request);
   return Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/driver/proposals'),
       builder: (_) => BlocProvider<DriverProposalCubit>(
         create: (_) => getIt<DriverProposalCubit>(
           param1: request.token,
@@ -609,7 +795,9 @@ Future<ProposalComposerOutcome?> openProposalComposer(
   Proposal? previousVersion,
 }) {
   return Navigator.of(context).push<ProposalComposerOutcome>(
-    MaterialPageRoute<ProposalComposerOutcome>(
+    rolePageRoute<ProposalComposerOutcome>(
+      context: context,
+      settings: const RouteSettings(name: '/driver/proposals/compose'),
       builder: (_) => BlocProvider<ProposalComposerCubit>(
         create: (_) => getIt<ProposalComposerCubit>(
           param1: request.token,
@@ -652,7 +840,9 @@ Future<void> openDriverNegotiationChat(
 
 Future<void> openDriverVans(BuildContext context) {
   return Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/driver/vans'),
       builder: (_) => BlocProvider<DriverVansCubit>(
         create: (_) => getIt<DriverVansCubit>()..loadVans(),
         child: const DriverVansPage(),
@@ -661,9 +851,287 @@ Future<void> openDriverVans(BuildContext context) {
   );
 }
 
+Widget provideDriverCompliance(
+  DriverComplianceCubit? compliance,
+  Widget child,
+) {
+  if (compliance != null) {
+    return BlocProvider<DriverComplianceCubit>.value(
+      value: compliance,
+      child: child,
+    );
+  }
+  return BlocProvider<DriverComplianceCubit>(
+    create: (_) => getIt<DriverComplianceCubit>()..load(),
+    child: child,
+  );
+}
+
+Future<void> openDriverProfessionalData(BuildContext context) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/driver/professional-data'),
+      builder: (_) => MultiBlocProvider(
+        providers: [
+          BlocProvider<ProfessionalDataCubit>(
+            create: (_) => getIt<ProfessionalDataCubit>()..load(),
+          ),
+          BlocProvider<DriverComplianceCubit>(
+            create: (_) => getIt<DriverComplianceCubit>()..load(),
+          ),
+        ],
+        child: Builder(
+          builder: (pageContext) {
+            final compliance = pageContext.read<DriverComplianceCubit>();
+            return ProfessionalDataPage(
+              actions: ProfessionalDataActions(
+                onOpenServiceAreas: () => openDriverServiceAreas(pageContext),
+                onOpenPersonalDocuments: () => openDriverPersonalDocuments(
+                  pageContext,
+                  compliance: compliance,
+                ),
+                onOpenVanDocuments: () =>
+                    openDriverVanDocuments(pageContext, compliance: compliance),
+                onOpenEdit: (driverToken) =>
+                    openDriverProfessionalDataEdit(pageContext, driverToken),
+                onOpenPublicProfile: (driverToken) => openDriverProfile(
+                  pageContext,
+                  driverToken,
+                  canRequestQuote: false,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> openDriverProfessionalDataEdit(
+  BuildContext context,
+  String driverToken,
+) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/driver/professional-data/edit'),
+      builder: (_) => BlocProvider<ProfessionalDataEditCubit>(
+        create: (_) =>
+            getIt<ProfessionalDataEditCubit>(param1: driverToken)..load(),
+        child: const ProfessionalDataEditPage(),
+      ),
+    ),
+  );
+}
+
+Future<void> openDriverPersonalDocuments(
+  BuildContext context, {
+  DriverComplianceCubit? compliance,
+}) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/driver/documents/personal'),
+      builder: (_) => provideDriverCompliance(
+        compliance,
+        Builder(
+          builder: (pageContext) => PersonalDocumentsPage(
+            onOpenDocument: (entry) =>
+                openDriverDocumentDetail(pageContext, entry),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> openDriverVanDocuments(
+  BuildContext context, {
+  DriverVan? van,
+  DriverComplianceCubit? compliance,
+}) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/driver/documents/vans'),
+      builder: (_) => provideDriverCompliance(
+        compliance,
+        Builder(
+          builder: (pageContext) => VehicleDocumentsPage(
+            onlyVehicleToken: van?.token,
+            onOpenDocument: (entry, vehicle) => openDriverDocumentDetail(
+              pageContext,
+              entry,
+              vehicleToken: vehicle.token,
+            ),
+            onRegisterVan: () async {
+              await openDriverVanRegistration(pageContext);
+              if (!pageContext.mounted) return;
+              await pageContext.read<DriverComplianceCubit>().refresh();
+            },
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> openDriverDocumentDetail(
+  BuildContext context,
+  DocumentEntry entry, {
+  String? vehicleToken,
+}) {
+  return Navigator.of(context).push(
+    driverDocumentDetailRoute(
+      context,
+      context.read<DriverComplianceCubit>(),
+      entry,
+      vehicleToken: vehicleToken,
+    ),
+  );
+}
+
+Route<void> driverDocumentDetailRoute(
+  BuildContext context,
+  DriverComplianceCubit compliance,
+  DocumentEntry entry, {
+  String? vehicleToken,
+}) {
+  final type = entry.requirement.type;
+  return rolePageRoute<void>(
+    context: context,
+    settings: const RouteSettings(name: '/driver/documents/detail'),
+    builder: (_) => MultiBlocProvider(
+      providers: [
+        BlocProvider<DriverComplianceCubit>.value(value: compliance),
+        BlocProvider<DocumentFileCubit>(
+          create: (_) => getIt<DocumentFileCubit>(),
+        ),
+      ],
+      child: Builder(
+        builder: (pageContext) => DocumentDetailPage(
+          type: type,
+          vehicleToken: vehicleToken,
+          onSend: () => openDocumentSubmission(
+            pageContext,
+            type: type,
+            vehicleToken: vehicleToken,
+          ),
+          onOpenImage: (imageUrl) =>
+              openDocumentImage(pageContext, type, imageUrl),
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> openDocumentSubmission(
+  BuildContext context, {
+  required DocumentType type,
+  String? vehicleToken,
+}) async {
+  final compliance = context.read<DriverComplianceCubit>();
+  final l10n = AppLocalizations.of(context)!;
+  final loaded = compliance.state.compliance;
+  final vehicle = vehicleToken == null || loaded == null
+      ? null
+      : findVehicle(loaded, vehicleToken);
+  final vehicleCaption = vehicle == null
+      ? null
+      : l10n.vanStudentsCaption(vehicle.model, vehicle.plate);
+  final cubit = getIt<DocumentSubmissionCubit>(
+    param1: type,
+    param2: vehicleToken,
+  );
+  final picked = await showDocumentSourceSheet(context, cubit);
+  if (!picked || !context.mounted) {
+    await cubit.close();
+    return;
+  }
+  await Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/driver/documents/submission'),
+      builder: (_) => MultiBlocProvider(
+        providers: [
+          BlocProvider<DriverComplianceCubit>.value(value: compliance),
+          BlocProvider<DocumentSubmissionCubit>.value(value: cubit),
+        ],
+        child: Builder(
+          builder: (pageContext) => DocumentSubmissionFlowPage(
+            vehicleCaption: vehicleCaption,
+            onOpenPdf: getIt<FileOpener>().open,
+            onBackToDocuments: () =>
+                Navigator.of(pageContext).popUntil(isOutsideDocumentFlow),
+            onOpenPending: (entry, pendingVehicleToken) => unawaited(
+              replaceDocumentFlowWithDetail(
+                pageContext,
+                compliance,
+                entry,
+                vehicleToken: pendingVehicleToken,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await cubit.close();
+}
+
+const driverDocumentFlowRoutes = {
+  '/driver/documents/detail',
+  '/driver/documents/submission',
+};
+
+bool isOutsideDocumentFlow(Route<dynamic> route) =>
+    !driverDocumentFlowRoutes.contains(route.settings.name);
+
+Future<void> replaceDocumentFlowWithDetail(
+  BuildContext context,
+  DriverComplianceCubit compliance,
+  DocumentEntry entry, {
+  String? vehicleToken,
+}) {
+  final navigator = Navigator.of(context);
+  return navigator.pushAndRemoveUntil(
+    driverDocumentDetailRoute(
+      navigator.context,
+      compliance,
+      entry,
+      vehicleToken: vehicleToken,
+    ),
+    isOutsideDocumentFlow,
+  );
+}
+
+Future<void> openDocumentImage(
+  BuildContext context,
+  DocumentType type,
+  String imageUrl,
+) {
+  final l10n = AppLocalizations.of(context)!;
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/driver/documents/file'),
+      builder: (_) => DocumentImagePage(
+        title: documentTypeLabel(l10n, type),
+        images: [
+          ApiImageProvider(path: imageUrl, loader: getIt<ApiImageLoader>()),
+        ],
+      ),
+    ),
+  );
+}
+
 Future<void> openDriverVanRegistration(BuildContext context) {
   return Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/driver/vans/register'),
       builder: (_) => BlocProvider<DriverVansCubit>(
         create: (_) => getIt<DriverVansCubit>()..loadVans(),
         child: const DriverVanRegistrationPage(),
@@ -680,7 +1148,9 @@ Future<void> openDriverVanStudents(BuildContext context, DriverVan van) {
   final l10n = AppLocalizations.of(context)!;
   final vanCaption = vanCaptionOf(l10n, van);
   return Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/driver/vans/students'),
       builder: (pageContext) => BlocProvider<VanStudentsCubit>(
         create: (_) => getIt<VanStudentsCubit>(param1: van.token)..load(),
         child: VanStudentsPage(
@@ -700,7 +1170,9 @@ Future<String?> openUnlinkedPassengerForm(
   String vanCaption,
 ) {
   return Navigator.of(context).push<String>(
-    MaterialPageRoute<String>(
+    rolePageRoute<String>(
+      context: context,
+      settings: const RouteSettings(name: '/driver/vans/students/add'),
       builder: (_) => BlocProvider<UnlinkedPassengerFormCubit>(
         create: (_) => getIt<UnlinkedPassengerFormCubit>(param1: vehicleToken),
         child: UnlinkedPassengerFormPage(vanCaption: vanCaption),
@@ -712,7 +1184,9 @@ Future<String?> openUnlinkedPassengerForm(
 Future<void> openDriverServiceAreas(BuildContext context) async {
   final autocomplete = getIt<PlaceAutocompleteController>();
   await Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/driver/service-areas'),
       builder: (_) => BlocProvider<DriverServiceAreasCubit>(
         create: (_) => getIt<DriverServiceAreasCubit>()..loadMyAreas(),
         child: DriverServiceAreasPage(autocomplete: autocomplete),
@@ -729,4 +1203,23 @@ class SplashScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return const VanepBrandSplash();
   }
+}
+
+MaterialPageRoute<T> rolePageRoute<T>({
+  required BuildContext context,
+  required RouteSettings settings,
+  required WidgetBuilder builder,
+}) {
+  return MaterialPageRoute<T>(
+    settings: settings,
+    builder: (pageContext) {
+      final state = context.read<AuthCubit>().state;
+      if (state is AuthAuthenticated &&
+          state.session.profile.type == UserType.assistant &&
+          AssistantRouteGuard.isRestricted(settings.name)) {
+        return const SizedBox.shrink();
+      }
+      return builder(pageContext);
+    },
+  );
 }

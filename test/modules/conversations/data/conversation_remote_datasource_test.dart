@@ -106,4 +106,42 @@ void main() {
       throwsFormatException,
     );
   });
+
+  test('listMessagesAfter sends the anchor and reads the plain list', () async {
+    when(
+      () => dio.get<List<dynamic>>(
+        'http://localhost:8080/api/conversations/conversation-1/messages',
+        queryParameters: {'after': 'message-0'},
+      ),
+    ).thenAnswer((_) async => okResponse<List<dynamic>>([messageJson]));
+
+    final messages = await remote.listMessagesAfter(
+      conversationToken: 'conversation-1',
+      afterMessageToken: 'message-0',
+    );
+
+    expect(messages.single.token, 'message-1');
+  });
+
+  test('listMessagesAfter rejects an empty payload', () async {
+    when(
+      () => dio.get<List<dynamic>>(
+        any(),
+        queryParameters: any(named: 'queryParameters'),
+      ),
+    ).thenAnswer(
+      (_) async => Response<List<dynamic>>(
+        requestOptions: RequestOptions(),
+        statusCode: 200,
+      ),
+    );
+
+    expect(
+      remote.listMessagesAfter(
+        conversationToken: 'conversation-1',
+        afterMessageToken: 'message-0',
+      ),
+      throwsFormatException,
+    );
+  });
 }
