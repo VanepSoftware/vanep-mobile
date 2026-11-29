@@ -4,19 +4,17 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/auth/domain/entities/user_profile.dart';
-import 'package:vanep_mobile/modules/auth/domain/value_objects/onboarding_step.dart';
-import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_cubit.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation_message.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/conversations_inbox_cubit.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/pages/conversations_inbox_tab.dart';
+import 'package:vanep_mobile/modules/driver/presentation/cubit/driver_home_cubit.dart';
+import 'package:vanep_mobile/modules/driver/presentation/navigation/linked_driver_home_navigation.dart';
 import 'package:vanep_mobile/modules/driver/presentation/pages/driver_home_tab.dart';
-import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_main_card.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_proposals_tab.dart';
 import 'package:vanep_mobile/modules/driver_van_central/presentation/cubit/van_central_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_central/presentation/pages/van_central_tab.dart';
-import 'package:vanep_mobile/modules/driver_service_areas/presentation/widgets/service_areas_onboarding_banner.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
 import 'package:vanep_mobile/modules/push_notifications/presentation/widgets/push_navigation_listener.dart';
@@ -37,16 +35,17 @@ class DriverShell extends StatefulWidget {
     required this.openVanRegistration,
     required this.openVanStudents,
     required this.openVanDocuments,
+    required this.openDocuments,
+    required this.openPersonalData,
+    required this.openPersonalAddress,
     required this.openProfessionalData,
     required this.openConversationChat,
     required this.proposalsActions,
     required this.openPushChat,
-    this.homeNavigation,
     super.key,
   });
 
   final UserProfile profile;
-  final DriverHomeNavigation? homeNavigation;
 
   final Future<void> Function(BuildContext context) openServiceAreas;
 
@@ -59,6 +58,13 @@ class DriverShell extends StatefulWidget {
 
   final Future<void> Function(BuildContext context, DriverVan van)
   openVanDocuments;
+
+  /// M0: personal or van documents.
+  final Future<void> Function(BuildContext context) openDocuments;
+
+  final Future<void> Function(BuildContext context) openPersonalData;
+
+  final Future<void> Function(BuildContext context) openPersonalAddress;
 
   final Future<void> Function(BuildContext context) openProfessionalData;
 
@@ -78,14 +84,6 @@ class DriverShellState extends State<DriverShell> {
   final scaffoldKey = GlobalKey<ScaffoldState>();
 
   int selectedIndex = 0;
-
-  bool onboardingDismissed = false;
-
-  bool get shouldOfferServiceAreas =>
-      !onboardingDismissed &&
-      widget.profile.pendingOnboardingSteps.contains(
-        OnboardingStep.serviceArea,
-      );
 
   Future<void> openProfessionalDataThenRefreshCentral(
     BuildContext drawerContext,
@@ -114,59 +112,33 @@ class DriverShellState extends State<DriverShell> {
           widget.profile,
           isOpened: isOpened,
         ),
-        body: Column(
+        body: IndexedStack(
+          index: selectedIndex,
           children: [
-            if (shouldOfferServiceAreas)
-              SafeArea(
-                bottom: false,
-                child: ServiceAreasOnboardingBanner(
-                  onStart: () => openServiceAreasAndRefreshProfile(context),
-                  onSkip: () => setState(() => onboardingDismissed = true),
-                ),
+            DriverHomeTab(
+              displayName: displayName,
+              navigation: linkedHomeNavigation(context),
+              onMenuTapped: () => scaffoldKey.currentState?.openDrawer(),
+              onNotificationsTapped: () => openNotifications(context),
+            ),
+            VanCentralTab(
+              onRegisterVan: () => widget.openVanRegistration(context),
+              onOpenVanDetails: () => widget.openMyVans(context),
+              onOpenServiceAreas: () => widget.openServiceAreas(context),
+              onOpenStudents: (van) => widget.openVanStudents(context, van),
+              onOpenVanDocuments: (van) =>
+                  widget.openVanDocuments(context, van),
+              onOpenComingSoon: (title) => openComingSoonPage(
+                context,
+                title: title,
+                message: l10n.comingSoon,
               ),
-            Expanded(
-              child: Builder(
-                builder: (bodyContext) => MediaQuery.removePadding(
-                  context: bodyContext,
-                  removeTop: shouldOfferServiceAreas,
-                  child: IndexedStack(
-                    index: selectedIndex,
-                    children: [
-                      DriverHomeTab(
-                        displayName: displayName,
-                        navigation:
-                            widget.homeNavigation ??
-                            ShellDriverHomeNavigation(context),
-                        onMenuTapped: () =>
-                            scaffoldKey.currentState?.openDrawer(),
-                        onNotificationsTapped: () => openNotifications(context),
-                      ),
-                      VanCentralTab(
-                        onRegisterVan: () =>
-                            widget.openVanRegistration(context),
-                        onOpenVanDetails: () => widget.openMyVans(context),
-                        onOpenServiceAreas: () =>
-                            openServiceAreasAndRefreshProfile(context),
-                        onOpenStudents: (van) =>
-                            widget.openVanStudents(context, van),
-                        onOpenVanDocuments: (van) =>
-                            widget.openVanDocuments(context, van),
-                        onOpenComingSoon: (title) => openComingSoonPage(
-                          context,
-                          title: title,
-                          message: l10n.comingSoon,
-                        ),
-                      ),
-                      DriverProposalsTab(actions: widget.proposalsActions),
-                      ConversationsInboxTab(
-                        viewerSide: ConversationParticipant.driver,
-                        onConversationTapped: (conversation) =>
-                            widget.openConversationChat(context, conversation),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            ),
+            DriverProposalsTab(actions: widget.proposalsActions),
+            ConversationsInboxTab(
+              viewerSide: ConversationParticipant.driver,
+              onConversationTapped: (conversation) =>
+                  widget.openConversationChat(context, conversation),
             ),
           ],
         ),
@@ -191,11 +163,19 @@ class DriverShellState extends State<DriverShell> {
     }
   }
 
-  Future<void> openServiceAreasAndRefreshProfile(BuildContext context) async {
-    await widget.openServiceAreas(context);
-    if (!mounted) return;
-    await this.context.read<AuthCubit>().refreshSessionProfile();
-  }
+  ShellDriverHomeNavigation linkedHomeNavigation(BuildContext context) =>
+      ShellDriverHomeNavigation(
+        context,
+        destinations: DriverHomeDestinations(
+          openDocuments: widget.openDocuments,
+          openPersonalData: widget.openPersonalData,
+          openPersonalAddress: widget.openPersonalAddress,
+          openVanRegistration: widget.openVanRegistration,
+          openMyVans: widget.openMyVans,
+          openServiceAreas: widget.openServiceAreas,
+        ),
+        onReturn: context.read<DriverHomeCubit>().refresh,
+      );
 
   void selectShellTab(int index) {
     setState(() => selectedIndex = index);

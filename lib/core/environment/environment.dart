@@ -162,6 +162,11 @@ class Environment {
 
   String get driverOnboardingEndpoint => '$driversMeEndpoint/onboarding';
 
+  String get driverSubmitOnboardingEndpoint =>
+      '$driversMeEndpoint/submit-onboarding';
+
+  String get driverServiceAreasEndpoint => '$driversMeEndpoint/service-areas';
+
   String get driverTripsTodayEndpoint => '$driversMeEndpoint/trips/today';
 
   String get driverTripsStartEndpoint => '$driversMeEndpoint/trips/start';

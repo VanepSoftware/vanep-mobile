@@ -6,16 +6,12 @@ class DriverOnboardingDto {
     required this.expiredDocument,
     required this.subscriptionBlocked,
     this.rejectionReason,
+    this.progress = const RegistrationProgress(),
   });
 
   factory DriverOnboardingDto.fromJson(Map<String, Object?> json) {
-    final cnhStep = json['cnhStep'];
-    final pendingCnh = cnhStep is Map
-        ? (cnhStep['pendingItems'] as List<dynamic>? ?? const [])
-        : const <dynamic>[];
-    final expiredCnh = pendingCnh.any(
-      (item) => item.toString().toLowerCase() == 'cnh_expired',
-    );
+    final pendingCnh = pendingItemsOf(json['cnhStep']);
+    final expiredCnh = pendingCnh.contains('cnh_expired');
 
     final rawReason = json['rejectionReason'];
     final rejectionReason = rawReason is String && rawReason.trim().isNotEmpty
@@ -27,6 +23,7 @@ class DriverOnboardingDto {
       expiredDocument: expiredCnh || json['expiredDocument'] == true,
       subscriptionBlocked: json['subscriptionBlocked'] == true,
       rejectionReason: rejectionReason,
+      progress: progressFromJson(json),
     );
   }
 
@@ -34,6 +31,77 @@ class DriverOnboardingDto {
   final bool expiredDocument;
   final bool subscriptionBlocked;
   final String? rejectionReason;
+
+  /// Service areas come from another endpoint; [DriverHomeDto.compose] adds them.
+  final RegistrationProgress progress;
+
+  static RegistrationProgress progressFromJson(Map<String, Object?> json) {
+    final profile = json['profileStep'];
+    final cnh = json['cnhStep'];
+    final documents = json['documentsStep'];
+    final licenseGap = isCompleted(cnh)
+        ? null
+        : licenseGapOf(pendingItemsOf(cnh));
+    return RegistrationProgress(
+      personalDataGaps: isCompleted(profile)
+          ? const []
+          : personalDataGapsOf(pendingItemsOf(profile)),
+      hasVan: isCompleted(json['vehicleStep']),
+      licenseGap: licenseGap,
+      documentsSent: isCompleted(documents),
+      pendingDocumentCount:
+          (licenseGap == null ? 0 : 1) + pendingDocumentsOf(documents),
+      submittedAt: DateTime.tryParse(json['submittedAt'] as String? ?? '')
+          ?.toLocal(),
+    );
+  }
+
+  static bool isCompleted(Object? step) =>
+      step is Map && step['completed'] == true;
+
+  static List<String> pendingItemsOf(Object? step) {
+    if (step is! Map) return const [];
+    final items = step['pendingItems'];
+    if (items is! List) return const [];
+    return [for (final item in items) item.toString().trim().toLowerCase()];
+  }
+
+  // An incomplete step without a known item still counts as incomplete.
+  static List<PersonalDataGap> personalDataGapsOf(List<String> items) {
+    final gaps = [
+      if (items.contains('city')) PersonalDataGap.address,
+      if (items.contains('baseprice')) PersonalDataGap.basePrice,
+    ];
+    return gaps.isEmpty ? const [PersonalDataGap.address] : gaps;
+  }
+
+  static DriverLicenseGap licenseGapOf(List<String> items) {
+    if (items.contains('cnh_rejected')) return DriverLicenseGap.rejected;
+    if (items.contains('cnh_expired')) return DriverLicenseGap.expired;
+    if (items.contains('cnh_category')) return DriverLicenseGap.category;
+    return DriverLicenseGap.missing;
+  }
+
+  // Personal documents still to send plus those of the van closest to complete,
+  // since the back asks for one complete van.
+  static int pendingDocumentsOf(Object? step) {
+    if (step is! Map || step['completed'] == true) return 0;
+    final missingDriverTypes = step['missingDriverTypes'];
+    final personal = missingDriverTypes is List ? missingDriverTypes.length : 0;
+    final vehicles = step['vehicles'];
+    final vanCounts = [
+      if (vehicles is List)
+        for (final vehicle in vehicles.whereType<Map>())
+          switch (vehicle['missingTypes']) {
+            final List missing => missing.length,
+            _ => 0,
+          },
+    ];
+    final van = vanCounts.isEmpty
+        ? 0
+        : vanCounts.reduce((a, b) => a < b ? a : b);
+    return personal + van;
+  }
 }
 
 class DriverTripDto {
@@ -93,6 +161,7 @@ class DriverHomeDto {
 
   static DriverHomeData compose({
     required DriverOnboardingDto onboarding,
+    bool hasServiceArea = false,
     List<DriverTripDto> trips = const [],
     List<Map<String, Object?>> clientLinks = const [],
     int? students,
@@ -140,6 +209,7 @@ class DriverHomeDto {
       subscriptionBlocked: onboarding.subscriptionBlocked,
       expiredDocument: onboarding.expiredDocument,
       rejectionReason: onboarding.rejectionReason,
+      progress: onboarding.progress.withServiceArea(hasServiceArea),
       todayTrip: selectedDto?.toDomain(),
       laterShiftLabel: laterShiftLabel,
       studentCount: students ?? activeStudents,

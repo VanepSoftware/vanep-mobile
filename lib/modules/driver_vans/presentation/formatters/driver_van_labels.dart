@@ -15,6 +15,17 @@ String vanFieldLabel(AppLocalizations l10n, VanField field) {
   };
 }
 
+String vanFieldHint(AppLocalizations l10n, VanField field) {
+  return switch (field) {
+    VanField.plate => l10n.driverVanHintPlate,
+    VanField.brand => l10n.driverVanHintBrand,
+    VanField.model => l10n.driverVanHintModel,
+    VanField.manufactureYear => l10n.driverVanHintYear,
+    VanField.color => l10n.driverVanHintColor,
+    VanField.capacity => l10n.driverVanHintCapacity,
+  };
+}
+
 String? vanFieldErrorLabel(
   AppLocalizations l10n,
   VanField field,

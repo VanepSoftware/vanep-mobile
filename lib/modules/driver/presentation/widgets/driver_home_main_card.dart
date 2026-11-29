@@ -7,7 +7,10 @@ import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_ope
 abstract interface class DriverHomeNavigation {
   void openShortcut(Shortcut shortcut);
   void openRegularization();
-  void correctAndResubmit();
+  void openRegistrationStep(
+    RegistrationStep step,
+    RegistrationProgress progress,
+  );
   void openChecklist(String tripId);
   void callContact(String tripId);
 }
@@ -23,6 +26,7 @@ class DriverHomeMainCard extends StatelessWidget {
     this.onLocationSharingChanged,
     this.onStartRoute,
     this.onConfirmStop,
+    this.onSubmitRegistration,
   });
 
   final DriverHomeData data;
@@ -33,23 +37,32 @@ class DriverHomeMainCard extends StatelessWidget {
   final ValueChanged<bool>? onLocationSharingChanged;
   final VoidCallback? onStartRoute;
   final Future<void> Function(StopConfirmation confirmation)? onConfirmStop;
+  final VoidCallback? onSubmitRegistration;
 
   @override
   Widget build(BuildContext context) => switch (phase) {
     HomePhase.incomplete => VanepCard(
       padding: EdgeInsets.zero,
       borderColor: Colors.transparent,
-      child: DriverIncompleteCard(navigation: navigation),
+      child: DriverIncompleteCard(
+        progress: data.progress,
+        navigation: navigation,
+        onSubmit: enabled ? onSubmitRegistration : null,
+      ),
     ),
     HomePhase.underReview => VanepCard(
       padding: EdgeInsets.zero,
       borderColor: Colors.transparent,
-      child: DriverUnderReviewCard(navigation: navigation),
+      child: DriverUnderReviewCard(submittedAt: data.progress.submittedAt),
     ),
     HomePhase.rejected => VanepCard(
       isError: true,
       padding: const EdgeInsets.all(20),
-      child: DriverRejectedCard(data: data, navigation: navigation),
+      child: DriverRejectedCard(
+        data: data,
+        navigation: navigation,
+        onSubmit: enabled ? onSubmitRegistration : null,
+      ),
     ),
     HomePhase.buildingRoute => VanepCard(
       padding: EdgeInsets.zero,

@@ -90,6 +90,7 @@ import 'package:vanep_mobile/modules/driver_documents/presentation/pages/documen
 import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/usecases/document_groups.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/driver_compliance_cubit.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/widgets/driver_documents_sheet.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/pages/vehicle_documents_page.dart';
 import 'package:vanep_mobile/modules/driver_service_areas/presentation/cubit/driver_service_areas_cubit.dart';
 import 'package:vanep_mobile/modules/driver_service_areas/presentation/pages/driver_service_areas_page.dart';
@@ -246,6 +247,10 @@ class AuthGate extends StatelessWidget {
                 openVanStudents: openDriverVanStudents,
                 openVanDocuments: (context, van) =>
                     openDriverVanDocuments(context, van: van),
+                openDocuments: openDriverDocuments,
+                openPersonalData: (context) =>
+                    openPersonalDataPage(context, const PersonalDataPage()),
+                openPersonalAddress: openPersonalAddressForm,
                 openProfessionalData: openDriverProfessionalData,
                 openConversationChat: (context, conversation) =>
                     openInboxConversation(
@@ -1147,6 +1152,27 @@ Future<void> openDriverProfessionalDataEdit(
       ),
     ),
   );
+}
+
+Future<void> openDriverDocuments(BuildContext context) async {
+  final compliance = getIt<DriverComplianceCubit>()..load();
+  try {
+    final group = await showDriverDocumentsSheet(
+      context,
+      compliance: compliance,
+    );
+    if (!context.mounted) return;
+    switch (group) {
+      case DriverDocumentsGroup.personal:
+        await openDriverPersonalDocuments(context, compliance: compliance);
+      case DriverDocumentsGroup.vans:
+        await openDriverVanDocuments(context, compliance: compliance);
+      case null:
+        return;
+    }
+  } finally {
+    await compliance.close();
+  }
 }
 
 Future<void> openDriverPersonalDocuments(

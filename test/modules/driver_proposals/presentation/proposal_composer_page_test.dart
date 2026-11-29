@@ -346,7 +346,7 @@ void main() {
   testWidgets('without a van it leads to the van registration', (tester) async {
     await pumpComposer(tester, readyState(vans: const []));
 
-    await tester.tap(find.text('Cadastrar van'));
+    await tester.tap(find.text('Cadastrar Van'));
     await tester.pumpAndSettle();
 
     expect(registeredVans, 1);

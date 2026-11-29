@@ -200,7 +200,7 @@ void main() {
         find.text('Cadastre sua van para enviar os documentos dela'),
         findsOneWidget,
       );
-      await tester.tap(find.text('Cadastrar van'));
+      await tester.tap(find.text('Cadastrar Van'));
       expect(registered, isTrue);
     });
   });
