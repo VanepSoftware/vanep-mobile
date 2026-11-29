@@ -51,4 +51,31 @@ void main() {
     expect(changes, isEmpty);
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).onChanged, isNull);
   });
+
+  testWidgets('an outlined tile has a border and a bold label', (tester) async {
+    await tester.pumpWidget(
+      localizedHarness(
+        Scaffold(
+          body: VanepCheckboxTile(
+            label: 'Autorizo o compartilhamento',
+            value: false,
+            onChanged: (_) {},
+            outlined: true,
+          ),
+        ),
+      ),
+    );
+
+    final box = tester.widget<Container>(
+      find
+          .descendant(
+            of: find.byType(VanepCheckboxTile),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect((box.decoration! as BoxDecoration).border, isNotNull);
+    final label = tester.widget<Text>(find.text('Autorizo o compartilhamento'));
+    expect(label.style?.fontWeight, FontWeight.w700);
+  });
 }

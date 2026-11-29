@@ -40,6 +40,25 @@ void main() {
     return result;
   }
 
+  testWidgets('a sheet starts with the drag handle', (tester) async {
+    await tester.pumpWidget(
+      localizedHarness(
+        Scaffold(
+          body: VanepSheetLayout(
+            title: 'Aceitar proposta',
+            secondaryLabel: 'Voltar',
+            onSecondary: () {},
+            primaryLabel: 'Aceitar',
+            onPrimary: null,
+            children: const [],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byType(VanepSheetHandle), findsOneWidget);
+  });
+
   testWidgets('shows the title, the content and both actions', (tester) async {
     await openSheet(tester);
 

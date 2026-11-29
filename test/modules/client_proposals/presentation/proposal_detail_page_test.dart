@@ -594,10 +594,7 @@ void main() {
 
       expect(find.text('Aguardando liberação'), findsOneWidget);
       expect(
-        find.text(
-          'O motorista está regularizando a documentação. O aceite será '
-          'liberado após a aprovação da Vanep.',
-        ),
+        find.text('O motorista está regularizando documentos.'),
         findsOneWidget,
       );
       final accept = tester.widget<VanepPrimaryButton>(

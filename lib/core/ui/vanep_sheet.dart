@@ -45,7 +45,7 @@ class VanepSheetLayout extends StatelessWidget {
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           20,
-          20,
+          10,
           20,
           16 + MediaQuery.viewInsetsOf(context).bottom,
         ),
@@ -53,8 +53,10 @@ class VanepSheetLayout extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(title, style: context.typography.cardTitle),
-            const SizedBox(height: 12),
+            const VanepSheetHandle(),
+            const SizedBox(height: 16),
+            Text(title, style: context.typography.sheetTitle),
+            const SizedBox(height: 14),
             ...children,
             const SizedBox(height: 20),
             Row(
@@ -76,6 +78,24 @@ class VanepSheetLayout extends StatelessWidget {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class VanepSheetHandle extends StatelessWidget {
+  const VanepSheetHandle({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: 40,
+        height: 4,
+        decoration: BoxDecoration(
+          color: context.palette.textMuted,
+          borderRadius: BorderRadius.circular(2),
         ),
       ),
     );

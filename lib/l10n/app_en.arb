@@ -2101,17 +2101,10 @@
   "proposalAcceptSheetDriver": "Driver",
   "proposalAcceptSheetAmount": "Amount",
   "proposalAcceptSheetStart": "Start",
-  "proposalAcceptConsent": "I authorize sharing the data of {names} with the driver",
-  "@proposalAcceptConsent": {
-    "placeholders": {
-      "names": {
-        "type": "String"
-      }
-    }
-  },
-  "proposalAcceptConsentHint": "Name, school and pickup address, only to provide the service (LGPD).",
+  "proposalAcceptConsent": "I authorize sharing data with the driver",
+  "proposalAcceptConsentHint": "Name, school and address, only to provide the service (LGPD).",
   "proposalAwaitingReleaseTitle": "Awaiting release",
-  "proposalAwaitingReleaseMessage": "The driver is updating their documents. You can accept once Vanep approves them.",
+  "proposalAwaitingReleaseMessage": "The driver is updating their documents.",
   "proposalRejectionClose": "Close",
   "proposalRejectionOpenChat": "Open conversation",
   "proposalRejectionNotNow": "Not now",
@@ -2147,7 +2140,7 @@
   "proposalRejectionAddressTitle": "Address required",
   "proposalRejectionAddressMessage": "The contract identifies the parties by their address. Add yours to finish accepting.",
   "proposalRejectionDriverPendingTitle": "Accept unavailable",
-  "proposalRejectionDriverPendingMessage": "The driver is updating their documents. You can accept once Vanep approves them. If that does not happen by {date}, the proposal expires.",
+  "proposalRejectionDriverPendingMessage": "The driver is updating their documents. If acceptance is not released by {date}, the proposal expires.",
   "@proposalRejectionDriverPendingMessage": {
     "placeholders": {
       "date": {

@@ -6,44 +6,53 @@ import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'localized_harness.dart';
 
 void main() {
-  testWidgets('shows the title, the message and the icon', (tester) async {
-    await tester.pumpWidget(
-      localizedHarness(
-        const Scaffold(
-          body: VanepNoticeBanner(
-            title: 'Aguardando liberação',
-            message: 'O aceite será liberado depois.',
-            icon: Icons.hourglass_empty,
-          ),
-        ),
+  Future<void> pumpBanner(WidgetTester tester, VanepNoticeBanner banner) {
+    return tester.pumpWidget(localizedHarness(Scaffold(body: banner)));
+  }
+
+  testWidgets('a yellow card with the icon, the title and the message', (
+    tester,
+  ) async {
+    await pumpBanner(
+      tester,
+      const VanepNoticeBanner(
+        title: 'Aguardando liberação',
+        message: 'O aceite será liberado depois.',
+        icon: Icons.hourglass_top,
       ),
     );
 
     expect(find.text('Aguardando liberação'), findsOneWidget);
     expect(find.text('O aceite será liberado depois.'), findsOneWidget);
-    expect(find.byIcon(Icons.hourglass_empty), findsOneWidget);
-    final box = tester.widget<Container>(
+    final icon = tester.widget<Icon>(find.byIcon(Icons.hourglass_top));
+    expect(icon.color, VanepPalette.light.warningText);
+    final card = tester.widget<Material>(
       find.descendant(
         of: find.byType(VanepNoticeBanner),
-        matching: find.byType(Container),
+        matching: find.byType(Material),
       ),
     );
+    expect(card.color, VanepPalette.light.warningSurface);
     expect(
-      (box.decoration! as BoxDecoration).color,
-      VanepPalette.light.warningSurface,
+      (card.shape! as RoundedRectangleBorder).side.color,
+      VanepPalette.light.warningBorder,
     );
+    final title = tester.widget<Text>(find.text('Aguardando liberação'));
+    expect(title.style?.color, VanepPalette.light.warningInk);
+    expect(find.byIcon(Icons.chevron_right), findsNothing);
   });
 
-  testWidgets('a banner without a title shows only the message', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      localizedHarness(
-        const Scaffold(body: VanepNoticeBanner(message: 'Confirme o e-mail.')),
-      ),
+  testWidgets('a notice can be only a message or only a title', (tester) async {
+    await pumpBanner(
+      tester,
+      const VanepNoticeBanner(message: 'Confirme o e-mail.'),
     );
+    expect(find.byType(Text), findsOneWidget);
 
-    expect(find.text('Confirme o e-mail.'), findsOneWidget);
+    await pumpBanner(
+      tester,
+      const VanepNoticeBanner(title: 'Aguardando Paula assinar'),
+    );
     expect(find.byType(Text), findsOneWidget);
   });
 }

@@ -61,31 +61,18 @@ void main() {
       expect(find.textContaining('/mês · 12x'), findsOneWidget);
       expect(find.text('1 fev 2027'), findsOneWidget);
       expect(
-        find.text(
-          'Autorizo o compartilhamento dos dados de Pedro com o motorista',
-        ),
+        find.text('Autorizo o compartilhamento de dados com o motorista'),
         findsOneWidget,
       );
       expect(
         find.text(
-          'Nome, escola e endereço de embarque, exclusivamente para a '
+          'Nome, escola e endereço, exclusivamente para a '
           'prestação do serviço (LGPD).',
         ),
         findsOneWidget,
       );
       expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
       expect(acceptButton(tester).onPressed, isNull);
-    });
-
-    testWidgets('names both children of the proposal', (tester) async {
-      await pumpConsent(tester, testVersion2);
-
-      expect(
-        find.text(
-          'Autorizo o compartilhamento dos dados de Ana e Pedro com o motorista',
-        ),
-        findsOneWidget,
-      );
     });
 
     testWidgets('checking the box enables accept, which returns the consent', (
@@ -248,9 +235,8 @@ void main() {
         AcceptRejection.driverPending,
         title: 'Aceite indisponível',
         message:
-            'O motorista está regularizando a documentação. O aceite será '
-            'liberado após a aprovação da Vanep. Se isso não ocorrer até '
-            '21/10, a proposta expira.',
+            'O motorista está regularizando documentos. Se não for '
+            'liberado até 21/10, a proposta expira.',
         secondary: 'Fechar',
         primary: 'Abrir conversa',
         action: AcceptRejectionAction.openChat,

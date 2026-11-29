@@ -21,6 +21,7 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
     required this.warningSurfaceSoft,
     required this.warningBorder,
     required this.warningText,
+    required this.warningInk,
     required this.action,
     required this.actionSurface,
     required this.actionHalo,
@@ -65,6 +66,7 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
   final Color warningSurfaceSoft;
   final Color warningBorder;
   final Color warningText;
+  final Color warningInk;
   final Color action;
   final Color actionSurface;
   final Color actionHalo;
@@ -109,6 +111,7 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
     warningSurfaceSoft: Color(0xFFFFFAEE),
     warningBorder: Color(0xFFF1DDB3),
     warningText: Color(0xFF8A5A00),
+    warningInk: Color(0xFF5C3D00),
     action: Color(0xFF0B6BD3),
     actionSurface: Color(0x140B6BD3),
     actionHalo: Color(0x2E0B6BD3),
@@ -154,6 +157,7 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
     warningSurfaceSoft: Color(0xFF241D10),
     warningBorder: Color(0xFF5A4520),
     warningText: Color(0xFFF0C873),
+    warningInk: Color(0xFFF6DDA6),
     action: Color(0xFF3D8BE8),
     actionSurface: Color(0x263D8BE8),
     actionHalo: Color(0x473D8BE8),
@@ -213,6 +217,7 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
       )!,
       warningBorder: Color.lerp(warningBorder, other.warningBorder, t)!,
       warningText: Color.lerp(warningText, other.warningText, t)!,
+      warningInk: Color.lerp(warningInk, other.warningInk, t)!,
       action: Color.lerp(action, other.action, t)!,
       actionSurface: Color.lerp(actionSurface, other.actionSurface, t)!,
       actionHalo: Color.lerp(actionHalo, other.actionHalo, t)!,
@@ -288,6 +293,7 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
     warningSurfaceSoft,
     warningBorder,
     warningText,
+    warningInk,
     action,
     actionSurface,
     actionHalo,

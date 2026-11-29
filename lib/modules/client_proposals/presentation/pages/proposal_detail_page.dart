@@ -288,7 +288,7 @@ class ProposalDetailBody extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: detailSectionSpacing),
             child: VanepNoticeBanner(
-              icon: Icons.hourglass_empty,
+              icon: Icons.hourglass_top,
               title: l10n.proposalAwaitingReleaseTitle,
               message: l10n.proposalAwaitingReleaseMessage,
             ),

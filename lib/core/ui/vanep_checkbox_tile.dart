@@ -8,6 +8,7 @@ class VanepCheckboxTile extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.hint,
+    this.outlined = false,
     super.key,
   });
 
@@ -16,15 +17,27 @@ class VanepCheckboxTile extends StatelessWidget {
   final ValueChanged<bool>? onChanged;
   final String? hint;
 
+  // A bordered box with a bold label, for a consent the screen hinges on.
+  final bool outlined;
+
   @override
   Widget build(BuildContext context) {
     final onChanged = this.onChanged;
     final hint = this.hint;
+    final radius = BorderRadius.circular(outlined ? 12 : 8);
     return InkWell(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: radius,
       onTap: onChanged == null ? null : () => onChanged(!value),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Container(
+        padding: outlined
+            ? const EdgeInsets.all(14)
+            : const EdgeInsets.symmetric(vertical: 6),
+        decoration: outlined
+            ? BoxDecoration(
+                borderRadius: radius,
+                border: Border.all(color: context.palette.inputBorder),
+              )
+            : null,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -46,7 +59,15 @@ class VanepCheckboxTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: context.typography.fieldValue),
+                  Text(
+                    label,
+                    style: outlined
+                        ? context.typography.fieldLabel.copyWith(
+                            fontWeight: FontWeight.w700,
+                            height: 1.4,
+                          )
+                        : context.typography.fieldValue,
+                  ),
                   if (hint != null) ...[
                     const SizedBox(height: 4),
                     Text(hint, style: context.typography.cardSubtitle),
