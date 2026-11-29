@@ -110,7 +110,6 @@ Map<String, Object?> profileJsonOf(SignupForm form) {
 
 Map<String, Object?> driverJsonOf(SignupForm form) {
   return {
-    'basePrice': form.basePriceValue,
     if (form.cnpjDigits.isNotEmpty) 'cnpj': form.cnpjDigits,
     if (form.experienceYearsValue != null)
       'experienceYears': form.experienceYearsValue,

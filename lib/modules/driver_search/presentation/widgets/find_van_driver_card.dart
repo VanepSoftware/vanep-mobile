@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
-import 'package:vanep_mobile/core/formatters/money_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_initial_avatar.dart';
@@ -83,12 +82,11 @@ class FindVanDriverCard extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
+              alignment: WrapAlignment.end,
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 12,
               runSpacing: 10,
               children: [
-                _PriceSummary(basePrice: driver.basePrice, l10n: l10n),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -174,51 +172,6 @@ class _AvailabilityLine extends StatelessWidget {
               color: color,
             ),
           ),
-        ),
-      ],
-    );
-  }
-}
-
-class _PriceSummary extends StatelessWidget {
-  const _PriceSummary({required this.basePrice, required this.l10n});
-
-  final double? basePrice;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    final price = basePrice;
-    if (price == null) {
-      return Text(
-        l10n.findVanPriceOnRequest,
-        style: context.typography.cardSubtitle.copyWith(
-          fontWeight: FontWeight.w600,
-        ),
-      );
-    }
-
-    final formatted = formatMoney(l10n, (price * 100).round());
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          l10n.findVanPriceStartingFrom,
-          style: context.typography.cardSubtitle.copyWith(fontSize: 11.5),
-        ),
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              formatted,
-              style: context.typography.cardTitle.copyWith(fontSize: 16),
-            ),
-            Text(
-              l10n.findVanPerMonth,
-              style: context.typography.cardSubtitle.copyWith(fontSize: 12),
-            ),
-          ],
         ),
       ],
     );

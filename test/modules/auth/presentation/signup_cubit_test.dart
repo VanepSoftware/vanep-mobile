@@ -96,7 +96,6 @@ void main() {
       ..updateBirthDate(DateTime(1990, 5, 15))
       ..updateGender(Gender.female)
       ..updateAcceptTerms(true)
-      ..updateBasePrice('100')
       ..updateCnpj('11222333000181')
       ..updateExperienceYears('3'),
     verify: (cubit) => expect(
@@ -111,7 +110,6 @@ void main() {
         birthDate: DateTime(1990, 5, 15),
         gender: Gender.female,
         acceptTerms: true,
-        basePrice: '100',
         cnpj: '11222333000181',
         experienceYears: '3',
       ),

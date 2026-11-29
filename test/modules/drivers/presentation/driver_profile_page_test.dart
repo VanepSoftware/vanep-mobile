@@ -245,14 +245,13 @@ void main() {
     expect(find.text('Muito pontual e atencioso.'), findsOneWidget);
   });
 
-  testWidgets('shows vacancies per shift and split base price row', (
+  testWidgets('shows vacancies per shift and no price row', (
     tester,
   ) async {
     seed(
       DriverProfileState(
         status: DriverProfileStatus.loaded,
         profile: testDriverProfile.copyWith(
-          basePrice: 320,
           shiftVacancies: const [
             DriverShiftVacancyDto(shift: 'Manhã', spots: 3),
             DriverShiftVacancyDto(shift: 'Tarde', spots: 0),
@@ -267,8 +266,8 @@ void main() {
     expect(find.text('3 vagas'), findsOneWidget);
     expect(find.text('Tarde'), findsOneWidget);
     expect(find.text('Lotada'), findsOneWidget);
-    expect(find.text('A partir de'), findsOneWidget);
-    expect(find.text('R\$\u00A0320'), findsOneWidget);
+    expect(find.text('A partir de'), findsNothing);
+    expect(find.text('Vagas'), findsOneWidget);
     expect(find.byIcon(Icons.request_quote_outlined), findsOneWidget);
   });
 

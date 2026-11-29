@@ -6,7 +6,6 @@ import 'package:equatable/equatable.dart';
 class DriverProfessionalData extends Equatable {
   const DriverProfessionalData({
     required this.token,
-    required this.basePrice,
     required this.available,
     this.bio,
     this.cnpj,
@@ -21,7 +20,6 @@ class DriverProfessionalData extends Equatable {
   final String? bio;
   final String? cnpj;
   final int? experienceYears;
-  final double basePrice;
 
   /// `HH:mm`.
   final String? workStartTime;
@@ -38,7 +36,6 @@ class DriverProfessionalData extends Equatable {
     bio,
     cnpj,
     experienceYears,
-    basePrice,
     workStartTime,
     workEndTime,
     workDays,
