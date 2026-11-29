@@ -24,6 +24,15 @@ class TestConversation implements Conversation {
 
   @override
   final DateTime? lastMessageAt;
+
+  @override
+  Conversation withLastMessageAt(DateTime lastMessageAt) => TestConversation(
+    token: token,
+    driverToken: driverToken,
+    driverName: driverName,
+    clientName: clientName,
+    lastMessageAt: lastMessageAt,
+  );
 }
 
 class TestConversationMessage implements ConversationMessage {

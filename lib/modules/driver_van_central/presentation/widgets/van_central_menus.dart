@@ -145,7 +145,7 @@ class VanCentralMenus extends StatelessWidget {
         VanCentralSection(
           title: l10n.vanCentralAttendance,
           items: [
-            if (attendance != null)
+            if (attendance != null && attendance.approved)
               VanepMenuItem(
                 label: l10n.vanCentralAccepting,
                 icon: Icons.how_to_reg_outlined,

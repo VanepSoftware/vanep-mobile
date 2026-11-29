@@ -15,8 +15,14 @@ abstract class ConversationDto with _$ConversationDto implements Conversation {
     DateTime? lastMessageAt,
   }) = _ConversationDto;
 
+  const ConversationDto._();
+
   factory ConversationDto.fromJson(Map<String, Object?> json) =>
       _$ConversationDtoFromJson(json);
+
+  @override
+  Conversation withLastMessageAt(DateTime lastMessageAt) =>
+      copyWith(lastMessageAt: lastMessageAt);
 }
 
 List<Conversation> readConversations(List<dynamic>? payload) {

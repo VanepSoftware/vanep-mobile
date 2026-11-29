@@ -129,7 +129,7 @@ class ProfessionalDataContent extends StatelessWidget {
             editItem(l10n.professionalDataWorkHours, Icons.schedule),
             editItem(l10n.professionalDataWaitTime, Icons.timer_outlined),
             editItem(l10n.vanCentralBasePrice, Icons.sell_outlined),
-            if (attendance != null)
+            if (attendance != null && attendance.approved)
               VanepMenuItem(
                 label: l10n.vanCentralAccepting,
                 icon: Icons.how_to_reg_outlined,

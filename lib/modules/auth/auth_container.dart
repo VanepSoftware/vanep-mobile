@@ -9,6 +9,7 @@ import 'package:vanep_mobile/core/network/access_token_source.dart';
 import 'package:vanep_mobile/core/network/auth_interceptor.dart';
 import 'package:vanep_mobile/core/network/dio_client.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/core/session/composite_session_lifecycle_observer.dart';
 import 'package:vanep_mobile/core/session/session_lifecycle_observer.dart';
 import 'package:vanep_mobile/modules/ibge_locations/domain/usecases/list_cities.dart';
 import 'package:vanep_mobile/modules/ibge_locations/domain/usecases/list_states.dart';
@@ -59,7 +60,11 @@ void registerAuthDependencies(
   final environment = getIt<Environment>();
   final oauthDio = DioClient.create(environment.authBaseUrl);
 
+  final sessionObservers = CompositeSessionLifecycleObserver();
+
   getIt
+    ..registerSingleton<CompositeSessionLifecycleObserver>(sessionObservers)
+    ..registerSingleton<SessionLifecycleObserver>(sessionObservers)
     ..registerSingleton<OAuthRemoteDataSource>(
       OAuthRemoteDataSource(dio: oauthDio, environment: environment),
     )
@@ -215,9 +220,7 @@ void registerAuthDependencies(
         getCurrentSession: getIt<GetCurrentSession>(),
         signOut: getIt<SignOut>(),
         refreshUserProfile: getIt<RefreshUserProfile>(),
-        sessionObserver: getIt.isRegistered<SessionLifecycleObserver>()
-            ? getIt<SessionLifecycleObserver>()
-            : null,
+        sessionObserver: getIt<SessionLifecycleObserver>(),
       ),
     );
 }

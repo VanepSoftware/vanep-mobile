@@ -17,6 +17,7 @@ void main() {
   late StreamController<Map<String, Object?>> tappedData;
   late List<PushNavigationTarget> openedTargets;
   late PushMessageRouter router;
+  late String? openConversationToken;
 
   setUpAll(() => registerFallbackValue(silentPushMessage));
 
@@ -27,6 +28,7 @@ void main() {
     openedMessages = StreamController<PushMessage>.broadcast();
     tappedData = StreamController<Map<String, Object?>>.broadcast();
     openedTargets = [];
+    openConversationToken = null;
     when(() => gateway.foregroundMessages)
         .thenAnswer((_) => foregroundMessages.stream);
     when(() => gateway.openedMessages).thenAnswer((_) => openedMessages.stream);
@@ -38,6 +40,7 @@ void main() {
       gateway: gateway,
       display: display,
       openTarget: openedTargets.add,
+      readOpenConversationToken: () => openConversationToken,
     );
   });
 
@@ -55,6 +58,41 @@ void main() {
     await pumpEventQueue();
 
     verify(() => display.show(chatPushMessage)).called(1);
+  });
+
+  test('does not show a chat push for the conversation on screen', () async {
+    openConversationToken = 'conv-1';
+    await router.start();
+
+    foregroundMessages.add(chatPushMessage);
+    await pumpEventQueue();
+
+    verifyNever(() => display.show(any()));
+  });
+
+  test('shows a chat push for another conversation', () async {
+    openConversationToken = 'conv-2';
+    await router.start();
+
+    foregroundMessages.add(chatPushMessage);
+    await pumpEventQueue();
+
+    verify(() => display.show(chatPushMessage)).called(1);
+  });
+
+  test('shows other push types even with a conversation open', () async {
+    openConversationToken = 'conv-1';
+    const proposalPush = PushMessage(
+      title: 'Proposta',
+      body: 'Você recebeu uma proposta',
+      data: {'type': 'proposal', 'conversationToken': 'conv-1'},
+    );
+    await router.start();
+
+    foregroundMessages.add(proposalPush);
+    await pumpEventQueue();
+
+    verify(() => display.show(proposalPush)).called(1);
   });
 
   test('does not show a foreground message without text', () async {
