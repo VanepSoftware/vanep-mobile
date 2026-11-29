@@ -74,6 +74,20 @@ class DriverTripDto {
   }
 }
 
+/// Total students of the driver, from GET /api/drivers/me/occupancy.
+int? driverStudentsFromJson(Map<String, dynamic>? json) {
+  final students = json?['students'];
+  if (students is! num || students < 0) return null;
+  return students.toInt();
+}
+
+/// Families linked to the driver in the app, from GET /api/drivers/me/families.
+int? driverFamiliesFromJson(Map<String, dynamic>? json) {
+  final total = json?['total'];
+  if (total is! num || total < 0) return null;
+  return total.toInt();
+}
+
 class DriverHomeDto {
   const DriverHomeDto._();
 
@@ -81,6 +95,8 @@ class DriverHomeDto {
     required DriverOnboardingDto onboarding,
     List<DriverTripDto> trips = const [],
     List<Map<String, Object?>> clientLinks = const [],
+    int? students,
+    int? families,
   }) {
     final validTrips = trips.where((t) => t.status != null).toList()
       ..sort((a, b) => a.shiftOrder.compareTo(b.shiftOrder));
@@ -126,9 +142,8 @@ class DriverHomeDto {
       rejectionReason: onboarding.rejectionReason,
       todayTrip: selectedDto?.toDomain(),
       laterShiftLabel: laterShiftLabel,
-      studentCount: activeStudents,
-      // TODO(VAN-66): Map family app membership when client links expose it.
-      familiesInApp: null,
+      studentCount: students ?? activeStudents,
+      familiesInApp: families,
       // TODO(VAN-66): Map nextConfirmation and contactLabel when the API supplies
       // stops and contact details; enable confirmation after its endpoint exists.
       nextConfirmation: null,

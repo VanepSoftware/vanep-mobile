@@ -88,11 +88,19 @@ if [ "$kind" = "emulator" ]; then
   before=" $(list_devices | cut -d'|' -f2 | tr '\n' ' ')"
   echo "Ligando emulador $val..."
   log="${TMPDIR:-/tmp}/flutter-emulator-$val.log"
-  # setsid desvincula o emulador do terminal do Zed (senão ele fecha com a task)
-  if command -v setsid >/dev/null 2>&1; then
-    setsid -f "${FLUTTER[@]}" emulators --launch "$val" >"$log" 2>&1
+  # Desvincula o emulador do terminal do Zed (senão ele morre com a task).
+  # Android: chama o binário do emulator direto (o `flutter emulators --launch`
+  # é filho da task e morre junto; macOS não tem setsid).
+  EMU=""
+  for root in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" "$HOME/Android/Sdk" "$HOME/Library/Android/sdk"; do
+    [ -n "$root" ] && [ -x "$root/emulator/emulator" ] && EMU="$root/emulator/emulator" && break
+  done
+  if [ -n "$EMU" ] && "$EMU" -list-avds 2>/dev/null | grep -qx "$val"; then
+    (nohup "$EMU" -avd "$val" </dev/null >"$log" 2>&1 &)
+  elif command -v setsid >/dev/null 2>&1; then
+    setsid -f "${FLUTTER[@]}" emulators --launch "$val" </dev/null >"$log" 2>&1
   else
-    nohup "${FLUTTER[@]}" emulators --launch "$val" >"$log" 2>&1 &
+    (nohup "${FLUTTER[@]}" emulators --launch "$val" </dev/null >"$log" 2>&1 &)
   fi
 
   if [ "$MODE" = "emulator" ]; then

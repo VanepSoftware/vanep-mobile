@@ -1,3 +1,4 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
@@ -23,6 +24,7 @@ import 'package:vanep_mobile/modules/client_proposals/client_proposals_container
 import 'package:vanep_mobile/modules/client_vans/client_vans_container.dart';
 import 'package:vanep_mobile/modules/contract_readiness/contract_readiness_container.dart';
 import 'package:vanep_mobile/modules/conversations/conversations_container.dart';
+import 'package:vanep_mobile/modules/conversations/data/realtime/app_activity_streams.dart';
 import 'package:vanep_mobile/modules/dependents/dependents_container.dart';
 import 'package:vanep_mobile/modules/driver/driver_container.dart';
 import 'package:vanep_mobile/modules/driver_service_areas/driver_service_areas_container.dart';
@@ -30,7 +32,9 @@ import 'package:vanep_mobile/modules/driver_van_central/driver_van_central_conta
 import 'package:vanep_mobile/modules/driver_van_students/driver_van_students_container.dart';
 import 'package:vanep_mobile/modules/driver_documents/driver_documents_container.dart';
 import 'package:vanep_mobile/modules/driver_professional_data/driver_professional_data_container.dart';
+import 'package:vanep_mobile/modules/family_invite/family_invite_container.dart';
 import 'package:vanep_mobile/modules/driver_vans/driver_vans_container.dart';
+import 'package:vanep_mobile/modules/notifications/notifications_container.dart';
 import 'package:vanep_mobile/modules/drivers/drivers_container.dart';
 import 'package:vanep_mobile/modules/driver_proposals/driver_proposals_container.dart';
 import 'package:vanep_mobile/modules/driver_search/driver_search_container.dart';
@@ -93,13 +97,22 @@ Future<void> main() async {
   registerDriverVansDependencies(getIt);
   registerDriverDocumentsDependencies(getIt);
   registerDriverProfessionalDataDependencies(getIt);
+  registerFamilyInviteDependencies(getIt);
   registerDriverVanCentralDependencies(getIt);
   registerDriverVanStudentsDependencies(getIt);
-  registerConversationsDependencies(getIt);
+  registerConversationsDependencies(
+    getIt,
+    reportError: (error, stackTrace) => firebaseEnabled
+        ? FirebaseCrashlytics.instance.recordError(error, stackTrace)
+        : debugPrint('$error\n$stackTrace'),
+    foregroundChanges: watchAppForeground(),
+    reachabilityChanges: watchReachability(Connectivity()),
+  );
   registerClientHomeDependencies(getIt);
   registerClientProposalsDependencies(getIt);
   registerClientVansDependencies(getIt);
   registerDriverProposalsDependencies(getIt);
+  registerNotificationsDependencies(getIt);
 
   final themePreference = await getIt<GetThemePreference>()();
   runApp(

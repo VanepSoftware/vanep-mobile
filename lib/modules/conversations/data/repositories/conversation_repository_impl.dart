@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 
 import 'package:vanep_mobile/core/result/result.dart';
-import 'package:vanep_mobile/modules/conversations/data/datasources/conversation_realtime_datasource.dart';
+import 'package:vanep_mobile/modules/conversations/data/datasources/conversation_events_datasource.dart';
 import 'package:vanep_mobile/modules/conversations/data/datasources/conversation_remote_datasource.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation_message.dart';
@@ -38,7 +38,7 @@ class ConversationRepositoryImpl implements ConversationRepository {
   });
 
   final ConversationRemoteDataSource remote;
-  final ConversationRealtimeDataSource realtime;
+  final ConversationEventsDataSource realtime;
 
   @override
   Future<Result<ConversationFailure, List<Conversation>>>
@@ -69,9 +69,32 @@ class ConversationRepositoryImpl implements ConversationRepository {
   }
 
   @override
+  Future<Result<ConversationFailure, List<ConversationMessage>>>
+  listMessagesAfter({
+    required String conversationToken,
+    required String afterMessageToken,
+  }) {
+    return guardConversationCall(
+      () => remote.listMessagesAfter(
+        conversationToken: conversationToken,
+        afterMessageToken: afterMessageToken,
+      ),
+    );
+  }
+
+  @override
+  Stream<ConversationRealtimeEvent> watchEvents() => realtime.events;
+
+  @override
   Stream<ConversationRealtimeEvent> watchConversation(
     String conversationToken,
   ) {
-    return realtime.watchConversation(conversationToken);
+    return realtime.events.where(
+      (event) => switch (event) {
+        ConversationMessageReceived(conversationToken: final received) =>
+          received == conversationToken,
+        ConversationRealtimeReconnected() => true,
+      },
+    );
   }
 }
