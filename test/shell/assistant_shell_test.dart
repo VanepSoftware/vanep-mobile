@@ -1,3 +1,5 @@
+import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_students_cubit.dart';
+import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_students_state.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/pages/assistant_students_page.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/pages/assistant_vans_page.dart';
 import 'package:bloc_test/bloc_test.dart';
@@ -29,6 +31,20 @@ import '../modules/profile/profile_mocks.dart';
 class MockAssistantVanSelectorCubit extends MockCubit<AssistantVanSelectorState>
     implements AssistantVanSelectorCubit {}
 
+class MockAssistantStudentsCubit extends MockCubit<AssistantStudentsState>
+    implements AssistantStudentsCubit {}
+
+MockAssistantStudentsCubit idleStudentsCubit() {
+  final cubit = MockAssistantStudentsCubit();
+  whenListen(
+    cubit,
+    const Stream<AssistantStudentsState>.empty(),
+    initialState: const AssistantStudentsState(),
+  );
+  when(cubit.loadStudents).thenAnswer((_) async {});
+  return cubit;
+}
+
 const tVan1 = AssistantVan(
   token: 'van-1',
   driverToken: 'driver-1',
@@ -51,6 +67,7 @@ Widget buildTestHarness({
   required AssistantVanSelectorCubit vanSelectorCubit,
   required AuthCubit authCubit,
   required ProfileSummaryCubit profileSummaryCubit,
+  AssistantStudentsCubit? studentsCubit,
 }) {
   return MaterialApp(
     localizationsDelegates: const [
@@ -66,6 +83,9 @@ Widget buildTestHarness({
         BlocProvider<AuthCubit>.value(value: authCubit),
         BlocProvider<AssistantVanSelectorCubit>.value(value: vanSelectorCubit),
         BlocProvider<ProfileSummaryCubit>.value(value: profileSummaryCubit),
+        BlocProvider<AssistantStudentsCubit>.value(
+          value: studentsCubit ?? idleStudentsCubit(),
+        ),
       ],
       child: const AssistantShell(
         profile: FakeUserProfile(
@@ -138,18 +158,22 @@ void main() {
       ),
     );
 
+    final studentsCubit = idleStudentsCubit();
     await tester.pumpWidget(
       buildTestHarness(
         vanSelectorCubit: vanSelectorCubit,
         authCubit: authCubit,
         profileSummaryCubit: profileSummaryCubit,
+        studentsCubit: studentsCubit,
       ),
     );
 
     await tester.tap(find.bySemanticsLabel('Alunos'));
     await tester.pump();
 
-    expect(find.byType(AssistantStudentsPage), findsOneWidget);
+    expect(find.byType(AssistantStudentsBody), findsOneWidget);
+    expect(find.text('Renault Master • ABC-1234'), findsNothing);
+    verify(studentsCubit.loadStudents).called(1);
 
     await tester.tap(find.bySemanticsLabel('Vans'));
     await tester.pump();

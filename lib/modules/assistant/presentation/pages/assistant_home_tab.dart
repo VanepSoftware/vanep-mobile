@@ -226,7 +226,7 @@ class AssistantHomeStatusContent extends StatelessWidget {
           invite: invite,
           daysLeft: daysUntilInviteExpires(invite.expiresAt, DateTime.now()),
           onAccept: () => cubit.answerInvite(InviteResponse.accept),
-          onReject: () => cubit.answerInvite(InviteResponse.reject),
+          onDecline: () => cubit.answerInvite(InviteResponse.reject),
         ),
         gap,
         AssistantCapabilitiesList.ofApp(l10n),

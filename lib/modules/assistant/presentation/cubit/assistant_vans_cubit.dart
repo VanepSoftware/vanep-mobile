@@ -7,14 +7,44 @@ import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_vans
 class AssistantVansCubit extends Cubit<AssistantVansState> {
   AssistantVansCubit({
     required this.findAssistantVans,
-    required this.respondToInvite,
+    required this.respondToAssistantInvite,
   }) : super(const AssistantVansState());
 
   final FindAssistantVans findAssistantVans;
-  final RespondToAssistantInvite respondToInvite;
+  final RespondToAssistantInvite respondToAssistantInvite;
 
   Future<void> loadVans() async {
     emit(const AssistantVansState());
+    await _fetch();
+  }
+
+  Future<void> respondToInvite(InviteResponse response) async {
+    final invite = state.overview?.pendingInvite;
+    if (invite == null || state.respondingInvite != null) return;
+
+    emit(state.copyWith(respondingInvite: response));
+    final result = await respondToAssistantInvite(invite.token, response);
+    if (isClosed) return;
+
+    final failure = result.errorOrNull;
+    if (failure != null) {
+      emit(
+        state.copyWith(
+          clearRespondingInvite: true,
+          notice: InviteResponseFailedNotice(failure),
+        ),
+      );
+      return;
+    }
+    await _fetch(notice: InviteRespondedNotice(response));
+  }
+
+  void clearNotice() {
+    if (state.notice == null) return;
+    emit(state.copyWith());
+  }
+
+  Future<void> _fetch({AssistantVansNotice? notice}) async {
     final result = await findAssistantVans();
     if (isClosed) return;
     emit(
@@ -22,29 +52,14 @@ class AssistantVansCubit extends Cubit<AssistantVansState> {
         (failure) => AssistantVansState(
           status: AssistantVansStatus.loadFailed,
           failure: failure,
+          notice: notice,
         ),
         (overview) => AssistantVansState(
           status: AssistantVansStatus.ready,
           overview: overview,
+          notice: notice,
         ),
       ),
-    );
-  }
-
-  Future<void> answerInvite(InviteResponse response) async {
-    final invite = state.overview?.pendingInvite;
-    if (invite == null) return;
-    final result = await respondToInvite(invite.token, response);
-    if (isClosed) return;
-    await result.fold(
-      (failure) async => emit(
-        AssistantVansState(
-          status: AssistantVansStatus.ready,
-          overview: state.overview,
-          failure: failure,
-        ),
-      ),
-      (_) => loadVans(),
     );
   }
 }

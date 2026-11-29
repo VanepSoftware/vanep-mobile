@@ -67,12 +67,7 @@ class DependentListRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    dependent.isDefault
-                        ? l10n.dependentsTitleWithDefault(
-                            firstName,
-                            l10n.dependentsDefaultBadge,
-                          )
-                        : firstName,
+                    firstName,
                     style: context.typography.cardTitle.copyWith(fontSize: 15),
                   ),
                   if (isIncomplete) ...[
