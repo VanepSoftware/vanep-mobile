@@ -52,7 +52,6 @@ const sampleDependents = [
     token: 'dep-1',
     name: 'Ana Silva',
     birthDate: '2018-03-10',
-    isDefault: true,
     school: DependentSchoolDto(token: 'sch-1', name: 'Colégio Horizonte'),
   ),
   DependentDto(

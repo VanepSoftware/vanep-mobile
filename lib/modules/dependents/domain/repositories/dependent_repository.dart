@@ -15,7 +15,5 @@ abstract class DependentRepository {
     required DependentChanges changes,
   });
 
-  Future<Result<DependentFailure, Dependent>> markAsDefault(String token);
-
   Future<Result<DependentFailure, void>> removeDependent(String token);
 }

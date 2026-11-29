@@ -377,9 +377,6 @@
   "dependentsAdd": "Add dependent",
   "dependentsRetry": "Try again",
   "dependentsLoadError": "Could not load your dependents.",
-  "dependentsDefaultBadge": "Default",
-  "dependentsSetDefault": "Set as default",
-  "dependentsDefaultUpdated": "Default dependent updated.",
   "dependentsAgeYears": "{count, plural, =0{under 1 year} =1{1 year} other{{count} years}}",
   "@dependentsAgeYears": {
     "placeholders": {
@@ -1564,20 +1561,7 @@
   "mapAdjustAction": "Adjust on map",
   "dependentsAddTooltip": "Add dependent",
   "dependentsIncomplete": "Incomplete profile",
-  "dependentsTitleWithDefault": "{name} · {badge}",
-  "@dependentsTitleWithDefault": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "badge": {
-        "type": "String"
-      }
-    }
-  },
   "dependentDetailCaption": "Dependent",
-  "dependentDetailMoreOptions": "More options",
-  "dependentDetailDefaultNote": "default dependent",
   "dependentDetailGroupSchool": "School and routine",
   "dependentDetailGroupVan": "Van and contract",
   "dependentDetailGroupRegistration": "Registration",

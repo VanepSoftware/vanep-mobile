@@ -39,9 +39,9 @@ void main() {
   });
 
   test('404 maps to not found', () async {
-    when(() => remote.markAsDefault(any())).thenThrow(dioFailure(404));
+    when(() => remote.removeDependent(any())).thenThrow(dioFailure(404));
 
-    final result = await repository.markAsDefault('dep-helena');
+    final result = await repository.removeDependent('dep-helena');
 
     expect(result.errorOrNull, const DependentNotFoundFailure());
   });
@@ -145,9 +145,8 @@ void main() {
     }
 
     test('on create is always the city', () async {
-      when(
-        () => remote.createDependent(any()),
-      ).thenThrow(dioFailure(404, body: dependentNotFoundProblem));
+      when(() => remote.createDependent(any()))
+          .thenThrow(dioFailure(404, body: dependentNotFoundProblem));
 
       final result = await repository.createDependent(
         buildDependentChangesForCreate(const DependentDraft(name: 'Helena')),

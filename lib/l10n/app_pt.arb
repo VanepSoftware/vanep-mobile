@@ -290,9 +290,6 @@
   "dependentsAdd": "Adicionar dependente",
   "dependentsRetry": "Tentar novamente",
   "dependentsLoadError": "Não foi possível carregar seus dependentes.",
-  "dependentsDefaultBadge": "Padrão",
-  "dependentsSetDefault": "Definir como padrão",
-  "dependentsDefaultUpdated": "Dependente padrão atualizado.",
   "dependentsAgeYears": "{count, plural, =0{menos de 1 ano} =1{1 ano} other{{count} anos}}",
   "@dependentsAgeYears": {
     "placeholders": {
@@ -760,10 +757,7 @@
   "mapAdjustAction": "Ajustar no mapa",
   "dependentsAddTooltip": "Adicionar dependente",
   "dependentsIncomplete": "Cadastro incompleto",
-  "dependentsTitleWithDefault": "{name} · {badge}",
   "dependentDetailCaption": "Dependente",
-  "dependentDetailMoreOptions": "Mais opções",
-  "dependentDetailDefaultNote": "dependente padrão",
   "dependentDetailGroupSchool": "Escola e rotina",
   "dependentDetailGroupVan": "Van e contrato",
   "dependentDetailGroupRegistration": "Cadastro",

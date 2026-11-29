@@ -167,7 +167,6 @@ final sampleDependents = [
     token: 'dep-1',
     name: 'Ana Oliveira',
     birthDate: '${DateTime.now().year - 8}-01-10',
-    isDefault: true,
     address: const DependentAddressDto(
       token: 'dep-addr-1',
       street: 'QNL 5 Conjunto F',
