@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/formatters/cpf_input_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
+import 'package:vanep_mobile/core/ui/vanep_legal_consent_text.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
@@ -288,8 +289,7 @@ class _AssistantLeanSignupPageState extends State<AssistantLeanSignupPage> {
                         onTap: state.isSubmittingSignup
                             ? null
                             : () => cubit.updateAcceptTerms(!state.acceptTerms),
-                        child: Text(
-                          l10n.assistantSignupAcceptTerms,
+                        child: VanepLegalConsentText(
                           style: context.typography.cardSubtitle.copyWith(
                             color: state.fieldErrors.containsKey(
                               AssistantSignupField.acceptTerms,

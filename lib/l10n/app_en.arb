@@ -669,7 +669,6 @@
   "assistantSignupPasswordHint": "Create a strong password",
   "assistantSignupFieldPasswordConfirmation": "Confirm password",
   "assistantSignupPasswordConfirmationHint": "Repeat password",
-  "assistantSignupAcceptTerms": "I have read and agree to the Terms of Service",
   "assistantSignupSubmit": "Complete registration",
   "assistantSignupSuccess": "Assistant account created successfully! Log in to continue.",
   "assistantSignupErrorNameRequired": "Enter your full name.",

@@ -463,7 +463,6 @@
   "assistantSignupPasswordHint": "Crie uma senha forte",
   "assistantSignupFieldPasswordConfirmation": "Confirmar senha",
   "assistantSignupPasswordConfirmationHint": "Repita a senha",
-  "assistantSignupAcceptTerms": "Li e aceito os Termos de Uso",
   "assistantSignupSubmit": "Concluir cadastro",
   "assistantSignupSuccess": "Conta de assistente criada com sucesso! Entre para continuar.",
   "assistantSignupErrorNameRequired": "Informe seu nome completo.",
