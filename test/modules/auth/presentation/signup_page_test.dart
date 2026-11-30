@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/domain/gender.dart';
+import 'package:vanep_mobile/core/legal/legal_page.dart';
+import 'package:vanep_mobile/core/legal/legal_page_opener.dart';
 import 'package:vanep_mobile/core/ui/vanep_gender_select.dart';
 import 'package:vanep_mobile/modules/auth/domain/failures/account_failure.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/account_field.dart';
@@ -20,6 +22,7 @@ import 'package:vanep_mobile/modules/auth/presentation/cubit/start_session.dart'
 import 'package:vanep_mobile/modules/auth/presentation/pages/email_code_verification_page.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/signup_page.dart';
 
+import '../../../core/legal/legal_mocks.dart';
 import '../account_fixtures.dart';
 import 'auth_presentation_mocks.dart';
 import 'auth_test_harness.dart';
@@ -174,6 +177,26 @@ void main() {
     expect(find.text('Ana Cliente'), findsOneWidget);
     expect(find.text('Sou pai/responsável'), findsOneWidget);
     verify(() => cubit.updateAcceptTerms(false)).called(1);
+  });
+
+  testWidgets('the terms link opens the document without accepting', (
+    tester,
+  ) async {
+    final opener = MockLegalPageOpener();
+    when(() => opener.openLegalPage(LegalPage.termsOfUse))
+        .thenAnswer((_) async => true);
+    getIt.registerSingleton<LegalPageOpener>(opener);
+    addTearDown(getIt.reset);
+    givenState(
+      const SignupState(form: SignupForm(type: UserType.driver), stepIndex: 3),
+    );
+    useTallScreen(tester);
+
+    await tester.pumpWidget(authTestApp(signupPage()));
+    await tester.tapOnText(find.textRange.ofSubstring('Termos de Uso'));
+
+    verify(() => opener.openLegalPage(LegalPage.termsOfUse)).called(1);
+    verifyNever(() => cubit.updateAcceptTerms(any()));
   });
 
   testWidgets('field issues are shown under their fields', (tester) async {

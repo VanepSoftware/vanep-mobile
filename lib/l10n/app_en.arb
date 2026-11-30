@@ -83,7 +83,17 @@
   "signupFieldGender": "Sex",
   "signupFieldCnpj": "CNPJ (yours or your company's)",
   "signupFieldExperienceYears": "Years of experience",
-  "signupAcceptTerms": "I accept the terms of use",
+  "legalConsentSentence": "I have read and agree to the {termsOfUse} and the {privacyPolicy}",
+  "@legalConsentSentence": {
+    "description": "Sign-up consent; both placeholders become links",
+    "placeholders": {
+      "termsOfUse": { "type": "String" },
+      "privacyPolicy": { "type": "String" }
+    }
+  },
+  "legalTermsOfUse": "Terms of Use",
+  "legalPrivacyPolicy": "Privacy Policy",
+  "legalPageOpenFailure": "Couldn't open the page. Try again.",
   "emailCodeSentTo": "We sent a 6-digit code to {email}.",
   "@emailCodeSentTo": {
     "placeholders": {
@@ -659,7 +669,6 @@
   "assistantSignupPasswordHint": "Create a strong password",
   "assistantSignupFieldPasswordConfirmation": "Confirm password",
   "assistantSignupPasswordConfirmationHint": "Repeat password",
-  "assistantSignupAcceptTerms": "I have read and agree to the Terms of Service",
   "assistantSignupSubmit": "Complete registration",
   "assistantSignupSuccess": "Assistant account created successfully! Log in to continue.",
   "assistantSignupErrorNameRequired": "Enter your full name.",
