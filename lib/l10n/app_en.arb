@@ -83,7 +83,6 @@
   "signupFieldGender": "Sex",
   "signupFieldCnpj": "CNPJ (yours or your company's)",
   "signupFieldExperienceYears": "Years of experience",
-  "signupAcceptTerms": "I accept the terms of use",
   "legalConsentSentence": "I have read and agree to the {termsOfUse} and the {privacyPolicy}",
   "@legalConsentSentence": {
     "description": "Sign-up consent; both placeholders become links",

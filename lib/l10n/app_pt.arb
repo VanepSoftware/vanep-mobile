@@ -66,7 +66,6 @@
   "signupFieldGender": "Sexo",
   "signupFieldCnpj": "CNPJ (próprio ou da empresa)",
   "signupFieldExperienceYears": "Anos de experiência",
-  "signupAcceptTerms": "Aceito os termos de uso",
   "legalConsentSentence": "Li e aceito os {termsOfUse} e a {privacyPolicy}",
   "legalTermsOfUse": "Termos de Uso",
   "legalPrivacyPolicy": "Política de Privacidade",
