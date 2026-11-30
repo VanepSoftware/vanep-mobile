@@ -24,7 +24,10 @@ void main() {
   );
   late List<String> openedContracts;
 
-  Future<void> pumpAccepted(WidgetTester tester) async {
+  Future<void> pumpAccepted(
+    WidgetTester tester, {
+    AcceptedDocumentStep documentStep = AcceptedDocumentStep.generating,
+  }) async {
     openedContracts = [];
     tester.view.physicalSize = const Size(430, 2000);
     tester.view.devicePixelRatio = 1;
@@ -39,6 +42,7 @@ void main() {
                   request: testProposalForSiblings,
                   proposal: accepted,
                   onOpenContract: openedContracts.add,
+                  documentStep: documentStep,
                 ),
               ),
             ),
@@ -109,6 +113,61 @@ void main() {
     expect(find.textContaining('prazo'), findsNothing);
   });
 
+  bool isCurrent(WidgetTester tester, String label) {
+    final step = tester.widget<AcceptedStep>(
+      find.ancestor(of: find.text(label), matching: find.byType(AcceptedStep)),
+    );
+    return step.state == AcceptedStepState.current;
+  }
+
+  testWidgets('a ready PDF moves on to your signature', (tester) async {
+    await pumpAccepted(tester, documentStep: AcceptedDocumentStep.ready);
+
+    expect(
+      find.text('Seu contrato está pronto para revisar e assinar.'),
+      findsOneWidget,
+    );
+    expect(find.text('Estamos preparando o seu contrato.'), findsNothing);
+    expect(find.text('Pronto'), findsOneWidget);
+    expect(find.text('Gerando'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(isCurrent(tester, 'Documento do contrato'), isFalse);
+    expect(isCurrent(tester, 'Sua assinatura'), isTrue);
+    expect(find.textContaining('Falta'), findsNothing);
+    expect(find.text('Ver contrato'), findsOneWidget);
+  });
+
+  testWidgets('a slow PDF stops spinning and says it is late', (tester) async {
+    await pumpAccepted(tester, documentStep: AcceptedDocumentStep.slow);
+
+    expect(
+      find.text(
+        'Está demorando mais que o normal. Avisamos quando ficar pronto.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Estamos preparando o seu contrato.'), findsOneWidget);
+    expect(isCurrent(tester, 'Documento do contrato'), isTrue);
+    expect(isCurrent(tester, 'Sua assinatura'), isFalse);
+  });
+
+  testWidgets('a PDF that failed stops spinning and says the team is on it', (
+    tester,
+  ) async {
+    await pumpAccepted(tester, documentStep: AcceptedDocumentStep.unavailable);
+
+    expect(
+      find.text(
+        'Houve um problema com o PDF e a equipe Vanep já está resolvendo. '
+        'Avisamos quando ficar pronto.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(isCurrent(tester, 'Documento do contrato'), isTrue);
+  });
+
   testWidgets('view contract opens the contract and sign later closes', (
     tester,
   ) async {
@@ -136,7 +195,7 @@ void main() {
   });
 }
 
-// The step of the contract document spins, so the page never settles.
+// The step of the contract document may spin, so the page never settles.
 Future<void> settleRoute(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));

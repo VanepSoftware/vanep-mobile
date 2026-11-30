@@ -6,15 +6,20 @@ import 'package:vanep_mobile/app.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_accepted_page.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 
 import 'app_negotiation_routes_test.dart' show negotiationRouteHarness;
 import 'modules/contracts/contracts_fixtures.dart';
+import 'modules/client_proposals/client_proposals_fixtures.dart';
 import 'modules/contracts/contracts_mocks.dart';
+import 'modules/negotiations/negotiations_fixtures.dart';
 
 void main() {
   late List<String> openedTokens;
@@ -86,5 +91,164 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(VanepComingSoonPage), findsOneWidget);
+  });
+
+  group('"Proposta aceita" follows the contract PDF', () {
+    ContractDetailState stateWith(ContractDocumentInfo document) {
+      return ContractDetailState(
+        status: ContractDetailStatus.ready,
+        contract: TestContract(
+          token: 'c1',
+          status: ContractStatus.awaitingSignatures,
+          items: const [TestContractItem()],
+          document: document,
+        ),
+        summary: TestContractSummary(),
+      );
+    }
+
+    final pending = stateWith(const TestContractDocumentInfo.pending());
+
+    late List<MockContractDetailCubit> cubits;
+
+    MockContractDetailCubit cubitWith(
+      ContractDetailState initial, [
+      Stream<ContractDetailState> changes = const Stream.empty(),
+    ]) {
+      final cubit = MockContractDetailCubit();
+      whenListen(cubit, changes, initialState: initial);
+      when(cubit.load).thenAnswer((_) async {});
+      when(cubit.pause).thenReturn(null);
+      when(cubit.resume).thenReturn(null);
+      when(() => cubit.isClosed).thenReturn(false);
+      return cubit;
+    }
+
+    setUp(() {
+      cubits = [];
+      getIt
+        ..unregister<ContractDetailCubit>()
+        ..registerFactoryParam<ContractDetailCubit, String, void>((token, _) {
+          openedTokens.add(token);
+          return cubits.removeAt(0);
+        });
+    });
+
+    Future<void> pumpAccepted(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(430, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        negotiationRouteHarness(
+          UserType.client,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => openProposalAccepted(
+                context,
+                testProposalForSiblings,
+                TestProposal(
+                  status: ProposalStatus.accepted,
+                  items: testVersion2.items,
+                  contractToken: 'c1',
+                ),
+              ),
+              child: const Text('Abrir'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('the document step moves on once the PDF is ready', (
+      tester,
+    ) async {
+      final ready = stateWith(const TestContractDocumentInfo());
+      cubits.add(cubitWith(pending, Stream.value(ready)));
+
+      await pumpAccepted(tester);
+
+      expect(openedTokens, ['c1']);
+      expect(find.text('Pronto'), findsOneWidget);
+      expect(find.text('Gerando'), findsNothing);
+      expect(
+        find.text('Seu contrato está pronto para revisar e assinar.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a pending PDF keeps the step generating', (tester) async {
+      cubits.add(cubitWith(pending));
+
+      await pumpAccepted(tester);
+
+      expect(find.text('Gerando'), findsOneWidget);
+    });
+
+    testWidgets('the page waits while the contract detail is on top', (
+      tester,
+    ) async {
+      final accepted = cubitWith(pending);
+      cubits.addAll([accepted, cubitWith(pending)]);
+      await pumpAccepted(tester);
+
+      await tester.tap(find.text('Ver contrato'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      verify(accepted.pause).called(1);
+      verifyNever(accepted.resume);
+
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      verify(accepted.resume).called(1);
+      expect(find.byType(ProposalAcceptedPage), findsOneWidget);
+    });
+
+    test('each state of the contract is a step of the page', () {
+      ContractDetailState slow(ContractDocumentInfo document) {
+        final state = stateWith(document);
+        return ContractDetailState(
+          status: state.status,
+          contract: state.contract,
+          summary: state.summary,
+          isDocumentSlow: true,
+        );
+      }
+
+      expect(
+        acceptedDocumentStepOf(const ContractDetailState()),
+        AcceptedDocumentStep.generating,
+      );
+      expect(
+        acceptedDocumentStepOf(
+          const ContractDetailState(status: ContractDetailStatus.loading),
+        ),
+        AcceptedDocumentStep.generating,
+      );
+      expect(acceptedDocumentStepOf(pending), AcceptedDocumentStep.generating);
+      expect(
+        acceptedDocumentStepOf(slow(const TestContractDocumentInfo.pending())),
+        AcceptedDocumentStep.slow,
+      );
+      expect(
+        acceptedDocumentStepOf(stateWith(const TestContractDocumentInfo())),
+        AcceptedDocumentStep.ready,
+      );
+      expect(
+        acceptedDocumentStepOf(
+          stateWith(const TestContractDocumentInfo.failed()),
+        ),
+        AcceptedDocumentStep.unavailable,
+      );
+      expect(
+        acceptedDocumentStepOf(
+          const ContractDetailState(status: ContractDetailStatus.failed),
+        ),
+        AcceptedDocumentStep.slow,
+      );
+    });
   });
 }

@@ -23,6 +23,9 @@ import 'package:vanep_mobile/modules/auth/presentation/pages/login_page.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation.dart';
@@ -562,14 +565,67 @@ Future<void> openProposalAccepted(
     rolePageRoute<void>(
       context: context,
       settings: const RouteSettings(name: '/proposals/accepted'),
-      builder: (pageContext) => ProposalAcceptedPage(
-        request: request,
-        proposal: proposal,
-        onOpenContract: (contractToken) =>
-            openClientContract(pageContext, contractToken),
-      ),
+      builder: (pageContext) {
+        final contractToken = proposal.contractToken;
+        if (contractToken == null) {
+          return ProposalAcceptedPage(
+            request: request,
+            proposal: proposal,
+            onOpenContract: (token) => openClientContract(pageContext, token),
+          );
+        }
+        // The page follows the contract with the same automatic reads as its
+        // detail, so the document step moves on once the PDF is ready (D17).
+        return BlocProvider<ContractDetailCubit>(
+          create: (_) =>
+              getIt<ContractDetailCubit>(param1: contractToken)..load(),
+          child: ContractDocumentLifecycle(
+            child: BlocBuilder<ContractDetailCubit, ContractDetailState>(
+              builder: (context, state) => ProposalAcceptedPage(
+                request: request,
+                proposal: proposal,
+                documentStep: acceptedDocumentStepOf(state),
+                onOpenContract: (token) =>
+                    openContractFromAccepted(context, token),
+              ),
+            ),
+          ),
+        );
+      },
     ),
   );
+}
+
+// While the contract detail is on top it does its own reads, so the page
+// below waits, and reads the contract again when it comes back.
+Future<void> openContractFromAccepted(
+  BuildContext context,
+  String contractToken,
+) async {
+  final cubit = context.read<ContractDetailCubit>()..pause();
+  await openClientContract(context, contractToken);
+  if (!cubit.isClosed) cubit.resume();
+}
+
+// A contract that could not be read is shown as late: the family is told when
+// the PDF is ready.
+AcceptedDocumentStep acceptedDocumentStepOf(ContractDetailState state) {
+  return switch (state.status) {
+    ContractDetailStatus.initial ||
+    ContractDetailStatus.loading => AcceptedDocumentStep.generating,
+    ContractDetailStatus.failed ||
+    ContractDetailStatus.unavailable => AcceptedDocumentStep.slow,
+    ContractDetailStatus.ready => switch (contractDocumentViewOf(
+      state.contract?.document,
+      isSlow: state.isDocumentSlow,
+    )) {
+      ContractDocumentView.none ||
+      ContractDocumentView.ready => AcceptedDocumentStep.ready,
+      ContractDocumentView.generating => AcceptedDocumentStep.generating,
+      ContractDocumentView.slow => AcceptedDocumentStep.slow,
+      ContractDocumentView.unavailable => AcceptedDocumentStep.unavailable,
+    },
+  };
 }
 
 Future<void> openClientContract(BuildContext context, String contractToken) {

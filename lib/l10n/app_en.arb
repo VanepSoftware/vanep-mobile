@@ -2090,6 +2090,10 @@
     }
   },
   "proposalAcceptedSignLater": "Sign later",
+  "proposalAcceptedContractReady": "Your contract is ready to review and sign.",
+  "proposalAcceptedStepDocumentReady": "Ready",
+  "proposalAcceptedStepDocumentSlow": "It's taking longer than usual. We'll let you know when it's ready.",
+  "proposalAcceptedStepDocumentUnavailable": "There was a problem with the PDF and the Vanep team is already fixing it. We'll let you know when it's ready.",
   "proposalAcceptSheetTitle": "Accept the proposal",
   "proposalAcceptSheetDriver": "Driver",
   "proposalAcceptSheetAmount": "Amount",

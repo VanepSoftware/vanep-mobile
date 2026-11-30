@@ -23,17 +23,23 @@ const acceptedHeroTextMaxWidth = 300.0;
 
 enum AcceptedStepState { done, current, upcoming }
 
+// Where the contract PDF is, as the page shows it: the app wires the page to
+// the contract it follows (D17), so the step moves on once the PDF is ready.
+enum AcceptedDocumentStep { generating, slow, ready, unavailable }
+
 class ProposalAcceptedPage extends StatelessWidget {
   const ProposalAcceptedPage({
     required this.request,
     required this.proposal,
     required this.onOpenContract,
+    this.documentStep = AcceptedDocumentStep.generating,
     super.key,
   });
 
   final ClientServiceRequest request;
   final Proposal proposal;
   final ValueChanged<String> onOpenContract;
+  final AcceptedDocumentStep documentStep;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +47,7 @@ class ProposalAcceptedPage extends StatelessWidget {
     final children = formatRequestChildren(l10n, request);
     final acceptedAt = proposal.acceptedAt;
     final contractToken = proposal.contractToken;
+    final isDocumentReady = documentStep == AcceptedDocumentStep.ready;
 
     return Scaffold(
       backgroundColor: context.palette.surface,
@@ -53,7 +60,9 @@ class ProposalAcceptedPage extends StatelessWidget {
         children: [
           AcceptedHero(
             title: l10n.proposalAcceptedTitle,
-            subtitle: l10n.proposalAcceptedPreparingContract,
+            subtitle: isDocumentReady
+                ? l10n.proposalAcceptedContractReady
+                : l10n.proposalAcceptedPreparingContract,
           ),
           const SizedBox(height: 22),
           DetailSection(
@@ -97,15 +106,22 @@ class ProposalAcceptedPage extends StatelessWidget {
                 ),
                 AcceptedStep(
                   label: l10n.proposalAcceptedStepDocument,
-                  detail: l10n.proposalAcceptedStepDocumentHint,
-                  state: AcceptedStepState.current,
+                  detail: acceptedDocumentDetailOf(l10n, documentStep),
+                  state: isDocumentReady
+                      ? AcceptedStepState.done
+                      : AcceptedStepState.current,
                   showsConnector: true,
-                  trailing: AcceptedStepWorking(
-                    label: l10n.proposalAcceptedStepGenerating,
-                  ),
+                  trailing: documentStep == AcceptedDocumentStep.generating
+                      ? AcceptedStepWorking(
+                          label: l10n.proposalAcceptedStepGenerating,
+                        )
+                      : null,
                 ),
                 AcceptedStep(
                   label: l10n.proposalAcceptedStepYourSignature,
+                  state: isDocumentReady
+                      ? AcceptedStepState.current
+                      : AcceptedStepState.upcoming,
                   showsConnector: true,
                 ),
                 AcceptedStep(
@@ -146,6 +162,19 @@ class ProposalAcceptedPage extends StatelessWidget {
       ),
     );
   }
+}
+
+String acceptedDocumentDetailOf(
+  AppLocalizations l10n,
+  AcceptedDocumentStep step,
+) {
+  return switch (step) {
+    AcceptedDocumentStep.generating => l10n.proposalAcceptedStepDocumentHint,
+    AcceptedDocumentStep.slow => l10n.proposalAcceptedStepDocumentSlow,
+    AcceptedDocumentStep.ready => l10n.proposalAcceptedStepDocumentReady,
+    AcceptedDocumentStep.unavailable =>
+      l10n.proposalAcceptedStepDocumentUnavailable,
+  };
 }
 
 class AcceptedHero extends StatelessWidget {
@@ -290,8 +319,7 @@ class AcceptedStep extends StatelessWidget {
   }
 }
 
-// The contract PDF is generated right after the acceptance (D17), so this
-// step is shown as being worked on, without reading the contract.
+// The spinner of the step whose PDF the back is generating (D17).
 class AcceptedStepWorking extends StatelessWidget {
   const AcceptedStepWorking({required this.label, super.key});
 
