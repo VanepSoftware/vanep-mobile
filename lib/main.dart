@@ -13,6 +13,7 @@ import 'package:vanep_mobile/core/app_update/min_app_version.dart';
 import 'package:vanep_mobile/core/crash_reporting/crash_reporting.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/environment/environment.dart';
+import 'package:vanep_mobile/core/legal/legal_container.dart';
 import 'package:vanep_mobile/core/media/media_container.dart';
 import 'package:vanep_mobile/core/location/location_container.dart';
 import 'package:vanep_mobile/core/places/places_container.dart';
@@ -93,6 +94,7 @@ Future<void> main() async {
   registerLocationDependencies(getIt);
   registerShareDependencies(getIt);
   registerPhoneDependencies(getIt);
+  registerLegalDependencies(getIt);
   registerDriverServiceAreasDependencies(getIt);
   registerDriverSearchDependencies(getIt);
   registerIbgeLocationsDependencies(getIt);
