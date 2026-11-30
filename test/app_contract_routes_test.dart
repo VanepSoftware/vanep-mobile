@@ -28,9 +28,11 @@ import 'modules/negotiations/negotiations_fixtures.dart';
 void main() {
   late List<String> openedTokens;
 
+  late MockContractDetailCubit cubit;
+
   setUp(() {
     openedTokens = [];
-    final cubit = MockContractDetailCubit();
+    cubit = MockContractDetailCubit();
     whenListen(
       cubit,
       const Stream<ContractDetailState>.empty(),
@@ -45,6 +47,7 @@ void main() {
       ),
     );
     when(cubit.load).thenAnswer((_) async {});
+    when(cubit.refresh).thenAnswer((_) async {});
     getIt.registerFactoryParam<ContractDetailCubit, String, void>((token, _) {
       openedTokens.add(token);
       return cubit;
@@ -53,11 +56,14 @@ void main() {
 
   tearDown(getIt.reset);
 
-  void registerDocument(List<String> versions) {
+  void registerDocument(
+    List<String> versions, {
+    Stream<ContractDocumentState> changes = const Stream.empty(),
+  }) {
     final document = MockContractDocumentCubit();
     whenListen(
       document,
-      const Stream<ContractDocumentState>.empty(),
+      changes,
       initialState: const ContractDocumentState(
         status: ContractDocumentStatus.failed,
       ),
@@ -289,6 +295,24 @@ void main() {
 
     expect(find.byType(ContractPdfPage), findsOneWidget);
     expect(versions, ['c1 abc']);
+  });
+
+  testWidgets('a PDF that is not ready reads the contract again', (
+    tester,
+  ) async {
+    registerDocument(
+      [],
+      changes: Stream.value(
+        const ContractDocumentState(status: ContractDocumentStatus.notReady),
+      ),
+    );
+    await openContract(tester);
+
+    await tester.tap(find.text('Contrato em PDF'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ContractPdfPage), findsNothing);
+    verify(cubit.refresh).called(1);
   });
 
   testWidgets('review and sign opens the review of the contract', (

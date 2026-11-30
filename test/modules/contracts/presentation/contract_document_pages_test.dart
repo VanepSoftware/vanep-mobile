@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -84,6 +86,59 @@ void main() {
   }
 
   group('the PDF viewer', () {
+    testWidgets('a PDF that is not ready closes back to the contract', (
+      tester,
+    ) async {
+      final changes = StreamController<ContractDocumentState>();
+      addTearDown(changes.close);
+      whenListen(
+        document,
+        changes.stream,
+        initialState: const ContractDocumentState(
+          status: ContractDocumentStatus.loading,
+        ),
+      );
+      ContractDocumentExit? exit;
+      await tester.pumpWidget(
+        localizedHarness(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                exit = await Navigator.of(context).push<ContractDocumentExit>(
+                  MaterialPageRoute(
+                    builder: (_) => BlocProvider<ContractDocumentCubit>.value(
+                      value: document,
+                      child: ContractPdfPage(
+                        pagesBuilder: pages.build,
+                        actions: ContractPdfActions(
+                          onShare: (_) async => true,
+                          onSave: (_) async => FileSaveOutcome.saved,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+              child: const Text('abrir'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('abrir'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      changes.add(
+        const ContractDocumentState(status: ContractDocumentStatus.notReady),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.byType(ContractPdfPage), findsNothing);
+      expect(exit, ContractDocumentExit.notReady);
+      expect(find.text('Não foi possível abrir o contrato'), findsNothing);
+    });
+
     testWidgets('says it is opening while it downloads', (tester) async {
       await pumpPdf(
         tester,

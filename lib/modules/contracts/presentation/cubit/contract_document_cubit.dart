@@ -2,10 +2,16 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/download_contract_document.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
 
-enum ContractDocumentStatus { initial, loading, ready, failed }
+// notReady: the back answered that the PDF is not finished (an old screen),
+// which is not a connection failure.
+enum ContractDocumentStatus { initial, loading, ready, failed, notReady }
+
+// What a PDF page tells the contract detail when it closes by itself.
+enum ContractDocumentExit { notReady }
 
 class ContractDocumentState extends Equatable {
   const ContractDocumentState({
@@ -46,6 +52,8 @@ class ContractDocumentCubit extends Cubit<ContractDocumentState> {
         status: ContractDocumentStatus.ready,
         pdf: pdf,
       ),
+      Err(error: ContractFailure.documentNotReady) =>
+        const ContractDocumentState(status: ContractDocumentStatus.notReady),
       Err() => const ContractDocumentState(
         status: ContractDocumentStatus.failed,
       ),

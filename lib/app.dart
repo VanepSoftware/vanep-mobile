@@ -692,16 +692,16 @@ Future<void> openContractClauses(
 }
 
 Future<void> openContractPdf(BuildContext context, Contract contract) async {
-  final document = contract.document;
-  if (document == null) return;
-  await Navigator.of(context).push(
-    rolePageRoute<void>(
+  final version = contract.document?.readyVersion;
+  if (version == null) return;
+  final exit = await Navigator.of(context).push(
+    rolePageRoute<ContractDocumentExit>(
       context: context,
       settings: const RouteSettings(name: '/contracts/pdf'),
       builder: (_) => BlocProvider<ContractDocumentCubit>(
         create: (_) => getIt<ContractDocumentCubit>(
           param1: contract.token,
-          param2: document.pdfSha256,
+          param2: version,
         )..load(),
         child: ContractPdfPage(
           actions: ContractPdfActions(
@@ -713,6 +713,15 @@ Future<void> openContractPdf(BuildContext context, Contract contract) async {
       ),
     ),
   );
+  if (context.mounted) refreshContractAfter(context, exit);
+}
+
+// A PDF page closes by itself when the back says the PDF is not finished;
+// the detail then reads the contract again and shows its notice.
+void refreshContractAfter(BuildContext context, ContractDocumentExit? exit) {
+  if (exit == ContractDocumentExit.notReady) {
+    context.read<ContractDetailCubit>().refresh();
+  }
 }
 
 Future<bool> shareContractPdf(ContractPdf pdf) async {
@@ -730,11 +739,11 @@ Future<void> openContractReview(
   required ContractSummary summary,
   required ContractDetailView view,
 }) async {
-  final document = contract.document;
-  if (document == null) return;
+  final version = contract.document?.readyVersion;
+  if (version == null) return;
   final l10n = AppLocalizations.of(context)!;
-  await Navigator.of(context).push(
-    rolePageRoute<void>(
+  final exit = await Navigator.of(context).push(
+    rolePageRoute<ContractDocumentExit>(
       context: context,
       settings: const RouteSettings(name: '/contracts/review'),
       builder: (_) => MultiBlocProvider(
@@ -742,7 +751,7 @@ Future<void> openContractReview(
           BlocProvider<ContractDocumentCubit>(
             create: (_) => getIt<ContractDocumentCubit>(
               param1: contract.token,
-              param2: document.pdfSha256,
+              param2: version,
             )..load(),
           ),
           BlocProvider<ContractReviewCubit>(
@@ -766,6 +775,7 @@ Future<void> openContractReview(
       ),
     ),
   );
+  if (context.mounted) refreshContractAfter(context, exit);
 }
 
 /// [canRequestQuote] is false when the driver looks at their own profile.

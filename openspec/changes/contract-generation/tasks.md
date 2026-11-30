@@ -133,7 +133,7 @@ Notas sobre as regras:
 
 - [x] 8.1 Criar a branch a partir da `feat/VAN-31-m7-client-contract`
 - [x] 8.2 Testes primeiro (`bloc_test`) para o `ContractDocumentCubit`: carregando → pronto; falha → tentar de novo; mesmo `pdfSha256` reaproveita o arquivo. Depois implementar
-- [ ] 8.2a Testes primeiro (`bloc_test`): `documentNotReady` → `notReady` (não `failed`); a revisão e o visualizador fecham com esse resultado e o detalhe recarrega o contrato; as duas páginas só abrem com `readyVersion` (o `app.dart` deixa de ler `document.pdfSha256` direto). Depois implementar (D17)
+- [x] 8.2a Testes primeiro (`bloc_test`): `documentNotReady` → `notReady` (não `failed`); a revisão e o visualizador fecham com esse resultado e o detalhe recarrega o contrato; as duas páginas só abrem com `readyVersion` (o `app.dart` deixa de ler `document.pdfSha256` direto). Depois implementar (D17)
 - [x] 8.3 Testes primeiro para a regra da revisão: caixa desabilitada até a última página ter aparecido uma vez; continua habilitada depois de voltar; "Assinar contrato" só habilita marcada e abre "Em breve"; o link "cláusulas em destaque" abre as cláusulas. Depois implementar a página de revisão
 - [x] 8.4 Testes de widget primeiro para a página do visualizador: carregando ("Abrindo o contrato…"), falha ("Não foi possível abrir o contrato" + "Tentar de novo"), pronto com "Compartilhar" e "Baixar". Depois implementar, reaproveitando o `share_plus` e o jeito de baixar que já existe
 - [x] 8.5 Rodar `make lint` e `make test`; no aparelho: ler até o fim, compartilhar, salvar, falha em modo avião e tentar de novo; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29; de novo com o D17 em 2026-11-30*

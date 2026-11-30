@@ -23,31 +23,38 @@ class ContractDocumentView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final pdf = state.pdf;
-    return switch (state.status) {
-      ContractDocumentStatus.ready when pdf != null => VanepPdfView(
-        path: pdf.path,
-        pagesBuilder: pagesBuilder,
-        onPageChanged: onPageChanged,
-      ),
-      ContractDocumentStatus.failed => VanepErrorView(
-        message: l10n.contractPdfError,
-        detail: l10n.contractPdfErrorHint,
-        retryLabel: l10n.contractRetry,
-        onRetry: context.read<ContractDocumentCubit>().load,
-      ),
-      _ => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircularProgressIndicator(color: context.palette.action),
-            const SizedBox(height: 12),
-            Text(
-              l10n.contractPdfLoading,
-              style: context.typography.cardSubtitle,
-            ),
-          ],
+    return BlocListener<ContractDocumentCubit, ContractDocumentState>(
+      listenWhen: (previous, current) =>
+          previous.status != current.status &&
+          current.status == ContractDocumentStatus.notReady,
+      listener: (context, _) =>
+          Navigator.of(context).pop(ContractDocumentExit.notReady),
+      child: switch (state.status) {
+        ContractDocumentStatus.ready when pdf != null => VanepPdfView(
+          path: pdf.path,
+          pagesBuilder: pagesBuilder,
+          onPageChanged: onPageChanged,
         ),
-      ),
-    };
+        ContractDocumentStatus.failed => VanepErrorView(
+          message: l10n.contractPdfError,
+          detail: l10n.contractPdfErrorHint,
+          retryLabel: l10n.contractRetry,
+          onRetry: context.read<ContractDocumentCubit>().load,
+        ),
+        _ => Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(color: context.palette.action),
+              const SizedBox(height: 12),
+              Text(
+                l10n.contractPdfLoading,
+                style: context.typography.cardSubtitle,
+              ),
+            ],
+          ),
+        ),
+      },
+    );
   }
 }

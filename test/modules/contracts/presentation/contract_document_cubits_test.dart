@@ -62,6 +62,18 @@ void main() {
     );
 
     blocTest<ContractDocumentCubit, ContractDocumentState>(
+      'a PDF the back has not finished is not ready, not a failure',
+      setUp: () => when(() => download('c1', version: 'abc'))
+          .thenAnswer((_) async => const Err(ContractFailure.documentNotReady)),
+      build: build,
+      act: (cubit) => cubit.load(),
+      expect: () => const [
+        ContractDocumentState(status: ContractDocumentStatus.loading),
+        ContractDocumentState(status: ContractDocumentStatus.notReady),
+      ],
+    );
+
+    blocTest<ContractDocumentCubit, ContractDocumentState>(
       'the same version asks the repository, which keeps the file',
       setUp: () =>
           when(() => download('c1', version: 'abc'))
