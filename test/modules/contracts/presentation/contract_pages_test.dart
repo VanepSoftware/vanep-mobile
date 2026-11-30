@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
+import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_clause_key.dart';
@@ -45,6 +46,7 @@ void main() {
     cubit = MockContractDetailCubit();
     calls = [];
     when(cubit.load).thenAnswer((_) async {});
+    when(cubit.refresh).thenAnswer((_) async {});
   });
 
   ContractDetailState ready({Contract? with_}) => ContractDetailState(
@@ -165,6 +167,130 @@ void main() {
 
     expect(find.text('Aguardando Maria assinar'), findsOneWidget);
     expect(find.text('Revisar e assinar'), findsNothing);
+  });
+
+  group('the document of the contract', () {
+    TestContract withDocument(ContractDocumentInfo document) => TestContract(
+      token: 'c1',
+      status: ContractStatus.awaitingSignatures,
+      clientName: 'Maria Oliveira',
+      driverName: 'João Pedro Lima',
+      items: contract.items,
+      document: document,
+    );
+
+    testWidgets('while generating, a blue notice and a gray footer', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        ready(with_: withDocument(const TestContractDocumentInfo.pending())),
+      );
+
+      expect(find.text('Gerando o documento do contrato'), findsOneWidget);
+      final notice = tester.widget<VanepNoticeBanner>(
+        find.byType(VanepNoticeBanner),
+      );
+      expect(notice.tone, VanepNoticeTone.info);
+      expect(find.text('Aguardando sua assinatura'), findsNothing);
+      expect(find.text('Em seguida, o motorista assina.'), findsNothing);
+      expect(find.text('Gerando…'), findsOneWidget);
+      expect(find.text('Gerando documento…'), findsOneWidget);
+      expect(find.text('Revisar e assinar'), findsNothing);
+      expect(find.text('Recusar contrato'), findsNothing);
+
+      await tester.tap(find.text('Contrato em PDF'));
+      await tester.tap(find.text('Gerando documento…'));
+      await tester.tap(find.text('Cláusulas em destaque'));
+      expect(calls, ['clauses Pedro']);
+    });
+
+    testWidgets('a slow document refreshes from the notice', (tester) async {
+      await pumpDetail(
+        tester,
+        ContractDetailState(
+          status: ContractDetailStatus.ready,
+          contract: withDocument(const TestContractDocumentInfo.pending()),
+          summary: summary,
+          isDocumentSlow: true,
+        ),
+      );
+
+      expect(find.text('Está demorando mais que o normal'), findsOneWidget);
+      expect(find.text('Gerando documento…'), findsOneWidget);
+      await tester.tap(find.text('Atualizar'));
+
+      verify(cubit.refresh).called(1);
+    });
+
+    testWidgets('a failed document is a yellow notice, with no retry', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        ready(with_: withDocument(const TestContractDocumentInfo.failed())),
+      );
+
+      expect(find.text('O documento ainda não está pronto'), findsOneWidget);
+      final notice = tester.widget<VanepNoticeBanner>(
+        find.byType(VanepNoticeBanner),
+      );
+      expect(notice.tone, VanepNoticeTone.attention);
+      expect(find.text('Indisponível no momento'), findsOneWidget);
+      expect(find.text('Documento indisponível'), findsOneWidget);
+      expect(find.text('Atualizar'), findsNothing);
+      expect(find.text('Aguardando sua assinatura'), findsNothing);
+    });
+
+    testWidgets('once ready, the status and the actions come back', (
+      tester,
+    ) async {
+      final changes = StreamController<ContractDetailState>();
+      addTearDown(changes.close);
+      await pumpDetail(
+        tester,
+        ready(with_: withDocument(const TestContractDocumentInfo.pending())),
+        changes: changes.stream,
+      );
+
+      changes.add(ready(with_: withDocument(const TestContractDocumentInfo())));
+      await tester.pump();
+
+      expect(find.text('Gerando o documento do contrato'), findsNothing);
+      expect(find.text('Aguardando sua assinatura'), findsOneWidget);
+      expect(find.text('Revisar e assinar'), findsOneWidget);
+    });
+
+    testWidgets('pulling down reads the contract again', (tester) async {
+      await pumpDetail(
+        tester,
+        ready(with_: withDocument(const TestContractDocumentInfo.pending())),
+      );
+
+      // The indicator arms after a quarter of the tall test screen.
+      await tester.fling(
+        find.text('Resumo do contrato'),
+        const Offset(0, 1500),
+        1000,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+
+      verify(cubit.refresh).called(1);
+    });
+
+    testWidgets('the background holds the reads of the screen', (tester) async {
+      await pumpDetail(
+        tester,
+        ready(with_: withDocument(const TestContractDocumentInfo.pending())),
+      );
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      verify(cubit.pause).called(1);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      verify(cubit.resume).called(1);
+    });
   });
 
   testWidgets('a failure offers to try both again', (tester) async {

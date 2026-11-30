@@ -74,4 +74,58 @@ void main() {
 
     expect(taps, 1);
   });
+
+  testWidgets('an info notice is blue, with a spinner in place of the icon', (
+    tester,
+  ) async {
+    await pumpBanner(
+      tester,
+      const VanepNoticeBanner(
+        tone: VanepNoticeTone.info,
+        leading: CircularProgressIndicator(),
+        title: 'Gerando o documento do contrato',
+        message: 'Leva só alguns segundos.',
+      ),
+    );
+
+    final card = tester.widget<Material>(
+      find.descendant(
+        of: find.byType(VanepNoticeBanner),
+        matching: find.byType(Material),
+      ),
+    );
+    expect(card.color, VanepPalette.light.infoSurface);
+    expect(
+      (card.shape! as RoundedRectangleBorder).side.color,
+      VanepPalette.light.infoBorder,
+    );
+    final title = tester.widget<Text>(
+      find.text('Gerando o documento do contrato'),
+    );
+    expect(title.style?.color, VanepPalette.light.infoInk);
+    final message = tester.widget<Text>(find.text('Leva só alguns segundos.'));
+    expect(message.style?.color, VanepPalette.light.infoText);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byIcon(Icons.info_outline), findsNothing);
+  });
+
+  testWidgets('a notice action is a button inside the notice', (tester) async {
+    var refreshed = 0;
+    await pumpBanner(
+      tester,
+      VanepNoticeBanner(
+        tone: VanepNoticeTone.info,
+        title: 'Está demorando mais que o normal',
+        message: 'Pode continuar usando o app.',
+        actionLabel: 'Atualizar',
+        actionIcon: Icons.refresh,
+        onAction: () => refreshed++,
+      ),
+    );
+
+    expect(find.byIcon(Icons.chevron_right), findsNothing);
+    await tester.tap(find.text('Atualizar'));
+    expect(refreshed, 1);
+    expect(find.byIcon(Icons.refresh), findsOneWidget);
+  });
 }

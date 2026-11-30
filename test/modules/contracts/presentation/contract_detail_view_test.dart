@@ -6,6 +6,8 @@ import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
@@ -38,10 +40,14 @@ void main() {
     ContractStatus? status = ContractStatus.awaitingSignatures,
     ContractViewer viewer = ContractViewer.client,
     int? enrollmentFeeCents,
+    ContractDocumentInfo? document,
+    bool isDocumentSlow = false,
   }) {
     return buildContractDetailView(
       l10n,
+      isDocumentSlow: isDocumentSlow,
       contract: TestContract(
+        document: document,
         status: status,
         clientName: 'Maria Oliveira',
         driverName: 'João Pedro Lima',
@@ -297,5 +303,125 @@ void main() {
 
   test('with the summary the clauses are there', () {
     expect(viewOf().hasClauses, isTrue);
+  });
+
+  group('the document of the contract', () {
+    const pending = TestContractDocumentInfo.pending();
+    const failed = TestContractDocumentInfo.failed();
+    const unknown = TestContractDocumentInfo(
+      availability: ContractDocumentAvailability.unknown,
+      pdfSha256: null,
+    );
+
+    test('each state of the back has its view', () {
+      expect(viewOf().documentView, ContractDocumentView.none);
+      expect(
+        viewOf(document: const TestContractDocumentInfo()).documentView,
+        ContractDocumentView.ready,
+      );
+      expect(
+        viewOf(document: pending).documentView,
+        ContractDocumentView.generating,
+      );
+      expect(
+        viewOf(document: pending, isDocumentSlow: true).documentView,
+        ContractDocumentView.slow,
+      );
+      expect(
+        viewOf(document: failed).documentView,
+        ContractDocumentView.unavailable,
+      );
+      expect(
+        viewOf(document: unknown).documentView,
+        ContractDocumentView.unavailable,
+      );
+    });
+
+    test('a ready document keeps the status, the PDF and the actions', () {
+      final view = viewOf(document: const TestContractDocumentInfo());
+
+      expect(view.showsStatusLine, isTrue);
+      expect(view.showsSignActions, isTrue);
+      expect(view.opensPdf, isTrue);
+      expect(view.pdfStateHint, isNull);
+      expect(view.documentNotice, isNull);
+      expect(view.documentFooter, isNull);
+    });
+
+    test('while generating, only the notice is on top and nobody signs', () {
+      final view = viewOf(document: pending);
+
+      expect(view.showsStatusLine, isFalse);
+      expect(view.showsSignActions, isFalse);
+      expect(view.opensPdf, isFalse);
+      expect(view.pdfStateHint, 'Gerando…');
+      expect(view.hasClauses, isTrue);
+      expect(
+        view.documentNotice,
+        const ContractDocumentNoticeView(
+          title: 'Gerando o documento do contrato',
+          message:
+              'Leva só alguns segundos. Enquanto isso, você já pode ler as '
+              'cláusulas em destaque.',
+        ),
+      );
+      expect(
+        view.documentFooter,
+        const ContractDocumentFooterView(
+          label: 'Gerando documento…',
+          isWorking: true,
+        ),
+      );
+    });
+
+    test('a slow document offers to refresh', () {
+      final view = viewOf(document: pending, isDocumentSlow: true);
+
+      expect(view.showsStatusLine, isFalse);
+      expect(
+        view.documentNotice,
+        const ContractDocumentNoticeView(
+          title: 'Está demorando mais que o normal',
+          message:
+              'Pode continuar usando o app. Avisamos você quando o contrato '
+              'estiver pronto para revisar.',
+          offersRefresh: true,
+        ),
+      );
+      expect(view.documentFooter?.label, 'Gerando documento…');
+      expect(view.pdfStateHint, 'Gerando…');
+    });
+
+    test('a failed or unknown document is unavailable', () {
+      for (final document in [failed, unknown]) {
+        final view = viewOf(document: document);
+
+        expect(view.showsStatusLine, isFalse);
+        expect(view.showsSignActions, isFalse);
+        expect(view.opensPdf, isFalse);
+        expect(view.pdfStateHint, 'Indisponível no momento');
+        expect(
+          view.documentNotice,
+          const ContractDocumentNoticeView(
+            title: 'O documento ainda não está pronto',
+            message:
+                'Houve um problema com o PDF e a equipe Vanep já está '
+                'resolvendo. O combinado não muda. Avisamos quando estiver '
+                'pronto.',
+          ),
+        );
+        expect(
+          view.documentFooter,
+          const ContractDocumentFooterView(label: 'Documento indisponível'),
+        );
+      }
+    });
+
+    test('the driver gets no client footer', () {
+      expect(
+        viewOf(document: pending, viewer: ContractViewer.driver).documentFooter,
+        isNull,
+      );
+    });
   });
 }

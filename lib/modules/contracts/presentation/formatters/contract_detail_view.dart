@@ -14,6 +14,7 @@ import 'package:vanep_mobile/core/formatters/weekday_label.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 
@@ -71,6 +72,12 @@ class ContractDetailView extends Equatable {
     this.statusHint,
     this.showsSignatureIcon = false,
     this.studentCards = const [],
+    this.documentView = ContractDocumentView.none,
+    this.showsStatusLine = true,
+    this.opensPdf = true,
+    this.pdfStateHint,
+    this.documentNotice,
+    this.documentFooter,
   });
 
   final String caption;
@@ -99,6 +106,19 @@ class ContractDetailView extends Equatable {
 
   final List<ContractStudentCard> studentCards;
 
+  final ContractDocumentView documentView;
+
+  // "Aguardando … assinar" only once the PDF exists (D17).
+  final bool showsStatusLine;
+
+  final bool opensPdf;
+
+  final String? pdfStateHint;
+
+  final ContractDocumentNoticeView? documentNotice;
+
+  final ContractDocumentFooterView? documentFooter;
+
   @override
   List<Object?> get props => [
     caption,
@@ -114,7 +134,118 @@ class ContractDetailView extends Equatable {
     hasClauses,
     showsSignatureIcon,
     studentCards,
+    documentView,
+    showsStatusLine,
+    opensPdf,
+    pdfStateHint,
+    documentNotice,
+    documentFooter,
   ];
+}
+
+// Where the back is with the contract PDF, as the detail shows it.
+enum ContractDocumentView {
+  none,
+  ready,
+  generating,
+  slow,
+  unavailable;
+
+  bool get isInProgress =>
+      this == generating || this == slow || this == unavailable;
+}
+
+class ContractDocumentNoticeView extends Equatable {
+  const ContractDocumentNoticeView({
+    required this.title,
+    this.message,
+    this.offersRefresh = false,
+  });
+
+  final String title;
+
+  final String? message;
+
+  final bool offersRefresh;
+
+  @override
+  List<Object?> get props => [title, message, offersRefresh];
+}
+
+class ContractDocumentFooterView extends Equatable {
+  const ContractDocumentFooterView({
+    required this.label,
+    this.isWorking = false,
+  });
+
+  final String label;
+
+  final bool isWorking;
+
+  @override
+  List<Object?> get props => [label, isWorking];
+}
+
+ContractDocumentView contractDocumentViewOf(
+  ContractDocumentInfo? document, {
+  required bool isSlow,
+}) {
+  return switch (document?.availability) {
+    null => ContractDocumentView.none,
+    ContractDocumentAvailability.ready => ContractDocumentView.ready,
+    ContractDocumentAvailability.pending =>
+      isSlow ? ContractDocumentView.slow : ContractDocumentView.generating,
+    ContractDocumentAvailability.failed ||
+    ContractDocumentAvailability.unknown => ContractDocumentView.unavailable,
+  };
+}
+
+ContractDocumentNoticeView? clientDocumentNoticeOf(
+  AppLocalizations l10n,
+  ContractDocumentView document,
+) {
+  return switch (document) {
+    ContractDocumentView.generating => ContractDocumentNoticeView(
+      title: l10n.contractDocumentGeneratingTitle,
+      message: l10n.contractDocumentGeneratingMessage,
+    ),
+    ContractDocumentView.slow => ContractDocumentNoticeView(
+      title: l10n.contractDocumentSlowTitle,
+      message: l10n.contractDocumentSlowMessage,
+      offersRefresh: true,
+    ),
+    ContractDocumentView.unavailable => ContractDocumentNoticeView(
+      title: l10n.contractDocumentUnavailableTitle,
+      message: l10n.contractDocumentUnavailableMessage,
+    ),
+    ContractDocumentView.none || ContractDocumentView.ready => null,
+  };
+}
+
+ContractDocumentFooterView? clientDocumentFooterOf(
+  AppLocalizations l10n,
+  ContractDocumentView document,
+) {
+  return switch (document) {
+    ContractDocumentView.generating ||
+    ContractDocumentView.slow => ContractDocumentFooterView(
+      label: l10n.contractDocumentGeneratingButton,
+      isWorking: true,
+    ),
+    ContractDocumentView.unavailable => ContractDocumentFooterView(
+      label: l10n.contractDocumentUnavailableButton,
+    ),
+    ContractDocumentView.none || ContractDocumentView.ready => null,
+  };
+}
+
+String? pdfStateHintOf(AppLocalizations l10n, ContractDocumentView document) {
+  return switch (document) {
+    ContractDocumentView.generating ||
+    ContractDocumentView.slow => l10n.contractPdfGenerating,
+    ContractDocumentView.unavailable => l10n.contractPdfUnavailable,
+    ContractDocumentView.none || ContractDocumentView.ready => null,
+  };
 }
 
 ContractDetailView buildContractDetailView(
@@ -122,10 +253,16 @@ ContractDetailView buildContractDetailView(
   required Contract contract,
   required ContractSummary? summary,
   required ContractViewer viewer,
+  bool isDocumentSlow = false,
 }) {
   final children = contractChildrenNames(l10n, contract);
   final isAwaiting = contract.status == ContractStatus.awaitingSignatures;
   final isClient = viewer == ContractViewer.client;
+  final document = contractDocumentViewOf(
+    contract.document,
+    isSlow: isDocumentSlow,
+  );
+  final isDocumentInProgress = document.isInProgress;
   return ContractDetailView(
     caption: l10n.contractDetailCaption(
       children,
@@ -151,10 +288,18 @@ ContractDetailView buildContractDetailView(
       ContractParty(name: contract.clientName, role: l10n.contractPartyClient),
       ContractParty(name: contract.driverName, role: l10n.contractPartyDriver),
     ],
-    showsSignActions: isClient && isAwaiting,
+    showsSignActions: isClient && isAwaiting && !isDocumentInProgress,
     hasClauses: summary != null,
     showsSignatureIcon: isClient && isAwaiting,
     studentCards: isClient ? clientStudentCards(l10n, contract) : const [],
+    documentView: document,
+    showsStatusLine: !isDocumentInProgress,
+    opensPdf: !isDocumentInProgress,
+    pdfStateHint: pdfStateHintOf(l10n, document),
+    documentNotice: isClient ? clientDocumentNoticeOf(l10n, document) : null,
+    documentFooter: isClient && isAwaiting
+        ? clientDocumentFooterOf(l10n, document)
+        : null,
   );
 }
 

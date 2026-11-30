@@ -53,7 +53,7 @@ class ProposalAcceptedPage extends StatelessWidget {
         children: [
           AcceptedHero(
             title: l10n.proposalAcceptedTitle,
-            subtitle: l10n.proposalAcceptedContract,
+            subtitle: l10n.proposalAcceptedPreparingContract,
           ),
           const SizedBox(height: 22),
           DetailSection(
@@ -96,8 +96,16 @@ class ProposalAcceptedPage extends StatelessWidget {
                   showsConnector: true,
                 ),
                 AcceptedStep(
-                  label: l10n.proposalAcceptedStepYourSignature,
+                  label: l10n.proposalAcceptedStepDocument,
+                  detail: l10n.proposalAcceptedStepDocumentHint,
                   state: AcceptedStepState.current,
+                  showsConnector: true,
+                  trailing: AcceptedStepWorking(
+                    label: l10n.proposalAcceptedStepGenerating,
+                  ),
+                ),
+                AcceptedStep(
+                  label: l10n.proposalAcceptedStepYourSignature,
                   showsConnector: true,
                 ),
                 AcceptedStep(
@@ -122,7 +130,7 @@ class ProposalAcceptedPage extends StatelessWidget {
           children: [
             if (contractToken != null) ...[
               VanepPrimaryButton(
-                label: l10n.proposalAcceptedReviewAndSign,
+                label: l10n.proposalSeeContract,
                 onPressed: () => onOpenContract(contractToken),
               ),
               const SizedBox(height: 4),
@@ -192,6 +200,7 @@ class AcceptedStep extends StatelessWidget {
     this.detail,
     this.state = AcceptedStepState.upcoming,
     this.showsConnector = false,
+    this.trailing,
     super.key,
   });
 
@@ -199,6 +208,7 @@ class AcceptedStep extends StatelessWidget {
   final String? detail;
   final AcceptedStepState state;
   final bool showsConnector;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -268,6 +278,46 @@ class AcceptedStep extends StatelessWidget {
                   ],
                 ],
               ),
+            ),
+          ),
+          if (trailing case final trailing?) ...[
+            const SizedBox(width: 8),
+            trailing,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// The contract PDF is generated right after the acceptance (D17), so this
+// step is shown as being worked on, without reading the contract.
+class AcceptedStepWorking extends StatelessWidget {
+  const AcceptedStepWorking({required this.label, super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox.square(
+            dimension: 12,
+            child: CircularProgressIndicator(
+              strokeWidth: 1.8,
+              color: context.palette.action,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: context.typography.cardSubtitle.copyWith(
+              fontSize: 12,
+              color: context.palette.action,
             ),
           ),
         ],

@@ -10,6 +10,7 @@ class ContractDetailState extends Equatable {
     this.status = ContractDetailStatus.initial,
     this.contract,
     this.summary,
+    this.isDocumentSlow = false,
   });
 
   final ContractDetailStatus status;
@@ -18,6 +19,9 @@ class ContractDetailState extends Equatable {
 
   final ContractSummary? summary;
 
+  // The PDF is still being generated after every automatic read.
+  final bool isDocumentSlow;
+
   @override
-  List<Object?> get props => [status, contract, summary];
+  List<Object?> get props => [status, contract, summary, isDocumentSlow];
 }

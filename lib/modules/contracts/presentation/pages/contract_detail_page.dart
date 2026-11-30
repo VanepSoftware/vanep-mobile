@@ -20,6 +20,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_vie
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_widgets.dart';
 
 const double contractSectionSpacing = 20;
 
@@ -74,36 +75,50 @@ class ContractDetailPage extends StatelessWidget {
                 contract: contract,
                 summary: summary,
                 viewer: viewer,
+                isDocumentSlow: state.isDocumentSlow,
               );
-        return Scaffold(
-          backgroundColor: context.palette.surface,
-          appBar: VanepAppBar(
-            title: l10n.contractDetailTitle,
-            caption: view?.caption,
-          ),
-          body: switch (state.status) {
-            ContractDetailStatus.ready when view != null && contract != null =>
-              ContractDetailBody(
-                view: view,
-                onOpenClauses: summary == null
-                    ? null
-                    : () => actions.onOpenClauses(summary, view.childrenNames),
-                onOpenPdf: () => actions.onOpenPdf(contract),
-                onRefuse: view.showsSignActions ? actions.onRefuse : null,
+        final documentFooter = view?.documentFooter;
+        return ContractDocumentLifecycle(
+          child: Scaffold(
+            backgroundColor: context.palette.surface,
+            appBar: VanepAppBar(
+              title: l10n.contractDetailTitle,
+              caption: view?.caption,
+            ),
+            body: switch (state.status) {
+              ContractDetailStatus.ready
+                  when view != null && contract != null =>
+                RefreshIndicator(
+                  color: context.palette.action,
+                  onRefresh: cubit.refresh,
+                  child: ContractDetailBody(
+                    view: view,
+                    onOpenClauses: summary == null
+                        ? null
+                        : () => actions.onOpenClauses(
+                            summary,
+                            view.childrenNames,
+                          ),
+                    onOpenPdf: () => actions.onOpenPdf(contract),
+                    onRefuse: view.showsSignActions ? actions.onRefuse : null,
+                  ),
+                ),
+              ContractDetailStatus.failed => VanepErrorView(
+                message: l10n.contractLoadError,
+                retryLabel: l10n.contractRetry,
+                onRetry: cubit.load,
               ),
-            ContractDetailStatus.failed => VanepErrorView(
-              message: l10n.contractLoadError,
-              retryLabel: l10n.contractRetry,
-              onRetry: cubit.load,
-            ),
-            _ => Center(
-              child: CircularProgressIndicator(color: context.palette.action),
-            ),
-          },
-          bottomNavigationBar:
-              view != null && contract != null && view.showsSignActions
-              ? ContractSignFooter(onReview: () => actions.onReview(contract))
-              : null,
+              _ => Center(
+                child: CircularProgressIndicator(color: context.palette.action),
+              ),
+            },
+            bottomNavigationBar:
+                view != null && contract != null && view.showsSignActions
+                ? ContractSignFooter(onReview: () => actions.onReview(contract))
+                : documentFooter == null
+                ? null
+                : ContractDocumentFooter(footer: documentFooter),
+          ),
         );
       },
     );
@@ -129,10 +144,17 @@ class ContractDetailBody extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final onRefuse = this.onRefuse;
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
-        ContractStatusCard(view: view),
-        const SizedBox(height: contractSectionSpacing),
+        if (view.documentNotice case final notice?) ...[
+          ContractDocumentNotice(document: view.documentView, notice: notice),
+          const SizedBox(height: contractSectionSpacing),
+        ],
+        if (view.showsStatusLine) ...[
+          ContractStatusCard(view: view),
+          const SizedBox(height: contractSectionSpacing),
+        ],
         VanepSection(
           title: l10n.contractSummaryTitle,
           child: VanepCard(
@@ -206,7 +228,9 @@ class ContractDetailBody extends StatelessWidget {
             VanepMenuItem(
               label: l10n.contractPdfRow,
               icon: Icons.picture_as_pdf_outlined,
-              onTap: onOpenPdf,
+              enabled: view.opensPdf,
+              subtitle: view.pdfStateHint,
+              onTap: view.opensPdf ? onOpenPdf : null,
             ),
           ],
         ),

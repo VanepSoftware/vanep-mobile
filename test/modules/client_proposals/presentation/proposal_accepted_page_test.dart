@@ -48,16 +48,17 @@ void main() {
       ),
     );
     await tester.tap(find.text('abrir'));
-    await tester.pumpAndSettle();
+    await settleRoute(tester);
   }
 
-  testWidgets('says the contract was generated and sums up the terms', (
+  testWidgets('says the contract is being prepared and sums up the terms', (
     tester,
   ) async {
     await pumpAccepted(tester);
 
     expect(find.text('Proposta aceita'), findsOneWidget);
-    expect(find.text('Contrato gerado para assinatura.'), findsOneWidget);
+    expect(find.text('Estamos preparando o seu contrato.'), findsOneWidget);
+    expect(find.text('Contrato gerado para assinatura.'), findsNothing);
     expect(find.text('Resumo'), findsOneWidget);
     expect(find.text('R\$${nbsp}300/mês · 12x'), findsOneWidget);
     expect(find.text('15 fev a 17 dez 2027'), findsOneWidget);
@@ -72,11 +73,23 @@ void main() {
     expect(find.text('Próximas etapas'), findsOneWidget);
     expect(find.text('Aceite da proposta'), findsOneWidget);
     expect(find.text('25/10 13:40'), findsOneWidget);
+    expect(find.text('Documento do contrato'), findsOneWidget);
+    expect(find.text('Leva só alguns segundos'), findsOneWidget);
+    expect(find.text('Gerando'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(find.text('Sua assinatura'), findsOneWidget);
     final currentDots = tester
         .widgetList<VanepCurrentDot>(find.byType(VanepCurrentDot))
         .where((dot) => dot.isCurrent);
     expect(currentDots.single.semanticLabel, 'Etapa atual');
+    expect(
+      tester.getTopLeft(find.text('Documento do contrato')).dy,
+      lessThan(tester.getTopLeft(find.text('Sua assinatura')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('Aceite da proposta')).dy,
+      lessThan(tester.getTopLeft(find.text('Documento do contrato')).dy),
+    );
     expect(find.text('Assinatura do motorista'), findsOneWidget);
     expect(find.text('Início das viagens'), findsOneWidget);
     expect(find.text('15 fev 2027'), findsOneWidget);
@@ -88,18 +101,19 @@ void main() {
     );
   });
 
-  testWidgets('review and sign opens the contract and later closes', (
+  testWidgets('view contract opens the contract and sign later closes', (
     tester,
   ) async {
     await pumpAccepted(tester);
 
-    await tester.tap(find.text('Revisar e assinar contrato'));
-    await tester.pumpAndSettle();
+    expect(find.text('Revisar e assinar contrato'), findsNothing);
+    await tester.tap(find.text('Ver contrato'));
+    await settleRoute(tester);
     expect(openedContracts, ['contract-1']);
     expect(find.byType(VanepComingSoonPage), findsNothing);
 
     await tester.tap(find.text('Assinar depois'));
-    await tester.pumpAndSettle();
+    await settleRoute(tester);
 
     expect(find.byType(ProposalAcceptedPage), findsNothing);
   });
@@ -108,8 +122,14 @@ void main() {
     await pumpAccepted(tester);
 
     await tester.tap(find.byType(CloseButton));
-    await tester.pumpAndSettle();
+    await settleRoute(tester);
 
     expect(find.byType(ProposalAcceptedPage), findsNothing);
   });
+}
+
+// The step of the contract document spins, so the page never settles.
+Future<void> settleRoute(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
 }

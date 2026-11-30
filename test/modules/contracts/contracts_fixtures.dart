@@ -2,6 +2,7 @@ import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_clause_key.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 
 class TestContractItem implements ContractItem {
@@ -161,14 +162,23 @@ class TestContractSummary implements ContractSummary {
 
 class TestContractDocumentInfo implements ContractDocumentInfo {
   const TestContractDocumentInfo({
+    this.availability = ContractDocumentAvailability.ready,
     this.templateVersion = 1,
     this.pdfSha256 = 'abc',
   });
 
+  const TestContractDocumentInfo.pending()
+    : this(availability: ContractDocumentAvailability.pending, pdfSha256: null);
+
+  const TestContractDocumentInfo.failed()
+    : this(availability: ContractDocumentAvailability.failed, pdfSha256: null);
+
+  @override
+  final ContractDocumentAvailability availability;
   @override
   final int templateVersion;
   @override
-  final String pdfSha256;
+  final String? pdfSha256;
   @override
   DateTime get generatedAt => DateTime.utc(2026, 11, 28);
 }
