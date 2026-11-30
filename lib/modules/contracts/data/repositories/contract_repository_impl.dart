@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 
+import 'package:vanep_mobile/core/network/problem_detail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/contracts/data/datasources/contract_remote_datasource.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
@@ -51,7 +52,12 @@ Future<Result<ContractFailure, T>> guardContractCall<T>(
   try {
     return Ok(await call());
   } on DioException catch (exception) {
-    return Err(contractFailureOf(exception.response?.statusCode));
+    return Err(
+      contractFailureOf(
+        exception.response?.statusCode,
+        code: readProblemCode(exception.response?.data),
+      ),
+    );
   } on FormatException {
     return const Err(ContractFailure.unexpected);
   } on FileSystemException {
@@ -59,11 +65,15 @@ Future<Result<ContractFailure, T>> guardContractCall<T>(
   }
 }
 
-ContractFailure contractFailureOf(int? status) {
+const contractDocumentNotReadyCode = 'contract.document.not_ready';
+
+ContractFailure contractFailureOf(int? status, {String code = ''}) {
   return switch (status) {
     null => ContractFailure.network,
     403 => ContractFailure.forbidden,
     404 => ContractFailure.notFound,
+    409 when code == contractDocumentNotReadyCode =>
+      ContractFailure.documentNotReady,
     _ => ContractFailure.unexpected,
   };
 }

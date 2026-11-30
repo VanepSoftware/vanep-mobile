@@ -5,7 +5,9 @@ import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/contracts/data/dtos/contract_dto.dart';
 import 'package:vanep_mobile/modules/contracts/data/dtos/contract_summary_dto.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_clause_key.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 
 import '../contracts_json_fixtures.dart';
@@ -70,6 +72,38 @@ void main() {
         document.generatedAt,
         DateTime.utc(2026, 11, 28, 7, 54, 45, 996, 817),
       );
+    });
+
+    test('a ready document has the version to download', () {
+      final document = ContractDto.fromJson(contractJson()).document!;
+
+      expect(document.availability, ContractDocumentAvailability.ready);
+      expect(document.readyVersion, document.pdfSha256);
+    });
+
+    for (final (status, availability) in [
+      ('PENDING', ContractDocumentAvailability.pending),
+      ('FAILED', ContractDocumentAvailability.failed),
+      ('REGENERATING', ContractDocumentAvailability.unknown),
+    ]) {
+      test('a $status document has no hash to download', () {
+        final document = ContractDto.fromJson(
+          contractJson(document: documentJson(status: status, pdfSha256: null)),
+        ).document!;
+
+        expect(document.availability, availability);
+        expect(document.pdfSha256, isNull);
+        expect(document.readyVersion, isNull);
+      });
+    }
+
+    test('a READY document without a hash is unknown', () {
+      final document = ContractDto.fromJson(
+        contractJson(document: documentJson(status: 'READY', pdfSha256: null)),
+      ).document!;
+
+      expect(document.availability, ContractDocumentAvailability.unknown);
+      expect(document.readyVersion, isNull);
     });
 
     test('a contract of the admin has no document nor van', () {

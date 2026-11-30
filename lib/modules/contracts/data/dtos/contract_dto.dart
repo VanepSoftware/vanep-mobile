@@ -3,6 +3,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:vanep_mobile/core/data/schedule_slot_dto.dart';
 import 'package:vanep_mobile/modules/contracts/data/dtos/contract_json.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 
 part 'contract_dto.freezed.dart';
@@ -32,8 +33,14 @@ abstract class ContractDocumentInfoDto
     with _$ContractDocumentInfoDto
     implements ContractDocumentInfo {
   const factory ContractDocumentInfoDto({
+    @JsonKey(
+      name: 'status',
+      readValue: readDownloadableStatus,
+      fromJson: ContractDocumentAvailability.fromApi,
+    )
+    required ContractDocumentAvailability availability,
     @JsonKey(fromJson: readInt) required int templateVersion,
-    @JsonKey(fromJson: readToken) required String pdfSha256,
+    @JsonKey(fromJson: readOptionalHash) String? pdfSha256,
     @JsonKey(fromJson: readInstant) required DateTime generatedAt,
   }) = _ContractDocumentInfoDto;
 

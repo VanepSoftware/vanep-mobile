@@ -39,6 +39,7 @@ Map<String, Object?> contractJson({
   String? vehicleToken = '4ef93a4bf03846b6a3c4dd150',
   List<Map<String, Object?>>? items,
   Map<String, Object?>? document = const {
+    'status': 'READY',
     'templateType': 'CONTRACT',
     'templateVersion': 1,
     'pdfSha256':
@@ -124,5 +125,19 @@ Map<String, Object?> contractSummaryJson({Object? enrollmentFee = 100.0}) {
         'text': 'A taxa de reserva garante a vaga.',
       },
     ],
+  };
+}
+
+Map<String, Object?> documentJson({
+  String status = 'READY',
+  String? pdfSha256 =
+      'aa3c24bb5956daf10fd8edb9fe1a75608a16549d86eb8fa7c4c974b61b23d209',
+}) {
+  return {
+    'status': status,
+    'templateType': 'CONTRACT',
+    'templateVersion': 1,
+    'pdfSha256': pdfSha256,
+    'generatedAt': '2026-11-28T07:54:45.996817Z',
   };
 }

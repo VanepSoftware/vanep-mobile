@@ -54,6 +54,27 @@ void main() {
     });
   }
 
+  test('a PDF the back has not finished is not ready', () async {
+    when(
+      () => remote.downloadDocument('c1', version: 'abc'),
+    ).thenThrow(dioFailure(409, body: {'code': 'contract.document.not_ready'}));
+
+    expect(
+      (await repository.downloadDocument('c1', version: 'abc')).errorOrNull,
+      ContractFailure.documentNotReady,
+    );
+  });
+
+  test('another conflict on the PDF is unexpected', () async {
+    when(() => remote.downloadDocument('c1', version: 'abc'))
+        .thenThrow(dioFailure(409, body: {'code': 'contract.other'}));
+
+    expect(
+      (await repository.downloadDocument('c1', version: 'abc')).errorOrNull,
+      ContractFailure.unexpected,
+    );
+  });
+
   test('an unreadable answer is unexpected', () async {
     when(() => remote.findSummary('c1'))
         .thenThrow(const FormatException('Unreadable.'));

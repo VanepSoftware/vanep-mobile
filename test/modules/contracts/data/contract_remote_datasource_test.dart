@@ -131,6 +131,30 @@ void main() {
     },
   );
 
+  test('a PDF the back has not finished is not cached', () async {
+    when(() => cache.find('c1', version: 'abc')).thenAnswer((_) async => null);
+    when(
+      () => dio.get<List<int>>(
+        environment.contractDocumentEndpoint('c1'),
+        queryParameters: {'v': 'abc'},
+        options: any(named: 'options'),
+      ),
+    ).thenThrow(dioFailure(409, body: {'code': 'contract.document.not_ready'}));
+
+    await expectLater(
+      remote.downloadDocument('c1', version: 'abc'),
+      throwsA(isA<DioException>()),
+    );
+    verifyNever(
+      () => cache.save(
+        any(),
+        version: any(named: 'version'),
+        fileName: any(named: 'fileName'),
+        bytes: any(named: 'bytes'),
+      ),
+    );
+  });
+
   test('without a file name the contract token names the file', () {
     expect(fileNameOfDisposition(null, fallback: 'c1.pdf'), 'c1.pdf');
     expect(fileNameOfDisposition('inline', fallback: 'c1.pdf'), 'c1.pdf');
