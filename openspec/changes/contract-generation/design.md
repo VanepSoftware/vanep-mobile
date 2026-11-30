@@ -189,7 +189,7 @@ Decisão do dono no back (2026-11-29): o aceite grava o contrato e a foto dos te
 
 **Domínio (fase 4).** `ContractDocumentInfo` ganha `availability` (`ContractDocumentAvailability { pending, ready, failed, unknown }`, com `fromApi`; valor que o app não conhece → `unknown`) e `pdfSha256` vira `String?`. O nome evita o `ContractDocumentStatus { initial, loading, ready, failed }` do `ContractDocumentCubit`, que é o estado do download do PDF e continua com esse nome (nada muda na fase 8 por causa do nome). `ContractDocumentInfo.readyVersion` devolve o `pdfSha256` só quando o documento está `ready`; nenhuma tela lê o `pdfSha256` direto. `ContractFailure` ganha `documentNotReady`.
 
-**Dados (fase 5).** O DTO lê `status`; um `READY` sem `pdfSha256` é lido como `unknown` (o back não manda isso; o app só não quer um "pronto" sem versão para baixar). O repositório mapeia o 409 `contract.document.not_ready` do `/document` para `documentNotReady`; outro 409 continua `unexpected`. O cache do PDF (token + `pdfSha256`) só existe para `READY`, porque só ele tem versão.
+**Dados (fase 5).** O DTO lê `status`; um `READY` sem `pdfSha256` é lido como `unknown` (o back não manda isso; o app só não quer um "pronto" sem versão para baixar). O repositório mapeia o 409 `contract.document.not_ready` do `/document` para `documentNotReady`; outro 409 continua `unexpected`. Como o `/document` é pedido em bytes (`ResponseType.bytes`), o corpo do erro também chega em bytes; `readProblemCode` (e os outros leitores de `problem_detail.dart`) decodifica UTF-8 + JSON antes de ler o `code`, e um corpo que não é JSON vira `''`. O cache do PDF (token + `pdfSha256`) só existe para `READY`, porque só ele tem versão.
 
 **O que cada estado mostra:**
 
