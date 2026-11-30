@@ -100,12 +100,22 @@ Um aceite recusado SHALL abrir uma folha por `AcceptRejection`, sobre a proposta
 
 ### Requirement: "Proposta aceita" abre o contrato
 
-"Proposta aceita" SHALL ter o título "Proposta aceita" e o subtítulo "Estamos preparando o seu contrato." (o PDF é gerado logo depois do aceite). Nas próximas etapas, entre "Aceite da proposta" e "Sua assinatura", SHALL aparecer a etapa atual "Documento do contrato" ("Leva só alguns segundos"), com spinner e "Gerando"; a página não consulta o contrato. A etapa "Sua assinatura" SHALL NOT mostrar prazo nem "Faltam …": o prazo da assinatura conta do documento `READY` e é da VAN-32. O botão principal "Ver contrato" SHALL aparecer só quando a proposta aceita tem `contractToken`, e SHALL abrir o detalhe desse contrato, que em geral ainda está com o documento em preparação; "Assinar depois" continua. O detalhe de uma proposta `ACCEPTED` com `contractToken` SHALL mostrar "Ver contrato", que abre o mesmo detalhe.
+"Proposta aceita" SHALL ter o título "Proposta aceita" e o subtítulo "Estamos preparando o seu contrato." (o PDF é gerado logo depois do aceite). Nas próximas etapas, entre "Aceite da proposta" e "Sua assinatura", SHALL aparecer a etapa "Documento do contrato". Com `contractToken`, a página SHALL acompanhar o documento com a mesma consulta automática do detalhe (D17: 1, 2, 3, 5, 8 e 13 s, só em primeiro plano) e a etapa SHALL seguir o estado dele: `PENDING` → etapa atual com "Leva só alguns segundos", spinner e "Gerando"; `READY` → etapa concluída com "Pronto", "Sua assinatura" vira a etapa atual e o subtítulo vira "Seu contrato está pronto para revisar e assinar."; consulta esgotada ou contrato que não pôde ser lido → etapa atual sem spinner, com "Está demorando mais que o normal. Avisamos quando ficar pronto."; `FAILED` ou desconhecido → etapa atual sem spinner, com "Houve um problema com o PDF e a equipe Vanep já está resolvendo. Avisamos quando ficar pronto.". O spinner SHALL NOT ficar na tela depois que a consulta para. Enquanto o detalhe do contrato está aberto por cima, a página SHALL pausar a consulta e ler o contrato de novo ao voltar. A etapa "Sua assinatura" SHALL NOT mostrar prazo nem "Faltam …": o prazo da assinatura conta do documento `READY` e é da VAN-32. O botão principal "Ver contrato" SHALL aparecer só quando a proposta aceita tem `contractToken`, e SHALL abrir o detalhe desse contrato, que em geral ainda está com o documento em preparação; "Assinar depois" continua. O detalhe de uma proposta `ACCEPTED` com `contractToken` SHALL mostrar "Ver contrato", que abre o mesmo detalhe.
 
 #### Scenario: Sem prazo antes do PDF
 
 - **WHEN** "Proposta aceita" abre logo depois do aceite, com o documento do contrato `PENDING`
 - **THEN** a etapa "Sua assinatura" mostra só o rótulo, sem prazo nem "Faltam …"
+
+#### Scenario: O PDF fica pronto com a página aberta
+
+- **WHEN** "Proposta aceita" está aberta com o documento `PENDING` e uma consulta automática traz o documento `READY`
+- **THEN** "Documento do contrato" fica concluída com "Pronto", sem spinner, "Sua assinatura" vira a etapa atual (sem prazo) e o subtítulo vira "Seu contrato está pronto para revisar e assinar."
+
+#### Scenario: O PDF demora
+
+- **WHEN** as consultas automáticas acabam e o documento continua `PENDING`
+- **THEN** a etapa "Documento do contrato" para de girar e mostra "Está demorando mais que o normal. Avisamos quando ficar pronto."
 
 #### Scenario: Logo depois do aceite
 
