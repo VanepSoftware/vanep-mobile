@@ -192,6 +192,45 @@ void main() {
     expect(find.text('Recusar contrato'), findsNothing);
   });
 
+  testWidgets('the driver waits for the PDF without the signature line', (
+    tester,
+  ) async {
+    await pumpDetail(
+      tester,
+      ready(
+        with_: TestContract(
+          token: 'c1',
+          status: ContractStatus.awaitingSignatures,
+          clientName: 'Maria Oliveira',
+          driverName: 'João Pedro Lima',
+          items: contract.items,
+          document: const TestContractDocumentInfo.failed(),
+        ),
+      ),
+      viewer: ContractViewer.driver,
+    );
+
+    expect(find.text('O documento ainda não está pronto'), findsOneWidget);
+    expect(
+      find.text(
+        'O documento está com a equipe Vanep. Nada muda no que foi combinado.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget<VanepNoticeBanner>(find.byType(VanepNoticeBanner)).tone,
+      VanepNoticeTone.attention,
+    );
+    expect(find.text('Aguardando Maria assinar'), findsNothing);
+    expect(find.byIcon(Icons.hourglass_top), findsNothing);
+    expect(find.text('Indisponível no momento'), findsOneWidget);
+    expect(find.text('Ler, baixar ou compartilhar'), findsNothing);
+    expect(find.text('Documento indisponível'), findsNothing);
+
+    await tester.tap(find.text('Contrato completo em PDF'));
+    expect(calls, isEmpty);
+  });
+
   testWidgets('the driver sees the students, the note and no actions', (
     tester,
   ) async {

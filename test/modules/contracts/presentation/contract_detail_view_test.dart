@@ -403,6 +403,67 @@ void main() {
         isNull,
       );
     });
+
+    test('the driver waits for the PDF before the signature line', () {
+      final view = viewOf(document: pending, viewer: ContractViewer.driver);
+
+      expect(view.showsStatusLine, isFalse);
+      expect(view.opensPdf, isFalse);
+      expect(view.pdfStateHint, 'Gerando…');
+      expect(view.hasClauses, isTrue);
+      expect(
+        view.documentNotice,
+        const ContractDocumentNoticeView(
+          title: 'Gerando o documento',
+          message: 'O responsável assina primeiro, depois você.',
+        ),
+      );
+    });
+
+    test('a slow document offers the driver to refresh', () {
+      final view = viewOf(
+        document: pending,
+        isDocumentSlow: true,
+        viewer: ContractViewer.driver,
+      );
+
+      expect(
+        view.documentNotice,
+        const ContractDocumentNoticeView(
+          title: 'Gerando o documento',
+          message: 'O responsável assina primeiro, depois você.',
+          offersRefresh: true,
+        ),
+      );
+    });
+
+    test('a failed document is with the Vanep team for the driver', () {
+      final view = viewOf(document: failed, viewer: ContractViewer.driver);
+
+      expect(view.showsStatusLine, isFalse);
+      expect(view.pdfStateHint, 'Indisponível no momento');
+      expect(
+        view.documentNotice,
+        const ContractDocumentNoticeView(
+          title: 'O documento ainda não está pronto',
+          message:
+              'O documento está com a equipe Vanep. Nada muda no que foi '
+              'combinado.',
+        ),
+      );
+    });
+
+    test('a ready document gives the driver the line back', () {
+      final view = viewOf(
+        document: const TestContractDocumentInfo(),
+        viewer: ContractViewer.driver,
+      );
+
+      expect(view.showsStatusLine, isTrue);
+      expect(view.statusLine, 'Aguardando Maria assinar');
+      expect(view.documentNotice, isNull);
+      expect(view.opensPdf, isTrue);
+    });
   });
 
   test('a contract without its document has no PDF and no signing', () {

@@ -268,6 +268,25 @@ ContractDocumentNoticeView? clientDocumentNoticeOf(
   };
 }
 
+ContractDocumentNoticeView? driverDocumentNoticeOf(
+  AppLocalizations l10n,
+  ContractDocumentView document,
+) {
+  return switch (document) {
+    ContractDocumentView.generating ||
+    ContractDocumentView.slow => ContractDocumentNoticeView(
+      title: l10n.contractDocumentDriverGeneratingTitle,
+      message: l10n.contractDocumentDriverGeneratingMessage,
+      offersRefresh: document == ContractDocumentView.slow,
+    ),
+    ContractDocumentView.unavailable => ContractDocumentNoticeView(
+      title: l10n.contractDocumentUnavailableTitle,
+      message: l10n.contractDocumentDriverUnavailableMessage,
+    ),
+    ContractDocumentView.none || ContractDocumentView.ready => null,
+  };
+}
+
 ContractDocumentFooterView? clientDocumentFooterOf(
   AppLocalizations l10n,
   ContractDocumentView document,
@@ -345,7 +364,9 @@ ContractDetailView buildContractDetailView(
     showsStatusLine: !isDocumentInProgress,
     opensPdf: !isDocumentInProgress,
     pdfStateHint: pdfStateHintOf(l10n, document),
-    documentNotice: isClient ? clientDocumentNoticeOf(l10n, document) : null,
+    documentNotice: isClient
+        ? clientDocumentNoticeOf(l10n, document)
+        : driverDocumentNoticeOf(l10n, document),
     documentFooter: isClient && isAwaiting
         ? clientDocumentFooterOf(l10n, document)
         : null,
