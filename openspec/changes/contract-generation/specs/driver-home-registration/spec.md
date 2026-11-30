@@ -97,6 +97,15 @@ O atalho Documentos, a etapa Documentos e "Enviar novo documento" SHALL abrir a 
 - **WHEN** o motorista toca "Vans"
 - **THEN** a folha fecha e abre Documentos das vans
 
+### Requirement: Primeiros passos do responsável no mesmo padrão
+
+O card de primeiros passos do responsável (Conta criada, Seu endereço, Quem vai na van, com a conclusão que já vinha do endereço pessoal e dos dependentes) SHALL usar o mesmo `VanepStepsCard` do cadastro do motorista: sobrelinha "Primeiros passos · N de 3", título, barra, bolinhas ligadas por traço, check nas concluídas, halo na atual sem "Agora", linha de apoio só na atual e o botão "Continuar", que abre a etapa atual. Seu endereço e Quem vai na van SHALL abrir os seus destinos ao toque; Conta criada não abre nada. O card SHALL NOT ter a frase "Com endereço e dependente cadastrados…".
+
+#### Scenario: Responsável sem endereço
+
+- **WHEN** um responsável recém-cadastrado abre a Início
+- **THEN** o card mostra "Primeiros passos · 1 de 3", Seu endereço com o halo e "Para achar motoristas perto de você", e "Continuar" abre o endereço
+
 ## REMOVED Requirements
 
 ### Requirement: Card "Falta dizer onde você atende"

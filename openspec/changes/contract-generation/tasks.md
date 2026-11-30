@@ -50,7 +50,7 @@ Notas sobre as regras:
 - [ ] 1.5 Testes primeiro para o `negotiationFailureFrom`: 409 e 422 guardam `detail` e `code`; 400 guarda `code` (`proposal.accept.consent_required`); `failedCredentials` vira uma lista. Depois adicionar o `code` nas três falhas
 - [ ] 1.6 Testes primeiro para `AcceptRejection.fromCode` e `SendRejection.fromFailure` (cada linha das tabelas do D3; desconhecido → `null`; `SendCredentialsInvalid` com os `DocumentType`); depois implementá-los em `negotiations/domain/value_objects/`
 - [ ] 1.7 Atualizar os testes existentes que montam `Proposal`, `ProposalSummary` ou as falhas, para cada teste passar nesta branch sozinha
-- [ ] 1.8 Rodar `make lint` e `make test`; parar para revisão (R27a)
+- [ ] 1.8 Rodar `make lint` e `make test`; parar para revisão (R27a) — *revisão única no fim da pilha, por decisão do dono*
 - [ ] 1.9 Abrir o PR (só depois de aprovação explícita)
 
 ## 2. Fase 2 — Aceite do responsável (`feat/VAN-31-m2-client-accept`)
@@ -59,8 +59,8 @@ Notas sobre as regras:
 - [ ] 2.2 Testes primeiro para `ChildDataConsent` (só concedido) e `AcceptProposal(token, consent:)`; o datasource faz `POST` de `{"childDataConsent": true}`. Depois implementar
 - [ ] 2.3 Testes primeiro (`bloc_test`) para o `AcceptConsentCubit` (desmarcada → não confirma; marcada → confirma) e para o `ProposalDetailCubit`: "Aceitar" consulta a prontidão (gap `ADDRESS` → folha de endereço; falha → segue); `accept(consent)` com sucesso abre "Proposta aceita"; cada `AcceptRejection` fica exposta para a folha dela (`consentRequired` reabre a folha de consentimento); código desconhecido mantém o tratamento do `detail` de hoje; `awaitingCredentials` desabilita o aceite. Depois implementar
 - [ ] 2.4 Testes primeiro para a entrada do chat: `openProposalAcceptance` abre o detalhe com o fluxo de aceite por cima, sem aceitar sozinho. Depois trocar a entrada e remover `confirmProposalAcceptance`, `acceptsOnOpen`, `loadAndAccept` e as chaves de ARB da confirmação antiga (R43)
-- [ ] 2.5 Testes de widget primeiro para a folha de consentimento (um e dois filhos), o aviso "Aguardando liberação" e as cinco folhas de recusa com textos (`<dd/mm>` = `validUntil`) e ações ("Pedir ajuste", "Abrir conversa", "Cadastrar" → callback `openPersonalAddress`). Depois implementar, com todos os textos no ARB (R10), e passar o callback no `app.dart`
-- [ ] 2.6 Rodar `make lint` e `make test`; no aparelho contra o back local: aceitar pelo rodapé e pelo chat; aceitar sem endereço; cada recusa (horário tomado, desatualizada, vencida, sem endereço, motorista regularizando); proposta segurada; parar para revisão (R27a)
+- [ ] 2.5 Testes de widget primeiro para a folha de consentimento, o aviso "Aguardando liberação" e as cinco folhas de recusa com textos (`<dd/mm>` = `validUntil`) e ações ("Pedir ajuste", "Abrir conversa", "Cadastrar" → callback `openPersonalAddress`). Depois implementar, com todos os textos no ARB (R10), e passar o callback no `app.dart`
+- [ ] 2.6 Rodar `make lint` e `make test`; no aparelho contra o back local: aceitar pelo rodapé e pelo chat; aceitar sem endereço; cada recusa (horário tomado, desatualizada, vencida, sem endereço, motorista regularizando); proposta segurada; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
 - [ ] 2.7 Abrir o PR (só depois de aprovação explícita)
 
 ## 3. Fase 3 — Montar proposta do motorista (`feat/VAN-31-m3-driver-composer`)
@@ -70,7 +70,7 @@ Notas sobre as regras:
 - [ ] 3.3 Testes primeiro para `offerEligibilityOf` (D6): cada `ComplianceState` com e sem envio pendente, para requisitos do motorista e da van, requisitos opcionais ignorados; primeiro motivo; depois implementar
 - [ ] 3.4 Testes primeiro (`bloc_test`) para o montar proposta: carrega o compliance com as vans (falha → todas selecionáveis); van bloqueada não é selecionável; aviso de análise; `FindMyPersonalAddress` sem endereço → aviso e envio desabilitado, que somem depois de salvar o endereço (falha na consulta → envio habilitado); `SendCredentialsInvalid` → dados da folha com nomes, placa e situações, rascunho mantido; `SendDriverAddressRequired` → aviso. Depois implementar
 - [ ] 3.5 Testes de widget primeiro para o seletor de van (7a), o aviso de análise (7c), a folha de bloqueio (7b), o aviso de endereço (8d) e a linha de apoio "Garante a vaga." no campo da taxa (chave própria, rótulo compartilhado intacto). Depois implementar e passar o callback `openPersonalAddress` no `app.dart`
-- [ ] 3.6 Rodar `make lint` e `make test`; no aparelho contra o back local: enviar com van vencida, com documento em análise, com certidão recusada, sem endereço; parar para revisão (R27a)
+- [ ] 3.6 Rodar `make lint` e `make test`; no aparelho contra o back local: enviar com van vencida, com documento em análise, com certidão recusada, sem endereço; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
 - [ ] 3.7 Abrir o PR (só depois de aprovação explícita)
 
 ## 4. Fase 4 — Domínio do contrato (`feat/VAN-31-m4-contract-domain`)
@@ -80,7 +80,7 @@ Notas sobre as regras:
 - [ ] 4.3 Adicionar as entidades abstratas `Contract`, `ContractItem`, `ContractDocumentInfo`, `ContractSummary`, `ContractClause` e o value object `ContractPdf`, reaproveitando `ScheduleSlot`, `RouteLeg`, `OperationShift` e `ClockTime` (`core/domain/schedule/`) e `Weekday`; dinheiro em centavos (D2)
 - [ ] 4.4 Adicionar `ContractFailure` (`network`, `notFound`, `forbidden`, `unexpected`) e o contrato `ContractRepository` (D1)
 - [ ] 4.5 Testes primeiro para os use cases `FindContract`, `FindContractSummary`, `DownloadContractDocument` e `FindContractsOfLink` contra um repositório falso (repassam e devolvem o `Result`); depois implementá-los
-- [ ] 4.6 Rodar `make lint` e `make test`; parar para revisão (R27a)
+- [ ] 4.6 Rodar `make lint` e `make test`; parar para revisão (R27a) — *revisão única no fim da pilha, por decisão do dono*
 - [ ] 4.7 Abrir o PR (só depois de aprovação explícita)
 
 ## 5. Fase 5 — Dados do contrato e `client_vans` no `contracts` (`feat/VAN-31-m5-contract-data`)
@@ -91,17 +91,17 @@ Notas sobre as regras:
 - [ ] 5.4 Adicionar `contracts_container.dart` e registrá-lo no `main.dart`; um teste do service locator resolve cada use case
 - [ ] 5.5 Testes primeiro: a regra de escolha do contrato da van sobre `Contract` (mesma prioridade de hoje); as telas de Vans mostram os mesmos dados de antes. Depois fazer o `client_vans` usar o `FindContractsOfLink` e apagar o `ClientVanContract` e a leitura de JSON de contrato do `ClientVansRemoteDataSource` (R06a)
 - [ ] 5.6 `grep -rn "ClientVanContract\|clientDriverContractsEndpoint" lib` só encontra o datasource do `contracts`
-- [ ] 5.7 Rodar `make lint` e `make test`; ler um contrato gerado, o resumo e o PDF contra o back local com os usuários do seed; no aparelho, a aba Vans com e sem contrato; parar para revisão (R27a)
+- [ ] 5.7 Rodar `make lint` e `make test`; ler um contrato gerado, o resumo e o PDF contra o back local com os usuários do seed; no aparelho, a aba Vans com e sem contrato; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
 - [ ] 5.8 Abrir o PR (só depois de aprovação explícita)
 
 ## 6. Fase 6 — Visualizador de PDF no app (`feat/VAN-31-m6-pdf-viewer`)
 
 - [ ] 6.1 Criar a branch a partir da `feat/VAN-31-m5-contract-data`
-- [ ] 6.2 Pedir ao dono para confirmar a versão do `pdfrx` (a estável mais recente publicada há pelo menos duas semanas); adicioná-la; confirmar que o `flutter build ios --no-codesign` não recria um Podfile (SPM) e que o build Android passa; registrar no PR a diferença de tamanho do APK/AAB
+- [ ] 6.2 Pedir ao dono para confirmar a versão do `pdfrx` (a estável mais recente publicada há pelo menos duas semanas); adicioná-la; confirmar que o `flutter build ios --no-codesign` não recria um Podfile (SPM) e que o build Android passa; registrar no PR a diferença de tamanho do APK/AAB — *pdfrx 2.12.1; builds, lint, testes e aparelho confirmados pelo dono em 2026-11-29*
 - [ ] 6.3 Testes de widget primeiro para a `VanepPdfView` (indicador "Página n de N", callback de página, arquivo inválido → "Não deu para abrir o arquivo.") e para a `VanepPdfViewerPage` (título, legenda, ações); depois implementá-las em `lib/core/ui/`, os únicos arquivos que importam o `pdfrx`, com os textos no ARB
 - [ ] 6.4 Testes primeiro: "Abrir PDF" na conferência do envio (M5) e "Ver arquivo" de um PDF no detalhe do documento abrem a `VanepPdfViewerPage`; imagens continuam abrindo na tela de imagem; falha no download avisa sem sair. Depois trocar os dois pontos de uso (`onOpenPdf` no `app.dart` e `DocumentFileCubit`)
 - [ ] 6.5 Remover `FileOpener`, `SystemFileOpener`, o registro e os testes deles, e o `open_filex` do `pubspec.yaml`, quando `grep -rn "FileOpener\|open_filex" lib test` não encontrar mais nada (R43)
-- [ ] 6.6 Rodar `make lint` e `make test`; no Android e no iOS, abrir um PDF escaneado, um PDF escolhido e uma CNH enviada em PDF; parar para revisão (R27a)
+- [ ] 6.6 Rodar `make lint` e `make test`; no Android e no iOS, abrir um PDF escaneado, um PDF escolhido e uma CNH enviada em PDF; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
 - [ ] 6.7 Abrir o PR (só depois de aprovação explícita)
 
 ## 7. Fase 7 — Detalhe do contrato do responsável (`feat/VAN-31-m7-client-contract`)
@@ -111,7 +111,7 @@ Notas sobre as regras:
 - [ ] 7.3 Testes primeiro (`bloc_test`) para o `ContractDetailCubit`: carrega o contrato e, só com `document`, o resumo; qualquer falha → erro com tentar de novo; 403/404 → sai. Depois implementar
 - [ ] 7.4 Testes de widget primeiro para a página de detalhe (lado do responsável), a página de cláusulas em destaque e "Recusar contrato" → "Em breve". Depois implementar, reaproveitando seções e linhas do `core/ui` (R10a/R10b)
 - [ ] 7.5 Testes primeiro para as entradas: "Proposta aceita" → detalhe do contrato; proposta `ACCEPTED` com `contractToken` → "Ver contrato"; linha "Contrato" do detalhe da van (aba Vans) → detalhe do contrato da van, e van sem contrato continua como hoje. Depois implementar e remover a folha resumida de contrato do `client_vans` (`_showContractSheet`) com as chaves de ARB que só ela usa (R43)
-- [ ] 7.6 Rodar `make lint` e `make test`; no aparelho: aceitar uma proposta e cair no contrato dela; reabrir por "Encerradas"; abrir pela aba Vans; parar para revisão (R27a)
+- [ ] 7.6 Rodar `make lint` e `make test`; no aparelho: aceitar uma proposta e cair no contrato dela; reabrir por "Encerradas"; abrir pela aba Vans; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
 - [ ] 7.7 Abrir o PR (só depois de aprovação explícita)
 
 ## 8. Fase 8 — Revisão do contrato e PDF (`feat/VAN-31-m8-contract-document`)
@@ -120,14 +120,14 @@ Notas sobre as regras:
 - [ ] 8.2 Testes primeiro (`bloc_test`) para o `ContractDocumentCubit`: carregando → pronto; falha → tentar de novo; mesmo `pdfSha256` reaproveita o arquivo. Depois implementar
 - [ ] 8.3 Testes primeiro para a regra da revisão: caixa desabilitada até a última página ter aparecido uma vez; continua habilitada depois de voltar; "Assinar contrato" só habilita marcada e abre "Em breve"; o link "cláusulas em destaque" abre as cláusulas. Depois implementar a página de revisão
 - [ ] 8.4 Testes de widget primeiro para a página do visualizador: carregando ("Abrindo o contrato…"), falha ("Não foi possível abrir o contrato" + "Tentar de novo"), pronto com "Compartilhar" e "Baixar". Depois implementar, reaproveitando o `share_plus` e o jeito de baixar que já existe
-- [ ] 8.5 Rodar `make lint` e `make test`; no aparelho: ler até o fim, compartilhar, salvar, falha em modo avião e tentar de novo; parar para revisão (R27a)
+- [ ] 8.5 Rodar `make lint` e `make test`; no aparelho: ler até o fim, compartilhar, salvar, falha em modo avião e tentar de novo; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
 - [ ] 8.6 Abrir o PR (só depois de aprovação explícita)
 
 ## 9. Fase 9 — Contrato do motorista (`feat/VAN-31-m9-driver-contract`)
 
 - [ ] 9.1 Criar a branch a partir da `feat/VAN-31-m8-contract-document`
 - [ ] 9.2 Testes primeiro: o mapeador e a página no lado do motorista ("Aguardando Paula assinar", "Alunos" com a tabela de dias e horários de cada aluno, nota do endereço completo, "Motorista · você", sem as ações do responsável, PDF sem a caixa); "Ver contrato" numa proposta `ACCEPTED` do motorista. Depois implementar
-- [ ] 9.3 Rodar `make lint` e `make test`; no aparelho: a família aceita, o motorista abre o contrato e o PDF; parar para revisão (R27a)
+- [ ] 9.3 Rodar `make lint` e `make test`; no aparelho: a família aceita, o motorista abre o contrato e o PDF; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
 - [ ] 9.4 Abrir o PR (só depois de aprovação explícita)
 
 ## 10. Fase 10 — Selos na lista e card de cadastro do motorista (`feat/VAN-31-m10-driver-badges-registration`)
@@ -135,7 +135,7 @@ Notas sobre as regras:
 - [ ] 10.1 Criar a branch a partir da `feat/VAN-31-m9-driver-contract`
 - [ ] 10.2 Testes primeiro para o agrupamento da lista (credencial pendente com `inReview: false` → "Pendentes"; todas `inReview: true` → "Aguardando resposta") e o texto do selo ("<documento> · reenvie", "<documento> em análise", "+n"); depois implementar sobre os campos que a fase 1 trouxe para o `ProposalSummary`
 - [ ] 10.3 Teste de widget primeiro para o card de cadastro: quatro etapas numeradas em ordem, "Continuar", nenhum dos seis rótulos antigos. Depois mudar o `DriverIncompleteCard`, apagar as chaves de ARB antigas e atualizar o `TODO(VAN-66)` (D13)
-- [ ] 10.4 Rodar `make lint` e `make test`; no aparelho contra o back local: lista com proposta travada pelo motorista e pela Vanep; Início de um motorista com cadastro incompleto; parar para revisão (R27a)
+- [ ] 10.4 Rodar `make lint` e `make test`; no aparelho contra o back local: lista com proposta travada pelo motorista e pela Vanep; Início de um motorista com cadastro incompleto; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
 - [ ] 10.5 Abrir o PR (só depois de aprovação explícita)
 
 ## 11. Fase 11 — Cadastro do motorista ligado ao back e M0 · Documentos (`feat/VAN-31-m11-driver-onboarding-flow`)
@@ -150,5 +150,6 @@ Notas sobre as regras:
 - [ ] 11.6b Tela "Onde você atende" no padrão do app (pedido do dono): `VanepAppBar` e `VanepPageHeader` sem a frase "Quanto mais específico…", lista "Suas regiões · N de 10" num `VanepMenuCard` com "Cidade inteira" no aviso âmbar, erro do back num `VanepNoticeBanner`, "Salvar regiões" no `VanepBottomBar` só com mudança, "Regiões salvas." e volta ao salvar; falha ao carregar vira erro com "Tentar novamente" e trava a edição (salvar substitui todas as áreas)
 - [ ] 11.6c Card "Em análise" (pedido do dono): linha do tempo com as bolinhas ligadas por um traço (verde até a etapa atual), etapa atual com halo no lugar de "Agora" (vale também para o card de reprovado), sem o link "Ver o que foi enviado"; saem as chaves `driverHomeSeeSentDocuments` e `driverHomeIncompleteStepNow`
 - [ ] 11.6d Revisão da fase: sem o `canSubmit` não lido, o `DriverHomeTokens.brandSheen` órfão, o `homeNavigation` do `DriverShell` que ninguém passa e a releitura do perfil depois das áreas (só servia ao banner; a Central da van já recarrega); cores do card pelos tokens que já existiam; leitor de tela sem repetir o título da etapa atual
-- [ ] 11.7 Rodar `make lint` e `make test`; no aparelho contra o back local: motorista novo passa pelas quatro etapas, envia e cai em "Em análise"; M0 pelo atalho; reprovado reenviando; parar para revisão (R27a)
+- [ ] 11.6e Primeiros passos do responsável no padrão do card do motorista (pedido do dono): `VanepStepsCard` no `core/ui` usado pelos dois perfis; "Continuar" abre a etapa atual, as linhas pendentes abrem o seu destino, sem "Agora" e sem a frase de introdução; saem as chaves que só o card antigo usava
+- [ ] 11.7 Rodar `make lint` e `make test`; no aparelho contra o back local: motorista novo passa pelas quatro etapas, envia e cai em "Em análise"; M0 pelo atalho; reprovado reenviando; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
 - [ ] 11.8 Abrir o PR (só depois de aprovação explícita)
