@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/modules/contracts/data/dtos/contract_dto.dart';
@@ -9,6 +11,9 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf
 import '../../negotiations/negotiations_mocks.dart';
 import '../contracts_json_fixtures.dart';
 import '../contracts_mocks.dart';
+
+// The PDF is asked for as bytes, so its error body comes as bytes as well.
+List<int> problemBytes(String code) => utf8.encode(jsonEncode({'code': code}));
 
 void main() {
   late MockContractRemoteDataSource remote;
@@ -55,9 +60,9 @@ void main() {
   }
 
   test('a PDF the back has not finished is not ready', () async {
-    when(
-      () => remote.downloadDocument('c1', version: 'abc'),
-    ).thenThrow(dioFailure(409, body: {'code': 'contract.document.not_ready'}));
+    when(() => remote.downloadDocument('c1', version: 'abc')).thenThrow(
+      dioFailure(409, body: problemBytes('contract.document.not_ready')),
+    );
 
     expect(
       (await repository.downloadDocument('c1', version: 'abc')).errorOrNull,
@@ -67,7 +72,7 @@ void main() {
 
   test('another conflict on the PDF is unexpected', () async {
     when(() => remote.downloadDocument('c1', version: 'abc'))
-        .thenThrow(dioFailure(409, body: {'code': 'contract.other'}));
+        .thenThrow(dioFailure(409, body: problemBytes('contract.other')));
 
     expect(
       (await repository.downloadDocument('c1', version: 'abc')).errorOrNull,
