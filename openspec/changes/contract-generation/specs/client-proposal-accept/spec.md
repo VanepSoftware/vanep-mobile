@@ -100,7 +100,12 @@ Um aceite recusado SHALL abrir uma folha por `AcceptRejection`, sobre a proposta
 
 ### Requirement: "Proposta aceita" abre o contrato
 
-"Proposta aceita" SHALL ter o título "Proposta aceita" e o subtítulo "Estamos preparando o seu contrato." (o PDF é gerado logo depois do aceite). Nas próximas etapas, entre "Aceite da proposta" e "Sua assinatura", SHALL aparecer a etapa atual "Documento do contrato" ("Leva só alguns segundos"), com spinner e "Gerando"; a página não consulta o contrato. O botão principal "Ver contrato" SHALL aparecer só quando a proposta aceita tem `contractToken`, e SHALL abrir o detalhe desse contrato, que em geral ainda está com o documento em preparação; "Assinar depois" continua. O detalhe de uma proposta `ACCEPTED` com `contractToken` SHALL mostrar "Ver contrato", que abre o mesmo detalhe.
+"Proposta aceita" SHALL ter o título "Proposta aceita" e o subtítulo "Estamos preparando o seu contrato." (o PDF é gerado logo depois do aceite). Nas próximas etapas, entre "Aceite da proposta" e "Sua assinatura", SHALL aparecer a etapa atual "Documento do contrato" ("Leva só alguns segundos"), com spinner e "Gerando"; a página não consulta o contrato. A etapa "Sua assinatura" SHALL NOT mostrar prazo nem "Faltam …": o prazo da assinatura conta do documento `READY` e é da VAN-32. O botão principal "Ver contrato" SHALL aparecer só quando a proposta aceita tem `contractToken`, e SHALL abrir o detalhe desse contrato, que em geral ainda está com o documento em preparação; "Assinar depois" continua. O detalhe de uma proposta `ACCEPTED` com `contractToken` SHALL mostrar "Ver contrato", que abre o mesmo detalhe.
+
+#### Scenario: Sem prazo antes do PDF
+
+- **WHEN** "Proposta aceita" abre logo depois do aceite, com o documento do contrato `PENDING`
+- **THEN** a etapa "Sua assinatura" mostra só o rótulo, sem prazo nem "Faltam …"
 
 #### Scenario: Logo depois do aceite
 
