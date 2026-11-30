@@ -82,9 +82,9 @@ Notas sobre as regras:
 - [x] 4.2 Testes primeiro para `ContractStatus.fromApi` (os 8 status; desconhecido → `null`) e `ContractClauseKey.fromApi` (as 6 chaves; desconhecida → `null`); depois implementá-los em `contracts/domain/value_objects/`
 - [x] 4.3 Adicionar as entidades abstratas `Contract`, `ContractItem`, `ContractDocumentInfo`, `ContractSummary`, `ContractClause` e o value object `ContractPdf`, reaproveitando `ScheduleSlot`, `RouteLeg`, `OperationShift` e `ClockTime` (`core/domain/schedule/`) e `Weekday`; dinheiro em centavos (D2)
 - [x] 4.4 Adicionar `ContractFailure` (`network`, `notFound`, `forbidden`, `unexpected`) e o contrato `ContractRepository` (D1)
-- [ ] 4.4a Testes primeiro para `ContractDocumentAvailability.fromApi` (`PENDING`, `READY`, `FAILED`; desconhecido → `unknown`) e para `ContractDocumentInfo.readyVersion` (só `ready` devolve o `pdfSha256`). Depois adicionar o enum em `contracts/domain/value_objects/`, o `availability` e o `pdfSha256` anulável no `ContractDocumentInfo`, e `documentNotReady` no `ContractFailure` (D17; o nome não colide com o `ContractDocumentStatus` do cubit)
+- [x] 4.4a Testes primeiro para `ContractDocumentAvailability.fromApi` (`PENDING`, `READY`, `FAILED`; desconhecido → `unknown`) e para `ContractDocumentInfo.readyVersion` (só `ready` devolve o `pdfSha256`). Depois adicionar o enum em `contracts/domain/value_objects/`, o `availability` e o `pdfSha256` anulável no `ContractDocumentInfo`, e `documentNotReady` no `ContractFailure` (D17; o nome não colide com o `ContractDocumentStatus` do cubit)
 - [x] 4.5 Testes primeiro para os use cases `FindContract`, `FindContractSummary`, `DownloadContractDocument` e `FindContractsOfLink` contra um repositório falso (repassam e devolvem o `Result`); depois implementá-los
-- [ ] 4.5a Atualizar os testes e as fábricas de teste que montam `ContractDocumentInfo` (o `availability` e o `pdfSha256` anulável), para a fase passar sozinha
+- [x] 4.5a Atualizar os testes e as fábricas de teste que montam `ContractDocumentInfo` (o `availability` e o `pdfSha256` anulável), para a fase passar sozinha
 - [x] 4.6 Rodar `make lint` e `make test`; parar para revisão (R27a) — *revisão única no fim da pilha, por decisão do dono*
 - [x] 4.7 Abrir o PR (só depois de aprovação explícita)
 

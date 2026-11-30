@@ -1,1 +1,7 @@
-enum ContractFailure { network, notFound, forbidden, unexpected }
+enum ContractFailure {
+  network,
+  notFound,
+  forbidden,
+  documentNotReady,
+  unexpected,
+}

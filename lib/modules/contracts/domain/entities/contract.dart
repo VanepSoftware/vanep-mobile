@@ -1,4 +1,5 @@
 import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 
 abstract class Contract {
@@ -52,9 +53,18 @@ abstract class ContractItem {
 }
 
 abstract class ContractDocumentInfo {
+  ContractDocumentAvailability get availability;
+
   int get templateVersion;
 
-  String get pdfSha256;
+  // Only the back's READY document has a hash.
+  String? get pdfSha256;
 
   DateTime get generatedAt;
+}
+
+extension ContractDocumentVersion on ContractDocumentInfo {
+  // The PDF version to download, only once the back finished the PDF.
+  String? get readyVersion =>
+      availability == ContractDocumentAvailability.ready ? pdfSha256 : null;
 }
