@@ -101,6 +101,14 @@ void main() {
     );
   });
 
+  testWidgets('your signature has no deadline before the PDF', (tester) async {
+    await pumpAccepted(tester);
+
+    expect(find.text('Sua assinatura'), findsOneWidget);
+    expect(find.textContaining('Falta'), findsNothing);
+    expect(find.textContaining('prazo'), findsNothing);
+  });
+
   testWidgets('view contract opens the contract and sign later closes', (
     tester,
   ) async {
