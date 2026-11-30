@@ -18,14 +18,17 @@ main ─ spec ─ m1 ─ m2 ─ m3 ─ m4 ─ m5 ─ m6 ─ m7 ─ m8 ─ m9 ─
 | 1 | `DocumentType` e `documentTypeLabel` no `core`; dados da negociação para a VAN-31 (campos novos da proposta e do resumo, `code` das falhas, `AcceptRejection`, `SendRejection`) | Branch da spec | — |
 | 2 | Aceite do responsável: as duas entradas, checagem de endereço, folha e corpo do consentimento, aguardando liberação, folhas de recusa | Fase 1 | — |
 | 3 | Montar proposta do motorista: textos de situação com gênero, elegibilidade da van, aviso de análise, folha de bloqueio, endereço, texto da taxa | Fase 2 | — |
-| 4 | Domínio do `contracts`: entidades, value objects, falha, contrato do repositório e use cases | Fase 3 | — |
-| 5 | Dados do `contracts` (DTOs, datasource com o PDF no cache, repositório, `Environment`, container) e o `client_vans` lendo os contratos por ele (R06a) | Fase 4 | — |
+| 4 | Domínio do `contracts`: entidades, value objects (com o estado do documento), falha, contrato do repositório e use cases | Fase 3 | — |
+| 5 | Dados do `contracts` (DTOs com o estado do documento, datasource com o PDF no cache, repositório, `Environment`, container) e o `client_vans` lendo os contratos por ele (R06a) | Fase 4 | — |
 | 6 | `pdfrx`, `VanepPdfView` / `VanepPdfViewerPage`, e os documentos do motorista abrindo o PDF no app (saem `FileOpener` e `open_filex`) | Fase 5 | — |
-| 7 | Detalhe do contrato do responsável, cláusulas em destaque, ações "Em breve", entradas (inclusive a linha "Contrato" da aba Vans) | Fase 6 | — |
-| 8 | Revisão do contrato (3b/3c) e estados do PDF (4a–4c) | Fase 7 | — |
-| 9 | Detalhe do contrato do motorista e "Ver contrato" | Fase 8 | — |
+| 7 | Detalhe do contrato do responsável, cláusulas em destaque, documento em preparação e consulta automática, ações "Em breve", entradas (inclusive a linha "Contrato" da aba Vans e o "Ver contrato" de "Proposta aceita") | Fase 6 | — |
+| 8 | Revisão do contrato (3b/3c), estados do PDF (4a–4c) e o 409 do documento não pronto | Fase 7 | — |
+| 9 | Detalhe do contrato do motorista (com o documento em preparação) e "Ver contrato" | Fase 8 | — |
 | 10 | Selos de credencial na lista de propostas do motorista e card de cadastro da Início em 4 etapas | Fase 9 | — |
 | 11 | Cadastro do motorista ligado ao back (`GET /me/onboarding`, `POST /me/submit-onboarding`): conclusão por etapa, envio para análise, linha do tempo do card e a M0 · Documentos (D16) | Fase 10 | — |
+
+> [!IMPORTANT]
+> **PDF gerado depois do aceite (D17, decisão do dono em 2026-11-29).** O back passou a gerar o PDF do contrato por job, e o documento ganhou um estado. As fases 4, 5, 7, 8 e 9 já estavam prontas e ganham as tarefas com sufixo de letra (4.4a, 4.5a, 5.2a, 5.3a, 7.2a–7.5c, 8.2a, 9.2a), feitas na branch de cada fase, com a pilha rebaseada depois; cada uma dessas fases volta a parar para revisão no aparelho (R27a) antes do push.
 
 Notas sobre as regras:
 
@@ -79,7 +82,9 @@ Notas sobre as regras:
 - [ ] 4.2 Testes primeiro para `ContractStatus.fromApi` (os 8 status; desconhecido → `null`) e `ContractClauseKey.fromApi` (as 6 chaves; desconhecida → `null`); depois implementá-los em `contracts/domain/value_objects/`
 - [ ] 4.3 Adicionar as entidades abstratas `Contract`, `ContractItem`, `ContractDocumentInfo`, `ContractSummary`, `ContractClause` e o value object `ContractPdf`, reaproveitando `ScheduleSlot`, `RouteLeg`, `OperationShift` e `ClockTime` (`core/domain/schedule/`) e `Weekday`; dinheiro em centavos (D2)
 - [ ] 4.4 Adicionar `ContractFailure` (`network`, `notFound`, `forbidden`, `unexpected`) e o contrato `ContractRepository` (D1)
+- [ ] 4.4a Testes primeiro para `ContractDocumentAvailability.fromApi` (`PENDING`, `READY`, `FAILED`; desconhecido → `unknown`) e para `ContractDocumentInfo.readyVersion` (só `ready` devolve o `pdfSha256`). Depois adicionar o enum em `contracts/domain/value_objects/`, o `availability` e o `pdfSha256` anulável no `ContractDocumentInfo`, e `documentNotReady` no `ContractFailure` (D17; o nome não colide com o `ContractDocumentStatus` do cubit)
 - [ ] 4.5 Testes primeiro para os use cases `FindContract`, `FindContractSummary`, `DownloadContractDocument` e `FindContractsOfLink` contra um repositório falso (repassam e devolvem o `Result`); depois implementá-los
+- [ ] 4.5a Atualizar os testes e as fábricas de teste que montam `ContractDocumentInfo` (o `availability` e o `pdfSha256` anulável), para a fase passar sozinha
 - [ ] 4.6 Rodar `make lint` e `make test`; parar para revisão (R27a) — *revisão única no fim da pilha, por decisão do dono*
 - [ ] 4.7 Abrir o PR (só depois de aprovação explícita)
 
@@ -87,7 +92,9 @@ Notas sobre as regras:
 
 - [ ] 5.1 Criar a branch a partir da `feat/VAN-31-m4-contract-domain`
 - [ ] 5.2 Testes primeiro para os DTOs com JSON copiado do back local: contrato (com e sem `document`, `vehicleToken` `null`, dois itens, slots com `MONDAY`…), resumo (seis cláusulas, sem `enrollmentFee`, `weekdays`), lista de um vínculo; `BigDecimal` → centavos. Depois criar os DTOs e rodar `make build`
+- [ ] 5.2a Testes primeiro para o documento do `ContractDto` com JSON do back novo: `PENDING` com `pdfSha256: null`, `READY` com hash, `FAILED`, status desconhecido → `unknown`, `READY` sem hash → `unknown`. Depois ler o `status` e deixar o `pdfSha256` anulável no DTO; `make build`
 - [ ] 5.3 Testes primeiro para o datasource: caminho e método de cada operação; `?v=` no documento; 404/403/sem resposta → as falhas; o PDF salvo pelo token e pelo `pdfSha256`, e reaproveitado sem requisição. Depois adicionar `contractEndpoint`, `contractSummaryEndpoint` e `contractDocumentEndpoint` no `Environment` (R09), o datasource e o repositório
+- [ ] 5.3a Testes primeiro para o repositório: 409 `contract.document.not_ready` do `/document` → `documentNotReady`; outro 409 → `unexpected`; nada é salvo no cache nesse caso. Depois implementar o mapeamento (D17)
 - [ ] 5.4 Adicionar `contracts_container.dart` e registrá-lo no `main.dart`; um teste do service locator resolve cada use case
 - [ ] 5.5 Testes primeiro: a regra de escolha do contrato da van sobre `Contract` (mesma prioridade de hoje); as telas de Vans mostram os mesmos dados de antes. Depois fazer o `client_vans` usar o `FindContractsOfLink` e apagar o `ClientVanContract` e a leitura de JSON de contrato do `ClientVansRemoteDataSource` (R06a)
 - [ ] 5.6 `grep -rn "ClientVanContract\|clientDriverContractsEndpoint" lib` só encontra o datasource do `contracts`
@@ -108,16 +115,22 @@ Notas sobre as regras:
 
 - [ ] 7.1 Criar a branch a partir da `feat/VAN-31-m6-pdf-viewer`
 - [ ] 7.2 Testes primeiro para o mapeador puro `buildContractDetailView(contract, summary, viewer)`: total e linha de parcelas, van, um card por aluno com o embarque e a tabela de dias e horários (uma linha por dia, uma coluna por trecho, "—" no trecho que o dia não tem), partes, linha de situação por lado, ações por lado e por status. Depois implementar
+- [ ] 7.2a Testes primeiro para o mapeador com o estado do documento: `ContractDocumentView` (`none`, `ready`, `generating`, `slow`, `unavailable`) por `availability` e pela sequência esgotada; `unknown` → `unavailable`; linha de situação (`statusLine`, `statusHint` e ícones) só com `ready` ou sem documento, nos dois lados; rodapé de assinatura e "Recusar contrato" só com `ready`; linha do PDF desabilitada com "Gerando…"/"Indisponível no momento" nos dois lados; avisos por lado. Depois trocar `showsSignActions`/`hasDocument` por ele (D17)
 - [ ] 7.3 Testes primeiro (`bloc_test`) para o `ContractDetailCubit`: carrega o contrato e, só com `document`, o resumo; qualquer falha → erro com tentar de novo; 403/404 → sai. Depois implementar
+- [ ] 7.3a Testes primeiro (`bloc_test` com `fake_async`) para a consulta automática: com `pending`, recarrega só o contrato em 1, 2, 3, 5, 8 e 13 s, sem pedir o resumo de novo e sem voltar a "carregando"; para com `ready`, `failed`, `unknown` e no `close`; esgotada → "demorando"; falha de rede no meio conta como tentativa; `pause` cancela a espera, `resume` recarrega uma vez e continua a sequência; `refresh` recarrega sem reiniciar; `failed` não consulta. Depois implementar, com as esperas injetáveis (D17)
 - [ ] 7.4 Testes de widget primeiro para a página de detalhe (lado do responsável), a página de cláusulas em destaque e "Recusar contrato" → "Em breve". Depois implementar, reaproveitando seções e linhas do `core/ui` (R10a/R10b)
 - [ ] 7.5 Testes primeiro para as entradas: "Proposta aceita" → detalhe do contrato; proposta `ACCEPTED` com `contractToken` → "Ver contrato"; linha "Contrato" do detalhe da van (aba Vans) → detalhe do contrato da van, e van sem contrato continua como hoje. Depois implementar e remover a folha resumida de contrato do `client_vans` (`_showContractSheet`) com as chaves de ARB que só ela usa (R43)
-- [ ] 7.6 Rodar `make lint` e `make test`; no aparelho: aceitar uma proposta e cair no contrato dela; reabrir por "Encerradas"; abrir pela aba Vans; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
+- [ ] 7.5a Testes de widget primeiro para o `VanepNoticeBanner` com `tone` (`attention` padrão, `info`), `leading` (spinner) e a ação visível (`actionLabel`/`onAction`, botão de contorno com ícone dentro do aviso), e para o `VanepPrimaryButton` com `leading` e o desabilitado neutro (cinza), sem mudar os usos de hoje. Depois implementar no `core/ui`, com os tokens do tom de informação e do desabilitado neutro no `VanepPalette`, claro e escuro (D17)
+- [ ] 7.5b Testes de widget primeiro para o detalhe do responsável em `pending`, "demorando" e `failed` (5a–5c: aviso azul em `pending` e "demorando", âmbar em `failed`; sem o card "Aguardando sua assinatura", que aparece quando fica `ready`; rodapé cinza desabilitado com e sem spinner; linha do PDF; cláusulas liberadas; "Atualizar"; puxar para atualizar) e para a página observando o ciclo de vida do app (`pause`/`resume` no cubit). Depois implementar, com os textos pt/en do D17 no ARB (R10)
+- [ ] 7.5c Testes primeiro: "Proposta aceita" (5d) com o subtítulo "Estamos preparando o seu contrato.", a etapa atual "Documento do contrato" com spinner e "Gerando" entre o aceite e "Sua assinatura", e o botão "Ver contrato" (só com `contractToken`); `pushNavigationTargetFrom` com o tipo `CONTRACT_DOCUMENT_READY` → `null`. Depois trocar os textos de "Proposta aceita" e apagar a chave `proposalAcceptedReviewAndSign` se ninguém mais usar (R43)
+- [ ] 7.6 Rodar `make lint` e `make test`; no aparelho: aceitar uma proposta e cair no contrato dela; reabrir por "Encerradas"; abrir pela aba Vans; contra o back local, o aviso "Gerando…" virando o contrato pronto sozinho, o "demorando" (job do PDF parado) e o `FAILED`; app em segundo plano e de volta; parar para revisão (R27a) — *antes do D17, lint, testes e aparelho confirmados pelo dono em 2026-11-29*
 - [ ] 7.7 Abrir o PR (só depois de aprovação explícita)
 
 ## 8. Fase 8 — Revisão do contrato e PDF (`feat/VAN-31-m8-contract-document`)
 
 - [ ] 8.1 Criar a branch a partir da `feat/VAN-31-m7-client-contract`
 - [ ] 8.2 Testes primeiro (`bloc_test`) para o `ContractDocumentCubit`: carregando → pronto; falha → tentar de novo; mesmo `pdfSha256` reaproveita o arquivo. Depois implementar
+- [ ] 8.2a Testes primeiro (`bloc_test`): `documentNotReady` → `notReady` (não `failed`); a revisão e o visualizador fecham com esse resultado e o detalhe recarrega o contrato; as duas páginas só abrem com `readyVersion` (o `app.dart` deixa de ler `document.pdfSha256` direto). Depois implementar (D17)
 - [ ] 8.3 Testes primeiro para a regra da revisão: caixa desabilitada até a última página ter aparecido uma vez; continua habilitada depois de voltar; "Assinar contrato" só habilita marcada e abre "Em breve"; o link "cláusulas em destaque" abre as cláusulas. Depois implementar a página de revisão
 - [ ] 8.4 Testes de widget primeiro para a página do visualizador: carregando ("Abrindo o contrato…"), falha ("Não foi possível abrir o contrato" + "Tentar de novo"), pronto com "Compartilhar" e "Baixar". Depois implementar, reaproveitando o `share_plus` e o jeito de baixar que já existe
 - [ ] 8.5 Rodar `make lint` e `make test`; no aparelho: ler até o fim, compartilhar, salvar, falha em modo avião e tentar de novo; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
@@ -127,7 +140,8 @@ Notas sobre as regras:
 
 - [ ] 9.1 Criar a branch a partir da `feat/VAN-31-m8-contract-document`
 - [ ] 9.2 Testes primeiro: o mapeador e a página no lado do motorista ("Aguardando Paula assinar", "Alunos" com a tabela de dias e horários de cada aluno, nota do endereço completo, "Motorista · você", sem as ações do responsável, PDF sem a caixa); "Ver contrato" numa proposta `ACCEPTED` do motorista. Depois implementar
-- [ ] 9.3 Rodar `make lint` e `make test`; no aparelho: a família aceita, o motorista abre o contrato e o PDF; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
+- [ ] 9.2a Testes de widget primeiro para o detalhe do motorista em `pending`, "demorando" e `failed` (9a/9b: aviso do motorista azul ou âmbar, sem a linha "Aguardando <nome> assinar" e com ela de volta quando fica `ready`, "Contrato completo em PDF" desabilitada com "Gerando…"/"Indisponível no momento", cláusulas liberadas, "Atualizar"). Depois implementar, com os textos pt/en do D17 no ARB
+- [ ] 9.3 Rodar `make lint` e `make test`; no aparelho: a família aceita, o motorista abre o contrato ainda `PENDING`, vê ficar pronto e abre o PDF; o `FAILED`; parar para revisão (R27a) — *antes do D17, lint, testes e aparelho confirmados pelo dono em 2026-11-29*
 - [ ] 9.4 Abrir o PR (só depois de aprovação explícita)
 
 ## 10. Fase 10 — Selos na lista e card de cadastro do motorista (`feat/VAN-31-m10-driver-badges-registration`)

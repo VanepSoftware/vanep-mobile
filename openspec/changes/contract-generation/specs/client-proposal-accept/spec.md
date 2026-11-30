@@ -1,6 +1,6 @@
 ## Purpose
 
-Deixa o responsável aceitar a versão vigente da proposta com o consentimento parental que o back exige, confere o endereço antes, avisa quando o aceite está segurado pelos documentos do motorista, e explica cada recusa do aceite com o próximo passo dela. Canvas: Responsável · Estudo 1, 1b, 2a–2e.
+Deixa o responsável aceitar a versão vigente da proposta com o consentimento parental que o back exige, confere o endereço antes, avisa quando o aceite está segurado pelos documentos do motorista, e explica cada recusa do aceite com o próximo passo dela. Canvas: Responsável · Estudo 1, 1b, 2a–2e e 5d.
 
 ## ADDED Requirements
 
@@ -48,7 +48,7 @@ A folha SHALL ter o título "Aceitar proposta" e: Motorista (nome), Valor ("R$ 3
 #### Scenario: Aceite com sucesso
 
 - **WHEN** a caixa está marcada, o responsável toca em "Aceitar" e o back aceita
-- **THEN** o app abre "Proposta aceita" com o contrato gerado
+- **THEN** o app abre "Proposta aceita", que diz que o contrato está sendo preparado
 
 #### Scenario: Back pede o consentimento
 
@@ -100,7 +100,12 @@ Um aceite recusado SHALL abrir uma folha por `AcceptRejection`, sobre a proposta
 
 ### Requirement: "Proposta aceita" abre o contrato
 
-"Revisar e assinar contrato" em "Proposta aceita" SHALL aparecer só quando a proposta aceita tem `contractToken`, e SHALL abrir o detalhe desse contrato. O detalhe de uma proposta `ACCEPTED` com `contractToken` SHALL mostrar "Ver contrato", que abre o mesmo detalhe.
+"Proposta aceita" SHALL ter o título "Proposta aceita" e o subtítulo "Estamos preparando o seu contrato." (o PDF é gerado logo depois do aceite). Nas próximas etapas, entre "Aceite da proposta" e "Sua assinatura", SHALL aparecer a etapa atual "Documento do contrato" ("Leva só alguns segundos"), com spinner e "Gerando"; a página não consulta o contrato. O botão principal "Ver contrato" SHALL aparecer só quando a proposta aceita tem `contractToken`, e SHALL abrir o detalhe desse contrato, que em geral ainda está com o documento em preparação; "Assinar depois" continua. O detalhe de uma proposta `ACCEPTED` com `contractToken` SHALL mostrar "Ver contrato", que abre o mesmo detalhe.
+
+#### Scenario: Logo depois do aceite
+
+- **WHEN** o back aceita e o responsável toca em "Ver contrato" em "Proposta aceita"
+- **THEN** o detalhe do contrato abre, com o aviso "Gerando o documento do contrato" enquanto o PDF não fica pronto
 
 #### Scenario: Proposta aceita aberta de novo
 

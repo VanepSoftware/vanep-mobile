@@ -1,6 +1,6 @@
 ## Purpose
 
-Deixa o responsável ler o contrato gerado dentro do app antes de assinar, e deixa as duas partes abrir, compartilhar e salvar o PDF do contrato. Canvas: Responsável · Estudo 3b, 3c, 4a, 4b, 4c.
+Deixa o responsável ler o contrato gerado dentro do app antes de assinar, e deixa as duas partes abrir, compartilhar e salvar o PDF do contrato, quando o PDF está pronto. Canvas: Responsável · Estudo 3b, 3c, 4a, 4b, 4c.
 
 ## ADDED Requirements
 
@@ -45,6 +45,15 @@ Deixa o responsável ler o contrato gerado dentro do app antes de assinar, e dei
 
 - **WHEN** o responsável toca em "Compartilhar"
 - **THEN** a folha de compartilhar do sistema abre com o arquivo PDF
+
+### Requirement: Só com o documento pronto
+
+A revisão e o visualizador SHALL abrir só com o documento `ready`, e SHALL baixar o PDF pela versão dele (`readyVersion`). Se o `/document` responder 409 `contract.document.not_ready`, a página SHALL fechar e voltar ao detalhe, que recarrega o contrato e mostra o aviso do estado que vier. Esse caso SHALL NOT mostrar "Não foi possível abrir o contrato", que fica só para falha de rede ou de download.
+
+#### Scenario: Tela velha
+
+- **WHEN** o visualizador pede o PDF e o back responde 409 `contract.document.not_ready`
+- **THEN** o visualizador fecha, o detalhe recarrega o contrato e mostra o aviso do documento, sem o erro de conexão
 
 ### Requirement: O mesmo visualizador para as duas partes
 
