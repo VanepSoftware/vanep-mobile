@@ -126,7 +126,7 @@ Notas sobre as regras:
 - [ ] 7.5c Testes primeiro: "Proposta aceita" (5d) com o subtítulo "Estamos preparando o seu contrato.", a etapa atual "Documento do contrato" com spinner e "Gerando" entre o aceite e "Sua assinatura", e o botão "Ver contrato" (só com `contractToken`); `pushNavigationTargetFrom` com o tipo `CONTRACT_DOCUMENT_READY` → `null`. Depois trocar os textos de "Proposta aceita" e apagar a chave `proposalAcceptedReviewAndSign` se ninguém mais usar (R43)
 - [ ] 7.5d Teste primeiro: em "Proposta aceita", a etapa "Sua assinatura" aparece só com o rótulo, sem prazo nem "Faltam …" (o prazo conta do documento `READY` e é da VAN-32)
 - [ ] 7.5e Testes primeiro: "Proposta aceita" segue o documento do contrato (`AcceptedDocumentStep`): `READY` → "Pronto", "Sua assinatura" atual e o subtítulo de pronto; demorando e `FAILED` sem spinner; o `app.dart` liga a página ao `ContractDetailCubit` do `contractToken`, pausa ao abrir o detalhe e retoma ao voltar. Depois implementar (D17)
-- [ ] 7.6 Rodar `make lint` e `make test`; no aparelho: aceitar uma proposta e cair no contrato dela; reabrir por "Encerradas"; abrir pela aba Vans; contra o back local, o aviso "Gerando…" virando o contrato pronto sozinho, o "demorando" (job do PDF parado) e o `FAILED`; app em segundo plano e de volta; parar para revisão (R27a) — *antes do D17, lint, testes e aparelho confirmados pelo dono em 2026-11-29*
+- [ ] 7.6 Rodar `make lint` e `make test`; no aparelho: aceitar uma proposta e cair no contrato dela; reabrir por "Encerradas"; abrir pela aba Vans; contra o back local, o aviso "Gerando…" virando o contrato pronto sozinho, o "demorando" (job do PDF parado) e o `FAILED`; app em segundo plano e de volta; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29; de novo com o D17 em 2026-11-30*
 - [ ] 7.7 Abrir o PR (só depois de aprovação explícita)
 
 ## 8. Fase 8 — Revisão do contrato e PDF (`feat/VAN-31-m8-contract-document`)
@@ -136,7 +136,7 @@ Notas sobre as regras:
 - [ ] 8.2a Testes primeiro (`bloc_test`): `documentNotReady` → `notReady` (não `failed`); a revisão e o visualizador fecham com esse resultado e o detalhe recarrega o contrato; as duas páginas só abrem com `readyVersion` (o `app.dart` deixa de ler `document.pdfSha256` direto). Depois implementar (D17)
 - [ ] 8.3 Testes primeiro para a regra da revisão: caixa desabilitada até a última página ter aparecido uma vez; continua habilitada depois de voltar; "Assinar contrato" só habilita marcada e abre "Em breve"; o link "cláusulas em destaque" abre as cláusulas. Depois implementar a página de revisão
 - [ ] 8.4 Testes de widget primeiro para a página do visualizador: carregando ("Abrindo o contrato…"), falha ("Não foi possível abrir o contrato" + "Tentar de novo"), pronto com "Compartilhar" e "Baixar". Depois implementar, reaproveitando o `share_plus` e o jeito de baixar que já existe
-- [ ] 8.5 Rodar `make lint` e `make test`; no aparelho: ler até o fim, compartilhar, salvar, falha em modo avião e tentar de novo; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29*
+- [ ] 8.5 Rodar `make lint` e `make test`; no aparelho: ler até o fim, compartilhar, salvar, falha em modo avião e tentar de novo; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29; de novo com o D17 em 2026-11-30*
 - [ ] 8.6 Abrir o PR (só depois de aprovação explícita)
 
 ## 9. Fase 9 — Contrato do motorista (`feat/VAN-31-m9-driver-contract`)
@@ -144,7 +144,7 @@ Notas sobre as regras:
 - [ ] 9.1 Criar a branch a partir da `feat/VAN-31-m8-contract-document`
 - [ ] 9.2 Testes primeiro: o mapeador e a página no lado do motorista ("Aguardando Paula assinar", "Alunos" com a tabela de dias e horários de cada aluno, nota do endereço completo, "Motorista · você", sem as ações do responsável, PDF sem a caixa); "Ver contrato" numa proposta `ACCEPTED` do motorista. Depois implementar
 - [ ] 9.2a Testes de widget primeiro para o detalhe do motorista em `pending`, "demorando" e `failed` (9a/9b: aviso do motorista azul ou âmbar, sem a linha "Aguardando <nome> assinar" e com ela de volta quando fica `ready`, "Contrato completo em PDF" desabilitada com "Gerando…"/"Indisponível no momento", cláusulas liberadas, "Atualizar"). Depois implementar, com os textos pt/en do D17 no ARB
-- [ ] 9.3 Rodar `make lint` e `make test`; no aparelho: a família aceita, o motorista abre o contrato ainda `PENDING`, vê ficar pronto e abre o PDF; o `FAILED`; parar para revisão (R27a) — *antes do D17, lint, testes e aparelho confirmados pelo dono em 2026-11-29*
+- [ ] 9.3 Rodar `make lint` e `make test`; no aparelho: a família aceita, o motorista abre o contrato ainda `PENDING`, vê ficar pronto e abre o PDF; o `FAILED`; parar para revisão (R27a) — *lint, testes e aparelho confirmados pelo dono em 2026-11-29; de novo com o D17 em 2026-11-30*
 - [ ] 9.4 Abrir o PR (só depois de aprovação explícita)
 
 ## 10. Fase 10 — Selos na lista e card de cadastro do motorista (`feat/VAN-31-m10-driver-badges-registration`)
