@@ -1884,7 +1884,6 @@
   "driverHomeIncompleteProgress": "Cadastro · {done} de {total}",
   "@driverHomeIncompleteProgress": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
   "driverHomeStepPersonalDataAddress": "Falta seu endereço",
-  "driverHomeStepPersonalDataBasePrice": "Falta seu preço base",
   "driverHomeStepVanHint": "Cadastre a van que você vai usar",
   "driverHomeStepDocumentsHint": "CNH, seus documentos e os da van",
   "driverHomeStepDocumentsPending": "CNH, seus documentos e os da van · {count, plural, =1{1 pendente} other{{count} pendentes}}",

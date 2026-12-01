@@ -45,7 +45,7 @@ class DriverOnboardingDto {
     return RegistrationProgress(
       personalDataGaps: isCompleted(profile)
           ? const []
-          : personalDataGapsOf(pendingItemsOf(profile)),
+          : const [PersonalDataGap.address],
       hasVan: isCompleted(json['vehicleStep']),
       licenseGap: licenseGap,
       documentsSent: isCompleted(documents),
@@ -64,15 +64,6 @@ class DriverOnboardingDto {
     final items = step['pendingItems'];
     if (items is! List) return const [];
     return [for (final item in items) item.toString().trim().toLowerCase()];
-  }
-
-  // An incomplete step without a known item still counts as incomplete.
-  static List<PersonalDataGap> personalDataGapsOf(List<String> items) {
-    final gaps = [
-      if (items.contains('city')) PersonalDataGap.address,
-      if (items.contains('baseprice')) PersonalDataGap.basePrice,
-    ];
-    return gaps.isEmpty ? const [PersonalDataGap.address] : gaps;
   }
 
   static DriverLicenseGap licenseGapOf(List<String> items) {

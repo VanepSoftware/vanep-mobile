@@ -3417,7 +3417,6 @@
   "driverHomeIncompleteProgress": "Registration · {done} of {total}",
   "@driverHomeIncompleteProgress": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
   "driverHomeStepPersonalDataAddress": "Your address is missing",
-  "driverHomeStepPersonalDataBasePrice": "Your base price is missing",
   "driverHomeStepVanHint": "Register the van you will drive",
   "driverHomeStepDocumentsHint": "License, your documents and the van's",
   "driverHomeStepDocumentsPending": "License, your documents and the van's · {count, plural, =1{1 pending} other{{count} pending}}",

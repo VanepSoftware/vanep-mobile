@@ -1,6 +1,6 @@
 enum RegistrationStep { personalData, van, documents, serviceAreas }
 
-enum PersonalDataGap { basePrice, address }
+enum PersonalDataGap { address }
 
 enum DriverLicenseGap { missing, rejected, expired, category }
 

@@ -72,10 +72,7 @@ String registrationStepHint(
   RegistrationProgress progress,
   RegistrationStep step,
 ) => switch (step) {
-  RegistrationStep.personalData =>
-    progress.personalDataGaps.contains(PersonalDataGap.address)
-        ? l10n.driverHomeStepPersonalDataAddress
-        : l10n.driverHomeStepPersonalDataBasePrice,
+  RegistrationStep.personalData => l10n.driverHomeStepPersonalDataAddress,
   RegistrationStep.van => l10n.driverHomeStepVanHint,
   RegistrationStep.documents => switch (progress.licenseGap) {
     DriverLicenseGap.rejected => l10n.driverHomeStepLicenseRejected,
