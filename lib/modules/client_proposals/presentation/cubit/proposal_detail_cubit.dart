@@ -3,10 +3,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/usecases/load_proposal_detail.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_state.dart';
+import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
+import 'package:vanep_mobile/modules/contract_readiness/domain/usecases/find_contract_readiness.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/accept_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/withdraw_service_request.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/accept_rejection.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_data_consent.dart';
 
 class ProposalDetailCubit extends Cubit<ProposalDetailState> {
   ProposalDetailCubit({
@@ -14,6 +18,7 @@ class ProposalDetailCubit extends Cubit<ProposalDetailState> {
     required this.loadProposalDetail,
     required this.acceptProposal,
     required this.withdrawServiceRequest,
+    required this.findContractReadiness,
     String? proposalToken,
   }) : super(ProposalDetailState(proposalToken: proposalToken));
 
@@ -24,6 +29,8 @@ class ProposalDetailCubit extends Cubit<ProposalDetailState> {
   final AcceptProposal acceptProposal;
 
   final WithdrawServiceRequest withdrawServiceRequest;
+
+  final FindContractReadiness findContractReadiness;
 
   Future<void> load() async {
     if (!state.isReady) {
@@ -82,16 +89,42 @@ class ProposalDetailCubit extends Cubit<ProposalDetailState> {
     await load();
   }
 
-  Future<void> loadAndAccept() async {
+  Future<void> loadAndRequestAccept() async {
     await load();
-    if (state.canAct) await accept();
+    await requestAccept();
   }
 
-  Future<void> accept() async {
+  Future<void> requestAccept() async {
     final proposal = state.proposal;
-    if (proposal == null || !state.canAct || state.isAccepting) return;
+    if (proposal == null || !state.canAccept || state.isAcceptBusy) return;
+    emit(state.copyWith(isCheckingAcceptance: true));
+    final readiness = await findContractReadiness([
+      for (final item in proposal.items) item.dependentToken,
+    ]);
+    if (isClosed ||
+        !state.isCheckingAcceptance ||
+        state.proposal?.token != proposal.token) {
+      return;
+    }
+    final lacksAddress =
+        readiness.valueOrNull?.lacksClientField(
+          ContractReadinessField.address,
+        ) ??
+        false;
+    emit(
+      state.copyWith(
+        acceptPrompt: lacksAddress
+            ? const AcceptRejectionPrompt(AcceptRejection.clientAddressRequired)
+            : const AcceptConsentPrompt(),
+      ),
+    );
+  }
+
+  Future<void> accept(ChildDataConsent consent) async {
+    final proposal = state.proposal;
+    if (proposal == null || !state.canAccept || state.isAcceptBusy) return;
     emit(state.copyWith(isAccepting: true));
-    final result = await acceptProposal(proposal.token);
+    final result = await acceptProposal(proposal.token, consent: consent);
     if (isClosed) return;
     switch (result) {
       case Ok(:final value):
@@ -99,9 +132,18 @@ class ProposalDetailCubit extends Cubit<ProposalDetailState> {
       case Err(error: NegotiationNotFoundFailure()):
         emit(state.copyWith(status: ProposalDetailStatus.notFound));
       case Err(:final error):
-        emit(state.copyWith(actionFailure: error));
-        if (isNegotiationOutdated(error)) await load();
+        await showAcceptFailure(error);
     }
+  }
+
+  Future<void> showAcceptFailure(NegotiationFailure failure) async {
+    final prompt = acceptPromptOf(failure);
+    if (prompt != null) {
+      emit(state.copyWith(acceptPrompt: prompt));
+      return;
+    }
+    emit(state.copyWith(actionFailure: failure));
+    if (isNegotiationOutdated(failure)) await load();
   }
 
   void showAccepted(Proposal accepted) {
@@ -121,4 +163,12 @@ class ProposalDetailCubit extends Cubit<ProposalDetailState> {
         if (isNegotiationOutdated(error)) await load();
     }
   }
+}
+
+AcceptPrompt? acceptPromptOf(NegotiationFailure failure) {
+  return switch (AcceptRejection.fromFailure(failure)) {
+    null => null,
+    AcceptRejection.consentRequired => const AcceptConsentPrompt(),
+    final rejection => AcceptRejectionPrompt(rejection),
+  };
 }

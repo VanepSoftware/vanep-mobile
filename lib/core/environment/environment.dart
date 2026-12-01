@@ -126,6 +126,17 @@ class Environment {
   String clientDriverContractsEndpoint(String clientDriverToken) =>
       '$clientDriversEndpoint/${Uri.encodeComponent(clientDriverToken)}/contracts';
 
+  String get contractsEndpoint => '$authBaseUrl/api/contracts';
+
+  String contractEndpoint(String contractToken) =>
+      '$contractsEndpoint/${Uri.encodeComponent(contractToken)}';
+
+  String contractSummaryEndpoint(String contractToken) =>
+      '${contractEndpoint(contractToken)}/summary';
+
+  String contractDocumentEndpoint(String contractToken) =>
+      '${contractEndpoint(contractToken)}/document';
+
   String get clientsEndpoint => '$authBaseUrl/api/clients';
 
   String get clientsMeEndpoint => '$clientsEndpoint/me';
@@ -150,6 +161,11 @@ class Environment {
   String get driversMeEndpoint => '$authBaseUrl/api/drivers/me';
 
   String get driverOnboardingEndpoint => '$driversMeEndpoint/onboarding';
+
+  String get driverSubmitOnboardingEndpoint =>
+      '$driversMeEndpoint/submit-onboarding';
+
+  String get driverServiceAreasEndpoint => '$driversMeEndpoint/service-areas';
 
   String get driverTripsTodayEndpoint => '$driversMeEndpoint/trips/today';
 

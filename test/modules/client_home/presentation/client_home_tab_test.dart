@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/modules/client_home/presentation/widgets/van_day_cards.dart';
+import 'package:vanep_mobile/core/ui/vanep_steps_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
@@ -153,7 +154,16 @@ void main() {
       expect(find.text('PRIMEIROS PASSOS · 1 DE 3'), findsOneWidget);
       expect(find.text('Como funciona na Vanep'), findsOneWidget);
 
-      await tester.tap(find.text('Adicionar meu endereço'));
+      expect(find.text('Agora'), findsNothing);
+      expect(find.text('Para achar motoristas perto de você'), findsOneWidget);
+      expect(find.text('Escola, turno e endereço de embarque'), findsNothing);
+      expect(
+        find.bySemanticsLabel(RegExp('^Seu endereço, etapa atual')),
+        findsOneWidget,
+      );
+      expect(find.byType(VanepStepRow), findsNWidgets(3));
+
+      await tester.tap(find.text('Continuar'));
       expect(callbacks.addAddress, 1);
     });
 
@@ -175,6 +185,26 @@ void main() {
       expect(callbacks.driverInvite, 1);
     });
 
+    testWidgets('a pending step opens when tapped, the account does not', (
+      tester,
+    ) async {
+      await pumpReady(
+        tester,
+        testClientHome(
+          today: const FirstStepsSection(
+            hasAddress: false,
+            hasDependents: false,
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Conta criada'));
+      await tester.tap(find.text('Quem vai na van'));
+
+      expect(callbacks.addAddress, 0);
+      expect(callbacks.addDependent, 1);
+    });
+
     testWidgets('with the address done it asks for a dependent', (
       tester,
     ) async {
@@ -189,7 +219,7 @@ void main() {
       );
 
       expect(find.text('PRIMEIROS PASSOS · 2 DE 3'), findsOneWidget);
-      await tester.tap(find.text('Cadastrar dependente'));
+      await tester.tap(find.text('Continuar'));
       expect(callbacks.addDependent, 1);
     });
   });

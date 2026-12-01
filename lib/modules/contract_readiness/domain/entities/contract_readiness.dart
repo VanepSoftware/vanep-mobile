@@ -67,6 +67,13 @@ class ContractReadiness extends Equatable {
     };
   }
 
+  bool lacksClientField(ContractReadinessField field) {
+    return gaps.any(
+      (gap) =>
+          gap.subject == ContractReadinessSubject.client && gap.field == field,
+    );
+  }
+
   @override
   List<Object?> get props => [ready, gaps];
 }

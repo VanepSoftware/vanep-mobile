@@ -10,6 +10,9 @@ extension DriverHomeMessageLocalization on DriverHomeMessage {
     DriverHomeMessage.actionFailed => l10n.driverHomeActionFailed,
     DriverHomeMessage.approvalRequired => l10n.driverHomeApprovalRequired,
     DriverHomeMessage.noPendingRoute => l10n.driverHomeNoPendingRoute,
+    DriverHomeMessage.registrationIncomplete =>
+      l10n.driverHomeRegistrationIncomplete,
+    DriverHomeMessage.submitFailed => l10n.driverHomeSubmitFailed,
     DriverHomeMessage.subscription => l10n.driverHomeSubscription,
     DriverHomeMessage.documents => l10n.driverHomeDocuments,
     DriverHomeMessage.bothBlocked => l10n.driverHomeBothBlocked,

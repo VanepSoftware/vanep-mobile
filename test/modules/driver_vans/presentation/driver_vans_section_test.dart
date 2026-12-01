@@ -86,8 +86,8 @@ void main() {
 
     await tester.pumpWidget(harness(cubit));
     await tester.enterText(find.byType(TextField).first, 'abc1d23');
-    await tester.ensureVisible(find.text('Cadastrar van'));
-    await tester.tap(find.text('Cadastrar van'));
+    await tester.ensureVisible(find.text('Cadastrar Van'));
+    await tester.tap(find.text('Cadastrar Van'));
 
     verify(() => cubit.updateDraft(VanField.plate, 'ABC1D23')).called(1);
     verify(() => cubit.register()).called(1);

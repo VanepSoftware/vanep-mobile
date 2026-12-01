@@ -6,6 +6,7 @@ import 'package:vanep_mobile/modules/driver/domain/entities/driver_home_data.dar
 import 'package:vanep_mobile/modules/driver/domain/usecases/driver_home_rules.dart';
 import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_companion_sections.dart';
 import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_main_card.dart';
+import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_onboarding_cards.dart';
 import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_shortcuts.dart';
 
 import '../driver_home_fixture.dart';
@@ -13,7 +14,7 @@ import '../driver_home_fixture.dart';
 class FakeDriverHomeNavigation implements DriverHomeNavigation {
   final List<Shortcut> shortcutsOpened = [];
   int regularizations = 0;
-  int resubmissions = 0;
+  final List<RegistrationStep> stepsOpened = [];
   final List<String> checklists = [];
   final List<String> calls = [];
 
@@ -24,7 +25,10 @@ class FakeDriverHomeNavigation implements DriverHomeNavigation {
   void openRegularization() => regularizations++;
 
   @override
-  void correctAndResubmit() => resubmissions++;
+  void openRegistrationStep(
+    RegistrationStep step,
+    RegistrationProgress progress,
+  ) => stepsOpened.add(step);
 
   @override
   void openChecklist(String tripId) => checklists.add(tripId);
@@ -35,7 +39,7 @@ class FakeDriverHomeNavigation implements DriverHomeNavigation {
 
 const phaseTitles = {
   HomePhase.blocked: 'Novas propostas estão pausadas',
-  HomePhase.incomplete: 'Complete seu cadastro para aparecer na busca',
+  HomePhase.incomplete: 'Complete seu cadastro',
   HomePhase.underReview: 'A Vanep está conferindo seus documentos',
   HomePhase.rejected: 'Cadastro rejeitado',
   HomePhase.inProgress: 'EM ROTA · MANHÃ',
@@ -295,5 +299,228 @@ void main() {
       ),
     );
     expect(find.text('2 de 5 com família no app'), findsOneWidget);
+  });
+
+  Future<void> pumpCard(WidgetTester tester, Widget card) => tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('pt'),
+      home: Scaffold(body: SingleChildScrollView(child: card)),
+    ),
+  );
+
+  const steps = ['Seus dados', 'Sua van', 'Documentos', 'Áreas de atendimento'];
+
+  testWidgets('the registration card numbers the four steps in order', (
+    tester,
+  ) async {
+    await pumpCard(
+      tester,
+      DriverIncompleteCard(
+        progress: const RegistrationProgress(
+          personalDataGaps: [PersonalDataGap.address],
+        ),
+        navigation: FakeDriverHomeNavigation(),
+      ),
+    );
+
+    for (final (index, step) in steps.indexed) {
+      expect(find.text(step), findsOneWidget);
+      expect(find.text('${index + 1}'), findsOneWidget);
+    }
+    expect(
+      [for (final step in steps) tester.getTopLeft(find.text(step)).dy],
+      orderedEquals(
+        [for (final step in steps) tester.getTopLeft(find.text(step)).dy]
+          ..sort(),
+      ),
+    );
+    expect(find.text('CADASTRO · 0 DE 4'), findsOneWidget);
+    expect(find.text('Agora'), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp('^Seus dados, etapa atual')),
+      findsOneWidget,
+    );
+    expect(find.text('Falta seu endereço'), findsOneWidget);
+    expect(
+      find.text('Depois do envio, a análise leva até 2 dias úteis.'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('done steps get a check and the first pending one is current', (
+    tester,
+  ) async {
+    final navigation = FakeDriverHomeNavigation();
+    await pumpCard(
+      tester,
+      DriverIncompleteCard(
+        progress: const RegistrationProgress(
+          hasVan: true,
+          pendingDocumentCount: 2,
+        ),
+        navigation: navigation,
+      ),
+    );
+
+    expect(find.byIcon(Icons.check), findsNWidgets(2));
+    expect(find.text('1'), findsNothing);
+    expect(find.text('2'), findsNothing);
+    expect(find.text('CADASTRO · 2 DE 4'), findsOneWidget);
+    expect(
+      find.text('CNH, seus documentos e os da van · 2 pendentes'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('Seus dados, concluída'), findsOneWidget);
+
+    await tester.tap(find.text('Continuar'));
+    await tester.tap(find.text('Seus dados'));
+    await tester.tap(find.text('Áreas de atendimento'));
+
+    expect(navigation.stepsOpened, [
+      RegistrationStep.documents,
+      RegistrationStep.personalData,
+      RegistrationStep.serviceAreas,
+    ]);
+  });
+
+  for (final (gap, hint) in [
+    (DriverLicenseGap.rejected, 'CNH reprovada, envie de novo'),
+    (DriverLicenseGap.expired, 'CNH vencida, envie a nova'),
+    (
+      DriverLicenseGap.category,
+      'A categoria da CNH não serve para transporte escolar',
+    ),
+  ]) {
+    testWidgets('the documents step explains a $gap license', (tester) async {
+      await pumpCard(
+        tester,
+        DriverIncompleteCard(
+          progress: RegistrationProgress(
+            hasVan: true,
+            documentsSent: true,
+            licenseGap: gap,
+            pendingDocumentCount: 1,
+          ),
+          navigation: FakeDriverHomeNavigation(),
+        ),
+      );
+
+      expect(find.text(hint), findsOneWidget);
+    });
+  }
+
+  testWidgets('with every step done the button sends for review', (
+    tester,
+  ) async {
+    var submissions = 0;
+    final navigation = FakeDriverHomeNavigation();
+    await pumpCard(
+      tester,
+      DriverIncompleteCard(
+        progress: const RegistrationProgress(
+          hasVan: true,
+          documentsSent: true,
+          hasServiceArea: true,
+        ),
+        navigation: navigation,
+        onSubmit: () => submissions++,
+      ),
+    );
+
+    expect(find.text('Continuar'), findsNothing);
+    expect(find.text('Agora'), findsNothing);
+    expect(find.text('CADASTRO · 4 DE 4'), findsOneWidget);
+
+    await tester.tap(find.text('Enviar para análise'));
+
+    expect(submissions, 1);
+    expect(navigation.stepsOpened, isEmpty);
+  });
+
+  testWidgets(
+    'sending waits for the service areas, which the back does not require',
+    (tester) async {
+      await pumpCard(
+        tester,
+        DriverIncompleteCard(
+          progress: const RegistrationProgress(
+            hasVan: true,
+            documentsSent: true,
+          ),
+          navigation: FakeDriverHomeNavigation(),
+          onSubmit: () {},
+        ),
+      );
+
+      expect(find.text('Enviar para análise'), findsNothing);
+      expect(find.text('Bairros e escolas que você atende'), findsOneWidget);
+    },
+  );
+
+  testWidgets('the review card shows when the registration was sent', (
+    tester,
+  ) async {
+    await pumpCard(
+      tester,
+      DriverUnderReviewCard(submittedAt: DateTime(2026, 11, 29, 14, 30)),
+    );
+
+    expect(find.text('Enviado em 29/11'), findsOneWidget);
+    expect(find.text('Agora'), findsNothing);
+    expect(find.text('Ver o que foi enviado'), findsNothing);
+    expect(find.bySemanticsLabel('Em análise, etapa atual'), findsOneWidget);
+    expect(find.byType(DriverTimelineRow), findsNWidgets(3));
+  });
+
+  testWidgets('a rejection with something to fix opens that step', (
+    tester,
+  ) async {
+    final navigation = FakeDriverHomeNavigation();
+    await pumpCard(
+      tester,
+      DriverRejectedCard(
+        data: const DriverHomeData(
+          registration: RegistrationStatus.rejected,
+          progress: RegistrationProgress(
+            hasVan: true,
+            licenseGap: DriverLicenseGap.rejected,
+            hasServiceArea: true,
+          ),
+        ),
+        navigation: navigation,
+        onSubmit: () => fail('nothing to send yet'),
+      ),
+    );
+
+    await tester.tap(find.text('Corrigir e reenviar'));
+
+    expect(navigation.stepsOpened, [RegistrationStep.documents]);
+  });
+
+  testWidgets('a rejection with nothing left to fix sends again', (
+    tester,
+  ) async {
+    var submissions = 0;
+    await pumpCard(
+      tester,
+      DriverRejectedCard(
+        data: const DriverHomeData(
+          registration: RegistrationStatus.rejected,
+          progress: RegistrationProgress(
+            hasVan: true,
+            documentsSent: true,
+            hasServiceArea: true,
+          ),
+        ),
+        navigation: FakeDriverHomeNavigation(),
+        onSubmit: () => submissions++,
+      ),
+    );
+
+    await tester.tap(find.text('Reenviar para análise'));
+
+    expect(submissions, 1);
   });
 }

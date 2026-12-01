@@ -7,6 +7,7 @@ import 'package:vanep_mobile/modules/negotiations/data/dtos/proposal_dto.dart';
 import 'package:vanep_mobile/modules/negotiations/data/dtos/service_request_dto.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_data_consent.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_draft.dart';
@@ -81,9 +82,13 @@ class ClientNegotiationRemoteDataSource {
     return readOne(response.data, ProposalDto.fromJson);
   }
 
-  Future<Proposal> acceptProposal(String token) async {
+  Future<Proposal> acceptProposal(
+    String token,
+    ChildDataConsent consent,
+  ) async {
     final response = await dio.post<Map<String, dynamic>>(
       negotiationPath(proposalsEndpoint, token, 'accept'),
+      data: acceptToJson(consent),
     );
     return readOne(response.data, ProposalDto.fromJson);
   }

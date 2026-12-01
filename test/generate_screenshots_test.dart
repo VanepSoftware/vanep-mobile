@@ -749,6 +749,8 @@ void main() {
                 onAskAdjustment: (_, _) async => false,
                 onDecline: (_, _) async => null,
                 onAccepted: (_, _) {},
+                onOpenPersonalAddress: () async {},
+                onOpenContract: (_) {},
               ),
             ),
           ),

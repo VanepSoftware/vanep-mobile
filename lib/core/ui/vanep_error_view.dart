@@ -6,10 +6,12 @@ class VanepErrorView extends StatelessWidget {
     required this.message,
     required this.retryLabel,
     required this.onRetry,
+    this.detail,
     super.key,
   });
 
   final String message;
+  final String? detail;
   final String retryLabel;
   final VoidCallback onRetry;
 
@@ -24,6 +26,14 @@ class VanepErrorView extends StatelessWidget {
             textAlign: TextAlign.center,
             style: context.typography.cardSubtitle,
           ),
+          if (detail case final detail?) ...[
+            const SizedBox(height: 4),
+            Text(
+              detail,
+              textAlign: TextAlign.center,
+              style: context.typography.cardSubtitle,
+            ),
+          ],
           const SizedBox(height: 16),
           TextButton(
             onPressed: onRetry,

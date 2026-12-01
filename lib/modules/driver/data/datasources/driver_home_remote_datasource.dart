@@ -1,8 +1,10 @@
 import 'package:dio/dio.dart';
 
 import 'package:vanep_mobile/core/environment/environment.dart';
+import 'package:vanep_mobile/core/network/problem_detail.dart';
 import 'package:vanep_mobile/modules/driver/domain/entities/driver_home_data.dart';
 import 'package:vanep_mobile/modules/driver/data/dtos/driver_home_dto.dart';
+import 'package:vanep_mobile/modules/driver/domain/repositories/driver_home_repository.dart';
 
 class DriverHomeRemoteDataSource {
   DriverHomeRemoteDataSource({required this.dio, required this.environment});
@@ -21,7 +23,10 @@ class DriverHomeRemoteDataSource {
     final onboarding = DriverOnboardingDto.fromJson(onboardingJson);
 
     if (onboarding.registration != RegistrationStatus.approved) {
-      return DriverHomeDto.compose(onboarding: onboarding);
+      return DriverHomeDto.compose(
+        onboarding: onboarding,
+        hasServiceArea: await _hasServiceAreaSafe(),
+      );
     }
 
     final results = await Future.wait<Object?>([
@@ -55,6 +60,34 @@ class DriverHomeRemoteDataSource {
       environment.driverTripsStartEndpoint,
       data: {'shift': shift},
     );
+  }
+
+  Future<void> submitRegistration() async {
+    try {
+      await dio.post<Map<String, dynamic>>(
+        environment.driverSubmitOnboardingEndpoint,
+      );
+    } on DioException catch (error) {
+      final status = error.response?.statusCode;
+      final detail = readProblemDetail(error.response?.data).trim();
+      if ((status == 400 || status == 422) && detail.isNotEmpty) {
+        throw RegistrationSubmitRefused(detail);
+      }
+      rethrow;
+    }
+  }
+
+  // Service areas are not part of the back's onboarding summary. A failed read
+  // leaves the step pending instead of hiding the whole home.
+  Future<bool> _hasServiceAreaSafe() async {
+    try {
+      final response = await dio.get<List<dynamic>>(
+        environment.driverServiceAreasEndpoint,
+      );
+      return (response.data ?? const []).isNotEmpty;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> confirmStop(StopConfirmation confirmation) async {

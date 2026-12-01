@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver/domain/entities/driver_home_data.dart';
@@ -265,33 +266,9 @@ class DriverInProgressCompanion extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: DriverHomeTokens.warningSoft,
-            borderRadius: BorderRadius.circular(DriverHomeTokens.radiusMd),
-            border: Border.all(color: const Color(0xFFF3D9B1)),
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.pan_tool_outlined,
-                color: DriverHomeTokens.warning,
-                size: 20,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  l10n.driverHomeDrivingNotice,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF7A4506),
-                  ),
-                ),
-              ),
-            ],
-          ),
+        VanepNoticeBanner(
+          icon: Icons.front_hand_outlined,
+          message: l10n.driverHomeDrivingNotice,
         ),
       ],
     );

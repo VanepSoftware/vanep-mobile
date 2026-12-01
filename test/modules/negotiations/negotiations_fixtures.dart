@@ -1,5 +1,7 @@
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/pending_credential.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_summary.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
@@ -88,6 +90,8 @@ class TestProposalSummary implements ProposalSummary {
     DateTime? validUntil,
     DateTime? startsOn,
     this.hasPendingAdjustment = false,
+    this.awaitingCredentials = false,
+    this.pendingCredentials,
   }) : validUntil = validUntil ?? DateTime.utc(2026, 10, 9),
        startsOn = startsOn ?? DateTime(2027, 2, 1);
 
@@ -123,6 +127,12 @@ class TestProposalSummary implements ProposalSummary {
 
   @override
   final bool hasPendingAdjustment;
+
+  @override
+  final bool awaitingCredentials;
+
+  @override
+  final List<PendingCredential>? pendingCredentials;
 }
 
 class TestDriverServiceRequest implements DriverServiceRequest {
@@ -421,6 +431,9 @@ class TestProposal implements Proposal {
     this.message,
     this.declineReason,
     this.acceptedAt,
+    this.contractToken,
+    this.awaitingCredentials = false,
+    this.pendingCredentials,
     List<ProposalItem>? items,
     this.adjustments = const [],
     DateTime? createdAt,
@@ -496,6 +509,15 @@ class TestProposal implements Proposal {
   final DateTime? acceptedAt;
 
   @override
+  final String? contractToken;
+
+  @override
+  final bool awaitingCredentials;
+
+  @override
+  final List<PendingCredential>? pendingCredentials;
+
+  @override
   final List<ProposalItem> items;
 
   @override
@@ -506,4 +528,14 @@ class TestProposal implements Proposal {
 
   @override
   final DateTime updatedAt;
+}
+
+class TestPendingCredential implements PendingCredential {
+  const TestPendingCredential(this.requirement, {this.inReview = false});
+
+  @override
+  final DocumentType requirement;
+
+  @override
+  final bool inReview;
 }

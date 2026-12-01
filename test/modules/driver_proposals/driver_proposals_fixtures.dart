@@ -1,4 +1,5 @@
 import 'package:vanep_mobile/core/domain/weekday.dart';
+import 'package:vanep_mobile/modules/auth/domain/entities/personal_address.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_negotiations.dart';
 import 'package:vanep_mobile/modules/driver_vans/data/dtos/driver_van_dto.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
@@ -28,6 +29,16 @@ const sprinterVan = DriverVanDto(
   manufactureYear: 2021,
   color: 'Prata',
   capacity: 18,
+);
+
+const thirdVan = DriverVanDto(
+  token: 'van-third',
+  plate: 'XYZ9A87',
+  brand: 'Fiat',
+  model: 'Ducato',
+  manufactureYear: 2020,
+  color: 'Branca',
+  capacity: 16,
 );
 
 final newRequestForSiblings = TestDriverServiceRequest(
@@ -96,3 +107,30 @@ final wednesdayOutboundOnly = [
     TestRequestedDay(weekday: weekday),
   const TestRequestedDay(weekday: Weekday.wednesday, needsReturn: false),
 ];
+
+const testPersonalAddress = PersonalAddress(
+  token: 'address-1',
+  street: 'Rua 8',
+  number: '14',
+  cityName: 'Brasília',
+  cityToken: 'city-bsb',
+  stateUf: 'DF',
+  countryIsoCode: 'BR',
+);
+
+DriverServiceRequest heldRequest(
+  List<TestPendingCredential> credentials, {
+  String token = 'request-held',
+}) {
+  return TestDriverServiceRequest(
+    token: token,
+    status: ServiceRequestStatus.answered,
+    currentProposal: TestProposalSummary(
+      token: 'proposal-held',
+      validUntil: DateTime(2026, 10, 7, 12),
+      awaitingCredentials: true,
+      pendingCredentials: credentials,
+    ),
+    clientFirstName: 'Teles',
+  );
+}

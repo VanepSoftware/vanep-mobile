@@ -5,6 +5,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart'
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/repositories/client_negotiation_repository.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_data_consent.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_draft.dart';
@@ -66,8 +67,11 @@ class ClientNegotiationRepositoryImpl implements ClientNegotiationRepository {
   }
 
   @override
-  Future<Result<NegotiationFailure, Proposal>> acceptProposal(String token) {
-    return guardNegotiationCall(() => remote.acceptProposal(token));
+  Future<Result<NegotiationFailure, Proposal>> acceptProposal(
+    String token,
+    ChildDataConsent consent,
+  ) {
+    return guardNegotiationCall(() => remote.acceptProposal(token, consent));
   }
 
   @override

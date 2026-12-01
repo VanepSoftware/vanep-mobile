@@ -1,0 +1,56 @@
+import 'package:dio/dio.dart';
+import 'package:get_it/get_it.dart';
+
+import 'package:vanep_mobile/core/environment/environment.dart';
+import 'package:vanep_mobile/core/network/dio_client.dart';
+import 'package:vanep_mobile/modules/contracts/data/datasources/contract_document_cache.dart';
+import 'package:vanep_mobile/modules/contracts/data/datasources/contract_remote_datasource.dart';
+import 'package:vanep_mobile/modules/contracts/data/repositories/contract_repository_impl.dart';
+import 'package:vanep_mobile/modules/contracts/domain/repositories/contract_repository.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/download_contract_document.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract_summary.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contracts_of_link.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
+
+void registerContractsDependencies(GetIt getIt) {
+  getIt
+    ..registerLazySingleton<ContractRepository>(
+      () => ContractRepositoryImpl(
+        remote: ContractRemoteDataSource(
+          dio: getIt<Dio>(instanceName: authenticatedDioName),
+          environment: getIt<Environment>(),
+          documentCache: ContractDocumentCache(),
+        ),
+      ),
+    )
+    ..registerFactory<FindContract>(
+      () => FindContract(getIt<ContractRepository>()),
+    )
+    ..registerFactory<FindContractSummary>(
+      () => FindContractSummary(getIt<ContractRepository>()),
+    )
+    ..registerFactory<DownloadContractDocument>(
+      () => DownloadContractDocument(getIt<ContractRepository>()),
+    )
+    ..registerFactory<FindContractsOfLink>(
+      () => FindContractsOfLink(getIt<ContractRepository>()),
+    )
+    ..registerFactoryParam<ContractDetailCubit, String, void>(
+      (contractToken, _) => ContractDetailCubit(
+        contractToken: contractToken,
+        findContract: getIt<FindContract>(),
+        findContractSummary: getIt<FindContractSummary>(),
+      ),
+    )
+    ..registerFactoryParam<ContractDocumentCubit, String, String>(
+      (contractToken, version) => ContractDocumentCubit(
+        contractToken: contractToken,
+        version: version,
+        downloadContractDocument: getIt<DownloadContractDocument>(),
+      ),
+    )
+    ..registerFactory<ContractReviewCubit>(ContractReviewCubit.new);
+}

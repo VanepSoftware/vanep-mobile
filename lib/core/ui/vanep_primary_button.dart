@@ -11,6 +11,8 @@ class VanepPrimaryButton extends StatelessWidget {
     this.onBrand = false,
     this.leadingIcon,
     this.trailingIcon,
+    this.leading,
+    this.neutralWhenDisabled = false,
     super.key,
   });
 
@@ -20,6 +22,11 @@ class VanepPrimaryButton extends StatelessWidget {
   final bool onBrand;
   final IconData? leadingIcon;
   final IconData? trailingIcon;
+  // A widget before the label, like a spinner of a disabled button.
+  final Widget? leading;
+  // Disabled in the neutral gray of the design, for something the person
+  // cannot do yet, instead of the faded action color.
+  final bool neutralWhenDisabled;
 
   @override
   Widget build(BuildContext context) {
@@ -36,10 +43,12 @@ class VanepPrimaryButton extends StatelessWidget {
         style: FilledButton.styleFrom(
           backgroundColor: background,
           foregroundColor: foreground,
-          disabledBackgroundColor: background.withValues(
-            alpha: isLoading ? 0.75 : 0.45,
-          ),
-          disabledForegroundColor: foreground,
+          disabledBackgroundColor: neutralWhenDisabled
+              ? context.palette.disabledSurface
+              : background.withValues(alpha: isLoading ? 0.75 : 0.45),
+          disabledForegroundColor: neutralWhenDisabled
+              ? context.palette.disabledText
+              : foreground,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
@@ -57,6 +66,10 @@ class VanepPrimaryButton extends StatelessWidget {
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                  if (leading case final leading?) ...[
+                    SizedBox.square(dimension: 18, child: leading),
+                    const SizedBox(width: 10),
+                  ],
                   if (leadingIcon != null) ...[
                     Icon(leadingIcon, size: 20),
                     const SizedBox(width: 8),
