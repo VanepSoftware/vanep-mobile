@@ -18,7 +18,6 @@ class SignupForm extends Equatable {
     this.birthDate,
     this.gender,
     this.acceptTerms = false,
-    this.basePrice = '',
     this.cnpj = '',
     this.experienceYears = '',
   });
@@ -33,7 +32,6 @@ class SignupForm extends Equatable {
   final DateTime? birthDate;
   final Gender? gender;
   final bool acceptTerms;
-  final String basePrice;
   final String cnpj;
   final String experienceYears;
 
@@ -44,8 +42,6 @@ class SignupForm extends Equatable {
   String get phoneDigits => extractDigits(phone);
 
   String get cnpjDigits => extractDigits(cnpj);
-
-  double? get basePriceValue => parseDecimal(basePrice);
 
   int? get experienceYearsValue => int.tryParse(experienceYears.trim());
 
@@ -72,7 +68,6 @@ class SignupForm extends Equatable {
     Gender? gender,
     bool clearGender = false,
     bool? acceptTerms,
-    String? basePrice,
     String? cnpj,
     String? experienceYears,
   }) {
@@ -87,7 +82,6 @@ class SignupForm extends Equatable {
       birthDate: clearBirthDate ? null : (birthDate ?? this.birthDate),
       gender: clearGender ? null : (gender ?? this.gender),
       acceptTerms: acceptTerms ?? this.acceptTerms,
-      basePrice: basePrice ?? this.basePrice,
       cnpj: cnpj ?? this.cnpj,
       experienceYears: experienceYears ?? this.experienceYears,
     );
@@ -105,7 +99,6 @@ class SignupForm extends Equatable {
     birthDate,
     gender,
     acceptTerms,
-    basePrice,
     cnpj,
     experienceYears,
   ];
@@ -139,15 +132,8 @@ Map<AccountField, AccountFieldIssue> profileIssuesOf(SignupForm form) {
 }
 
 Map<AccountField, AccountFieldIssue> driverIssuesOf(SignupForm form) {
-  final basePrice = form.basePriceValue;
   final experienceYears = form.experienceYearsValue;
   return {
-    if (form.basePrice.trim().isEmpty)
-      AccountField.basePrice: AccountFieldIssue.required
-    else if (basePrice == null)
-      AccountField.basePrice: AccountFieldIssue.invalid
-    else if (basePrice <= 0)
-      AccountField.basePrice: AccountFieldIssue.notPositive,
     if (form.experienceYears.trim().isNotEmpty &&
         (experienceYears == null || experienceYears < 0))
       AccountField.experienceYears: AccountFieldIssue.invalid,
@@ -155,14 +141,6 @@ Map<AccountField, AccountFieldIssue> driverIssuesOf(SignupForm form) {
 }
 
 String extractDigits(String raw) => raw.replaceAll(RegExp(r'\D'), '');
-
-double? parseDecimal(String raw) {
-  final trimmed = raw.trim();
-  final normalized = trimmed.contains(',')
-      ? trimmed.replaceAll('.', '').replaceAll(',', '.')
-      : trimmed;
-  return double.tryParse(normalized);
-}
 
 final RegExp emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 

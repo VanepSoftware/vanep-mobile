@@ -36,7 +36,6 @@ class TestDriverAttendance implements DriverAttendance {
   const TestDriverAttendance({
     required this.acceptingStudents,
     this.approved = true,
-    this.basePriceCents,
   });
 
   @override
@@ -44,9 +43,6 @@ class TestDriverAttendance implements DriverAttendance {
 
   @override
   final bool approved;
-
-  @override
-  final int? basePriceCents;
 }
 
 class TestVanAssistant implements VanAssistant {
@@ -94,10 +90,7 @@ const testNightOccupancy = TestDriverOccupancy(
   studentsWithFamily: 8,
 );
 
-const testAttendance = TestDriverAttendance(
-  acceptingStudents: true,
-  basePriceCents: 32000,
-);
+const testAttendance = TestDriverAttendance(acceptingStudents: true);
 
 const testAssistants = [
   TestVanAssistant(

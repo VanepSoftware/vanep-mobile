@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/formatters/upper_case_input_formatter.dart';
+import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -10,12 +11,14 @@ import 'package:vanep_mobile/modules/driver_vans/domain/value_objects/van_regist
 import 'package:vanep_mobile/modules/driver_vans/presentation/cubit/driver_vans_cubit.dart';
 import 'package:vanep_mobile/modules/driver_vans/presentation/cubit/driver_vans_state.dart';
 import 'package:vanep_mobile/modules/driver_vans/presentation/formatters/driver_van_labels.dart';
-import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
 const int maxVanPlateLength = 8;
 
 class VanRegistrationForm extends StatefulWidget {
-  const VanRegistrationForm({super.key});
+  const VanRegistrationForm({this.showSubmitButton = true, super.key});
+
+  /// False when the page puts the button in its bottom bar.
+  final bool showSubmitButton;
 
   @override
   State<VanRegistrationForm> createState() => VanRegistrationFormState();
@@ -56,9 +59,12 @@ class VanRegistrationFormState extends State<VanRegistrationForm> {
           TextInputType? keyboardType,
           List<TextInputFormatter>? inputFormatters,
           int? maxLength,
+          bool last = false,
         }) {
-          return VanRegistrationField(
+          return VanepTextField(
             label: vanFieldLabel(l10n, field),
+            isRequired: true,
+            hintText: vanFieldHint(l10n, field),
             controller: controllers[field]!,
             errorText: vanFieldErrorLabel(
               l10n,
@@ -67,6 +73,10 @@ class VanRegistrationFormState extends State<VanRegistrationForm> {
             ),
             enabled: !state.isRegistering,
             keyboardType: keyboardType,
+            textInputAction: last ? TextInputAction.done : TextInputAction.next,
+            onSubmitted: last && !state.isRegistering
+                ? (_) => cubit.register()
+                : null,
             inputFormatters: inputFormatters,
             maxLength: maxLength,
             onChanged: (value) => cubit.updateDraft(field, value),
@@ -74,48 +84,44 @@ class VanRegistrationFormState extends State<VanRegistrationForm> {
         }
 
         return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              l10n.driverVansRegisterIntro,
-              style: context.typography.cardSubtitle,
-            ),
-            fieldFor(
-              VanField.plate,
-              inputFormatters: const [UpperCaseInputFormatter()],
-              maxLength: maxVanPlateLength,
-            ),
-            fieldFor(VanField.brand),
-            fieldFor(VanField.model),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: fieldFor(
-                    VanField.manufactureYear,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    maxLength: 4,
+            ...withSpacing([
+              fieldFor(
+                VanField.plate,
+                inputFormatters: const [UpperCaseInputFormatter()],
+                maxLength: maxVanPlateLength,
+              ),
+              fieldFor(VanField.brand),
+              fieldFor(VanField.model),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: fieldFor(
+                      VanField.manufactureYear,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      maxLength: 4,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: fieldFor(
-                    VanField.capacity,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    maxLength: 2,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: fieldFor(
+                      VanField.capacity,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      maxLength: 2,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            fieldFor(VanField.color),
-            const SizedBox(height: 20),
-            VanepPrimaryButton(
-              label: l10n.driverVanRegister,
-              isLoading: state.isRegistering,
-              onPressed: cubit.register,
-            ),
+                ],
+              ),
+              fieldFor(VanField.color, last: true),
+            ], 20),
+            if (widget.showSubmitButton) ...[
+              const SizedBox(height: 24),
+              VanRegisterButton(state: state),
+            ],
           ],
         );
       },
@@ -123,43 +129,15 @@ class VanRegistrationFormState extends State<VanRegistrationForm> {
   }
 }
 
-class VanRegistrationField extends StatelessWidget {
-  const VanRegistrationField({
-    required this.label,
-    required this.controller,
-    required this.onChanged,
-    this.errorText,
-    this.enabled = true,
-    this.keyboardType,
-    this.inputFormatters,
-    this.maxLength,
-    super.key,
-  });
+class VanRegisterButton extends StatelessWidget {
+  const VanRegisterButton({required this.state, super.key});
 
-  final String label;
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-  final String? errorText;
-  final bool enabled;
-  final TextInputType? keyboardType;
-  final List<TextInputFormatter>? inputFormatters;
-  final int? maxLength;
+  final DriverVansState state;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: VanepTextField(
-        label: label,
-        controller: controller,
-        onChanged: onChanged,
-        errorText: errorText,
-        enabled: enabled,
-        keyboardType: keyboardType,
-        textInputAction: TextInputAction.next,
-        inputFormatters: inputFormatters,
-        maxLength: maxLength,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => VanepPrimaryButton(
+    label: AppLocalizations.of(context)!.driverVanRegister,
+    isLoading: state.isRegistering,
+    onPressed: context.read<DriverVansCubit>().register,
+  );
 }

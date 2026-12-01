@@ -12,7 +12,7 @@ import 'driver_home_tab_test.dart' show harness;
 
 const titles = {
   HomePhase.blocked: 'Novas propostas estão pausadas',
-  HomePhase.incomplete: 'Complete seu cadastro para aparecer na busca',
+  HomePhase.incomplete: 'Complete seu cadastro',
   HomePhase.underReview: 'A Vanep está conferindo seus documentos',
   HomePhase.rejected: 'Cadastro rejeitado',
   HomePhase.inProgress: 'EM ROTA · MANHÃ',

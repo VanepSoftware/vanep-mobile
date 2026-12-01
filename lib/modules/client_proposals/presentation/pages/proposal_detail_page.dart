@@ -7,6 +7,7 @@ import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_confirm_dialog.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
+import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
@@ -14,9 +15,11 @@ import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_state.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/formatters/accept_rejection_labels.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/formatters/client_proposals_labels.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_comparison_page.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_confirmations.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/accept_consent_sheet.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/accept_rejection_sheet.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_detail_sections.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
@@ -39,6 +42,8 @@ class ProposalDetailActions {
     required this.onAskAdjustment,
     required this.onDecline,
     required this.onAccepted,
+    required this.onOpenPersonalAddress,
+    required this.onOpenContract,
   });
 
   final void Function(ClientServiceRequest request) onChat;
@@ -50,6 +55,8 @@ class ProposalDetailActions {
   onDecline;
   final void Function(ClientServiceRequest request, Proposal proposal)
   onAccepted;
+  final Future<void> Function() onOpenPersonalAddress;
+  final ValueChanged<String> onOpenContract;
 }
 
 Future<void> confirmCancelDetailRequest(
@@ -100,12 +107,54 @@ Future<void> declineFromDetail(
   }
 }
 
-Future<void> acceptFromDetail(
-  BuildContext context,
-  ClientServiceRequest request,
-) async {
+Future<void> showAcceptPrompt(
+  BuildContext context, {
+  required AcceptPrompt prompt,
+  required ProposalDetailActions actions,
+  required ClientServiceRequest request,
+  required Proposal proposal,
+}) async {
   final cubit = context.read<ProposalDetailCubit>();
-  if (await confirmProposalAcceptance(context, request)) await cubit.accept();
+  switch (prompt) {
+    case AcceptConsentPrompt():
+      final consent = await showAcceptConsentSheet(
+        context,
+        driverName: request.driverName,
+        proposal: proposal,
+      );
+      if (consent != null) await cubit.accept(consent);
+    case AcceptRejectionPrompt(:final rejection):
+      final action = await showAcceptRejectionSheet(
+        context,
+        rejection: rejection,
+        proposal: proposal,
+      );
+      await runAcceptRejectionAction(
+        action,
+        actions: actions,
+        request: request,
+        proposal: proposal,
+      );
+      await cubit.load();
+  }
+}
+
+Future<void> runAcceptRejectionAction(
+  AcceptRejectionAction? action, {
+  required ProposalDetailActions actions,
+  required ClientServiceRequest request,
+  required Proposal proposal,
+}) async {
+  switch (action) {
+    case AcceptRejectionAction.askAdjustment:
+      await actions.onAskAdjustment(request, proposal);
+    case AcceptRejectionAction.openChat:
+      actions.onChat(request);
+    case AcceptRejectionAction.openPersonalAddress:
+      await actions.onOpenPersonalAddress();
+    case null:
+      return;
+  }
 }
 
 class ProposalDetailPage extends StatelessWidget {
@@ -123,6 +172,18 @@ class ProposalDetailPage extends StatelessWidget {
     final navigator = Navigator.of(context);
     final request = state.request;
     final accepted = state.acceptedProposal;
+    final proposal = state.proposal;
+    if (state.acceptPrompt case final prompt?
+        when request != null && proposal != null) {
+      showAcceptPrompt(
+        context,
+        prompt: prompt,
+        actions: actions,
+        request: request,
+        proposal: proposal,
+      );
+      return;
+    }
     if (state.status == ProposalDetailStatus.notFound) {
       VanepFeedback.showError(context, l10n.negotiationFailureNotFound);
       navigator.pop(true);
@@ -148,6 +209,7 @@ class ProposalDetailPage extends StatelessWidget {
           current.status != previous.status ||
           current.actionFailure != previous.actionFailure ||
           current.acceptedProposal != previous.acceptedProposal ||
+          current.acceptPrompt != previous.acceptPrompt ||
           current.cancelledRequest != previous.cancelledRequest,
       listener: onStateChanged,
       builder: (context, state) {
@@ -224,6 +286,15 @@ class ProposalDetailBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
+        if (proposal != null && state.canAct && proposal.awaitingCredentials)
+          Padding(
+            padding: const EdgeInsets.only(bottom: detailSectionSpacing),
+            child: VanepNoticeBanner(
+              icon: Icons.hourglass_top,
+              title: l10n.proposalAwaitingReleaseTitle,
+              message: l10n.proposalAwaitingReleaseMessage,
+            ),
+          ),
         if (proposal != null)
           ProposalVersionBanner(state: state, proposal: proposal),
         DetailDriverCard(request: request, proposal: proposal),
@@ -407,8 +478,14 @@ class DetailFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final proposal = state.proposal;
+    final contractToken = proposal?.contractToken;
     final Widget? content;
-    if (proposal != null && state.canAct) {
+    if (proposal?.status == ProposalStatus.accepted && contractToken != null) {
+      content = VanepPrimaryButton(
+        label: l10n.proposalSeeContract,
+        onPressed: () => actions.onOpenContract(contractToken),
+      );
+    } else if (proposal != null && state.canAct) {
       content = Row(
         children: [
           Expanded(
@@ -422,8 +499,10 @@ class DetailFooter extends StatelessWidget {
           Expanded(
             child: VanepPrimaryButton(
               label: l10n.proposalDetailAccept,
-              isLoading: state.isAccepting,
-              onPressed: () => acceptFromDetail(context, request),
+              isLoading: state.isAcceptBusy,
+              onPressed: state.canAccept
+                  ? context.read<ProposalDetailCubit>().requestAccept
+                  : null,
             ),
           ),
         ],

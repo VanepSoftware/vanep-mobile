@@ -8,7 +8,7 @@ import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/failures/compliance_failure.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_type.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/driver_compliance_cubit.dart';
 import 'package:vanep_mobile/modules/driver_professional_data/presentation/cubit/professional_data_cubit.dart';
 import 'package:vanep_mobile/modules/driver_professional_data/presentation/pages/professional_data_page.dart';
@@ -148,15 +148,10 @@ void main() {
     await tester.tap(find.text('Áreas de atendimento'));
     await tester.tap(find.text('Expediente'));
     await tester.tap(find.text('Espera no ponto'));
-    await tester.tap(find.text('Preço "a partir de"'));
 
-    expect(opened, [
-      'areas',
-      'edit:driver-1',
-      'edit:driver-1',
-      'edit:driver-1',
-    ]);
-    verify(() => cubit.load()).called(3);
+    expect(find.text('Preço "a partir de"'), findsNothing);
+    expect(opened, ['areas', 'edit:driver-1', 'edit:driver-1']);
+    verify(() => cubit.load()).called(2);
     expect(find.text('Aceitando novos alunos'), findsOneWidget);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
   });

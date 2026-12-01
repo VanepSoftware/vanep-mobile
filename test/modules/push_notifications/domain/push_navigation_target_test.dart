@@ -45,4 +45,14 @@ void main() {
     expect(pushNavigationTargetFrom(const {}), isNull);
     expect(pushNavigationTargetFrom(const {'type': 1}), isNull);
   });
+
+  test('the ready contract document only opens the app (VAN-100)', () {
+    expect(
+      pushNavigationTargetFrom(const {
+        'type': 'CONTRACT_DOCUMENT_READY',
+        'contractToken': 'c1',
+      }),
+      isNull,
+    );
+  });
 }

@@ -3,7 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'package:vanep_mobile/core/media/document_capture_failure.dart';
 import 'package:vanep_mobile/core/media/picked_document.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/failures/document_submission_failure.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_type.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 
 enum SubmissionStep { choosingSource, confirming, sending, sent, failed }
 

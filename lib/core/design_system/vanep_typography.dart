@@ -42,6 +42,13 @@ class VanepTypography {
     color: palette.textPrimary,
   );
 
+  TextStyle get sheetTitle => TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
+    height: 1.3,
+    color: palette.textPrimary,
+  );
+
   TextStyle get sectionTitle => TextStyle(
     fontSize: 15,
     fontWeight: FontWeight.w700,

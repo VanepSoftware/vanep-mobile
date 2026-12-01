@@ -6,6 +6,8 @@ import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/formatters/weekday_label.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_expiry_chip.dart';
+import 'package:vanep_mobile/core/ui/vanep_info_row.dart';
+import 'package:vanep_mobile/core/ui/vanep_inline_note.dart';
 import 'package:vanep_mobile/core/ui/vanep_installment_price.dart';
 import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
 import 'package:vanep_mobile/core/ui/vanep_week_legs_grid.dart';
@@ -116,65 +118,9 @@ class DetailSection extends StatelessWidget {
   }
 }
 
-class DetailInfoRow extends StatelessWidget {
-  const DetailInfoRow({required this.label, required this.values, super.key});
+typedef DetailInfoRow = VanepInfoRow;
 
-  final String label;
-  final List<String> values;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: context.typography.cardSubtitle),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (final value in values)
-                  Text(
-                    value,
-                    textAlign: TextAlign.end,
-                    style: context.typography.cardSubtitle.copyWith(
-                      color: context.palette.textPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class DetailNotice extends StatelessWidget {
-  const DetailNotice({
-    required this.text,
-    this.icon = Icons.info_outline,
-    super.key,
-  });
-
-  final String text;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 18, color: context.palette.textSecondary),
-        const SizedBox(width: 8),
-        Expanded(child: Text(text, style: context.typography.cardSubtitle)),
-      ],
-    );
-  }
-}
+typedef DetailNotice = VanepInlineNote;
 
 class ProposalValueCard extends StatelessWidget {
   const ProposalValueCard({

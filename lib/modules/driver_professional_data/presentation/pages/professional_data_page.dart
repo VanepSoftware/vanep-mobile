@@ -12,8 +12,8 @@ import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_person_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_skeleton.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/entities/driver_compliance.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/usecases/summarize_documents.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/formatters/documents_summary_labels.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/driver_compliance_cubit.dart';
 import 'package:vanep_mobile/modules/driver_professional_data/presentation/cubit/professional_data_cubit.dart';
 import 'package:vanep_mobile/modules/driver_professional_data/presentation/formatters/professional_data_labels.dart';
@@ -128,7 +128,6 @@ class ProfessionalDataContent extends StatelessWidget {
             ),
             editItem(l10n.professionalDataWorkHours, Icons.schedule),
             editItem(l10n.professionalDataWaitTime, Icons.timer_outlined),
-            editItem(l10n.vanCentralBasePrice, Icons.sell_outlined),
             if (attendance != null && attendance.approved)
               VanepMenuItem(
                 label: l10n.vanCentralAccepting,
@@ -186,18 +185,6 @@ class ProfessionalDataContent extends StatelessWidget {
       ],
     );
   }
-}
-
-DocumentsSummary? personalSummaryOf(DriverCompliance? compliance) {
-  if (compliance == null) return null;
-  return summarizeDocuments(compliance.driverRequirements, compliance.asOf);
-}
-
-DocumentsSummary? vehiclesSummaryOf(DriverCompliance? compliance) {
-  if (compliance == null || compliance.vehicles.isEmpty) return null;
-  return summarizeDocuments([
-    for (final vehicle in compliance.vehicles) ...vehicle.requirements,
-  ], compliance.asOf);
 }
 
 class ProfessionalHeaderCard extends StatelessWidget {

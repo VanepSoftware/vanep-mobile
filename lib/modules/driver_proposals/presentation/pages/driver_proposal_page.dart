@@ -12,6 +12,7 @@ import 'package:vanep_mobile/core/ui/vanep_installment_price.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
+import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_proposal_detail.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_proposal_cubit.dart';
@@ -25,6 +26,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/item_grou
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/leg_times.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
@@ -65,6 +67,17 @@ class DriverProposalPage extends StatelessWidget {
         negotiationFailureMessage(l10n, failure),
       );
     }
+  }
+
+  Widget? contractFooterOf(DriverProposalDetail? detail) {
+    final proposal = detail?.proposal;
+    final contractToken = proposal?.contractToken;
+    if (proposal?.status != ProposalStatus.accepted || contractToken == null) {
+      return null;
+    }
+    return DriverContractFooter(
+      onOpenContract: () => actions.onOpenContract(contractToken),
+    );
   }
 
   @override
@@ -137,7 +150,7 @@ class DriverProposalPage extends StatelessWidget {
                     reload: cubit.load,
                   ),
                 )
-              : null,
+              : contractFooterOf(detail),
         );
       },
     );
@@ -548,6 +561,29 @@ class DriverProposalBody extends StatelessWidget {
         const SizedBox(height: detailSectionSpacing),
         NegotiationHistorySection(events: detail.history),
       ],
+    );
+  }
+}
+
+class DriverContractFooter extends StatelessWidget {
+  const DriverContractFooter({required this.onOpenContract, super.key});
+
+  final VoidCallback onOpenContract;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+        decoration: BoxDecoration(
+          color: context.palette.card,
+          border: Border(top: BorderSide(color: context.palette.divider)),
+        ),
+        child: VanepPrimaryButton(
+          label: AppLocalizations.of(context)!.proposalSeeContract,
+          onPressed: onOpenContract,
+        ),
+      ),
     );
   }
 }

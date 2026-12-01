@@ -19,7 +19,6 @@ const driverMeJson = {
   'approvalStatus': 'APPROVED',
   'available': true,
   'active': true,
-  'basePrice': 320.5,
   'user': {'token': 'user-1', 'name': 'Carlos Motorista'},
 };
 
@@ -53,5 +52,4 @@ const occupancyDto = DriverOccupancyDto(
 const attendanceDto = DriverAttendanceDto(
   acceptingStudents: true,
   approved: true,
-  basePriceCents: 32000,
 );

@@ -1,5 +1,7 @@
 import 'package:get_it/get_it.dart';
 
+import 'package:vanep_mobile/modules/auth/domain/usecases/find_my_personal_address.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/usecases/load_my_compliance.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/usecases/load_driver_proposal.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/usecases/load_proposal_composer.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/usecases/load_request_seats.dart';
@@ -32,6 +34,8 @@ void registerDriverProposalsDependencies(GetIt getIt) {
         findServiceRequest: getIt<FindDriverServiceRequest>(),
         findProposal: getIt<FindDriverProposal>(),
         listMyVans: getIt<ListMyVans>(),
+        loadMyCompliance: getIt<LoadMyCompliance>(),
+        findMyPersonalAddress: getIt<FindMyPersonalAddress>(),
         findDriverOccupancy: getIt<FindDriverOccupancy>(),
       ),
     )
@@ -74,6 +78,8 @@ void registerDriverProposalsDependencies(GetIt getIt) {
         loadProposalComposer: getIt<LoadProposalComposer>(),
         listMyVans: getIt<ListMyVans>(),
         sendProposal: getIt<SendProposal>(),
+        loadMyCompliance: getIt<LoadMyCompliance>(),
+        findMyPersonalAddress: getIt<FindMyPersonalAddress>(),
       ),
     );
 }

@@ -1,7 +1,4 @@
-import 'package:intl/intl.dart';
-
 import 'package:vanep_mobile/core/domain/school_shift.dart';
-import 'package:vanep_mobile/core/formatters/money_formatter.dart';
 import 'package:vanep_mobile/core/formatters/school_shift_label.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
@@ -28,29 +25,6 @@ String clientVanVehicleSubtitle(
     if (vehicle.color != null && vehicle.color!.trim().isNotEmpty)
       vehicle.color!.trim(),
     if (vehicle.capacity != null) l10n.clientVansSeats(vehicle.capacity!),
-  ];
-  return parts.join(' • ');
-}
-
-String? clientVanContractPeriod(
-  AppLocalizations l10n,
-  ClientVanContract contract,
-) {
-  final startsOn = contract.startsOn;
-  final endsOn = contract.endsOn;
-  if (startsOn == null || endsOn == null) return null;
-  final format = DateFormat('dd/MM/yyyy');
-  return '${format.format(startsOn)} até ${format.format(endsOn)}';
-}
-
-String clientVanInstallmentText(
-  AppLocalizations l10n,
-  ClientVanContract contract,
-) {
-  final parts = <String>[
-    if (contract.installmentAmount != null)
-      '${formatMoney(l10n, (contract.installmentAmount! * 100).round())}/mês',
-    if (contract.dueDay != null) l10n.clientVansDueDay(contract.dueDay!),
   ];
   return parts.join(' • ');
 }

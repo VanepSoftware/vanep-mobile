@@ -9,6 +9,8 @@ import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/app.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/quote_request_setup.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_cubit.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_detail_page.dart';
@@ -32,6 +34,7 @@ import 'modules/conversations/conversations_mocks.dart';
 import 'modules/drivers/drivers_fixtures.dart';
 import 'modules/drivers/presentation/drivers_presentation_mocks.dart';
 import 'modules/negotiations/negotiations_fixtures.dart';
+import 'modules/negotiations/negotiations_mocks.dart';
 
 Widget negotiationRouteHarness(UserType userType, Widget child) {
   final auth = MockAuthCubit();
@@ -49,6 +52,8 @@ Widget negotiationRouteHarness(UserType userType, Widget child) {
 }
 
 void main() {
+  setUpAll(registerNegotiationFallbackValues);
+
   testWidgets('opens the chat of the negotiation as the client', (
     tester,
   ) async {
@@ -179,9 +184,27 @@ void main() {
     expect(find.byType(ChatPage<ClientServiceRequest>), findsNothing);
   });
 
-  testWidgets('accepting from the chat asks before opening the detail', (
+  testWidgets('accepting from the chat opens the detail with the accept flow', (
     tester,
   ) async {
+    final detail = MockProposalDetailCubit();
+    whenListen(
+      detail,
+      const Stream<ProposalDetailState>.empty(),
+      initialState: const ProposalDetailState(
+        status: ProposalDetailStatus.loading,
+      ),
+    );
+    when(detail.loadAndRequestAccept).thenAnswer((_) async {});
+    final openedTokens = <String?>[];
+    getIt.registerFactoryParam<ProposalDetailCubit, String, String?>((
+      _,
+      proposalToken,
+    ) {
+      openedTokens.add(proposalToken);
+      return detail;
+    });
+    addTearDown(getIt.reset);
     await tester.pumpWidget(
       negotiationRouteHarness(
         UserType.client,
@@ -190,7 +213,7 @@ void main() {
             onPressed: () => openProposalAcceptance(
               context,
               TestClientServiceRequest(),
-              TestProposal(),
+              TestProposal(token: 'proposal-v2'),
             ),
             child: const Text('Aceitar'),
           ),
@@ -198,15 +221,14 @@ void main() {
       ),
     );
     await tester.tap(find.text('Aceitar'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('Aceitar proposta?'), findsOneWidget);
-
-    await tester.tap(find.text('Voltar'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Aceitar proposta?'), findsNothing);
-    expect(find.byType(ProposalDetailPage), findsNothing);
+    expect(find.byType(ProposalDetailPage), findsOneWidget);
+    expect(openedTokens, ['proposal-v2']);
+    verify(detail.loadAndRequestAccept).called(1);
+    verifyNever(detail.load);
+    verifyNever(() => detail.accept(any()));
   });
 
   testWidgets(
@@ -230,7 +252,9 @@ void main() {
       whenListen(
         quoteCubit,
         const Stream<QuoteRequestState>.empty(),
-        initialState: const QuoteRequestState(status: QuoteRequestStatus.loading),
+        initialState: const QuoteRequestState(
+          status: QuoteRequestStatus.loading,
+        ),
       );
       when(quoteCubit.load).thenAnswer((_) async {});
       getIt.registerFactoryParam<QuoteRequestCubit, String, void>(

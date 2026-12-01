@@ -107,7 +107,6 @@ void main() {
           'name': 'Fabio',
           'photo': 'photo.png',
           'rating': 4.5,
-          'basePrice': 75.0,
           'experienceYears': 8,
           'available': true,
         },
@@ -118,7 +117,6 @@ void main() {
     expect(driver.name, 'Fabio');
     expect(driver.photoUrl, 'photo.png');
     expect(driver.rating, 4.5);
-    expect(driver.basePrice, 75.0);
     expect(driver.experienceYears, 8);
     expect(driver.available, isTrue);
   });

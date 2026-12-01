@@ -17,7 +17,6 @@ String sortOrderLabel(AppLocalizations l10n, DriverSearchSortOrder order) {
   return switch (order) {
     DriverSearchSortOrder.nearest => l10n.findVanSortNearest,
     DriverSearchSortOrder.highestRating => l10n.findVanSortRating,
-    DriverSearchSortOrder.lowestPrice => l10n.findVanSortPrice,
     DriverSearchSortOrder.mostExperienced => l10n.findVanSortExperience,
   };
 }

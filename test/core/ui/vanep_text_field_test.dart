@@ -325,4 +325,28 @@ void main() {
     expect(field.minLines, 3);
     expect(field.maxLines, 6);
   });
+
+  testWidgets('shows a support line under the field', (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: VanepTextField(
+            label: 'Taxa de reserva',
+            controller: controller,
+            onChanged: (_) {},
+            supportText: 'Garante a vaga.',
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Garante a vaga.'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).decoration!.helperText,
+      'Garante a vaga.',
+    );
+  });
 }

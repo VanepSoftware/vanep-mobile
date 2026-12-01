@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:vanep_mobile/core/formatters/document_type_label.dart';
+import 'package:vanep_mobile/core/media/file_saver.dart';
+import 'package:vanep_mobile/core/share/file_sharer.dart';
+import 'package:vanep_mobile/core/ui/vanep_pdf_view.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/guards/assistant_route_guard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,9 +12,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/network/api_image_loader.dart';
-import 'package:vanep_mobile/core/media/file_opener.dart';
 import 'package:vanep_mobile/core/network/api_image_provider.dart';
 import 'package:vanep_mobile/core/ui/vanep_brand_splash.dart';
+import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/core/ui/vanep_intro_gate.dart';
 import 'package:vanep_mobile/core/ui/vanep_upgrade_wall.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -19,6 +23,20 @@ import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/login_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/login_page.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_widgets.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_pdf_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_review_page.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation_message.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/formatters/conversation_labels.dart';
@@ -43,7 +61,6 @@ import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_wiz
 import 'package:vanep_mobile/modules/auth/presentation/cubit/personal_data_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/personal_address_form_page.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/personal_data_page.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_confirmations.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_decline_sheet.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
@@ -70,10 +87,10 @@ import 'package:vanep_mobile/modules/driver_documents/domain/usecases/document_a
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/document_file_cubit.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/pages/document_detail_page.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/pages/document_image_page.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_type.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/usecases/document_groups.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/driver_compliance_cubit.dart';
-import 'package:vanep_mobile/modules/driver_documents/presentation/formatters/document_labels.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/widgets/driver_documents_sheet.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/pages/vehicle_documents_page.dart';
 import 'package:vanep_mobile/modules/driver_service_areas/presentation/cubit/driver_service_areas_cubit.dart';
 import 'package:vanep_mobile/modules/driver_service_areas/presentation/pages/driver_service_areas_page.dart';
@@ -230,6 +247,10 @@ class AuthGate extends StatelessWidget {
                 openVanStudents: openDriverVanStudents,
                 openVanDocuments: (context, van) =>
                     openDriverVanDocuments(context, van: van),
+                openDocuments: openDriverDocuments,
+                openPersonalData: (context) =>
+                    openPersonalDataPage(context, const PersonalDataPage()),
+                openPersonalAddress: openPersonalAddressForm,
                 openProfessionalData: openDriverProfessionalData,
                 openConversationChat: (context, conversation) =>
                     openInboxConversation(
@@ -302,6 +323,7 @@ class AuthGate extends StatelessWidget {
                 openFamilyInvite: openFamilyInvite,
                 openProposalDetail: openProposalDetail,
                 openNegotiationChat: openClientNegotiationChat,
+                openContract: openContract,
                 openPushChat: (context, target) => openPushChatTarget(
                   context,
                   target,
@@ -419,20 +441,26 @@ Future<void> openClientReadinessField(
   BuildContext context,
   ContractReadinessField field,
 ) async {
-  final syncProfile = context.read<AuthCubit>().syncProfile;
-  final Widget page;
   switch (field) {
     case ContractReadinessField.phone:
-      page = const PersonalDataPage();
+      await openPersonalDataPage(context, const PersonalDataPage());
     case ContractReadinessField.address:
-      page = const PersonalAddressFormPage();
+      await openPersonalAddressForm(context);
     default:
       return;
   }
-  await Navigator.of(context).push(
+}
+
+Future<void> openPersonalAddressForm(BuildContext context) {
+  return openPersonalDataPage(context, const PersonalAddressFormPage());
+}
+
+Future<void> openPersonalDataPage(BuildContext context, Widget page) {
+  final syncProfile = context.read<AuthCubit>().syncProfile;
+  return Navigator.of(context).push(
     rolePageRoute<void>(
       context: context,
-      settings: const RouteSettings(name: '/client/readiness'),
+      settings: const RouteSettings(name: '/personal-data'),
       builder: (_) => BlocProvider<PersonalDataCubit>(
         create: (_) => getIt<PersonalDataCubit>(param1: syncProfile)..load(),
         child: page,
@@ -445,7 +473,7 @@ Route<void> proposalDetailRoute(
   BuildContext context,
   ClientServiceRequest request, {
   String? proposalToken,
-  bool acceptsOnOpen = false,
+  bool opensAccept = false,
 }) {
   return rolePageRoute<void>(
     context: context,
@@ -456,7 +484,7 @@ Route<void> proposalDetailRoute(
           param1: request.token,
           param2: proposalToken,
         );
-        acceptsOnOpen ? cubit.loadAndAccept() : cubit.load();
+        opensAccept ? cubit.loadAndRequestAccept() : cubit.load();
         return cubit;
       },
       child: ProposalDetailPage(
@@ -468,6 +496,9 @@ Route<void> proposalDetailRoute(
               showProposalDecline(context, request, proposal),
           onAccepted: (request, proposal) =>
               openProposalAccepted(context, request, proposal),
+          onOpenPersonalAddress: () => openPersonalAddressForm(context),
+          onOpenContract: (contractToken) =>
+              openContract(context, contractToken),
         ),
       ),
     ),
@@ -492,14 +523,12 @@ Future<void> openProposalAcceptance(
   ClientServiceRequest request,
   Proposal proposal,
 ) async {
-  if (!await confirmProposalAcceptance(context, request)) return;
-  if (!context.mounted) return;
   await Navigator.of(context).push(
     proposalDetailRoute(
       context,
       request,
       proposalToken: proposal.token,
-      acceptsOnOpen: true,
+      opensAccept: true,
     ),
   );
 }
@@ -550,10 +579,207 @@ Future<void> openProposalAccepted(
     rolePageRoute<void>(
       context: context,
       settings: const RouteSettings(name: '/proposals/accepted'),
-      builder: (_) =>
-          ProposalAcceptedPage(request: request, proposal: proposal),
+      builder: (pageContext) {
+        final contractToken = proposal.contractToken;
+        if (contractToken == null) {
+          return ProposalAcceptedPage(
+            request: request,
+            proposal: proposal,
+            onOpenContract: (token) => openContract(pageContext, token),
+          );
+        }
+        // The page follows the contract with the same automatic reads as its
+        // detail, so the document step moves on once the PDF is ready (D17).
+        return BlocProvider<ContractDetailCubit>(
+          create: (_) =>
+              getIt<ContractDetailCubit>(param1: contractToken)..load(),
+          child: ContractDocumentLifecycle(
+            child: BlocBuilder<ContractDetailCubit, ContractDetailState>(
+              builder: (context, state) => ProposalAcceptedPage(
+                request: request,
+                proposal: proposal,
+                documentStep: acceptedDocumentStepOf(state),
+                onOpenContract: (token) =>
+                    openContractFromAccepted(context, token),
+              ),
+            ),
+          ),
+        );
+      },
     ),
   );
+}
+
+// While the contract detail is on top it does its own reads, so the page
+// below waits, and reads the contract again when it comes back.
+Future<void> openContractFromAccepted(
+  BuildContext context,
+  String contractToken,
+) async {
+  final cubit = context.read<ContractDetailCubit>()..pause();
+  await openContract(context, contractToken);
+  if (!cubit.isClosed) cubit.resume();
+}
+
+// A contract that could not be read is shown as late: the family is told when
+// the PDF is ready.
+AcceptedDocumentStep acceptedDocumentStepOf(ContractDetailState state) {
+  return switch (state.status) {
+    ContractDetailStatus.initial ||
+    ContractDetailStatus.loading => AcceptedDocumentStep.generating,
+    ContractDetailStatus.failed ||
+    ContractDetailStatus.unavailable => AcceptedDocumentStep.slow,
+    ContractDetailStatus.ready => switch (contractDocumentViewOf(
+      state.contract?.document,
+      isSlow: state.isDocumentSlow,
+    )) {
+      ContractDocumentView.none ||
+      ContractDocumentView.ready => AcceptedDocumentStep.ready,
+      ContractDocumentView.generating => AcceptedDocumentStep.generating,
+      ContractDocumentView.slow => AcceptedDocumentStep.slow,
+      ContractDocumentView.unavailable => AcceptedDocumentStep.unavailable,
+    },
+  };
+}
+
+Future<void> openContract(
+  BuildContext context,
+  String contractToken, {
+  ContractViewer viewer = ContractViewer.client,
+}) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/contracts/detail'),
+      builder: (_) => BlocProvider<ContractDetailCubit>(
+        create: (_) =>
+            getIt<ContractDetailCubit>(param1: contractToken)..load(),
+        child: Builder(
+          builder: (pageContext) => ContractDetailPage(
+            viewer: viewer,
+            actions: contractDetailActions(pageContext),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+ContractDetailActions contractDetailActions(BuildContext context) {
+  final l10n = AppLocalizations.of(context)!;
+  return ContractDetailActions(
+    onOpenClauses: (summary) => openContractClauses(context, summary),
+    onOpenPdf: (contract) => openContractPdf(context, contract),
+    onReview: (contract, summary, view) => openContractReview(
+      context,
+      contract: contract,
+      summary: summary,
+      view: view,
+    ),
+    onRefuse: () => openComingSoonPage(
+      context,
+      title: l10n.contractRefuse,
+      message: l10n.comingSoon,
+    ),
+  );
+}
+
+Future<void> openContractClauses(
+  BuildContext context,
+  ContractSummary summary,
+) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/contracts/clauses'),
+      builder: (_) => ContractClausesPage(summary: summary),
+    ),
+  );
+}
+
+Future<void> openContractPdf(BuildContext context, Contract contract) async {
+  final version = contract.document?.readyVersion;
+  if (version == null) return;
+  final exit = await Navigator.of(context).push(
+    rolePageRoute<ContractDocumentExit>(
+      context: context,
+      settings: const RouteSettings(name: '/contracts/pdf'),
+      builder: (_) => BlocProvider<ContractDocumentCubit>(
+        create: (_) => getIt<ContractDocumentCubit>(
+          param1: contract.token,
+          param2: version,
+        )..load(),
+        child: ContractPdfPage(
+          actions: ContractPdfActions(
+            onShare: shareContractPdf,
+            onSave: (pdf) =>
+                getIt<FileSaver>().save(pdf.path, fileName: pdf.fileName),
+          ),
+        ),
+      ),
+    ),
+  );
+  if (context.mounted) refreshContractAfter(context, exit);
+}
+
+// A PDF page closes by itself when the back says the PDF is not finished;
+// the detail then reads the contract again and shows its notice.
+void refreshContractAfter(BuildContext context, ContractDocumentExit? exit) {
+  if (exit == ContractDocumentExit.notReady) {
+    context.read<ContractDetailCubit>().refresh();
+  }
+}
+
+Future<bool> shareContractPdf(ContractPdf pdf) async {
+  try {
+    await getIt<FileSharer>().sharePdf(pdf.path, fileName: pdf.fileName);
+    return true;
+  } on Exception {
+    return false;
+  }
+}
+
+Future<void> openContractReview(
+  BuildContext context, {
+  required Contract contract,
+  required ContractSummary summary,
+  required ContractDetailView view,
+}) async {
+  final version = contract.document?.readyVersion;
+  if (version == null) return;
+  final l10n = AppLocalizations.of(context)!;
+  final exit = await Navigator.of(context).push(
+    rolePageRoute<ContractDocumentExit>(
+      context: context,
+      settings: const RouteSettings(name: '/contracts/review'),
+      builder: (_) => MultiBlocProvider(
+        providers: [
+          BlocProvider<ContractDocumentCubit>(
+            create: (_) => getIt<ContractDocumentCubit>(
+              param1: contract.token,
+              param2: version,
+            )..load(),
+          ),
+          BlocProvider<ContractReviewCubit>(
+            create: (_) => getIt<ContractReviewCubit>(),
+          ),
+        ],
+        child: Builder(
+          builder: (pageContext) => ContractReviewPage(
+            actions: ContractReviewActions(
+              onOpenClauses: () => openContractClauses(pageContext, summary),
+              onSign: () => openComingSoonPage(
+                pageContext,
+                title: l10n.contractSign,
+                message: l10n.comingSoon,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  if (context.mounted) refreshContractAfter(context, exit);
 }
 
 /// [canRequestQuote] is false when the driver looks at their own profile.
@@ -724,6 +950,8 @@ DriverNegotiationActions driverNegotiationActions(BuildContext context) {
       request,
       previousVersion: previousVersion,
     ),
+    onOpenContract: (contractToken) =>
+        openContract(context, contractToken, viewer: ContractViewer.driver),
   );
 }
 
@@ -802,6 +1030,10 @@ Future<ProposalComposerOutcome?> openProposalComposer(
         child: ProposalComposerPage(
           actions: ProposalComposerActions(
             onRegisterVan: () => openDriverVans(context),
+            onOpenPersonalAddress: () => openPersonalAddressForm(context),
+            onOpenPersonalDocuments: () => openDriverPersonalDocuments(context),
+            onOpenVanDocuments: (van) =>
+                openDriverVanDocuments(context, van: van),
           ),
         ),
       ),
@@ -922,6 +1154,27 @@ Future<void> openDriverProfessionalDataEdit(
   );
 }
 
+Future<void> openDriverDocuments(BuildContext context) async {
+  final compliance = getIt<DriverComplianceCubit>()..load();
+  try {
+    final group = await showDriverDocumentsSheet(
+      context,
+      compliance: compliance,
+    );
+    if (!context.mounted) return;
+    switch (group) {
+      case DriverDocumentsGroup.personal:
+        await openDriverPersonalDocuments(context, compliance: compliance);
+      case DriverDocumentsGroup.vans:
+        await openDriverVanDocuments(context, compliance: compliance);
+      case null:
+        return;
+    }
+  } finally {
+    await compliance.close();
+  }
+}
+
 Future<void> openDriverPersonalDocuments(
   BuildContext context, {
   DriverComplianceCubit? compliance,
@@ -1017,6 +1270,7 @@ Route<void> driverDocumentDetailRoute(
           ),
           onOpenImage: (imageUrl) =>
               openDocumentImage(pageContext, type, imageUrl),
+          onOpenPdf: (path) => openDocumentPdf(pageContext, type, path),
         ),
       ),
     ),
@@ -1058,7 +1312,7 @@ Future<void> openDocumentSubmission(
         child: Builder(
           builder: (pageContext) => DocumentSubmissionFlowPage(
             vehicleCaption: vehicleCaption,
-            onOpenPdf: getIt<FileOpener>().open,
+            onOpenPdf: (path) => openDocumentPdf(pageContext, type, path),
             onBackToDocuments: () =>
                 Navigator.of(pageContext).popUntil(isOutsideDocumentFlow),
             onOpenPending: (entry, pendingVehicleToken) => unawaited(
@@ -1100,6 +1354,34 @@ Future<void> replaceDocumentFlowWithDetail(
       vehicleToken: vehicleToken,
     ),
     isOutsideDocumentFlow,
+  );
+}
+
+Future<void> openDocumentPdf(
+  BuildContext context,
+  DocumentType type,
+  String path,
+) {
+  return openPdfViewer(
+    context,
+    path: path,
+    title: documentTypeLabel(AppLocalizations.of(context)!, type),
+  );
+}
+
+Future<void> openPdfViewer(
+  BuildContext context, {
+  required String path,
+  required String title,
+  String? caption,
+}) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/pdf'),
+      builder: (_) =>
+          VanepPdfViewerPage(path: path, title: title, caption: caption),
+    ),
   );
 }
 

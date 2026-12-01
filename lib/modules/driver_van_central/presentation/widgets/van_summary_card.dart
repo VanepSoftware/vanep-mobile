@@ -1,26 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'package:vanep_mobile/core/ui/vanep_brand_surface.dart';
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_occupancy.dart';
 import 'package:vanep_mobile/modules/driver_van_central/presentation/formatters/van_central_labels.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
-
-const vanSummaryRadius = 16.0;
-
-final vanSummarySheen = BoxDecoration(
-  borderRadius: const BorderRadius.all(Radius.circular(vanSummaryRadius)),
-  gradient: RadialGradient(
-    center: Alignment.topRight,
-    radius: 1.2,
-    colors: [
-      VanepColors.brandSheen.withValues(alpha: 0.26),
-      VanepColors.brandSheen.withValues(alpha: 0),
-    ],
-    stops: const [0, 0.55],
-  ),
-);
 
 class VanSummaryCard extends StatelessWidget {
   const VanSummaryCard({
@@ -41,25 +27,19 @@ class VanSummaryCard extends StatelessWidget {
     final occupancy = this.occupancy;
 
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: VanepColors.brandNavy,
-        borderRadius: BorderRadius.all(Radius.circular(vanSummaryRadius)),
-      ),
-      child: DecoratedBox(
-        decoration: vanSummarySheen,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              VanSummaryHeader(van: van, withAssistant: withAssistant),
-              const SizedBox(height: 16),
-              if (occupancy == null)
-                VanOccupancyUnavailable(message: occupancyUnavailableMessage)
-              else
-                VanShiftMeters(occupancy: occupancy, capacity: van.capacity),
-            ],
-          ),
+      decoration: vanepBrandSurfaceDecoration(),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            VanSummaryHeader(van: van, withAssistant: withAssistant),
+            const SizedBox(height: 16),
+            if (occupancy == null)
+              VanOccupancyUnavailable(message: occupancyUnavailableMessage)
+            else
+              VanShiftMeters(occupancy: occupancy, capacity: van.capacity),
+          ],
         ),
       ),
     );

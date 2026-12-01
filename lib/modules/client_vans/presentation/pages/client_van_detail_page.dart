@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
-import 'package:vanep_mobile/core/formatters/money_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
@@ -17,6 +16,7 @@ Future<void> openClientVanDetail(
   required ClientVan van,
   VoidCallback? onChatWithDriver,
   ValueChanged<ClientVanDependent>? onDependentTapped,
+  ValueChanged<String>? onContractTapped,
 }) {
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -24,6 +24,7 @@ Future<void> openClientVanDetail(
         van: van,
         onChatWithDriver: onChatWithDriver,
         onDependentTapped: onDependentTapped,
+        onContractTapped: onContractTapped,
       ),
     ),
   );
@@ -34,11 +35,13 @@ class ClientVanDetailPage extends StatelessWidget {
     required this.van,
     this.onChatWithDriver,
     this.onDependentTapped,
+    this.onContractTapped,
     super.key,
   });
 
   final ClientVan van;
   final VoidCallback? onChatWithDriver;
+  final ValueChanged<String>? onContractTapped;
   final ValueChanged<ClientVanDependent>? onDependentTapped;
 
   @override
@@ -49,11 +52,7 @@ class ClientVanDetailPage extends StatelessWidget {
     final dependents = van.dependents;
 
     void openSoon(String title) {
-      openComingSoonPage(
-        context,
-        title: title,
-        message: l10n.comingSoon,
-      );
+      openComingSoonPage(context, title: title, message: l10n.comingSoon);
     }
 
     return Scaffold(
@@ -89,7 +88,9 @@ class ClientVanDetailPage extends StatelessWidget {
               title: l10n.clientVansOnVanSection,
               rows: [
                 ClientVanMenuRow(
-                  leading: const ClientVanIconLeading(icon: Icons.face_outlined),
+                  leading: const ClientVanIconLeading(
+                    icon: Icons.face_outlined,
+                  ),
                   title: l10n.clientVanNoDependents,
                 ),
               ],
@@ -104,7 +105,9 @@ class ClientVanDetailPage extends StatelessWidget {
           if (contract != null)
             ClientVanContractSection(
               contract: contract,
-              onContractTapped: () => _showContractSheet(context, l10n, contract),
+              onContractTapped: onContractTapped == null
+                  ? null
+                  : () => onContractTapped!(contract.token),
               onPaymentsTapped: () => openSoon(l10n.clientVansPaymentsRowTitle),
             )
           else
@@ -140,7 +143,10 @@ class ClientVanDetailPage extends StatelessWidget {
       context,
       title: l10n.clientVanDriverPhoneTitle,
       buildChildren: (sheetContext) => [
-        _DetailInfoRow(label: l10n.clientVansDriverRole, value: van.driver.name),
+        _DetailInfoRow(
+          label: l10n.clientVansDriverRole,
+          value: van.driver.name,
+        ),
         const Divider(height: 20),
         Text(
           phone.isNotEmpty ? phone : l10n.clientVanDriverPhoneMissing,
@@ -224,55 +230,6 @@ class ClientVanDetailPage extends StatelessWidget {
             ),
           ],
       ],
-    );
-  }
-
-  Future<void> _showContractSheet(
-    BuildContext context,
-    AppLocalizations l10n,
-    ClientVanContract contract,
-  ) {
-    final period = clientVanContractPeriod(l10n, contract);
-    final rows = <Widget>[
-      if (contract.status.trim().isNotEmpty)
-        _DetailInfoRow(
-          label: l10n.clientVansContractSection,
-          value: clientVanStatusLabel(l10n, contract.status),
-        ),
-      if (contract.installmentAmount != null)
-        _DetailInfoRow(
-          label: l10n.clientVanDetailMonthlyFee,
-          value: formatMoney(
-            l10n,
-            (contract.installmentAmount! * 100).round(),
-          ),
-        ),
-      if (contract.dueDay != null)
-        _DetailInfoRow(
-          label: l10n.clientVanDetailDueDate,
-          value: l10n.clientVansDueDay(contract.dueDay!),
-        ),
-      if (period != null)
-        _DetailInfoRow(
-          label: l10n.clientVanDetailContractPeriod,
-          value: period,
-        ),
-      if (contract.installments != null)
-        _DetailInfoRow(
-          label: l10n.clientVanDetailInstallmentsLabel,
-          value: l10n.clientVanDetailInstallmentsCount(contract.installments!),
-        ),
-      if (contract.totalAmount != null)
-        _DetailInfoRow(
-          label: l10n.clientVanDetailTotalAmount,
-          value: formatMoney(l10n, (contract.totalAmount! * 100).round()),
-        ),
-    ];
-
-    return _showDetailSheet(
-      context,
-      title: l10n.clientVansContractRowTitle,
-      buildChildren: (_) => _withDividers(height: 18, rows: rows),
     );
   }
 

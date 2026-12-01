@@ -11,7 +11,11 @@ Map<String, Object?> requestDayJson({
   };
 }
 
-Map<String, Object?> proposalSummaryJson({bool hasPendingAdjustment = false}) {
+Map<String, Object?> proposalSummaryJson({
+  bool hasPendingAdjustment = false,
+  bool awaitingCredentials = false,
+  List<Map<String, Object?>>? pendingCredentials,
+}) {
   return {
     'token': 'proposal-v2',
     'version': 2,
@@ -23,6 +27,8 @@ Map<String, Object?> proposalSummaryJson({bool hasPendingAdjustment = false}) {
     'validUntil': '2026-10-09T12:00:00Z',
     'startsOn': '2027-02-15',
     'hasPendingAdjustment': hasPendingAdjustment,
+    'awaitingCredentials': awaitingCredentials,
+    'pendingCredentials': pendingCredentials,
   };
 }
 
@@ -97,6 +103,9 @@ Map<String, Object?> proposalJson({
   String? dependentName = 'Theo Souza',
   String? vehicleToken = 'van-master',
   Object? enrollmentFee = 150.00,
+  String? contractToken,
+  bool awaitingCredentials = false,
+  List<Map<String, Object?>>? pendingCredentials,
 }) {
   return {
     'token': 'proposal-v2',
@@ -127,6 +136,9 @@ Map<String, Object?> proposalJson({
     'message': 'Posso buscar 10 min antes.',
     'declineReason': null,
     'acceptedAt': null,
+    'contractToken': contractToken,
+    'awaitingCredentials': awaitingCredentials,
+    'pendingCredentials': pendingCredentials,
     'items': [
       {
         'dependentToken': 'dep-theo',
@@ -159,6 +171,13 @@ Map<String, Object?> proposalJson({
     'createdAt': '2026-10-03T10:00:00Z',
     'updatedAt': '2026-10-03T10:00:00Z',
   };
+}
+
+List<Map<String, Object?>> driverPendingCredentialsJson() {
+  return [
+    {'requirement': 'VEHICLE_INSPECTION', 'inReview': true},
+    {'requirement': 'CRIMINAL_RECORD', 'inReview': false},
+  ];
 }
 
 Map<String, Object?> pageJson(
