@@ -10,14 +10,14 @@ O `DriverIncompleteCard` SHALL listar, em ordem: "Seus dados", "Sua van", "Docum
 
 A conclusão SHALL vir do `GET /api/drivers/me/onboarding` (`profileStep`, `vehicleStep`, `cnhStep`, `documentsStep`) e, para as áreas, de `GET /api/drivers/me/service-areas` com pelo menos uma área (o back não tem essa etapa):
 
-- Seus dados: `profileStep.completed` (preço base e cidade, que é o endereço ou uma área);
+- Seus dados: `profileStep.completed` (cidade, que é o endereço ou uma área);
 - Sua van: `vehicleStep.completed` (pelo menos uma van);
 - Documentos: `cnhStep.completed` e `documentsStep.completed` (enviado = aprovado ou em análise com arquivo; uma van completa basta);
 - Áreas de atendimento: pelo menos uma área. Uma falha ao ler as áreas deixa a etapa pendente.
 
 As bolinhas das etapas SHALL ser ligadas por um traço, aceso no trecho que sai de uma etapa concluída. Uma etapa concluída SHALL mostrar o check. A primeira não concluída SHALL ser a atual, marcada por um halo na bolinha (sem a palavra "Agora"; o leitor de tela diz "<etapa>, etapa atual") e com uma linha de apoio:
 
-- Seus dados: "Falta seu endereço", ou "Falta seu preço base";
+- Seus dados: "Falta seu endereço";
 - Sua van: "Cadastre a van que você vai usar";
 - Documentos: "CNH reprovada, envie de novo", "CNH vencida, envie a nova" ou "A categoria da CNH não serve para transporte escolar", conforme o `cnhStep`; senão "CNH, seus documentos e os da van · N pendentes" (a CNH, os pessoais que faltam e os da van mais perto de completa) ou, sem contagem, "CNH, seus documentos e os da van";
 - Áreas de atendimento: "Bairros e escolas que você atende".
