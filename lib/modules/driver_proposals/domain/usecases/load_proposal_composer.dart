@@ -4,7 +4,9 @@ import 'package:vanep_mobile/modules/auth/domain/failures/personal_address_failu
 import 'package:vanep_mobile/modules/auth/domain/usecases/find_my_personal_address.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/usecases/load_my_compliance.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/proposal_composer_setup.dart';
+import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_occupancy.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/usecases/find_driver_occupancy.dart';
+import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/failures/driver_van_failure.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/usecases/list_my_vans.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
@@ -65,16 +67,32 @@ class LoadProposalComposer {
         proposalResult.errorOrNull ??
         (vansFailure == null ? null : negotiationFailureFromVans(vansFailure));
     if (failure != null) return Err(failure);
+    final vans = vansResult.valueOrNull!;
+    final occupancies = vans.length == 1
+        ? {vans.single.token: ?occupancyResult.valueOrNull}
+        : await findOccupanciesOf(vans);
     return Ok(
       ProposalComposerSetup.from(
         request: requestResult.valueOrNull!,
-        vans: vansResult.valueOrNull!,
+        vans: vans,
         previousVersion: proposalResult.valueOrNull,
         compliance: complianceResult.valueOrNull,
         personalAddress: personalAddressStatusOf(addressResult),
-        occupancy: occupancyResult.valueOrNull,
+        occupancies: occupancies,
       ),
     );
+  }
+
+  Future<Map<String, DriverOccupancy>> findOccupanciesOf(
+    List<DriverVan> vans,
+  ) async {
+    final results = await Future.wait([
+      for (final van in vans) findDriverOccupancy.ofVan(van.token),
+    ]);
+    return {
+      for (var index = 0; index < vans.length; index++)
+        vans[index].token: ?results[index].valueOrNull,
+    };
   }
 
   Future<Result<NegotiationFailure, Proposal?>> findPreviousVersion(

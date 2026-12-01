@@ -14,6 +14,7 @@ class ShiftSeats extends Equatable implements ShiftOccupancy {
     required this.passengers,
     required this.capacity,
     required this.requested,
+    this.van,
   });
 
   @override
@@ -25,6 +26,8 @@ class ShiftSeats extends Equatable implements ShiftOccupancy {
   final int capacity;
 
   final int? requested;
+
+  final DriverVan? van;
 
   int get vacancies => vacanciesIn(capacity);
 
@@ -39,7 +42,7 @@ class ShiftSeats extends Equatable implements ShiftOccupancy {
   }
 
   @override
-  List<Object?> get props => [shift, passengers, capacity, requested];
+  List<Object?> get props => [shift, passengers, capacity, requested, van];
 }
 
 Set<OperationShift> requestedShiftsOf(RequestItem item) {
@@ -53,15 +56,13 @@ Set<OperationShift> requestedShiftsOf(RequestItem item) {
   };
 }
 
-// The API does not split contracted students by van, so the occupancy only
-// describes a van when the driver has a single one.
 List<ShiftSeats> findRequestedShiftSeats({
-  required List<DriverVan> vans,
+  required DriverVan? van,
   required DriverOccupancy? occupancy,
   required List<RequestItem> items,
   required List<DriverStudent>? students,
 }) {
-  if (vans.length != 1 || occupancy == null) return const [];
+  if (van == null || occupancy == null) return const [];
   final shiftsByItem = [for (final item in items) requestedShiftsOf(item)];
   int countStudentsIn(OperationShift shift) {
     return shiftsByItem.where((shifts) => shifts.contains(shift)).length;
@@ -86,8 +87,9 @@ List<ShiftSeats> findRequestedShiftSeats({
         ShiftSeats(
           shift: shift,
           passengers: occupancy.passengersIn(shift),
-          capacity: vans.single.capacity,
+          capacity: van.capacity,
           requested: students == null ? null : countNewStudentsIn(shift),
+          van: van,
         ),
   ];
 }

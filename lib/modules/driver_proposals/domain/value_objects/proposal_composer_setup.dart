@@ -73,7 +73,7 @@ class ProposalComposerSetup extends Equatable {
     this.compliance,
     this.personalAddress = PersonalAddressStatus.unknown,
     this.recordedVanSwap,
-    this.occupancy,
+    this.occupancies = const {},
   });
 
   factory ProposalComposerSetup.from({
@@ -82,7 +82,7 @@ class ProposalComposerSetup extends Equatable {
     Proposal? previousVersion,
     DriverCompliance? compliance,
     PersonalAddressStatus personalAddress = PersonalAddressStatus.unknown,
-    DriverOccupancy? occupancy,
+    Map<String, DriverOccupancy> occupancies = const {},
   }) {
     final draft = previousVersion == null
         ? ProposalDraft.fromRequest(request)
@@ -93,7 +93,7 @@ class ProposalComposerSetup extends Equatable {
       draft: draft,
       compliance: compliance,
       personalAddress: personalAddress,
-      occupancy: occupancy,
+      occupancies: occupancies,
     ).withOfferableVehicle();
   }
 
@@ -115,14 +115,17 @@ class ProposalComposerSetup extends Equatable {
 
   final PersonalAddressStatus personalAddress;
 
-  final DriverOccupancy? occupancy;
+  final Map<String, DriverOccupancy> occupancies;
 
-  List<ShiftSeats> get requestedShiftSeats => findRequestedShiftSeats(
-    vans: vans,
-    occupancy: occupancy,
-    items: request.items,
-    students: null,
-  );
+  List<ShiftSeats> get requestedShiftSeats {
+    final van = chosenVan;
+    return findRequestedShiftSeats(
+      van: van,
+      occupancy: van == null ? null : occupancies[van.token],
+      items: request.items,
+      students: null,
+    );
+  }
 
   bool get hasNoVan => vans.isEmpty;
 
@@ -285,7 +288,7 @@ class ProposalComposerSetup extends Equatable {
       compliance: compliance ?? this.compliance,
       personalAddress: personalAddress ?? this.personalAddress,
       recordedVanSwap: recordedVanSwap ?? this.recordedVanSwap,
-      occupancy: occupancy,
+      occupancies: occupancies,
     );
   }
 
@@ -297,7 +300,7 @@ class ProposalComposerSetup extends Equatable {
     compliance,
     personalAddress,
     recordedVanSwap,
-    occupancy,
+    occupancies,
   ];
 }
 

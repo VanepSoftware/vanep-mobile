@@ -1,6 +1,7 @@
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/shift_seats.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/usecases/find_driver_occupancy.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/list_driver_students.dart';
+import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/usecases/list_my_vans.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 
@@ -24,8 +25,33 @@ class LoadRequestSeats {
       findDriverOccupancy(),
       listDriverStudents(),
     ).wait;
+    final vans = vansResult.valueOrNull ?? const <DriverVan>[];
+    if (vans.length != 1) {
+      return [
+        for (final seats in await Future.wait([
+          for (final van in vans) seatsOfVan(van, request),
+        ]))
+          ...seats,
+      ];
+    }
     return findRequestedShiftSeats(
-      vans: vansResult.valueOrNull ?? const [],
+      van: vans.single,
+      occupancy: occupancyResult.valueOrNull,
+      items: request.items,
+      students: studentsResult.valueOrNull,
+    );
+  }
+
+  Future<List<ShiftSeats>> seatsOfVan(
+    DriverVan van,
+    DriverServiceRequest request,
+  ) async {
+    final (occupancyResult, studentsResult) = await (
+      findDriverOccupancy.ofVan(van.token),
+      listDriverStudents(vehicleToken: van.token),
+    ).wait;
+    return findRequestedShiftSeats(
+      van: van,
       occupancy: occupancyResult.valueOrNull,
       items: request.items,
       students: studentsResult.valueOrNull,

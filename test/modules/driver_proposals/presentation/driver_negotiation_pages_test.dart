@@ -219,6 +219,37 @@ void main() {
       expect(find.text('abrir'), findsOneWidget);
     });
 
+    testWidgets('with several vans each one gets its own seats', (
+      tester,
+    ) async {
+      await pumpRequest(
+        tester,
+        requestWithNotes,
+        seats: const [
+          ShiftSeats(
+            shift: OperationShift.afternoon,
+            passengers: 12,
+            capacity: 15,
+            requested: 2,
+            van: masterVan,
+          ),
+          ShiftSeats(
+            shift: OperationShift.afternoon,
+            passengers: 5,
+            capacity: 18,
+            requested: 2,
+            van: sprinterVan,
+          ),
+        ],
+      );
+
+      expect(find.textContaining('JKL1A23'), findsOneWidget);
+      expect(find.textContaining('ABC1D23'), findsOneWidget);
+      expect(find.text('Tarde'), findsNWidgets(2));
+      expect(find.text('12 de 15 · 3 vagas'), findsOneWidget);
+      expect(find.text('5 de 18 · 13 vagas'), findsOneWidget);
+    });
+
     testWidgets('shows the van seats of an open request', (tester) async {
       await pumpRequest(
         tester,

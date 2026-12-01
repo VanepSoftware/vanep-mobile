@@ -150,6 +150,7 @@ const afternoonSeats = ShiftSeats(
   passengers: 12,
   capacity: 15,
   requested: 2,
+  van: masterVan,
 );
 
 const afternoonDays = [

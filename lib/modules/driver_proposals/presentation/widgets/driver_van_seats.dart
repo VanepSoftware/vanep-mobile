@@ -12,6 +12,15 @@ class DriverVanSeatsSection extends StatelessWidget {
 
   final List<ShiftSeats> seats;
 
+  bool get seatsOfSeveralVans =>
+      {for (final shift in seats) shift.van?.token}.length > 1;
+
+  bool startsVan(ShiftSeats shift) {
+    final van = shift.van;
+    if (!seatsOfSeveralVans || van == null) return false;
+    return seats.firstWhere((other) => other.van?.token == van.token) == shift;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -20,7 +29,15 @@ class DriverVanSeatsSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final shift in seats)
+          for (final shift in seats) ...[
+            if (startsVan(shift))
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 2),
+                child: Text(
+                  formatDriverVan(l10n, shift.van!),
+                  style: context.typography.cardTitle,
+                ),
+              ),
             DetailInfoRow(
               label: operationShiftLabel(l10n, shift.shift),
               values: [
@@ -28,6 +45,7 @@ class DriverVanSeatsSection extends StatelessWidget {
                 ?formatSeatsAfterAccept(l10n, shift),
               ],
             ),
+          ],
           const SizedBox(height: 6),
           DetailNotice(text: l10n.driverSeatsTodayNotice),
         ],

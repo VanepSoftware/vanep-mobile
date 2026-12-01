@@ -95,7 +95,21 @@ void main() {
     test('reads the occupancy for the vacancies', () async {
       final setup = (await useCase()('request-adjust')).valueOrNull!;
 
-      expect(setup.occupancy, afternoonOccupancy);
+      expect(setup.occupancies, {'van-master': afternoonOccupancy});
+    });
+
+    test('with several vans reads the occupancy of each one', () async {
+      when(() => listMyVans())
+          .thenAnswer((_) async => const Ok([masterVan, sprinterVan]));
+      when(() => findOccupancy.ofVan('van-master'))
+          .thenAnswer((_) async => const Ok(afternoonOccupancy));
+      when(() => findOccupancy.ofVan('van-sprinter'))
+          .thenAnswer((_) async => const Err(VanCentralFailure.network));
+
+      final setup = (await useCase()('request-adjust')).valueOrNull!;
+
+      expect(setup.occupancies, {'van-master': afternoonOccupancy});
+      verifyNever(() => findOccupancy.ofVan('van-unknown'));
     });
 
     test('a failed occupancy still opens the composer', () async {
@@ -104,7 +118,7 @@ void main() {
 
       final setup = (await useCase()('request-adjust')).valueOrNull!;
 
-      expect(setup.occupancy, isNull);
+      expect(setup.occupancies, isEmpty);
       expect(setup.requestedShiftSeats, isEmpty);
     });
 
