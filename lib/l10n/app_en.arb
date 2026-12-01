@@ -2244,6 +2244,15 @@
   },
   "driverRequestDeclineConfirm": "Decline request",
   "driverRequestDeclined": "Request declined.",
+  "driverNegotiationEndTitle": "End negotiation?",
+  "driverNegotiationEndMessage": "The negotiation with {client} is closed and leaves your negotiations.",
+  "@driverNegotiationEndMessage": {
+    "placeholders": {
+      "client": { "type": "String" }
+    }
+  },
+  "driverNegotiationEndConfirm": "End negotiation",
+  "driverNegotiationEnded": "Negotiation ended.",
   "driverAdjustmentHeader": "Adjustment requested · {field}",
   "@driverAdjustmentHeader": {
     "placeholders": {
