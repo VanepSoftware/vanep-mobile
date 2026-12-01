@@ -42,11 +42,12 @@ class DriverServiceRequestCubit extends Cubit<DriverServiceRequestState> {
     );
     if (!state.canAnswer) return;
     final seats = await loadRequestSeats(request);
-    if (isClosed) return;
+    if (isClosed || !identical(state.request, request)) return;
     emit(
       DriverServiceRequestState(
-        status: DriverServiceRequestStatus.ready,
+        status: state.status,
         request: request,
+        actionFailure: state.actionFailure,
         seats: seats,
       ),
     );

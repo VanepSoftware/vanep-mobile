@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/shift_seats.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_service_request_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_service_request_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request_decline_cubit.dart';
@@ -69,6 +72,45 @@ void main() {
         ),
       ],
     );
+
+    group('a late answer of the seats', () {
+      final answered = TestDriverServiceRequest(
+        status: ServiceRequestStatus.answered,
+      );
+
+      test('does not bring back an older request', () async {
+        final pending = Completer<List<ShiftSeats>>();
+        when(() => loadSeats(newRequestForSiblings))
+            .thenAnswer((_) => pending.future);
+        final cubit = build();
+
+        final firstLoad = cubit.showRequest(newRequestForSiblings);
+        await cubit.showRequest(answered);
+        pending.complete(const [afternoonSeats]);
+        await firstLoad;
+
+        expect(cubit.state.request, answered);
+        expect(cubit.state.canAnswer, isFalse);
+        expect(cubit.state.seats, isEmpty);
+        await cubit.close();
+      });
+
+      test('keeps a failure that arrived meanwhile', () async {
+        final pending = Completer<List<ShiftSeats>>();
+        when(() => loadSeats(newRequestForSiblings))
+            .thenAnswer((_) => pending.future);
+        final cubit = build();
+
+        final load = cubit.showRequest(newRequestForSiblings);
+        cubit.showLoadFailure(const NegotiationNetworkFailure());
+        pending.complete(const [afternoonSeats]);
+        await load;
+
+        expect(cubit.state.actionFailure, const NegotiationNetworkFailure());
+        expect(cubit.state.seats, const [afternoonSeats]);
+        await cubit.close();
+      });
+    });
 
     blocTest<DriverServiceRequestCubit, DriverServiceRequestState>(
       'a request already answered cannot be answered again',
