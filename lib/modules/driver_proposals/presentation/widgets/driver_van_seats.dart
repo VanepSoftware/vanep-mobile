@@ -25,7 +25,7 @@ class DriverVanSeatsSection extends StatelessWidget {
               label: operationShiftLabel(l10n, shift.shift),
               values: [
                 formatShiftOccupancy(l10n, shift),
-                formatSeatsAfterAccept(l10n, shift),
+                ?formatSeatsAfterAccept(l10n, shift),
               ],
             ),
           const SizedBox(height: 6),

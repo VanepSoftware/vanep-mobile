@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
 import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
 import 'package:vanep_mobile/core/ui/vanep_week_legs_grid.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_proposal_detail.dart';
@@ -226,6 +227,27 @@ void main() {
       expect(find.text('Vagas na van'), findsOneWidget);
       expect(find.text('12 de 15 · 3 vagas'), findsOneWidget);
       expect(find.text('Após o aceite: 14 de 15'), findsOneWidget);
+    });
+
+    testWidgets('without the projection only the current seats show', (
+      tester,
+    ) async {
+      await pumpRequest(
+        tester,
+        requestWithNotes,
+        seats: const [
+          ShiftSeats(
+            shift: OperationShift.afternoon,
+            passengers: 12,
+            capacity: 15,
+            requested: null,
+          ),
+        ],
+      );
+
+      expect(find.text('Vagas na van'), findsOneWidget);
+      expect(find.textContaining('12 de 15'), findsOneWidget);
+      expect(find.textContaining(RegExp('^Ap.s o aceite')), findsNothing);
     });
 
     testWidgets('without seats the section is hidden', (tester) async {

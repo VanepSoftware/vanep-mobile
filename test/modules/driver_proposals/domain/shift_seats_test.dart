@@ -7,10 +7,15 @@ import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/usecases/load_request_seats.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/shift_seats.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/failures/van_central_failure.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/failures/driver_student_failure.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/failures/driver_van_failure.dart';
 
 import '../../driver_van_central/driver_van_central_mocks.dart'
     show MockFindDriverOccupancy;
+import '../../driver_van_students/driver_van_students_fixtures.dart';
+import '../../driver_van_students/driver_van_students_mocks.dart'
+    show MockListDriverStudents;
 import '../../driver_vans/driver_vans_mocks.dart';
 import '../../negotiations/negotiations_fixtures.dart';
 import '../driver_proposals_fixtures.dart';
@@ -22,6 +27,7 @@ void main() {
         vans: const [masterVan],
         occupancy: afternoonOccupancy,
         items: afternoonSiblings,
+        students: const [],
       );
 
       expect(seats, [afternoonSeats]);
@@ -54,6 +60,7 @@ void main() {
           vans: vans,
           occupancy: afternoonOccupancy,
           items: afternoonSiblings,
+          students: const [],
         );
 
         expect(seats, isEmpty);
@@ -65,9 +72,93 @@ void main() {
         vans: const [masterVan],
         occupancy: null,
         items: afternoonSiblings,
+        students: const [],
       );
 
       expect(seats, isEmpty);
+    });
+
+    List<ShiftSeats> seatsWith(List<DriverStudent>? students) {
+      return findRequestedShiftSeats(
+        vans: const [masterVan],
+        occupancy: afternoonOccupancy,
+        items: afternoonSiblings,
+        students: students,
+      );
+    }
+
+    test('a student already in the van is not counted again', () {
+      final seats = seatsWith([
+        studentFixture(
+          dependentToken: 'dep-theo',
+          slots: const [mondayAfternoonReturn],
+        ),
+      ]);
+
+      expect(seats.single.requested, 1);
+      expect(seats.single.passengersAfterAccept, 13);
+    });
+
+    test('a full van does not go over capacity for its own student', () {
+      const fullVan = ShiftSeats(
+        shift: OperationShift.afternoon,
+        passengers: 15,
+        capacity: 15,
+        requested: 0,
+      );
+
+      expect(fullVan.passengersAfterAccept, 15);
+      expect(fullVan.exceedsCapacity, isFalse);
+    });
+
+    test('every student of the request already in the van adds nothing', () {
+      final seats = seatsWith([
+        studentFixture(
+          token: 'a',
+          dependentToken: 'dep-theo',
+          slots: const [mondayAfternoonReturn],
+        ),
+        studentFixture(
+          token: 'b',
+          dependentToken: 'dep-alice',
+          slots: const [mondayAfternoonReturn],
+        ),
+      ]);
+
+      expect(seats.single.requested, 0);
+      expect(seats.single.passengersAfterAccept, 12);
+    });
+
+    test('a student riding in another shift still counts', () {
+      final seats = seatsWith([
+        studentFixture(
+          dependentToken: 'dep-theo',
+          slots: const [mondayMorningOutbound],
+        ),
+      ]);
+
+      expect(seats.single.requested, 2);
+    });
+
+    test(
+      'an unlinked student of another family does not count as the same',
+      () {
+        final seats = seatsWith([
+          studentFixture(slots: const [mondayAfternoonReturn]),
+        ]);
+
+        expect(seats.single.requested, 2);
+      },
+    );
+
+    test('without the students list there is no projection', () {
+      final seats = seatsWith(null);
+
+      expect(seats.single.passengers, 12);
+      expect(seats.single.vacancies, 3);
+      expect(seats.single.requested, isNull);
+      expect(seats.single.passengersAfterAccept, isNull);
+      expect(seats.single.exceedsCapacity, isFalse);
     });
 
     test('flags a request that does not fit in the van', () {
@@ -86,11 +177,14 @@ void main() {
   group('LoadRequestSeats', () {
     late MockListMyVans listMyVans;
     late MockFindDriverOccupancy findOccupancy;
+    late MockListDriverStudents listStudents;
     final request = TestDriverServiceRequest(items: afternoonSiblings);
 
     setUp(() {
       listMyVans = MockListMyVans();
       findOccupancy = MockFindDriverOccupancy();
+      listStudents = MockListDriverStudents();
+      when(() => listStudents()).thenAnswer((_) async => const Ok([]));
       when(() => listMyVans()).thenAnswer((_) async => const Ok([masterVan]));
       when(() => findOccupancy())
           .thenAnswer((_) async => const Ok(afternoonOccupancy));
@@ -99,6 +193,7 @@ void main() {
     LoadRequestSeats useCase() => LoadRequestSeats(
       listMyVans: listMyVans,
       findDriverOccupancy: findOccupancy,
+      listDriverStudents: listStudents,
     );
 
     test('reads the seats of the only van', () async {
@@ -111,6 +206,34 @@ void main() {
 
       expect(await useCase()(request), isEmpty);
     });
+
+    test('discounts the students already in the van', () async {
+      when(() => listStudents()).thenAnswer(
+        (_) async => Ok([
+          studentFixture(
+            dependentToken: 'dep-theo',
+            slots: const [mondayAfternoonReturn],
+          ),
+        ]),
+      );
+
+      final seats = await useCase()(request);
+
+      expect(seats.single.requested, 1);
+    });
+
+    test(
+      'shows the vacancies without projection when the students fail',
+      () async {
+        when(() => listStudents())
+            .thenAnswer((_) async => const Err(DriverStudentNetworkFailure()));
+
+        final seats = await useCase()(request);
+
+        expect(seats.single.passengers, 12);
+        expect(seats.single.requested, isNull);
+      },
+    );
 
     test('shows no seats when the vans fail', () async {
       when(() => listMyVans())

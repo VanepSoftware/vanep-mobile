@@ -146,8 +146,9 @@ String formatShiftOccupancy(AppLocalizations l10n, ShiftSeats seats) {
   );
 }
 
-String formatSeatsAfterAccept(AppLocalizations l10n, ShiftSeats seats) {
+String? formatSeatsAfterAccept(AppLocalizations l10n, ShiftSeats seats) {
   final passengers = seats.passengersAfterAccept;
+  if (passengers == null) return null;
   return seats.exceedsCapacity
       ? l10n.driverSeatsAfterAcceptOverCapacity(passengers, seats.capacity)
       : l10n.driverSeatsAfterAccept(passengers, seats.capacity);

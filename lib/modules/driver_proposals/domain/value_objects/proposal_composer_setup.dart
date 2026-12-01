@@ -53,6 +53,7 @@ class ProposalComposerSetup extends Equatable {
     vans: vans,
     occupancy: occupancy,
     items: request.items,
+    students: null,
   );
 
   ProposalComposerSetup withVans(List<DriverVan> vans) {
