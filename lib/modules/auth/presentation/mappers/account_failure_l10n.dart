@@ -44,6 +44,8 @@ String accountFieldIssueMessage(
       l10n.accountIssueDocumentInvalid,
     (AccountField.code, AccountFieldIssue.invalid) =>
       l10n.accountIssueCodeInvalid,
+    (AccountField.cnpj, AccountFieldIssue.invalid) =>
+      l10n.professionalEditCnpjInvalid,
     (_, AccountFieldIssue.invalid) => l10n.accountIssueNumberInvalid,
     (_, AccountFieldIssue.tooShort) => l10n.accountIssuePasswordTooShort(
       passwordMinLength,
