@@ -1,5 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -140,9 +141,46 @@ void main() {
     expect(find.text('Cadastro de motorista'), findsOneWidget);
     expect(find.text('Etapa 3 de 4'), findsOneWidget);
     expect(find.text('Valor base (R\$)'), findsNothing);
-    expect(find.text('CNPJ (próprio ou da empresa)'), findsOneWidget);
+    expect(find.text('CNPJ (opcional)'), findsOneWidget);
+    expect(
+      find.text(
+        'Seu ou da empresa. Se você dirige a van de outra pessoa, '
+        'pode deixar em branco.',
+      ),
+      findsOneWidget,
+    );
   });
 
+  testWidgets('an incomplete CNPJ is reported under its field', (tester) async {
+    givenState(
+      const SignupState(
+        form: SignupForm(type: UserType.driver, cnpj: '123'),
+        stepIndex: 2,
+        issues: {AccountField.cnpj: AccountFieldIssue.invalid},
+      ),
+    );
+    useTallScreen(tester);
+
+    await tester.pumpWidget(authTestApp(signupPage()));
+
+    expect(find.text('CNPJ deve ter 14 números'), findsOneWidget);
+  });
+
+  testWidgets('the CNPJ explanation is not cut on a phone', (tester) async {
+    givenState(
+      const SignupState(form: SignupForm(type: UserType.driver), stepIndex: 2),
+    );
+    tester.view.physicalSize = const Size(360, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(authTestApp(signupPage()));
+
+    final explanation = tester.renderObject<RenderParagraph>(
+      find.textContaining('pode deixar em branco'),
+    );
+    expect(explanation.didExceedMaxLines, isFalse);
+  });
   testWidgets('client form has no driver fields', (tester) async {
     givenState(
       const SignupState(form: SignupForm(type: UserType.client), stepIndex: 1),
@@ -152,7 +190,7 @@ void main() {
 
     expect(find.text('Cadastro de pai/responsável'), findsOneWidget);
     expect(find.text('Etapa 2 de 3'), findsOneWidget);
-    expect(find.text('CNPJ (próprio ou da empresa)'), findsNothing);
+    expect(find.text('CNPJ (opcional)'), findsNothing);
   });
 
   testWidgets('typing the name reaches the cubit', (tester) async {
