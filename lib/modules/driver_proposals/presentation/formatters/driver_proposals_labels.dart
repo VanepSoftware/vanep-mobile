@@ -5,6 +5,7 @@ import 'package:vanep_mobile/core/formatters/document_type_label.dart';
 import 'package:vanep_mobile/core/formatters/installments_formatter.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/shift_seats.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/credential_hold.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
@@ -149,4 +150,33 @@ String credentialHoldLabel(AppLocalizations l10n, CredentialHold hold) {
       : documentSituationLabel(l10n, hold.first, DocumentSituation.inReview);
   if (hold.othersCount == 0) return label;
   return l10n.driverProposalsCredentialMore(label, hold.othersCount);
+}
+
+String formatShiftOccupancy(AppLocalizations l10n, ShiftSeats seats) {
+  return l10n.driverSeatsOccupancy(
+    seats.passengers,
+    seats.capacity,
+    formatVacancies(l10n, seats),
+  );
+}
+
+String formatVacancies(AppLocalizations l10n, ShiftSeats seats) {
+  return seats.vacancies == 0
+      ? l10n.vanCentralShiftFull
+      : l10n.vanCentralShiftVacancies(seats.vacancies);
+}
+
+String? formatSeatsAfterAccept(AppLocalizations l10n, ShiftSeats seats) {
+  final passengers = seats.passengersAfterAccept;
+  if (passengers == null) return null;
+  return seats.exceedsCapacity
+      ? l10n.driverSeatsAfterAcceptOverCapacity(passengers, seats.capacity)
+      : l10n.driverSeatsAfterAccept(passengers, seats.capacity);
+}
+
+String formatShiftVacancies(AppLocalizations l10n, ShiftSeats seats) {
+  return l10n.driverSeatsShiftVacancies(
+    operationShiftLabel(l10n, seats.shift),
+    formatVacancies(l10n, seats),
+  );
 }

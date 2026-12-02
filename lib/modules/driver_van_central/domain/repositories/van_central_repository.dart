@@ -7,6 +7,10 @@ import 'package:vanep_mobile/modules/driver_van_central/domain/failures/van_cent
 abstract class VanCentralRepository {
   Future<Result<VanCentralFailure, DriverOccupancy>> findOccupancy();
 
+  Future<Result<VanCentralFailure, DriverOccupancy>> findVanOccupancy(
+    String vehicleToken,
+  );
+
   Future<Result<VanCentralFailure, DriverAttendance>> findAttendance();
 
   Future<Result<VanCentralFailure, DriverAttendance>> changeAcceptingStudents(

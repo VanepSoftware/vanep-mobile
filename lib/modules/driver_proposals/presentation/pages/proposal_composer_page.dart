@@ -22,6 +22,7 @@ import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposa
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/formatters/driver_proposals_labels.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/proposal_blocked_sheet.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_van_seats.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/proposal_composer_fields.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
@@ -517,6 +518,7 @@ class ComposerVanSection extends StatelessWidget {
       );
     }
     final chosen = setup.chosenVan;
+    final seats = setup.requestedShiftSeats;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -534,6 +536,7 @@ class ComposerVanSection extends StatelessWidget {
               style: context.typography.cardSubtitle.copyWith(fontSize: 12),
             ),
           ),
+        if (seats.isNotEmpty) DriverVanVacancies(seats: seats),
       ],
     );
   }

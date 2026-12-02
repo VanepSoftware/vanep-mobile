@@ -6,6 +6,8 @@ import 'package:vanep_mobile/modules/driver_documents/domain/entities/driver_com
 import 'package:vanep_mobile/modules/driver_documents/domain/entities/requirement_status.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/entities/vehicle_compliance.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/offer_eligibility.dart';
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/shift_seats.dart';
+import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_occupancy.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
@@ -71,6 +73,7 @@ class ProposalComposerSetup extends Equatable {
     this.compliance,
     this.personalAddress = PersonalAddressStatus.unknown,
     this.recordedVanSwap,
+    this.occupancies = const {},
   });
 
   factory ProposalComposerSetup.from({
@@ -79,6 +82,7 @@ class ProposalComposerSetup extends Equatable {
     Proposal? previousVersion,
     DriverCompliance? compliance,
     PersonalAddressStatus personalAddress = PersonalAddressStatus.unknown,
+    Map<String, DriverOccupancy> occupancies = const {},
   }) {
     final draft = previousVersion == null
         ? ProposalDraft.fromRequest(request)
@@ -89,6 +93,7 @@ class ProposalComposerSetup extends Equatable {
       draft: draft,
       compliance: compliance,
       personalAddress: personalAddress,
+      occupancies: occupancies,
     ).withOfferableVehicle();
   }
 
@@ -109,6 +114,18 @@ class ProposalComposerSetup extends Equatable {
   final DriverCompliance? compliance;
 
   final PersonalAddressStatus personalAddress;
+
+  final Map<String, DriverOccupancy> occupancies;
+
+  List<ShiftSeats> get requestedShiftSeats {
+    final van = chosenVan;
+    return findRequestedShiftSeats(
+      van: van,
+      occupancy: van == null ? null : occupancies[van.token],
+      items: request.items,
+      students: null,
+    );
+  }
 
   bool get hasNoVan => vans.isEmpty;
 
@@ -271,6 +288,7 @@ class ProposalComposerSetup extends Equatable {
       compliance: compliance ?? this.compliance,
       personalAddress: personalAddress ?? this.personalAddress,
       recordedVanSwap: recordedVanSwap ?? this.recordedVanSwap,
+      occupancies: occupancies,
     );
   }
 
@@ -282,6 +300,7 @@ class ProposalComposerSetup extends Equatable {
     compliance,
     personalAddress,
     recordedVanSwap,
+    occupancies,
   ];
 }
 

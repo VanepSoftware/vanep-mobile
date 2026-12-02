@@ -15,6 +15,9 @@ import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposa
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/proposal_composer_page.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
+import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
+import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_occupancy.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
@@ -24,6 +27,7 @@ import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import '../../../core/ui/localized_harness.dart';
 import '../../driver_documents/driver_documents_fixture.dart';
 import '../../negotiations/negotiations_fixtures.dart';
+import '../../driver_van_central/driver_van_central_fixtures.dart';
 import '../driver_proposals_fixtures.dart';
 import '../driver_proposals_mocks.dart';
 
@@ -43,13 +47,17 @@ ProposalComposerState readyState({
   DriverCompliance? compliance,
   PersonalAddressStatus personalAddress = PersonalAddressStatus.present,
   Proposal? previousVersion,
+  DriverServiceRequest? request,
+  Map<String, DriverOccupancy> occupancies = const {},
+  String? vehicleToken,
 }) {
   final setup = ProposalComposerSetup.from(
-    request: requestWithWednesdayOutbound,
+    request: request ?? requestWithWednesdayOutbound,
     vans: vans,
     compliance: compliance,
     personalAddress: personalAddress,
     previousVersion: previousVersion,
+    occupancies: occupancies,
   );
   return ProposalComposerState(
     today: today,
@@ -57,7 +65,8 @@ ProposalComposerState readyState({
     setup: setup.withDraft(
       setup.draft
           .withTotalAmount(totalAmountCents)
-          .withInstallments(installments),
+          .withInstallments(installments)
+          .withVehicle(vehicleToken ?? setup.draft.vehicleToken),
     ),
   );
 }
@@ -324,6 +333,71 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('one van shows the vacancies of each requested shift', (
+    tester,
+  ) async {
+    await pumpComposer(
+      tester,
+      readyState(
+        request: TestDriverServiceRequest(items: afternoonSiblings),
+        occupancies: {'van-master': afternoonOccupancy},
+      ),
+    );
+
+    expect(find.text('Tarde: 3 vagas'), findsOneWidget);
+  });
+
+  testWidgets('with several vans the vacancies follow the chosen van', (
+    tester,
+  ) async {
+    await pumpComposer(
+      tester,
+      readyState(
+        vans: const [masterVan, sprinterVan],
+        vehicleToken: 'van-sprinter',
+        request: TestDriverServiceRequest(items: afternoonSiblings),
+        occupancies: {
+          'van-master': afternoonOccupancy,
+          'van-sprinter': const TestDriverOccupancy(
+            shifts: [TestShiftOccupancy(OperationShift.afternoon, 5)],
+            students: 5,
+            studentsWithFamily: 0,
+          ),
+        },
+      ),
+    );
+
+    expect(find.text('Tarde: 13 vagas'), findsOneWidget);
+    expect(find.text('Tarde: 3 vagas'), findsNothing);
+  });
+
+  testWidgets('a full shift says lotada in the composer', (tester) async {
+    await pumpComposer(
+      tester,
+      readyState(
+        request: TestDriverServiceRequest(items: afternoonSiblings),
+        occupancies: {
+          'van-master': const TestDriverOccupancy(
+            shifts: [TestShiftOccupancy(OperationShift.afternoon, 15)],
+            students: 15,
+            studentsWithFamily: 0,
+          ),
+        },
+      ),
+    );
+
+    expect(find.text('Tarde: lotada'), findsOneWidget);
+  });
+
+  testWidgets('without the occupancy no vacancies show', (tester) async {
+    await pumpComposer(
+      tester,
+      readyState(request: TestDriverServiceRequest(items: afternoonSiblings)),
+    );
+
+    expect(find.textContaining('vagas'), findsNothing);
   });
 
   testWidgets('two vans ask to choose one', (tester) async {
