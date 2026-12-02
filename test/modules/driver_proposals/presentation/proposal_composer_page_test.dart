@@ -373,6 +373,24 @@ void main() {
     expect(find.text('Tarde: 3 vagas'), findsNothing);
   });
 
+  testWidgets('a full shift says lotada in the composer', (tester) async {
+    await pumpComposer(
+      tester,
+      readyState(
+        request: TestDriverServiceRequest(items: afternoonSiblings),
+        occupancies: {
+          'van-master': const TestDriverOccupancy(
+            shifts: [TestShiftOccupancy(OperationShift.afternoon, 15)],
+            students: 15,
+            studentsWithFamily: 0,
+          ),
+        },
+      ),
+    );
+
+    expect(find.text('Tarde: lotada'), findsOneWidget);
+  });
+
   testWidgets('without the occupancy no vacancies show', (tester) async {
     await pumpComposer(
       tester,

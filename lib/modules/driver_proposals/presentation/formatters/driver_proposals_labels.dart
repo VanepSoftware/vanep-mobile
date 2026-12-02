@@ -156,8 +156,14 @@ String formatShiftOccupancy(AppLocalizations l10n, ShiftSeats seats) {
   return l10n.driverSeatsOccupancy(
     seats.passengers,
     seats.capacity,
-    l10n.vanCentralShiftVacancies(seats.vacancies),
+    formatVacancies(l10n, seats),
   );
+}
+
+String formatVacancies(AppLocalizations l10n, ShiftSeats seats) {
+  return seats.vacancies == 0
+      ? l10n.vanCentralShiftFull
+      : l10n.vanCentralShiftVacancies(seats.vacancies);
 }
 
 String? formatSeatsAfterAccept(AppLocalizations l10n, ShiftSeats seats) {
@@ -171,6 +177,6 @@ String? formatSeatsAfterAccept(AppLocalizations l10n, ShiftSeats seats) {
 String formatShiftVacancies(AppLocalizations l10n, ShiftSeats seats) {
   return l10n.driverSeatsShiftVacancies(
     operationShiftLabel(l10n, seats.shift),
-    l10n.vanCentralShiftVacancies(seats.vacancies),
+    formatVacancies(l10n, seats),
   );
 }

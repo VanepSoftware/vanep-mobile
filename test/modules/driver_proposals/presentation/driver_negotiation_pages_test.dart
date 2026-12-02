@@ -283,6 +283,24 @@ void main() {
       expect(find.textContaining(RegExp('^Ap.s o aceite')), findsNothing);
     });
 
+    testWidgets('a full van says lotada, not one vacancy', (tester) async {
+      await pumpRequest(
+        tester,
+        requestWithNotes,
+        seats: const [
+          ShiftSeats(
+            shift: OperationShift.afternoon,
+            passengers: 15,
+            capacity: 15,
+            requested: 0,
+          ),
+        ],
+      );
+
+      expect(find.text('15 de 15 · lotada'), findsOneWidget);
+      expect(find.textContaining('vaga'), findsNothing);
+    });
+
     testWidgets('without seats the section is hidden', (tester) async {
       await pumpRequest(tester, requestWithNotes);
 
