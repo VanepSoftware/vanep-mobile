@@ -15,10 +15,7 @@ class DependentHeaderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final details = [
-      ?dependentAgeLabel(l10n, dependent.birthDate),
-      if (dependent.isDefault) l10n.dependentDetailDefaultNote,
-    ];
+    final details = [?dependentAgeLabel(l10n, dependent.birthDate)];
 
     return VanepCard(
       child: Row(

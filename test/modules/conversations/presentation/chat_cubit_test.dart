@@ -5,6 +5,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation_message.dart';
 import 'package:vanep_mobile/modules/conversations/domain/failures/conversation_failure.dart';
+import 'package:vanep_mobile/modules/conversations/domain/usecases/list_conversation_messages_after.dart';
 import 'package:vanep_mobile/modules/conversations/domain/value_objects/conversation_realtime_event.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/chat_cubit.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/chat_state.dart';
@@ -35,6 +36,8 @@ void main() {
   late MockListConversationMessages listMessages;
   late MockSendConversationMessage sendMessage;
   late MockWatchConversation watchConversation;
+  late MockListConversationMessagesAfter listMessagesAfter;
+  late MockOpenConversationTracker tracker;
   late StreamController<ConversationRealtimeEvent> realtime;
   late bool realtimeCancelled;
 
@@ -42,6 +45,8 @@ void main() {
     listConversationMessages: listMessages,
     sendConversationMessage: sendMessage,
     watchConversation: watchConversation,
+    listConversationMessagesAfter: listMessagesAfter,
+    openConversationTracker: tracker,
     conversationToken: testConversation.token,
   );
 
@@ -57,6 +62,8 @@ void main() {
     listMessages = MockListConversationMessages();
     sendMessage = MockSendConversationMessage();
     watchConversation = MockWatchConversation();
+    listMessagesAfter = MockListConversationMessagesAfter();
+    tracker = MockOpenConversationTracker();
     realtimeCancelled = false;
     realtime = StreamController<ConversationRealtimeEvent>(
       onCancel: () => realtimeCancelled = true,
@@ -157,8 +164,8 @@ void main() {
     await cubit.start();
 
     realtime
-      ..add(ConversationMessageReceived(liveMessage))
-      ..add(ConversationMessageReceived(liveMessage));
+      ..add(ConversationMessageReceived('conversation-1', liveMessage))
+      ..add(ConversationMessageReceived('conversation-1', liveMessage));
     await pumpEventQueue();
 
     expect(cubit.state.messages, [
@@ -169,12 +176,24 @@ void main() {
     await cubit.close();
   });
 
+  void stubDelta(
+    String afterToken,
+    Result<ConversationFailure, List<ConversationMessage>> result,
+  ) {
+    when(
+      () => listMessagesAfter(
+        conversationToken: 'conversation-1',
+        afterMessageToken: afterToken,
+      ),
+    ).thenAnswer((_) async => result);
+  }
+
   test(
-    'reconnecting reloads the latest page to recover missed messages',
+    'reconnecting asks only for the messages after the newest one',
     () async {
       final cubit = chatOf();
       await cubit.start();
-      stubPage(0, pageOf([liveMessage, testDriverMessage], hasMore: true));
+      stubDelta('message-2', Ok([liveMessage]));
 
       realtime.add(const ConversationRealtimeReconnected());
       await pumpEventQueue();
@@ -184,7 +203,125 @@ void main() {
         testDriverMessage,
         liveMessage,
       ]);
+      verify(() => listMessages(conversationToken: 'conversation-1', page: 0))
+          .called(1);
       await cubit.close();
+    },
+  );
+
+  test('a full delta page is followed by the next one', () async {
+    final firstBatch = [
+      for (var index = 0; index < conversationDeltaPageSize; index++)
+        TestConversationMessage(
+          token: 'batch-$index',
+          body: 'batch $index',
+          sender: ConversationParticipant.client,
+          sentAt: DateTime.utc(2026, 10, 12, 10).add(Duration(minutes: index)),
+        ),
+    ];
+    final cubit = chatOf();
+    await cubit.start();
+    stubDelta('message-2', Ok(firstBatch));
+    final lastMessage = TestConversationMessage(
+      token: 'message-last',
+      body: 'Fechado',
+      sender: ConversationParticipant.driver,
+      sentAt: DateTime.utc(2026, 10, 13),
+    );
+    stubDelta('batch-99', Ok([lastMessage]));
+
+    realtime.add(const ConversationRealtimeReconnected());
+    await pumpEventQueue();
+
+    expect(cubit.state.messages, hasLength(2 + 100 + 1));
+    expect(cubit.state.messages.last, lastMessage);
+    await cubit.close();
+  });
+
+  test('an unknown anchor falls back to reloading the latest page', () async {
+    final cubit = chatOf();
+    await cubit.start();
+    stubDelta('message-2', const Err(ConversationNotFoundFailure()));
+    stubPage(0, pageOf([liveMessage, testDriverMessage], hasMore: true));
+
+    realtime.add(const ConversationRealtimeReconnected());
+    await pumpEventQueue();
+
+    expect(cubit.state.messages, [
+      testClientMessage,
+      testDriverMessage,
+      liveMessage,
+    ]);
+    await cubit.close();
+  });
+
+  test('a chat that holds no messages reloads the latest page', () async {
+    stubPage(0, pageOf(const []));
+    final cubit = chatOf();
+    await cubit.start();
+    stubPage(0, pageOf([liveMessage]));
+
+    realtime.add(const ConversationRealtimeReconnected());
+    await pumpEventQueue();
+
+    expect(cubit.state.messages, [liveMessage]);
+    verifyNever(
+      () => listMessagesAfter(
+        conversationToken: any(named: 'conversationToken'),
+        afterMessageToken: any(named: 'afterMessageToken'),
+      ),
+    );
+    await cubit.close();
+  });
+
+  test(
+    'a delta that fails keeps the messages and reports the failure',
+    () async {
+      final cubit = chatOf();
+      await cubit.start();
+      stubDelta('message-2', const Err(ConversationNetworkFailure()));
+
+      realtime.add(const ConversationRealtimeReconnected());
+      await pumpEventQueue();
+
+      expect(cubit.state.messages, [testClientMessage, testDriverMessage]);
+      expect(cubit.state.failure, const ConversationNetworkFailure());
+      await cubit.close();
+    },
+  );
+
+  test(
+    'the message the user sent shows once when its own event arrives',
+    () async {
+      when(
+        () =>
+            sendMessage(conversationToken: 'conversation-1', body: 'Combinado'),
+      ).thenAnswer((_) async => Ok(liveMessage));
+      final cubit = chatOf();
+      await cubit.start();
+
+      await cubit.sendMessage('Combinado');
+      realtime.add(ConversationMessageReceived('conversation-1', liveMessage));
+      await pumpEventQueue();
+
+      expect(
+        cubit.state.messages.where((m) => m.token == liveMessage.token),
+        hasLength(1),
+      );
+      await cubit.close();
+    },
+  );
+
+  test(
+    'the cubit marks its conversation as the open one while it lives',
+    () async {
+      final cubit = chatOf();
+
+      await cubit.start();
+      verify(() => tracker.markOpen('conversation-1')).called(1);
+
+      await cubit.close();
+      verify(() => tracker.markClosed('conversation-1')).called(1);
     },
   );
 

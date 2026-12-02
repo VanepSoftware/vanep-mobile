@@ -9,8 +9,6 @@ abstract class Dependent {
 
   Gender? get gender;
 
-  bool get isDefault;
-
   DependentAddress? get address;
 
   DependentSchool? get school;
@@ -44,4 +42,8 @@ abstract class DependentAddress {
   String get cityName;
 
   String get stateUf;
+
+  double? get cityLatitude;
+
+  double? get cityLongitude;
 }

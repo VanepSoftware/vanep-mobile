@@ -2,17 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
+import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
-import 'package:vanep_mobile/core/ui/vanep_card.dart';
+import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
+import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
+import 'package:vanep_mobile/core/ui/vanep_inline_note.dart';
+import 'package:vanep_mobile/core/ui/vanep_menu_card.dart';
+import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
+import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_place_autocomplete_field.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
+import 'package:vanep_mobile/core/ui/vanep_section.dart';
 import 'package:vanep_mobile/core/ui/vanep_skeleton.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_service_areas/domain/entities/service_area_draft.dart';
+import 'package:vanep_mobile/modules/driver_service_areas/domain/usecases/replace_my_service_areas.dart';
 import 'package:vanep_mobile/modules/driver_service_areas/presentation/cubit/driver_service_areas_cubit.dart';
 import 'package:vanep_mobile/modules/driver_service_areas/presentation/cubit/driver_service_areas_state.dart';
 import 'package:vanep_mobile/modules/driver_service_areas/presentation/formatters/service_area_failure_label.dart';
-import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
 class DriverServiceAreasPage extends StatelessWidget {
   const DriverServiceAreasPage({required this.autocomplete, super.key});
@@ -23,136 +30,168 @@ class DriverServiceAreasPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    return Scaffold(
-      backgroundColor: context.palette.surface,
-      appBar: AppBar(title: Text(l10n.serviceAreasTitle)),
-      body: BlocBuilder<DriverServiceAreasCubit, DriverServiceAreasState>(
-        builder: (context, state) {
-          final cubit = context.read<DriverServiceAreasCubit>();
-          final failure = state.failure;
+    return BlocConsumer<DriverServiceAreasCubit, DriverServiceAreasState>(
+      listenWhen: (previous, current) =>
+          previous.status != current.status &&
+          current.status == DriverServiceAreasStatus.saved,
+      listener: (context, state) {
+        VanepFeedback.showInfo(context, l10n.serviceAreasSaved);
+        Navigator.of(context).maybePop();
+      },
+      builder: (context, state) {
+        final cubit = context.read<DriverServiceAreasCubit>();
+        final loadFailure = state.status == DriverServiceAreasStatus.loadFailed
+            ? state.failure
+            : null;
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.serviceAreasSubtitle,
-                  style: context.typography.cardSubtitle,
+        return Scaffold(
+          backgroundColor: context.palette.card,
+          appBar: const VanepAppBar(),
+          body: loadFailure != null
+              ? ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  children: [
+                    VanepErrorView(
+                      message: l10n.serviceAreasLoadError,
+                      detail: serviceAreaFailureLabel(l10n, loadFailure),
+                      retryLabel: l10n.driversRetryButton,
+                      onRetry: cubit.loadMyAreas,
+                    ),
+                  ],
+                )
+              : ServiceAreasEditor(state: state, autocomplete: autocomplete),
+          bottomNavigationBar: loadFailure != null
+              ? null
+              : VanepBottomBar(
+                  child: VanepPrimaryButton(
+                    label: l10n.serviceAreasSave,
+                    isLoading: state.isSaving,
+                    onPressed: state.canSave ? cubit.saveAreas : null,
+                  ),
                 ),
-                const SizedBox(height: 16),
-                VanepPlaceAutocompleteField(
-                  controller: autocomplete,
-                  enabled: state.canAddMore,
-                  hint: l10n.serviceAreasSearchHint,
-                  emptyLabel: l10n.placeAutocompleteNoResults,
-                  networkErrorLabel: l10n.placeAutocompleteNetworkError,
-                  keyErrorLabel: l10n.placeAutocompleteKeyError,
-                  retryLabel: l10n.placeAutocompleteRetry,
-                  onSelected: (selection) => cubit.addDraft(
-                    ServiceAreaDraft(
-                      placeId: selection.suggestion.placeId,
-                      label: selection.suggestion.primaryText,
-                      sessionToken: selection.sessionToken,
-                    ),
-                  ),
-                ),
-                if (!state.canAddMore)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      l10n.serviceAreasMaxReached,
-                      style: context.typography.cardSubtitle,
-                    ),
-                  ),
-                const SizedBox(height: 20),
-                if (state.isLoadingAreas)
-                  const VanepSkeletonList(
-                    count: 2,
-                    spacing: 10,
-                    buildPlaceholder: buildServiceAreaCardSkeleton,
-                  ),
-                if (!state.isLoadingAreas && state.isEmpty)
-                  Text(
-                    l10n.serviceAreasEmpty,
-                    style: context.typography.cardSubtitle,
-                  ),
-                for (final draft in state.drafts)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: VanepCard(
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  draft.label,
-                                  style: context.typography.cardTitle,
-                                ),
-                                if (draft.looksCityWide)
-                                  Text(
-                                    l10n.serviceAreasCityWideHint,
-                                    style: context.typography.cardSubtitle,
-                                  ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: l10n.serviceAreasRemove,
-                            icon: Icon(
-                              Icons.close,
-                              color: context.palette.textSecondary,
-                            ),
-                            onPressed: () => cubit.removeDraft(draft.identity),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                if (failure != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8, bottom: 8),
-                    child: Text(
-                      serviceAreaFailureLabel(l10n, failure),
-                      style: context.typography.cardSubtitle.copyWith(
-                        color: context.palette.textPrimary,
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                VanepPrimaryButton(
-                  label: l10n.serviceAreasSave,
-                  isLoading: state.status == DriverServiceAreasStatus.saving,
-                  onPressed: state.isEmpty ? null : cubit.saveAreas,
-                ),
-              ],
+        );
+      },
+    );
+  }
+}
+
+class ServiceAreasEditor extends StatelessWidget {
+  const ServiceAreasEditor({
+    required this.state,
+    required this.autocomplete,
+    super.key,
+  });
+
+  final DriverServiceAreasState state;
+  final PlaceAutocompleteController autocomplete;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final cubit = context.read<DriverServiceAreasCubit>();
+    final failure = state.failure;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      children: [
+        VanepPageHeader(title: l10n.serviceAreasTitle),
+        VanepPlaceAutocompleteField(
+          controller: autocomplete,
+          enabled: state.canAddMore && !state.isSaving,
+          hint: l10n.serviceAreasSearchHint,
+          emptyLabel: l10n.placeAutocompleteNoResults,
+          networkErrorLabel: l10n.placeAutocompleteNetworkError,
+          keyErrorLabel: l10n.placeAutocompleteKeyError,
+          retryLabel: l10n.placeAutocompleteRetry,
+          onSelected: (selection) => cubit.addDraft(
+            ServiceAreaDraft(
+              placeId: selection.suggestion.placeId,
+              label: selection.suggestion.primaryText,
+              sessionToken: selection.sessionToken,
             ),
-          );
-        },
-      ),
+          ),
+        ),
+        if (!state.canAddMore) ...[
+          const SizedBox(height: 10),
+          VanepInlineNote(text: l10n.serviceAreasMaxReached),
+        ],
+        if (failure != null) ...[
+          const SizedBox(height: 16),
+          VanepNoticeBanner(
+            icon: Icons.error_outline,
+            message: serviceAreaFailureLabel(l10n, failure),
+          ),
+        ],
+        const SizedBox(height: 28),
+        VanepSection(
+          title: l10n.serviceAreasListTitle,
+          note: state.isLoadingAreas
+              ? null
+              : l10n.serviceAreasCount(state.drafts.length, maxServiceAreas),
+          child: ServiceAreasList(state: state),
+        ),
+      ],
+    );
+  }
+}
+
+class ServiceAreasList extends StatelessWidget {
+  const ServiceAreasList({required this.state, super.key});
+
+  final DriverServiceAreasState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final cubit = context.read<DriverServiceAreasCubit>();
+
+    if (state.isLoadingAreas) {
+      return const VanepSkeletonList(
+        count: 1,
+        spacing: 0,
+        buildPlaceholder: buildServiceAreaCardSkeleton,
+      );
+    }
+    if (state.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(left: 4),
+        child: Text(
+          l10n.serviceAreasEmpty,
+          style: context.typography.cardSubtitle,
+        ),
+      );
+    }
+    return VanepMenuCard(
+      items: [
+        for (final draft in state.drafts)
+          VanepMenuItem(
+            label: draft.label,
+            icon: Icons.place_outlined,
+            warningSubtitle: draft.looksCityWide
+                ? l10n.serviceAreasCityWideHint
+                : null,
+            trailing: IconButton(
+              tooltip: l10n.serviceAreasRemove,
+              icon: Icon(Icons.close, color: context.palette.textSecondary),
+              onPressed: state.isSaving
+                  ? null
+                  : () => cubit.removeDraft(draft.identity),
+            ),
+          ),
+      ],
     );
   }
 }
 
 Widget buildServiceAreaCardSkeleton(BuildContext context) {
-  return const VanepCard(
-    child: Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Bone.text(words: 3, fontSize: 16),
-              SizedBox(height: 6),
-              Bone.text(width: 140, fontSize: 13),
-            ],
-          ),
+  return VanepMenuCard(
+    items: [
+      for (var index = 0; index < 2; index++)
+        VanepMenuItem(
+          label: BoneMock.words(3),
+          icon: Icons.place_outlined,
+          trailing: const Bone.icon(size: 24),
         ),
-        SizedBox(width: 12),
-        Bone.icon(size: 24),
-      ],
-    ),
+    ],
   );
 }

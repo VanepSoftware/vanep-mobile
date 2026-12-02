@@ -72,42 +72,41 @@ void main() {
               'Este nome de cidade não corresponde a um município brasileiro.',
         }),
       ),
-      ServiceAreaFailure.placeNotResolved,
+      ServiceAreaFailure.unexpected,
     );
     expect(
       serviceAreaFailureFrom(
         dioFailure(400, {'detail': 'Esta cidade exige um bairro'}),
       ),
-      ServiceAreaFailure.placeNotResolved,
+      ServiceAreaFailure.unexpected,
     );
     expect(
       serviceAreaFailureFrom(
         dioFailure(400, {'detail': 'Você pode ter no máximo 10 áreas.'}),
       ),
-      ServiceAreaFailure.placeNotResolved,
+      ServiceAreaFailure.unexpected,
     );
   });
 
-  test('falls back by HTTP status on unknown codes or empty bodies', () {
-    expect(
-      serviceAreaFailureFrom(dioFailure(400, {'code': 'unknown.code'})),
-      ServiceAreaFailure.placeNotResolved,
-    );
-    expect(
-      serviceAreaFailureFrom(dioFailure(400)),
-      ServiceAreaFailure.placeNotResolved,
-    );
-    expect(
-      serviceAreaFailureFrom(dioFailure(429)),
-      ServiceAreaFailure.rateLimited,
-    );
-    expect(
-      serviceAreaFailureFrom(dioFailure(500)),
-      ServiceAreaFailure.unexpected,
-    );
-    expect(
-      serviceAreaFailureFrom(dioFailure(null)),
-      ServiceAreaFailure.network,
-    );
-  });
+  test(
+    'maps unknown code and empty body to unexpected and null to network',
+    () {
+      expect(
+        serviceAreaFailureFrom(dioFailure(400, {'code': 'unknown.code'})),
+        ServiceAreaFailure.unexpected,
+      );
+      expect(
+        serviceAreaFailureFrom(dioFailure(400)),
+        ServiceAreaFailure.unexpected,
+      );
+      expect(
+        serviceAreaFailureFrom(dioFailure(429)),
+        ServiceAreaFailure.unexpected,
+      );
+      expect(
+        serviceAreaFailureFrom(dioFailure(null)),
+        ServiceAreaFailure.network,
+      );
+    },
+  );
 }

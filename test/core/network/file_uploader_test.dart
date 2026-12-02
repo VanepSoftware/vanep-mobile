@@ -107,15 +107,18 @@ void main() {
     expect(form.files.single.key, 'file');
   });
 
-  test('maps the server answer to a photo failure', () {
-    expect(photoFailureFrom(statusError(null)), PhotoFailure.network);
-    expect(photoFailureFrom(statusError(413)), PhotoFailure.tooLarge);
-    expect(photoFailureFrom(statusError(400)), PhotoFailure.unsupportedType);
-    expect(photoFailureFrom(statusError(403)), PhotoFailure.permissionDenied);
-    expect(photoFailureFrom(statusError(500)), PhotoFailure.unexpected);
-  });
+  test(
+    'maps missing response and gateway 413 without guessing other statuses',
+    () {
+      expect(photoFailureFrom(statusError(null)), PhotoFailure.network);
+      expect(photoFailureFrom(statusError(413)), PhotoFailure.tooLarge);
+      expect(photoFailureFrom(statusError(400)), PhotoFailure.unexpected);
+      expect(photoFailureFrom(statusError(403)), PhotoFailure.unexpected);
+      expect(photoFailureFrom(statusError(500)), PhotoFailure.unexpected);
+    },
+  );
 
-  test('prefers known ProblemDetail codes when present', () {
+  test('maps known ProblemDetail codes and falls back on unknown codes', () {
     DioException codeError(int status, String code) => DioException(
       requestOptions: RequestOptions(),
       response: Response<Object?>(
@@ -140,6 +143,14 @@ void main() {
     expect(
       photoFailureFrom(codeError(403, 'auth.forbidden')),
       PhotoFailure.permissionDenied,
+    );
+    expect(
+      photoFailureFrom(codeError(401, 'auth.unauthenticated')),
+      PhotoFailure.unexpected,
+    );
+    expect(
+      photoFailureFrom(codeError(413, 'unknown.code')),
+      PhotoFailure.unexpected,
     );
   });
 }

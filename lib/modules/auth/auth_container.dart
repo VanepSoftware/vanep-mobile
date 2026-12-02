@@ -9,6 +9,7 @@ import 'package:vanep_mobile/core/network/access_token_source.dart';
 import 'package:vanep_mobile/core/network/auth_interceptor.dart';
 import 'package:vanep_mobile/core/network/dio_client.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/core/session/composite_session_lifecycle_observer.dart';
 import 'package:vanep_mobile/core/session/session_lifecycle_observer.dart';
 import 'package:vanep_mobile/modules/ibge_locations/domain/usecases/list_cities.dart';
 import 'package:vanep_mobile/modules/ibge_locations/domain/usecases/list_states.dart';
@@ -38,6 +39,7 @@ import 'package:vanep_mobile/modules/auth/domain/usecases/reset_password_with_co
 import 'package:vanep_mobile/modules/auth/domain/usecases/sign_in_with_google.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/sign_in_with_password.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/sign_out.dart';
+import 'package:vanep_mobile/modules/auth/domain/usecases/check_signup_duplicates.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/sign_up.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/upsert_my_personal_address.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/verify_email_code.dart';
@@ -59,7 +61,11 @@ void registerAuthDependencies(
   final environment = getIt<Environment>();
   final oauthDio = DioClient.create(environment.authBaseUrl);
 
+  final sessionObservers = CompositeSessionLifecycleObserver();
+
   getIt
+    ..registerSingleton<CompositeSessionLifecycleObserver>(sessionObservers)
+    ..registerSingleton<SessionLifecycleObserver>(sessionObservers)
     ..registerSingleton<OAuthRemoteDataSource>(
       OAuthRemoteDataSource(dio: oauthDio, environment: environment),
     )
@@ -73,6 +79,9 @@ void registerAuthDependencies(
       ),
     )
     ..registerFactory<SignUp>(() => SignUp(getIt<AccountRepository>()))
+    ..registerFactory<CheckSignupDuplicates>(
+      () => CheckSignupDuplicates(getIt<AccountRepository>()),
+    )
     ..registerFactory<VerifyEmailCode>(
       () => VerifyEmailCode(getIt<AccountRepository>()),
     )
@@ -115,6 +124,7 @@ void registerAuthDependencies(
     ..registerFactoryParam<SignupCubit, SignupEntry, StartSession>(
       (entry, startSession) => SignupCubit(
         signUp: getIt<SignUp>(),
+        checkSignupDuplicates: getIt<CheckSignupDuplicates>(),
         completeGoogleSignup: getIt<CompleteGoogleSignup>(),
         signInWithGoogle: getIt<SignInWithGoogle>(),
         startSession: startSession,
@@ -215,9 +225,7 @@ void registerAuthDependencies(
         getCurrentSession: getIt<GetCurrentSession>(),
         signOut: getIt<SignOut>(),
         refreshUserProfile: getIt<RefreshUserProfile>(),
-        sessionObserver: getIt.isRegistered<SessionLifecycleObserver>()
-            ? getIt<SessionLifecycleObserver>()
-            : null,
+        sessionObserver: getIt<SessionLifecycleObserver>(),
       ),
     );
 }

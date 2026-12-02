@@ -38,10 +38,12 @@ void main() {
     expect(result.errorOrNull, const DependentNetworkFailure());
   });
 
-  test('404 maps to not found', () async {
-    when(() => remote.markAsDefault(any())).thenThrow(dioFailure(404));
+  test('dependent.not_found maps to not found', () async {
+    when(
+      () => remote.removeDependent(any()),
+    ).thenThrow(dioFailure(404, body: const {'code': 'dependent.not_found'}));
 
-    final result = await repository.markAsDefault('dep-helena');
+    final result = await repository.removeDependent('dep-helena');
 
     expect(result.errorOrNull, const DependentNotFoundFailure());
   });
@@ -58,7 +60,13 @@ void main() {
     '400 with the generic Spring detail is not attributed to a field',
     () async {
       when(() => remote.createDependent(any())).thenThrow(
-        dioFailure(400, body: const {'detail': 'Invalid request content.'}),
+        dioFailure(
+          400,
+          body: const {
+            'code': 'validation.failed',
+            'detail': 'Invalid request content.',
+          },
+        ),
       );
 
       final result = await repository.createDependent(
@@ -74,7 +82,11 @@ void main() {
     when(() => remote.createDependent(any())).thenThrow(
       dioFailure(
         400,
-        body: const {'detail': 'Nome muito longo.', 'field': 'name'},
+        body: const {
+          'code': 'validation.failed',
+          'detail': 'Nome muito longo.',
+          'field': 'name',
+        },
       ),
     );
 
@@ -90,7 +102,11 @@ void main() {
     when(() => remote.createDependent(any())).thenThrow(
       dioFailure(
         400,
-        body: const {'detail': 'Telefone muito longo.', 'field': 'phone'},
+        body: const {
+          'code': 'validation.failed',
+          'detail': 'Telefone muito longo.',
+          'field': 'phone',
+        },
       ),
     );
 
@@ -106,7 +122,11 @@ void main() {
     when(() => remote.createDependent(any())).thenThrow(
       dioFailure(
         400,
-        body: const {'detail': 'placeId inválido.', 'field': 'placeId'},
+        body: const {
+          'code': 'validation.failed',
+          'detail': 'placeId inválido.',
+          'field': 'placeId',
+        },
       ),
     );
 
@@ -144,16 +164,33 @@ void main() {
       return result.errorOrNull;
     }
 
-    test('on create is always the city', () async {
-      when(() => remote.createDependent(any()))
-          .thenThrow(dioFailure(404, body: dependentNotFoundProblem));
+    test(
+      'on create maps strictly by code without defaulting other codes to city',
+      () async {
+        when(() => remote.createDependent(any()))
+            .thenThrow(dioFailure(404, body: cityNotFoundProblem));
+        expect(
+          (await repository.createDependent(
+            buildDependentChangesForCreate(
+              const DependentDraft(name: 'Helena'),
+            ),
+          )).errorOrNull,
+          const DependentCityNotFoundFailure(),
+        );
 
-      final result = await repository.createDependent(
-        buildDependentChangesForCreate(const DependentDraft(name: 'Helena')),
-      );
-
-      expect(result.errorOrNull, const DependentCityNotFoundFailure());
-    });
+        when(() => remote.createDependent(any())).thenThrow(
+          dioFailure(403, body: const {'code': 'client.profile.not_found'}),
+        );
+        expect(
+          (await repository.createDependent(
+            buildDependentChangesForCreate(
+              const DependentDraft(name: 'Helena'),
+            ),
+          )).errorOrNull,
+          const DependentNotFoundFailure(),
+        );
+      },
+    );
 
     test('on update with the city code is the city', () async {
       expect(
@@ -169,16 +206,21 @@ void main() {
       );
     });
 
-    test('on update without a body is the dependent', () async {
-      expect(await patchWith(null), const DependentNotFoundFailure());
+    test('with unknown code or without body is unexpected', () async {
+      expect(
+        await patchWith(const {'code': 'unknown.code'}),
+        const DependentUnexpectedFailure(),
+      );
+      expect(await patchWith(null), const DependentUnexpectedFailure());
     });
   });
 
-  test('409 carries the detail of the back', () async {
+  test('dependent.document.duplicate carries the detail of the back', () async {
     when(() => remote.createDependent(any())).thenThrow(
       dioFailure(
         409,
         body: const {
+          'code': 'dependent.document.duplicate',
           'detail': 'Já existe um dependente cadastrado com este documento.',
         },
       ),
@@ -237,8 +279,10 @@ void main() {
       );
     });
 
-    test('404 maps to not found', () async {
-      when(() => remote.removeDependent(any())).thenThrow(dioFailure(404));
+    test('dependent.not_found on remove maps to not found', () async {
+      when(
+        () => remote.removeDependent(any()),
+      ).thenThrow(dioFailure(404, body: const {'code': 'dependent.not_found'}));
 
       final result = await repository.removeDependent('dep-helena');
 

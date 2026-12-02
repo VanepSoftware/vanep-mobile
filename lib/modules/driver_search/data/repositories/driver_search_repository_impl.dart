@@ -8,36 +8,27 @@ import 'package:vanep_mobile/modules/driver_search/domain/failures/driver_search
 import 'package:vanep_mobile/modules/driver_search/domain/repositories/driver_search_repository.dart';
 import 'package:vanep_mobile/modules/driver_search/data/datasources/driver_search_remote_datasource.dart';
 
-const _placeNotResolvedCodes = {
-  ApiErrorCodes.locationPlaceNotResolvable,
-  ApiErrorCodes.locationPlaceNotFound,
-  ApiErrorCodes.locationCountryUnsupported,
-  ApiErrorCodes.locationStateUnsupported,
-  ApiErrorCodes.locationComponentUnknownType,
-  ApiErrorCodes.validationFailed,
-  ApiErrorCodes.requestParameterInvalid,
+const Map<String, DriverSearchFailure> _failuresByCode = {
+  ApiErrorCodes.locationCityUnmatched: DriverSearchFailure.cityUnmatched,
+  ApiErrorCodes.locationPlaceRateLimited: DriverSearchFailure.rateLimited,
+  ApiErrorCodes.requestRateLimited: DriverSearchFailure.rateLimited,
+  ApiErrorCodes.locationPlaceNotResolvable:
+      DriverSearchFailure.placeNotResolved,
+  ApiErrorCodes.locationPlaceNotFound: DriverSearchFailure.placeNotResolved,
+  ApiErrorCodes.locationCountryUnsupported:
+      DriverSearchFailure.placeNotResolved,
+  ApiErrorCodes.locationStateUnsupported: DriverSearchFailure.placeNotResolved,
+  ApiErrorCodes.locationComponentUnknownType:
+      DriverSearchFailure.placeNotResolved,
+  ApiErrorCodes.validationFailed: DriverSearchFailure.placeNotResolved,
+  ApiErrorCodes.requestParameterInvalid: DriverSearchFailure.placeNotResolved,
 };
 
 DriverSearchFailure driverSearchFailureFrom(DioException exception) {
   final problem = ApiProblem.fromDioException(exception);
   if (problem.isNetworkFailure) return DriverSearchFailure.network;
-  if (problem.matchesCode(ApiErrorCodes.locationCityUnmatched)) {
-    return DriverSearchFailure.cityUnmatched;
-  }
-  if (problem.matchesAnyCode(const [
-    ApiErrorCodes.locationPlaceRateLimited,
-    ApiErrorCodes.requestRateLimited,
-  ])) {
-    return DriverSearchFailure.rateLimited;
-  }
-  if (problem.matchesAnyCode(_placeNotResolvedCodes)) {
-    return DriverSearchFailure.placeNotResolved;
-  }
-  return switch (problem.status) {
-    400 => DriverSearchFailure.placeNotResolved,
-    429 => DriverSearchFailure.rateLimited,
-    _ => DriverSearchFailure.unexpected,
-  };
+  return problem.resolveByCode(_failuresByCode) ??
+      DriverSearchFailure.unexpected;
 }
 
 class DriverSearchRepositoryImpl implements DriverSearchRepository {

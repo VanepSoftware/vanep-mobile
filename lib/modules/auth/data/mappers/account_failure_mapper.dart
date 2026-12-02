@@ -9,8 +9,8 @@ import 'package:vanep_mobile/modules/auth/data/dtos/auth_api_error_dto.dart';
 AccountFailure mapAccountFailure(DioException error) {
   final problem = ApiProblem.fromDioException(error);
   if (problem.isNetworkFailure) return NetworkAccountFailure(error.message);
-  if (problem.matchesCode(ApiErrorCodes.requestRateLimited) ||
-      problem.status == 429) {
+  if (problem.hasCode(ApiErrorCodes.requestRateLimited) ||
+      (problem.code == null && problem.status == 429)) {
     return const TooManyRequestsAccountFailure();
   }
 
@@ -26,12 +26,12 @@ AccountFailure mapAccountFailure(DioException error) {
       rejectedFieldsOf(envelope.errors, fallbackField: envelope.field),
     ),
     ApiErrorCodes.legacyAuthEmailDuplicate ||
-    ApiErrorCodes.authSignupEmailDuplicate => const AccountValidationFailure({
-      AccountField.email: AccountFieldIssue.duplicate,
-    }),
     ApiErrorCodes.legacyAuthDocumentDuplicate ||
-    ApiErrorCodes.authSignupDocumentDuplicate => const AccountValidationFailure(
-      {AccountField.document: AccountFieldIssue.duplicate},
+    ApiErrorCodes.legacyAuthPhoneDuplicate ||
+    ApiErrorCodes.authSignupEmailDuplicate ||
+    ApiErrorCodes.authSignupDocumentDuplicate ||
+    ApiErrorCodes.authSignupPhoneDuplicate => AccountValidationFailure(
+      duplicateFieldsOf(envelope.code, envelope.errors),
     ),
     ApiErrorCodes.legacyAuthInvalidCode ||
     ApiErrorCodes.authErrorInvalidCode => const InvalidCodeAccountFailure(),
@@ -40,6 +40,27 @@ AccountFailure mapAccountFailure(DioException error) {
       const InvalidSignupTicketAccountFailure(),
     final code => UnexpectedAccountFailure(code ?? 'http_${problem.status}'),
   };
+}
+
+/// The API lists every duplicated field in `errors`; the code names the
+/// first one, so it still works if the list is missing.
+Map<AccountField, AccountFieldIssue> duplicateFieldsOf(
+  String? code,
+  List<AuthApiFieldErrorDto> errors,
+) {
+  final fromErrors = {
+    for (final error in errors)
+      ?AccountField.fromApi(error.field): AccountFieldIssue.duplicate,
+  };
+  if (fromErrors.isNotEmpty) return fromErrors;
+  final field = switch (code) {
+    ApiErrorCodes.legacyAuthEmailDuplicate ||
+    ApiErrorCodes.authSignupEmailDuplicate => AccountField.email,
+    ApiErrorCodes.legacyAuthDocumentDuplicate ||
+    ApiErrorCodes.authSignupDocumentDuplicate => AccountField.document,
+    _ => AccountField.phone,
+  };
+  return {field: AccountFieldIssue.duplicate};
 }
 
 Map<AccountField, AccountFieldIssue> rejectedFieldsOf(

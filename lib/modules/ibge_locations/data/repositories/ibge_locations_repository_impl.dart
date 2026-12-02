@@ -12,61 +12,36 @@ import 'package:vanep_mobile/modules/ibge_locations/domain/failures/ibge_locatio
 import 'package:vanep_mobile/modules/ibge_locations/domain/repositories/ibge_locations_repository.dart';
 import 'package:vanep_mobile/modules/ibge_locations/data/datasources/ibge_locations_remote_datasource.dart';
 
+const Map<String, CepFailure> _cepFailuresByCode = {
+  ApiErrorCodes.cepInvalid: CepFailure.invalidFormat,
+  ApiErrorCodes.validationFailed: CepFailure.invalidFormat,
+  ApiErrorCodes.requestParameterInvalid: CepFailure.invalidFormat,
+  ApiErrorCodes.cepIbgeNotFound: CepFailure.cityNotInCatalog,
+  ApiErrorCodes.cepNotFound: CepFailure.notFound,
+  ApiErrorCodes.cepRateLimited: CepFailure.rateLimited,
+  ApiErrorCodes.requestRateLimited: CepFailure.rateLimited,
+  ApiErrorCodes.cepLookupFailed: CepFailure.unavailable,
+};
+
+const Map<String, IbgeLocationsFailure> _locationsFailuresByCode = {
+  ApiErrorCodes.cityUfRequired: IbgeLocationsFailure.ufMissing,
+  ApiErrorCodes.validationFailed: IbgeLocationsFailure.ufMissing,
+  ApiErrorCodes.requestParameterInvalid: IbgeLocationsFailure.ufMissing,
+  ApiErrorCodes.stateUfNotFound: IbgeLocationsFailure.ufNotFound,
+  ApiErrorCodes.stateNotFound: IbgeLocationsFailure.ufNotFound,
+};
+
 CepFailure cepFailureFrom(DioException exception) {
   final problem = ApiProblem.fromDioException(exception);
   if (problem.isNetworkFailure) return CepFailure.network;
-  if (problem.matchesAnyCode(const [
-    ApiErrorCodes.cepInvalid,
-    ApiErrorCodes.validationFailed,
-    ApiErrorCodes.requestParameterInvalid,
-  ])) {
-    return CepFailure.invalidFormat;
-  }
-  if (problem.matchesCode(ApiErrorCodes.cepIbgeNotFound)) {
-    return CepFailure.cityNotInCatalog;
-  }
-  if (problem.matchesCode(ApiErrorCodes.cepNotFound)) {
-    return CepFailure.notFound;
-  }
-  if (problem.matchesAnyCode(const [
-    ApiErrorCodes.cepRateLimited,
-    ApiErrorCodes.requestRateLimited,
-  ])) {
-    return CepFailure.rateLimited;
-  }
-  if (problem.matchesCode(ApiErrorCodes.cepLookupFailed)) {
-    return CepFailure.unavailable;
-  }
-  return switch (problem.status) {
-    400 => CepFailure.invalidFormat,
-    404 => CepFailure.notFound,
-    429 => CepFailure.rateLimited,
-    503 => CepFailure.unavailable,
-    _ => CepFailure.unexpected,
-  };
+  return problem.resolveByCode(_cepFailuresByCode) ?? CepFailure.unexpected;
 }
 
 IbgeLocationsFailure ibgeLocationsFailureFrom(DioException exception) {
   final problem = ApiProblem.fromDioException(exception);
   if (problem.isNetworkFailure) return IbgeLocationsFailure.network;
-  if (problem.matchesAnyCode(const [
-    ApiErrorCodes.cityUfRequired,
-    ApiErrorCodes.validationFailed,
-    ApiErrorCodes.requestParameterInvalid,
-  ])) {
-    return IbgeLocationsFailure.ufMissing;
-  }
-  if (problem.matchesAnyCode(const [
-    ApiErrorCodes.stateUfNotFound,
-    ApiErrorCodes.stateNotFound,
-  ])) {
-    return IbgeLocationsFailure.ufNotFound;
-  }
-  return switch (problem.status) {
-    400 => IbgeLocationsFailure.ufMissing,
-    404 => IbgeLocationsFailure.ufNotFound,
-    _ => IbgeLocationsFailure.unexpected,
-  };
+  return problem.resolveByCode(_locationsFailuresByCode) ??
+      IbgeLocationsFailure.unexpected;
 }
 
 class IbgeLocationsRepositoryImpl implements IbgeLocationsRepository {

@@ -45,10 +45,7 @@ const _validationCodes = {
   ApiErrorCodes.dependentSchoolDaysWeekdayDuplicate,
 };
 
-DependentFailure dependentFailureFrom(
-  DioException exception, {
-  bool isCreate = false,
-}) {
+DependentFailure dependentFailureFrom(DioException exception) {
   final problem = ApiProblem.fromDioException(exception);
   if (problem.isNetworkFailure) return const DependentNetworkFailure();
 
@@ -56,9 +53,7 @@ DependentFailure dependentFailureFrom(
     return const DependentCityNotFoundFailure();
   }
   if (problem.matchesAnyCode(_notFoundCodes)) {
-    return isCreate
-        ? const DependentCityNotFoundFailure()
-        : const DependentNotFoundFailure();
+    return const DependentNotFoundFailure();
   }
   if (problem.matchesAnyCode(_rejectedCodes)) {
     final detail = problem.detailText;
@@ -70,18 +65,7 @@ DependentFailure dependentFailureFrom(
     return _validationFailureFrom(problem);
   }
 
-  return switch (problem.status) {
-    404 =>
-      isCreate
-          ? const DependentCityNotFoundFailure()
-          : const DependentNotFoundFailure(),
-    409 || 422 =>
-      problem.detailText.isEmpty
-          ? const DependentUnexpectedFailure()
-          : DependentRejectedFailure(detail: problem.detailText),
-    400 => _validationFailureFrom(problem),
-    _ => const DependentUnexpectedFailure(),
-  };
+  return const DependentUnexpectedFailure();
 }
 
 DependentValidationFailure _validationFailureFrom(ApiProblem problem) {
@@ -116,10 +100,7 @@ class DependentRepositoryImpl implements DependentRepository {
   Future<Result<DependentFailure, Dependent>> createDependent(
     DependentChanges changes,
   ) {
-    return guardDependentCall(
-      () => remote.createDependent(changes),
-      isCreate: true,
-    );
+    return guardDependentCall(() => remote.createDependent(changes));
   }
 
   @override
@@ -133,24 +114,18 @@ class DependentRepositoryImpl implements DependentRepository {
   }
 
   @override
-  Future<Result<DependentFailure, Dependent>> markAsDefault(String token) {
-    return guardDependentCall(() => remote.markAsDefault(token));
-  }
-
-  @override
   Future<Result<DependentFailure, void>> removeDependent(String token) {
     return guardDependentCall(() => remote.removeDependent(token));
   }
 }
 
 Future<Result<DependentFailure, T>> guardDependentCall<T>(
-  Future<T> Function() call, {
-  bool isCreate = false,
-}) async {
+  Future<T> Function() call,
+) async {
   try {
     return Ok(await call());
   } on DioException catch (exception) {
-    return Err(dependentFailureFrom(exception, isCreate: isCreate));
+    return Err(dependentFailureFrom(exception));
   } on FormatException {
     return const Err(DependentUnexpectedFailure());
   }

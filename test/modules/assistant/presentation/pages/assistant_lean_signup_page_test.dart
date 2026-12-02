@@ -3,12 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/core/di/service_locator.dart';
+import 'package:vanep_mobile/core/legal/legal_page.dart';
+import 'package:vanep_mobile/core/legal/legal_page_opener.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/modules/assistant/domain/entities/assistant_invite.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_invite_cubit.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_invite_state.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/pages/assistant_lean_signup_page.dart';
 
+import '../../../../core/legal/legal_mocks.dart';
 import '../../../auth/presentation/auth_test_harness.dart';
 
 class MockAssistantInviteCubit extends MockCubit<AssistantInviteState>
@@ -65,8 +69,38 @@ void main() {
     expect(find.text('CPF'), findsOneWidget);
     expect(find.text('Senha'), findsOneWidget);
     expect(find.text('Confirmar senha'), findsOneWidget);
-    expect(find.text('Li e aceito os Termos de Uso'), findsOneWidget);
+    expect(
+      find.text(
+        'Li e aceito os Termos de Uso e a Política de Privacidade',
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Concluir cadastro'), findsOneWidget);
+  });
+
+  testWidgets('the privacy link opens the document without accepting',
+      (tester) async {
+    useTallScreen(tester);
+    final opener = MockLegalPageOpener();
+    when(() => opener.openLegalPage(LegalPage.privacyPolicy))
+        .thenAnswer((_) async => true);
+    getIt.registerSingleton<LegalPageOpener>(opener);
+    addTearDown(getIt.reset);
+    when(() => mockCubit.state).thenReturn(
+      AssistantInviteState(
+        step: AssistantInviteStep.signup,
+        invite: testInvite,
+      ),
+    );
+
+    await tester.pumpWidget(createSubject());
+    await tester.tapOnText(
+      find.textRange.ofSubstring('Política de Privacidade'),
+    );
+
+    verify(() => opener.openLegalPage(LegalPage.privacyPolicy)).called(1);
+    verifyNever(() => mockCubit.updateAcceptTerms(any()));
   });
 
   testWidgets('triggers submitSignup when submit button is pressed',

@@ -95,13 +95,7 @@ DriverStudentFailure driverStudentFailureFrom(DioException exception) {
   if (problem.matchesAnyCode(_rejectedCodes) && detail.isNotEmpty) {
     return DriverStudentRejectedFailure(detail: detail);
   }
-  return switch (problem.status) {
-    404 => const DriverStudentNotFoundFailure(),
-    400 ||
-    409 ||
-    422 when detail.isNotEmpty => DriverStudentRejectedFailure(detail: detail),
-    _ => const DriverStudentUnexpectedFailure(),
-  };
+  return const DriverStudentUnexpectedFailure();
 }
 
 Future<Result<DriverStudentFailure, T>> guardDriverStudentCall<T>(

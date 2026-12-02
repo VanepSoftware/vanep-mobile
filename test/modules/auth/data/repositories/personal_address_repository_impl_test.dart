@@ -52,10 +52,13 @@ void main() {
     expect(result.valueOrNull, fakePersonalAddress());
   });
 
-  test('GET 404 is Ok(null), not Err', () async {
-    when(
-      remote.fetchMyAddress,
-    ).thenThrow(personalAddressHttpFailure(statusCode: 404));
+  test('GET 404 with location.address.not_set is Ok(null), not Err', () async {
+    when(remote.fetchMyAddress).thenThrow(
+      personalAddressHttpFailure(
+        statusCode: 404,
+        data: const {'code': 'location.address.not_set'},
+      ),
+    );
 
     final result = await repository.findMyAddress();
 
@@ -65,9 +68,8 @@ void main() {
   });
 
   test('GET 500 is Err', () async {
-    when(
-      remote.fetchMyAddress,
-    ).thenThrow(personalAddressHttpFailure(statusCode: 500));
+    when(remote.fetchMyAddress)
+        .thenThrow(personalAddressHttpFailure(statusCode: 500));
 
     final result = await repository.findMyAddress();
 
@@ -88,17 +90,20 @@ void main() {
     expect(result.valueOrNull, fakePersonalAddress(street: 'SQN 108'));
   });
 
-  test('PUT 404 is cityNotFound', () async {
-    when(
-      () => remote.upsertMyAddress(any()),
-    ).thenThrow(personalAddressHttpFailure(statusCode: 404));
+  test('PUT 404 with city.not_found is cityNotFound', () async {
+    when(() => remote.upsertMyAddress(any())).thenThrow(
+      personalAddressHttpFailure(
+        statusCode: 404,
+        data: const {'code': 'city.not_found'},
+      ),
+    );
 
     final result = await repository.upsertMyAddress(fakePersonalAddressWrite());
 
     expect(result.errorOrNull, PersonalAddressFailure.cityNotFound);
   });
 
-  test('PUT 400 with the generic Spring problem is validation', () async {
+  test('PUT 400 with validation.failed problem is validation', () async {
     when(() => remote.upsertMyAddress(any())).thenThrow(
       personalAddressHttpFailure(
         statusCode: 400,
@@ -111,14 +116,26 @@ void main() {
     expect(result.errorOrNull, PersonalAddressFailure.validation);
   });
 
-  test('PUT 400 without a body is still validation', () async {
-    when(
-      () => remote.upsertMyAddress(any()),
-    ).thenThrow(personalAddressHttpFailure(statusCode: 400));
+  test('PUT with unknown code or missing body is unexpected', () async {
+    when(() => remote.upsertMyAddress(any())).thenThrow(
+      personalAddressHttpFailure(
+        statusCode: 400,
+        data: const {'code': 'unknown.code'},
+      ),
+    );
+    expect(
+      (await repository.upsertMyAddress(fakePersonalAddressWrite()))
+          .errorOrNull,
+      PersonalAddressFailure.unexpected,
+    );
 
-    final result = await repository.upsertMyAddress(fakePersonalAddressWrite());
-
-    expect(result.errorOrNull, PersonalAddressFailure.validation);
+    when(() => remote.upsertMyAddress(any()))
+        .thenThrow(personalAddressHttpFailure(statusCode: 400));
+    expect(
+      (await repository.upsertMyAddress(fakePersonalAddressWrite()))
+          .errorOrNull,
+      PersonalAddressFailure.unexpected,
+    );
   });
 
   test('a timeout is network', () async {

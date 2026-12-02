@@ -1,0 +1,1 @@
+enum ContractViewer { client, driver }

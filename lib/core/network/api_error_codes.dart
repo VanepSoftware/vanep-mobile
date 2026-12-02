@@ -26,14 +26,15 @@ abstract final class ApiErrorCodes {
   static const authErrorInvalidCode = 'auth.error.invalid_code';
   static const authErrorInvalidSignupTicket =
       'auth.error.invalid_signup_ticket';
-  static const authErrorValidation = 'auth.error.validation';
   static const authSignupEmailDuplicate = 'auth.signup.email.duplicate';
   static const authSignupDocumentDuplicate = 'auth.signup.document.duplicate';
+  static const authSignupPhoneDuplicate = 'auth.signup.phone.duplicate';
 
   // Legado pré-N+1 de conta (manter até Fase M2)
   static const legacyAuthValidationError = 'validation_error';
   static const legacyAuthEmailDuplicate = 'email_duplicate';
   static const legacyAuthDocumentDuplicate = 'document_duplicate';
+  static const legacyAuthPhoneDuplicate = 'phone_duplicate';
   static const legacyAuthInvalidCode = 'invalid_code';
   static const legacyAuthInvalidSignupTicket = 'invalid_signup_ticket';
 
@@ -226,8 +227,15 @@ abstract final class ApiErrorCodes {
   static const proposalVehicleNotFound = 'proposal.vehicle.not_found';
   static const proposalSentConflict = 'proposal.sent_conflict';
   static const proposalAcceptStale = 'proposal.accept.stale';
+  static const proposalAcceptSlotTaken = 'proposal.accept.slot_taken';
+  static const proposalAcceptConsentRequired =
+      'proposal.accept.consent_required';
+  static const proposalDriverAddressRequired =
+      'proposal.driver_address_required';
+  static const proposalCredentialsInvalid = 'proposal.credentials.invalid';
   static const proposalNotCurrent = 'proposal.not_current';
   static const proposalRequestNotOpen = 'proposal.request.not_open';
+  static const tripNotFound = 'trip.not_found';
   static const proposalExpired = 'proposal.expired';
   static const proposalItemDependentUnavailable =
       'proposal.item.dependent_unavailable';

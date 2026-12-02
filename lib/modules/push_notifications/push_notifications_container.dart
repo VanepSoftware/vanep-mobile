@@ -5,7 +5,8 @@ import 'package:get_it/get_it.dart';
 
 import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/core/network/dio_client.dart';
-import 'package:vanep_mobile/core/session/session_lifecycle_observer.dart';
+import 'package:vanep_mobile/core/session/composite_session_lifecycle_observer.dart';
+import 'package:vanep_mobile/modules/conversations/domain/repositories/open_conversation_tracker.dart';
 import 'package:vanep_mobile/modules/push_notifications/data/datasources/firebase_push_messaging_gateway.dart';
 import 'package:vanep_mobile/modules/push_notifications/data/datasources/flutter_local_notification_display.dart';
 import 'package:vanep_mobile/modules/push_notifications/data/datasources/push_background_handler.dart';
@@ -46,19 +47,21 @@ Future<void> startPushNotifications(
         ),
       ),
     )
-    ..registerSingleton<SessionLifecycleObserver>(
-      PushDeviceSession(
-        gateway: gateway,
-        repository: getIt<PushDeviceRepository>(),
-        platform: PushDevicePlatform.android,
-      ),
-    )
     ..registerSingleton<PushMessageRouter>(
       PushMessageRouter(
         gateway: gateway,
         display: display,
         openTarget: getIt<PushNavigationCubit>().openTarget,
+        readOpenConversationToken: () =>
+            getIt<OpenConversationTracker>().openConversationToken,
       ),
     );
+  getIt<CompositeSessionLifecycleObserver>().add(
+    PushDeviceSession(
+      gateway: gateway,
+      repository: getIt<PushDeviceRepository>(),
+      platform: PushDevicePlatform.android,
+    ),
+  );
   await getIt<PushMessageRouter>().start();
 }

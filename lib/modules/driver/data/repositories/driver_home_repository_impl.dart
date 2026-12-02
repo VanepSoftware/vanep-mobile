@@ -16,4 +16,7 @@ class DriverHomeRepositoryImpl implements DriverHomeRepository {
   @override
   Future<void> confirmStop(StopConfirmation confirmation) =>
       remote.confirmStop(confirmation);
+
+  @override
+  Future<void> submitRegistration() => remote.submitRegistration();
 }

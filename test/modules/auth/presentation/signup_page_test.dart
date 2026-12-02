@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/domain/gender.dart';
+import 'package:vanep_mobile/core/legal/legal_page.dart';
+import 'package:vanep_mobile/core/legal/legal_page_opener.dart';
 import 'package:vanep_mobile/core/ui/vanep_gender_select.dart';
 import 'package:vanep_mobile/modules/auth/domain/failures/account_failure.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/account_field.dart';
@@ -20,6 +22,7 @@ import 'package:vanep_mobile/modules/auth/presentation/cubit/start_session.dart'
 import 'package:vanep_mobile/modules/auth/presentation/pages/email_code_verification_page.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/signup_page.dart';
 
+import '../../../core/legal/legal_mocks.dart';
 import '../account_fixtures.dart';
 import 'auth_presentation_mocks.dart';
 import 'auth_test_harness.dart';
@@ -98,7 +101,7 @@ void main() {
 
   testWidgets('Continuar asks the cubit for the next step', (tester) async {
     givenState(const SignupState(form: SignupForm(type: UserType.client)));
-    when(() => cubit.nextStep()).thenReturn(null);
+    when(() => cubit.nextStep()).thenAnswer((_) async {});
 
     await tester.pumpWidget(authTestApp(signupPage()));
     await tester.tap(find.widgetWithText(FilledButton, 'Continuar'));
@@ -123,7 +126,9 @@ void main() {
     expect(find.byType(SignupPage), findsOneWidget);
   });
 
-  testWidgets('driver form asks for the driver fields', (tester) async {
+  testWidgets('driver form asks for experience and CNPJ, not a price', (
+    tester,
+  ) async {
     givenState(
       const SignupState(form: SignupForm(type: UserType.driver), stepIndex: 2),
     );
@@ -134,7 +139,7 @@ void main() {
 
     expect(find.text('Cadastro de motorista'), findsOneWidget);
     expect(find.text('Etapa 3 de 4'), findsOneWidget);
-    expect(find.text('Valor base (R\$)'), findsOneWidget);
+    expect(find.text('Valor base (R\$)'), findsNothing);
     expect(find.text('CNPJ (próprio ou da empresa)'), findsOneWidget);
   });
 
@@ -145,9 +150,9 @@ void main() {
 
     await tester.pumpWidget(authTestApp(signupPage()));
 
-    expect(find.text('Cadastro de cliente'), findsOneWidget);
+    expect(find.text('Cadastro de pai/responsável'), findsOneWidget);
     expect(find.text('Etapa 2 de 3'), findsOneWidget);
-    expect(find.text('Valor base (R\$)'), findsNothing);
+    expect(find.text('CNPJ (próprio ou da empresa)'), findsNothing);
   });
 
   testWidgets('typing the name reaches the cubit', (tester) async {
@@ -170,8 +175,28 @@ void main() {
 
     expect(find.text('Revise e confirme'), findsOneWidget);
     expect(find.text('Ana Cliente'), findsOneWidget);
-    expect(find.text('Sou cliente (responsável)'), findsOneWidget);
+    expect(find.text('Sou pai/responsável'), findsOneWidget);
     verify(() => cubit.updateAcceptTerms(false)).called(1);
+  });
+
+  testWidgets('the terms link opens the document without accepting', (
+    tester,
+  ) async {
+    final opener = MockLegalPageOpener();
+    when(() => opener.openLegalPage(LegalPage.termsOfUse))
+        .thenAnswer((_) async => true);
+    getIt.registerSingleton<LegalPageOpener>(opener);
+    addTearDown(getIt.reset);
+    givenState(
+      const SignupState(form: SignupForm(type: UserType.driver), stepIndex: 3),
+    );
+    useTallScreen(tester);
+
+    await tester.pumpWidget(authTestApp(signupPage()));
+    await tester.tapOnText(find.textRange.ofSubstring('Termos de Uso'));
+
+    verify(() => opener.openLegalPage(LegalPage.termsOfUse)).called(1);
+    verifyNever(() => cubit.updateAcceptTerms(any()));
   });
 
   testWidgets('field issues are shown under their fields', (tester) async {
@@ -330,9 +355,8 @@ void main() {
         Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute<void>(builder: (_) => signupPage())),
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute<void>(builder: (_) => signupPage())),
               child: const Text('abrir'),
             ),
           ),

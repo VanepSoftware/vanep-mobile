@@ -1,13 +1,16 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:vanep_mobile/modules/conversations/data/datasources/conversation_realtime_datasource.dart';
+import 'package:vanep_mobile/modules/conversations/data/datasources/conversation_events_datasource.dart';
 import 'package:vanep_mobile/modules/conversations/data/datasources/conversation_remote_datasource.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation.dart';
 import 'package:vanep_mobile/modules/conversations/domain/repositories/conversation_repository.dart';
+import 'package:vanep_mobile/modules/conversations/domain/repositories/open_conversation_tracker.dart';
 import 'package:vanep_mobile/modules/conversations/domain/usecases/list_conversation_messages.dart';
+import 'package:vanep_mobile/modules/conversations/domain/usecases/list_conversation_messages_after.dart';
 import 'package:vanep_mobile/modules/conversations/domain/usecases/list_my_conversations.dart';
 import 'package:vanep_mobile/modules/conversations/domain/usecases/send_conversation_message.dart';
 import 'package:vanep_mobile/modules/conversations/domain/usecases/watch_conversation.dart';
+import 'package:vanep_mobile/modules/conversations/domain/usecases/watch_conversation_events.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/chat_cubit.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/chat_state.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/conversations_inbox_cubit.dart';
@@ -25,8 +28,8 @@ class MockConversationRepository extends Mock
 class MockConversationRemoteDataSource extends Mock
     implements ConversationRemoteDataSource {}
 
-class MockConversationRealtimeDataSource extends Mock
-    implements ConversationRealtimeDataSource {}
+class MockConversationEventsDataSource extends Mock
+    implements ConversationEventsDataSource {}
 
 class MockListConversationMessages extends Mock
     implements ListConversationMessages {}
@@ -34,7 +37,16 @@ class MockListConversationMessages extends Mock
 class MockSendConversationMessage extends Mock
     implements SendConversationMessage {}
 
+class MockOpenConversationTracker extends Mock
+    implements OpenConversationTracker {}
+
 class MockWatchConversation extends Mock implements WatchConversation {}
+
+class MockWatchConversationEvents extends Mock
+    implements WatchConversationEvents {}
+
+class MockListConversationMessagesAfter extends Mock
+    implements ListConversationMessagesAfter {}
 
 class MockChatCubit extends MockCubit<ChatState> implements ChatCubit {}
 

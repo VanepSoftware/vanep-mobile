@@ -31,10 +31,6 @@ SchoolFailure schoolFailureFrom(DioException exception) {
   if (problem.matchesAnyCode(_rejectedCodes) && detail.isNotEmpty) {
     return SchoolRejectedFailure(detail: detail);
   }
-  final status = problem.status!;
-  if (status >= 400 && status < 500 && detail.isNotEmpty) {
-    return SchoolRejectedFailure(detail: detail);
-  }
   return const SchoolUnexpectedFailure();
 }
 

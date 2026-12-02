@@ -1,11 +1,16 @@
+import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
+import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
+import 'package:vanep_mobile/modules/auth/domain/entities/personal_address.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_negotiations.dart';
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/shift_seats.dart';
 import 'package:vanep_mobile/modules/driver_vans/data/dtos/driver_van_dto.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 
+import '../driver_van_central/driver_van_central_fixtures.dart';
 import '../negotiations/negotiations_fixtures.dart';
 
 final driverNow = DateTime(2026, 10, 2, 9);
@@ -28,6 +33,16 @@ const sprinterVan = DriverVanDto(
   manufactureYear: 2021,
   color: 'Prata',
   capacity: 18,
+);
+
+const thirdVan = DriverVanDto(
+  token: 'van-third',
+  plate: 'XYZ9A87',
+  brand: 'Fiat',
+  model: 'Ducato',
+  manufactureYear: 2020,
+  color: 'Branca',
+  capacity: 16,
 );
 
 final newRequestForSiblings = TestDriverServiceRequest(
@@ -95,4 +110,54 @@ final wednesdayOutboundOnly = [
   for (final weekday in [Weekday.monday, Weekday.tuesday])
     TestRequestedDay(weekday: weekday),
   const TestRequestedDay(weekday: Weekday.wednesday, needsReturn: false),
+];
+
+const testPersonalAddress = PersonalAddress(
+  token: 'address-1',
+  street: 'Rua 8',
+  number: '14',
+  cityName: 'Brasília',
+  cityToken: 'city-bsb',
+  stateUf: 'DF',
+  countryIsoCode: 'BR',
+);
+
+DriverServiceRequest heldRequest(
+  List<TestPendingCredential> credentials, {
+  String token = 'request-held',
+}) {
+  return TestDriverServiceRequest(
+    token: token,
+    status: ServiceRequestStatus.answered,
+    currentProposal: TestProposalSummary(
+      token: 'proposal-held',
+      validUntil: DateTime(2026, 10, 7, 12),
+      awaitingCredentials: true,
+      pendingCredentials: credentials,
+    ),
+    clientFirstName: 'Teles',
+  );
+}
+
+const afternoonOccupancy = TestDriverOccupancy(
+  shifts: [TestShiftOccupancy(OperationShift.afternoon, 12)],
+  students: 12,
+  studentsWithFamily: 0,
+);
+
+const afternoonSeats = ShiftSeats(
+  shift: OperationShift.afternoon,
+  passengers: 12,
+  capacity: 15,
+  requested: 2,
+  van: masterVan,
+);
+
+const afternoonDays = [
+  TestRequestedDay(weekday: Weekday.monday, schoolShift: SchoolShift.afternoon),
+];
+
+final afternoonSiblings = [
+  TestDriverRequestItem(days: afternoonDays),
+  TestDriverRequestItem(dependentToken: 'dep-alice', days: afternoonDays),
 ];

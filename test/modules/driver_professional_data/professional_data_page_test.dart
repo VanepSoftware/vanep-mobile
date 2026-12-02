@@ -8,7 +8,7 @@ import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/failures/compliance_failure.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_type.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/driver_compliance_cubit.dart';
 import 'package:vanep_mobile/modules/driver_professional_data/presentation/cubit/professional_data_cubit.dart';
 import 'package:vanep_mobile/modules/driver_professional_data/presentation/pages/professional_data_page.dart';
@@ -45,7 +45,8 @@ void main() {
     onOpenServiceAreas: () => opened.add('areas'),
     onOpenPersonalDocuments: () => opened.add('personal'),
     onOpenVanDocuments: () => opened.add('vans'),
-    onOpenComingSoon: (title) => opened.add('soon:$title'),
+    onOpenEdit: (token) async => opened.add('edit:$token'),
+    onOpenPublicProfile: (token) => opened.add('public:$token'),
   );
 
   Future<void> pump(
@@ -114,6 +115,24 @@ void main() {
     expect(find.byIcon(Icons.verified), findsNothing);
   });
 
+  testWidgets('under review the new students switch is hidden', (tester) async {
+    await pump(
+      tester,
+      ProfessionalDataState(
+        status: ProfessionalDataStatus.ready,
+        summary: approvedDriver.copyWith(
+          approvalStatus: DriverApprovalStatus.pending,
+        ),
+        attendance: const TestDriverAttendance(
+          acceptingStudents: false,
+          approved: false,
+        ),
+      ),
+    );
+
+    expect(find.byType(Switch), findsNothing);
+  });
+
   testWidgets('without ratings the line shows only the experience', (
     tester,
   ) async {
@@ -123,19 +142,16 @@ void main() {
   });
 
   testWidgets('the attendance rows open their screens', (tester) async {
+    when(() => cubit.load()).thenAnswer((_) async {});
     await pump(tester, ready(approvedDriver));
 
     await tester.tap(find.text('Áreas de atendimento'));
     await tester.tap(find.text('Expediente'));
     await tester.tap(find.text('Espera no ponto'));
-    await tester.tap(find.text('Preço "a partir de"'));
 
-    expect(opened, [
-      'areas',
-      'soon:Expediente',
-      'soon:Espera no ponto',
-      'soon:Preço "a partir de"',
-    ]);
+    expect(find.text('Preço "a partir de"'), findsNothing);
+    expect(opened, ['areas', 'edit:driver-1', 'edit:driver-1']);
+    verify(() => cubit.load()).called(2);
     expect(find.text('Aceitando novos alunos'), findsOneWidget);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
   });
@@ -196,13 +212,28 @@ void main() {
     expect(find.textContaining('pendente'), findsNothing);
   });
 
-  testWidgets('the CNPJ row is optional and coming soon', (tester) async {
+  testWidgets('the pencil and the public profile button open their screens', (
+    tester,
+  ) async {
+    when(() => cubit.load()).thenAnswer((_) async {});
+    await pump(tester, ready(approvedDriver));
+
+    await tester.tap(find.byTooltip('Editar foto e apresentação'));
+    await tester.tap(find.text('Ver perfil público'));
+
+    expect(opened, ['edit:driver-1', 'public:driver-1']);
+  });
+
+  testWidgets('the CNPJ row is optional and opens the edit screen', (
+    tester,
+  ) async {
+    when(() => cubit.load()).thenAnswer((_) async {});
     await pump(tester, ready(approvedDriver));
 
     expect(find.text('CNPJ'), findsOneWidget);
     expect(find.text('Opcional'), findsOneWidget);
     await tester.tap(find.text('CNPJ'));
-    expect(opened, ['soon:CNPJ']);
+    expect(opened, ['edit:driver-1']);
   });
 
   testWidgets('a failed profile shows the error and retries', (tester) async {

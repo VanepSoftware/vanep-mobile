@@ -75,7 +75,8 @@ void main() {
   });
 
   test('a rejected place is distinct from a rate limit', () async {
-    when(() => remote.searchByPlace(any(), any())).thenThrow(dioFailure(400));
+    when(() => remote.searchByPlace(any(), any()))
+        .thenThrow(dioFailure(400, {'code': 'location.place.not_resolvable'}));
 
     final result = await repository.searchByPlace('lixo', null);
 
@@ -83,7 +84,8 @@ void main() {
   });
 
   test('a rate limit has its own failure', () async {
-    when(() => remote.searchByPlace(any(), any())).thenThrow(dioFailure(429));
+    when(() => remote.searchByPlace(any(), any()))
+        .thenThrow(dioFailure(429, {'code': 'location.place.rate_limited'}));
 
     final result = await repository.searchByPlace('place-qnl5', null);
 
@@ -114,7 +116,6 @@ void main() {
           'name': 'Fabio',
           'photo': 'photo.png',
           'rating': 4.5,
-          'basePrice': 75.0,
           'experienceYears': 8,
           'available': true,
         },
@@ -125,7 +126,6 @@ void main() {
     expect(driver.name, 'Fabio');
     expect(driver.photoUrl, 'photo.png');
     expect(driver.rating, 4.5);
-    expect(driver.basePrice, 75.0);
     expect(driver.experienceYears, 8);
     expect(driver.available, isTrue);
   });
@@ -167,10 +167,19 @@ void main() {
 
         final result = await repository.searchByPlace('place-qnl5', null);
 
-        expect(result.errorOrNull, DriverSearchFailure.placeNotResolved);
+        expect(result.errorOrNull, DriverSearchFailure.unexpected);
       }
     },
   );
+
+  test('maps unknown code to unexpected', () async {
+    when(() => remote.searchByPlace(any(), any()))
+        .thenThrow(dioFailure(400, {'code': 'unknown.code'}));
+
+    final result = await repository.searchByPlace('place-qnl5', null);
+
+    expect(result.errorOrNull, DriverSearchFailure.unexpected);
+  });
 
   test('maps rate limit code regardless of HTTP status', () async {
     when(() => remote.searchByPlace(any(), any()))
@@ -181,9 +190,13 @@ void main() {
     expect(result.errorOrNull, DriverSearchFailure.rateLimited);
   });
 
-  test('any other 400 is still placeNotResolved', () async {
-    when(() => remote.searchByPlace(any(), any()))
-        .thenThrow(dioFailure(400, {'detail': 'Endereço não encontrado.'}));
+  test('any other 400 with location code is placeNotResolved', () async {
+    when(() => remote.searchByPlace(any(), any())).thenThrow(
+      dioFailure(400, {
+        'code': 'location.place.not_found',
+        'detail': 'Endereço não encontrado.',
+      }),
+    );
 
     final result = await repository.searchByPlace('place-qnl5', null);
 

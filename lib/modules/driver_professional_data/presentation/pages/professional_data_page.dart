@@ -12,8 +12,8 @@ import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_person_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_skeleton.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/entities/driver_compliance.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/usecases/summarize_documents.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/formatters/documents_summary_labels.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/driver_compliance_cubit.dart';
 import 'package:vanep_mobile/modules/driver_professional_data/presentation/cubit/professional_data_cubit.dart';
 import 'package:vanep_mobile/modules/driver_professional_data/presentation/formatters/professional_data_labels.dart';
@@ -25,13 +25,15 @@ class ProfessionalDataActions {
     required this.onOpenServiceAreas,
     required this.onOpenPersonalDocuments,
     required this.onOpenVanDocuments,
-    required this.onOpenComingSoon,
+    required this.onOpenEdit,
+    required this.onOpenPublicProfile,
   });
 
   final VoidCallback onOpenServiceAreas;
   final VoidCallback onOpenPersonalDocuments;
   final VoidCallback onOpenVanDocuments;
-  final ValueChanged<String> onOpenComingSoon;
+  final Future<void> Function(String driverToken) onOpenEdit;
+  final ValueChanged<String> onOpenPublicProfile;
 }
 
 class ProfessionalDataPage extends StatelessWidget {
@@ -93,12 +95,17 @@ class ProfessionalDataContent extends StatelessWidget {
     final cubit = context.read<ProfessionalDataCubit>();
     final attendance = state.attendance;
     final compliance = context.watch<DriverComplianceCubit>().state.compliance;
-    VanepMenuItem comingSoon(String label, IconData icon, {String? subtitle}) {
+    Future<void> edit() async {
+      await actions.onOpenEdit(summary.token);
+      if (context.mounted) await cubit.load();
+    }
+
+    VanepMenuItem editItem(String label, IconData icon, {String? subtitle}) {
       return VanepMenuItem(
         label: label,
         icon: icon,
         subtitle: subtitle,
-        onTap: () => actions.onOpenComingSoon(label),
+        onTap: edit,
       );
     }
 
@@ -107,9 +114,8 @@ class ProfessionalDataContent extends StatelessWidget {
       children: [
         ProfessionalHeaderCard(
           summary: summary,
-          onEdit: () => actions.onOpenComingSoon(l10n.professionalDataEdit),
-          onPublicProfile: () =>
-              actions.onOpenComingSoon(l10n.professionalDataPublicProfile),
+          onEdit: edit,
+          onPublicProfile: () => actions.onOpenPublicProfile(summary.token),
         ),
         const SizedBox(height: 22),
         ProfessionalSection(
@@ -120,10 +126,9 @@ class ProfessionalDataContent extends StatelessWidget {
               icon: Icons.map_outlined,
               onTap: actions.onOpenServiceAreas,
             ),
-            comingSoon(l10n.professionalDataWorkHours, Icons.schedule),
-            comingSoon(l10n.professionalDataWaitTime, Icons.timer_outlined),
-            comingSoon(l10n.vanCentralBasePrice, Icons.sell_outlined),
-            if (attendance != null)
+            editItem(l10n.professionalDataWorkHours, Icons.schedule),
+            editItem(l10n.professionalDataWaitTime, Icons.timer_outlined),
+            if (attendance != null && attendance.approved)
               VanepMenuItem(
                 label: l10n.vanCentralAccepting,
                 icon: Icons.how_to_reg_outlined,
@@ -170,7 +175,7 @@ class ProfessionalDataContent extends StatelessWidget {
         ProfessionalSection(
           title: l10n.professionalDataCompanySection,
           items: [
-            comingSoon(
+            editItem(
               l10n.professionalDataCnpj,
               Icons.business_center_outlined,
               subtitle: l10n.documentStateOptional,
@@ -180,18 +185,6 @@ class ProfessionalDataContent extends StatelessWidget {
       ],
     );
   }
-}
-
-DocumentsSummary? personalSummaryOf(DriverCompliance? compliance) {
-  if (compliance == null) return null;
-  return summarizeDocuments(compliance.driverRequirements, compliance.asOf);
-}
-
-DocumentsSummary? vehiclesSummaryOf(DriverCompliance? compliance) {
-  if (compliance == null || compliance.vehicles.isEmpty) return null;
-  return summarizeDocuments([
-    for (final vehicle in compliance.vehicles) ...vehicle.requirements,
-  ], compliance.asOf);
 }
 
 class ProfessionalHeaderCard extends StatelessWidget {

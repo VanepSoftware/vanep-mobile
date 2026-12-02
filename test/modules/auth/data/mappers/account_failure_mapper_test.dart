@@ -44,7 +44,6 @@ void main() {
       envelope('validation_error', [
         {'field': 'name', 'message': 'Informe o nome.'},
         {'field': 'document', 'message': 'CPF inválido.'},
-        {'field': 'driverFieldsComplete', 'message': 'Informe o valor base.'},
         {'field': 'somethingElse', 'message': '?'},
       ]),
     );
@@ -54,7 +53,6 @@ void main() {
       const AccountValidationFailure({
         AccountField.name: AccountFieldIssue.rejected,
         AccountField.document: AccountFieldIssue.rejected,
-        AccountField.basePrice: AccountFieldIssue.rejected,
       }),
     );
   });
@@ -70,6 +68,32 @@ void main() {
       mapAccountFailure(accountApiError(409, envelope('document_duplicate'))),
       const AccountValidationFailure({
         AccountField.document: AccountFieldIssue.duplicate,
+      }),
+    );
+  });
+
+  test('duplicates list every field the API reports at once', () {
+    expect(
+      mapAccountFailure(
+        accountApiError(
+          409,
+          envelope('email_duplicate', [
+            {'field': 'email', 'message': 'x'},
+            {'field': 'document', 'message': 'x'},
+            {'field': 'phone', 'message': 'x'},
+          ]),
+        ),
+      ),
+      const AccountValidationFailure({
+        AccountField.email: AccountFieldIssue.duplicate,
+        AccountField.document: AccountFieldIssue.duplicate,
+        AccountField.phone: AccountFieldIssue.duplicate,
+      }),
+    );
+    expect(
+      mapAccountFailure(accountApiError(409, envelope('phone_duplicate'))),
+      const AccountValidationFailure({
+        AccountField.phone: AccountFieldIssue.duplicate,
       }),
     );
   });
@@ -179,6 +203,15 @@ void main() {
           }),
         ),
         const TooManyRequestsAccountFailure(),
+      );
+      expect(
+        mapAccountFailure(
+          accountApiError(429, {
+            'code': 'unknown.rate_code',
+            'detail': 'Outra coisa.',
+          }),
+        ),
+        const UnexpectedAccountFailure('unknown.rate_code'),
       );
     });
   });

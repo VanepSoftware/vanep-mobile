@@ -17,7 +17,7 @@ permissions:
 jobs:
   changes:
     name: Detecta mudanças de código
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     outputs:
       code: ${{ steps.filter.outputs.code }}
     steps:

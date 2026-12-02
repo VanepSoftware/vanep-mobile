@@ -17,12 +17,13 @@ const Map<String, DocumentSubmissionFailure> codeFailures = {
 DocumentSubmissionFailure submissionFailureFrom(DioException error) {
   final problem = ApiProblem.fromDioException(error);
   if (problem.isNetworkFailure) return const NetworkSubmissionFailure();
-  return codeFailures[problem.code] ??
-      switch (problem.status) {
-        413 => const FileTooLargeFailure(),
-        400 => const UnsupportedFileFailure(),
-        _ => unexpectedFailureFrom(problem),
-      };
+  final mapped = codeFailures[problem.code];
+  if (mapped != null) return mapped;
+  // Nginx/gateway can return 413 HTML without ProblemDetail JSON on uploads.
+  if (problem.code == null && problem.status == 413) {
+    return const FileTooLargeFailure();
+  }
+  return unexpectedFailureFrom(problem);
 }
 
 UnexpectedSubmissionFailure unexpectedFailureFrom(ApiProblem problem) {

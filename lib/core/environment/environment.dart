@@ -19,6 +19,7 @@ class Environment {
     this.placesAndroidCertSha1 = '',
     this.placesIosBundleId = '',
     this.clientHomeScenario = '',
+    this.assistantHomeScenario = '',
   });
 
   factory Environment.fromDotEnv(DotEnv env) {
@@ -34,6 +35,7 @@ class Environment {
           env.maybeGet('GOOGLE_PLACES_ANDROID_CERT_SHA1') ?? '',
       placesIosBundleId: env.maybeGet('GOOGLE_PLACES_IOS_BUNDLE_ID') ?? '',
       clientHomeScenario: env.maybeGet('CLIENT_HOME_SCENARIO') ?? '',
+      assistantHomeScenario: env.maybeGet('ASSISTANT_HOME_SCENARIO') ?? '',
     );
   }
 
@@ -57,6 +59,8 @@ class Environment {
 
   final String clientHomeScenario;
 
+  final String assistantHomeScenario;
+
   String get tokenEndpoint => '$authBaseUrl/oauth2/token';
 
   String get revocationEndpoint => '$authBaseUrl/oauth2/revoke';
@@ -69,6 +73,8 @@ class Environment {
       '$authBaseUrl/api/auth/signup/assistant';
 
   String get signupCompleteEndpoint => '$authBaseUrl/api/auth/signup/complete';
+
+  String get signupCheckEndpoint => '$authBaseUrl/api/auth/signup/check';
 
   String get emailVerifyEndpoint => '$authBaseUrl/api/auth/email/verify';
 
@@ -97,19 +103,45 @@ class Environment {
 
   String get driversRecommendedEndpoint => '$driversEndpoint/recommended';
 
+  String driverEndpoint(String driverToken) =>
+      '$driversEndpoint/${Uri.encodeComponent(driverToken)}';
+
   String driverProfileEndpoint(String driverToken) =>
       '$driversEndpoint/${Uri.encodeComponent(driverToken)}/profile';
+
+  String familyInviteEndpoint(String code) =>
+      '$authBaseUrl/api/family-invites/${Uri.encodeComponent(code)}';
+
+  String familyInviteAcceptEndpoint(String code) =>
+      '${familyInviteEndpoint(code)}/accept';
 
   String get clientDriversEndpoint => '$authBaseUrl/api/client-drivers';
 
   String get clientDriversMeEndpoint => '$clientDriversEndpoint/me';
 
+  String get driverRatingsEndpoint => '$authBaseUrl/api/driver-ratings';
+
+  String get driverRatingStatusEndpoint => '$driverRatingsEndpoint/status';
+
   String clientDriverContractsEndpoint(String clientDriverToken) =>
       '$clientDriversEndpoint/${Uri.encodeComponent(clientDriverToken)}/contracts';
+
+  String get contractsEndpoint => '$authBaseUrl/api/contracts';
+
+  String contractEndpoint(String contractToken) =>
+      '$contractsEndpoint/${Uri.encodeComponent(contractToken)}';
+
+  String contractSummaryEndpoint(String contractToken) =>
+      '${contractEndpoint(contractToken)}/summary';
+
+  String contractDocumentEndpoint(String contractToken) =>
+      '${contractEndpoint(contractToken)}/document';
 
   String get clientsEndpoint => '$authBaseUrl/api/clients';
 
   String get clientsMeEndpoint => '$clientsEndpoint/me';
+
+  String get clientDayEndpoint => '$clientsMeEndpoint/day';
 
   String get contractReadinessEndpoint =>
       '$clientsMeEndpoint/contract-readiness';
@@ -130,11 +162,18 @@ class Environment {
 
   String get driverOnboardingEndpoint => '$driversMeEndpoint/onboarding';
 
+  String get driverSubmitOnboardingEndpoint =>
+      '$driversMeEndpoint/submit-onboarding';
+
+  String get driverServiceAreasEndpoint => '$driversMeEndpoint/service-areas';
+
   String get driverTripsTodayEndpoint => '$driversMeEndpoint/trips/today';
 
   String get driverTripsStartEndpoint => '$driversMeEndpoint/trips/start';
 
   String get driverOccupancyEndpoint => '$driversMeEndpoint/occupancy';
+
+  String get driverFamiliesEndpoint => '$driversMeEndpoint/families';
 
   String get driverAvailabilityEndpoint => '$driversMeEndpoint/availability';
 
@@ -171,6 +210,13 @@ class Environment {
   String get driverCnhsEndpoint => '$authBaseUrl/api/driver-cnhs';
 
   String get myVehiclesEndpoint => '$vehiclesEndpoint/me';
+
+  String get notificationsEndpoint => '$authBaseUrl/api/notifications';
+
+  String notificationReadEndpoint(String token) =>
+      '$notificationsEndpoint/${Uri.encodeComponent(token)}/read';
+
+  String get notificationsReadAllEndpoint => '$notificationsEndpoint/read-all';
 
   String vehiclePhotoEndpoint(String vehicleToken, String slot) =>
       '$vehiclesEndpoint/${Uri.encodeComponent(vehicleToken)}/$slot';

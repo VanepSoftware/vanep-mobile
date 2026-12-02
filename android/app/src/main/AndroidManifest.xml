@@ -6,12 +6,13 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- The app locks to portrait; don't filter out devices without a portrait mode on Google Play. -->
     <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
-    <!-- open_filex declares these, but the app only opens files from its own
-         storage, and Google Play requires a declaration for media access. -->
+    <!-- Plugins may declare these, but the app only reads files the person
+         picks, and Google Play requires a declaration for media access. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove"/>
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove"/>
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <application
         android:label="Vanep"
         android:name="${applicationName}"
@@ -43,6 +44,12 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="vanep_default" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification_color" />
         <!-- Crashlytics stays off until main() enables it outside debug builds. -->
         <meta-data
             android:name="firebase_crashlytics_collection_enabled"
@@ -63,5 +70,18 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL"/>
+            <data android:scheme="tel"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="market"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https" android:host="play.google.com"/>
+        </intent>
+        <package android:name="com.android.vending"/>
     </queries>
 </manifest>

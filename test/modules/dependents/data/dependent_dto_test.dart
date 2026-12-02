@@ -12,7 +12,6 @@ Map<String, Object?> dependentPayload({
     'name': 'Helena Souza',
     'birthDate': birthDate,
     'gender': gender,
-    'isDefault': true,
     'address': address,
   };
 }
@@ -39,7 +38,6 @@ void main() {
     expect(dependent.name, 'Helena Souza');
     expect(dependent.birthDate, '2015-03-22');
     expect(dependent.gender, Gender.female);
-    expect(dependent.isDefault, isTrue);
     expect(dependent.address?.street, 'QNL 5 Conjunto A');
     expect(dependent.address?.zipCode, '72120120');
     expect(dependent.address?.neighborhood, 'Taguatinga');
@@ -70,7 +68,6 @@ void main() {
     final dependent = DependentDto.fromJson(const {'token': 'dep-1'});
 
     expect(dependent.name, '');
-    expect(dependent.isDefault, isFalse);
   });
 
   test('an address without the optional parts is read', () {
@@ -138,5 +135,41 @@ void main() {
 
     expect(dependent.school, isNull);
     expect(dependent.document, isNull);
+  });
+
+  test('reads the city coordinates of the address', () {
+    final dependent = DependentDto.fromJson(
+      dependentPayload(
+        address: {
+          'token': 'addr-1',
+          'street': 'QNL 5 Conjunto A',
+          'cityToken': 'city-brasilia',
+          'cityName': 'Brasília',
+          'stateUf': 'DF',
+          'cityLatitude': -15.7843,
+          'cityLongitude': -47.9081,
+        },
+      ),
+    );
+
+    expect(dependent.address?.cityLatitude, -15.7843);
+    expect(dependent.address?.cityLongitude, -47.9081);
+  });
+
+  test('an address without city coordinates reads them as null', () {
+    final dependent = DependentDto.fromJson(
+      dependentPayload(
+        address: {
+          'token': 'addr-1',
+          'street': 'QNL 5 Conjunto A',
+          'cityToken': 'city-brasilia',
+          'cityName': 'Brasília',
+          'stateUf': 'DF',
+        },
+      ),
+    );
+
+    expect(dependent.address?.cityLatitude, isNull);
+    expect(dependent.address?.cityLongitude, isNull);
   });
 }

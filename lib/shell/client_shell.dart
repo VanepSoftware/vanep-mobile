@@ -46,9 +46,11 @@ class ClientShell extends StatefulWidget {
     required this.openDriverProfile,
     required this.openConversationChat,
     required this.openClientProposals,
+    required this.openFamilyInvite,
     required this.openProposalDetail,
     required this.openNegotiationChat,
     required this.openPushChat,
+    required this.openContract,
     super.key,
   });
 
@@ -63,6 +65,7 @@ class ClientShell extends StatefulWidget {
   openConversationChat;
 
   final Future<void> Function(BuildContext context) openClientProposals;
+  final Future<void> Function(BuildContext context) openFamilyInvite;
 
   final Future<void> Function(
     BuildContext context,
@@ -78,6 +81,9 @@ class ClientShell extends StatefulWidget {
 
   final Future<void> Function(BuildContext context, ChatPushTarget target)
   openPushChat;
+
+  final Future<void> Function(BuildContext context, String contractToken)
+  openContract;
 
   @override
   State<ClientShell> createState() => ClientShellState();
@@ -110,11 +116,12 @@ class ClientShellState extends State<ClientShell> {
               displayName: displayName,
               onMenuTapped: () => scaffoldKey.currentState?.openDrawer(),
               onNotificationsTapped: () => openNotifications(context),
-              onFindVanTapped: () => selectShellTab(clientShellVansTabIndex),
+              onFindVanTapped: () => widget.openDriverSearch(context),
               onAddAddressTapped: () => openAddressFormFromHome(context),
               onAddDependentTapped: () =>
                   selectShellTab(clientShellDependentsTabIndex),
               onProposalsTapped: () => widget.openClientProposals(context),
+              onDriverInviteTapped: () => _openFamilyInvite(context),
               onProposalTapped: (request) =>
                   openProposalAndReloadHome(context, request),
               onNegotiationChatTapped: (request) =>
@@ -127,6 +134,8 @@ class ClientShellState extends State<ClientShell> {
                 van: van,
                 onChatWithDriver: () => _openChatWithDriver(van),
                 onDependentTapped: _openDependentProfileFromVan,
+                onContractTapped: (contractToken) =>
+                    widget.openContract(context, contractToken),
               ),
               onChatTapped: _openChatWithDriver,
             ),
@@ -135,7 +144,10 @@ class ClientShellState extends State<ClientShell> {
               onConversationTapped: (conversation) =>
                   widget.openConversationChat(context, conversation),
             ),
-            const DependentsPage(),
+            DependentsPage(
+              onOpenContract: (contractToken) =>
+                  widget.openContract(context, contractToken),
+            ),
           ],
         ),
         bottomNavigationBar: ClientBottomNav(
@@ -175,6 +187,13 @@ class ClientShellState extends State<ClientShell> {
     if (index == clientShellDependentsTabIndex) {
       context.read<DependentsCubit>().loadDependents();
     }
+  }
+
+  Future<void> _openFamilyInvite(BuildContext context) async {
+    final homeCubit = context.read<ClientHomeCubit>();
+    final vansCubit = context.read<ClientVansCubit>();
+    await widget.openFamilyInvite(context);
+    await Future.wait([homeCubit.loadHome(), vansCubit.loadVans()]);
   }
 
   Future<void> openProposalAndReloadHome(
@@ -236,7 +255,12 @@ class ClientShellState extends State<ClientShell> {
 
     Navigator.of(context).popUntil((route) => route.isFirst);
     selectShellTab(clientShellDependentsTabIndex);
-    await openDependentDetail(context, match.token);
+    await openDependentDetail(
+      context,
+      match.token,
+      onOpenContract: (contractToken) =>
+          widget.openContract(context, contractToken),
+    );
   }
 
   Dependent? _findMatchingDependent(

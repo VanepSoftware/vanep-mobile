@@ -59,8 +59,6 @@ abstract class DriverProfile {
 
   int? get experienceYears;
 
-  double? get basePrice;
-
   bool get available;
 
   bool get verified;

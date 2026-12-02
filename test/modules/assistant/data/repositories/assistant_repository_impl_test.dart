@@ -75,13 +75,28 @@ void main() {
       expect(result.errorOrNull, AssistantFailure.network);
     });
 
-    test('returns Err(invalidInviteCode) when status is 404', () async {
-      when(() => remote.validateInvite(any())).thenThrow(_dioException(404));
+    test('a 404 on the linked vans is unexpected', () async {
+      when(remote.fetchLinkedVans).thenThrow(
+        _dioException(404, data: {'code': 'assistant.profile.not_found'}),
+      );
 
-      final result = await repository.validateInvite('UNKNOWN');
+      final result = await repository.getLinkedVans();
 
-      expect(result.errorOrNull, AssistantFailure.invalidInviteCode);
+      expect(result.errorOrNull, AssistantFailure.unexpected);
     });
+
+    test(
+      'returns Err(invalidInviteCode) for assistant.invite.not_found',
+      () async {
+        when(() => remote.validateInvite(any())).thenThrow(
+          _dioException(404, data: {'code': 'assistant.invite.not_found'}),
+        );
+
+        final result = await repository.validateInvite('UNKNOWN');
+
+        expect(result.errorOrNull, AssistantFailure.invalidInviteCode);
+      },
+    );
 
     test(
       'returns Err(expiredInvite) when error code indicates expiry',
@@ -150,10 +165,33 @@ void main() {
       expect(result.valueOrNull, hasLength(1));
     });
 
-    test('returns Err(unauthorized) when status is 401', () async {
-      when(() => remote.fetchLinkedVans()).thenThrow(_dioException(401));
+    test('returns Err(unauthorized) for auth.unauthenticated', () async {
+      when(
+        () => remote.fetchLinkedVans(),
+      ).thenThrow(_dioException(401, data: {'code': 'auth.unauthenticated'}));
 
       final result = await repository.getLinkedVans();
+
+      expect(result.errorOrNull, AssistantFailure.unauthorized);
+    });
+  });
+
+  group('invite response', () {
+    test('accept posts to the API and returns Ok', () async {
+      when(() => remote.acceptInvite('invite')).thenAnswer((_) async {});
+
+      final result = await repository.acceptInvite('invite');
+
+      expect(result.isOk, isTrue);
+      verify(() => remote.acceptInvite('invite')).called(1);
+    });
+
+    test('reject maps an HTTP failure', () async {
+      when(
+        () => remote.rejectInvite('invite'),
+      ).thenThrow(_dioException(401, data: {'code': 'auth.unauthenticated'}));
+
+      final result = await repository.rejectInvite('invite');
 
       expect(result.errorOrNull, AssistantFailure.unauthorized);
     });

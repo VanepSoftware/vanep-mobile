@@ -3,10 +3,32 @@ import 'package:equatable/equatable.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/accept_rejection.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_history.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_acceptance.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 
 enum ProposalDetailStatus { initial, loading, ready, loadFailed, notFound }
+
+sealed class AcceptPrompt extends Equatable {
+  const AcceptPrompt();
+
+  @override
+  List<Object?> get props => const [];
+}
+
+final class AcceptConsentPrompt extends AcceptPrompt {
+  const AcceptConsentPrompt();
+}
+
+final class AcceptRejectionPrompt extends AcceptPrompt {
+  const AcceptRejectionPrompt(this.rejection);
+
+  final AcceptRejection rejection;
+
+  @override
+  List<Object?> get props => [rejection];
+}
 
 class ProposalDetailState extends Equatable {
   const ProposalDetailState({
@@ -16,7 +38,9 @@ class ProposalDetailState extends Equatable {
     this.proposal,
     this.versions = const [],
     this.loadFailure,
+    this.isCheckingAcceptance = false,
     this.isAccepting = false,
+    this.acceptPrompt,
     this.actionFailure,
     this.acceptedProposal,
     this.isCancelling = false,
@@ -35,7 +59,11 @@ class ProposalDetailState extends Equatable {
 
   final NegotiationFailure? loadFailure;
 
+  final bool isCheckingAcceptance;
+
   final bool isAccepting;
+
+  final AcceptPrompt? acceptPrompt;
 
   final NegotiationFailure? actionFailure;
 
@@ -50,6 +78,10 @@ class ProposalDetailState extends Equatable {
   bool get isReady => status == ProposalDetailStatus.ready && request != null;
 
   bool get canAct => proposal?.status == ProposalStatus.sent;
+
+  bool get canAccept => proposal?.canBeAccepted ?? false;
+
+  bool get isAcceptBusy => isCheckingAcceptance || isAccepting;
 
   Proposal? get previousVersion {
     final version = proposal?.version;
@@ -81,7 +113,9 @@ class ProposalDetailState extends Equatable {
     ClientServiceRequest? request,
     Proposal? proposal,
     List<Proposal>? versions,
+    bool? isCheckingAcceptance,
     bool? isAccepting,
+    AcceptPrompt? acceptPrompt,
     NegotiationFailure? actionFailure,
     Proposal? acceptedProposal,
     bool? isCancelling,
@@ -94,7 +128,9 @@ class ProposalDetailState extends Equatable {
       proposal: proposal ?? this.proposal,
       versions: versions ?? this.versions,
       loadFailure: loadFailure,
+      isCheckingAcceptance: isCheckingAcceptance ?? false,
       isAccepting: isAccepting ?? false,
+      acceptPrompt: acceptPrompt,
       actionFailure: actionFailure,
       acceptedProposal: acceptedProposal,
       isCancelling: isCancelling ?? false,
@@ -110,7 +146,9 @@ class ProposalDetailState extends Equatable {
     proposal,
     versions,
     loadFailure,
+    isCheckingAcceptance,
     isAccepting,
+    acceptPrompt,
     actionFailure,
     acceptedProposal,
     isCancelling,

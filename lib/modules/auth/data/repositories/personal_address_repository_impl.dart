@@ -10,10 +10,18 @@ import 'package:vanep_mobile/modules/auth/domain/value_objects/personal_address_
 import 'package:vanep_mobile/modules/auth/data/datasources/personal_address_remote_datasource.dart';
 import 'package:vanep_mobile/modules/auth/data/dtos/personal_address_dto.dart';
 
+const Map<String, PersonalAddressFailure> _upsertFailuresByCode = {
+  ApiErrorCodes.cityNotFound: PersonalAddressFailure.cityNotFound,
+  ApiErrorCodes.validationFailed: PersonalAddressFailure.validation,
+  ApiErrorCodes.locationAddressStreetRequired:
+      PersonalAddressFailure.validation,
+  ApiErrorCodes.requestBodyUnreadable: PersonalAddressFailure.validation,
+  ApiErrorCodes.requestParameterInvalid: PersonalAddressFailure.validation,
+};
+
 bool isPersonalAddressAbsent(DioException exception) {
-  final problem = ApiProblem.fromDioException(exception);
-  if (problem.matchesCode(ApiErrorCodes.locationAddressNotSet)) return true;
-  return problem.status == 404 && problem.code == null;
+  return ApiProblem.fromDioException(exception)
+      .matchesCode(ApiErrorCodes.locationAddressNotSet);
 }
 
 PersonalAddressFailure personalAddressTransportFailureFrom(
@@ -30,20 +38,8 @@ PersonalAddressFailure personalAddressUpsertFailureFrom(
 ) {
   final problem = ApiProblem.fromDioException(exception);
   if (problem.isNetworkFailure) return PersonalAddressFailure.network;
-  if (problem.matchesCode(ApiErrorCodes.cityNotFound)) {
-    return PersonalAddressFailure.cityNotFound;
-  }
-  if (problem.matchesAnyCode(const [
-    ApiErrorCodes.validationFailed,
-    ApiErrorCodes.locationAddressStreetRequired,
-    ApiErrorCodes.requestBodyUnreadable,
-    ApiErrorCodes.requestParameterInvalid,
-  ])) {
-    return PersonalAddressFailure.validation;
-  }
-  if (problem.status == 404) return PersonalAddressFailure.cityNotFound;
-  if (problem.status == 400) return PersonalAddressFailure.validation;
-  return PersonalAddressFailure.unexpected;
+  return problem.resolveByCode(_upsertFailuresByCode) ??
+      PersonalAddressFailure.unexpected;
 }
 
 class PersonalAddressRepositoryImpl implements PersonalAddressRepository {

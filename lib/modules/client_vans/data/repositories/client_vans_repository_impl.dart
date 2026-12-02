@@ -8,6 +8,11 @@ import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart
 import 'package:vanep_mobile/modules/client_vans/domain/failures/client_vans_failure.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/repositories/client_vans_repository.dart';
 
+const Map<String, ClientVansFailure> _failuresByCode = {
+  ApiErrorCodes.authUnauthenticated: ClientVansFailure.unauthenticated,
+  ApiErrorCodes.authForbidden: ClientVansFailure.unauthenticated,
+};
+
 class ClientVansRepositoryImpl implements ClientVansRepository {
   const ClientVansRepositoryImpl({required this.dataSource});
 
@@ -20,15 +25,8 @@ class ClientVansRepositoryImpl implements ClientVansRepository {
       return Ok(vans);
     } on DioException catch (e) {
       final problem = ApiProblem.fromDioException(e);
-      if (problem.matchesAnyCode(const [
-            ApiErrorCodes.authUnauthenticated,
-            ApiErrorCodes.authForbidden,
-          ]) ||
-          problem.status == 401 ||
-          problem.status == 403) {
-        return const Err(ClientVansFailure.unauthenticated);
-      }
-      return const Err(ClientVansFailure.network);
+      if (problem.isNetworkFailure) return const Err(ClientVansFailure.network);
+      return Err(_failuresByCode[problem.code] ?? ClientVansFailure.unexpected);
     } catch (_) {
       return const Err(ClientVansFailure.unexpected);
     }

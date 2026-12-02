@@ -10,12 +10,14 @@ sealed class ConversationRealtimeEvent extends Equatable {
 }
 
 final class ConversationMessageReceived extends ConversationRealtimeEvent {
-  const ConversationMessageReceived(this.message);
+  const ConversationMessageReceived(this.conversationToken, this.message);
+
+  final String conversationToken;
 
   final ConversationMessage message;
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [conversationToken, message];
 }
 
 final class ConversationRealtimeReconnected extends ConversationRealtimeEvent {

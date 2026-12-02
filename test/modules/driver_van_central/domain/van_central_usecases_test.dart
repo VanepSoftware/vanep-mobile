@@ -28,6 +28,16 @@ void main() {
     expect(result.valueOrNull, testOccupancy);
   });
 
+  test('finds the occupancy of one van', () async {
+    when(() => repository.findVanOccupancy('van-1')).thenAnswer(
+      (_) async => const Ok<VanCentralFailure, DriverOccupancy>(testOccupancy),
+    );
+
+    final result = await FindDriverOccupancy(repository).ofVan('van-1');
+
+    expect(result.valueOrNull, testOccupancy);
+  });
+
   test('finds whether the driver accepts new students', () async {
     when(() => repository.findAttendance()).thenAnswer(
       (_) async =>

@@ -42,16 +42,15 @@ class DriverRepositoryImpl implements DriverRepository {
   }
 }
 
+const Map<String, DriverFailure> _failuresByCode = {
+  ApiErrorCodes.driverNotFound: NotFoundDriverFailure(),
+  ApiErrorCodes.userDriverProfileNotFound: NotFoundDriverFailure(),
+  ApiErrorCodes.requestRouteNotFound: NotFoundDriverFailure(),
+};
+
 DriverFailure driverProfileFailureFrom(DioException error) {
   final problem = ApiProblem.fromDioException(error);
   if (problem.isNetworkFailure) return NetworkDriverFailure(error.message);
-  if (problem.matchesAnyCode(const [
-    ApiErrorCodes.driverNotFound,
-    ApiErrorCodes.userDriverProfileNotFound,
-    ApiErrorCodes.requestRouteNotFound,
-  ])) {
-    return const NotFoundDriverFailure();
-  }
-  if (problem.status == 404) return const NotFoundDriverFailure();
-  return UnexpectedDriverFailure(problem.detail ?? error.message);
+  return _failuresByCode[problem.code] ??
+      UnexpectedDriverFailure(problem.detail ?? error.message);
 }

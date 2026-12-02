@@ -18,9 +18,8 @@ void main() {
   });
 
   test('returns Ok with drivers on success', () async {
-    when(
-      () => remote.fetchRecentDrivers(limit: any(named: 'limit')),
-    ).thenAnswer((_) async => testRecentDrivers);
+    when(() => remote.fetchRecentDrivers(limit: any(named: 'limit')))
+        .thenAnswer((_) async => testRecentDrivers);
 
     final result = await repository.fetchRecentDrivers(limit: 3);
 
@@ -39,9 +38,8 @@ void main() {
   });
 
   test('maps unexpected errors to UnexpectedDriverFailure', () async {
-    when(
-      () => remote.fetchRecentDrivers(limit: any(named: 'limit')),
-    ).thenThrow(StateError('unexpected'));
+    when(() => remote.fetchRecentDrivers(limit: any(named: 'limit')))
+        .thenThrow(StateError('unexpected'));
 
     final result = await repository.fetchRecentDrivers(limit: 3);
 
@@ -49,25 +47,29 @@ void main() {
   });
 
   group('findProfile', () {
-    DioException statusError(int? status) => DioException(
+    DioException statusError(int? status, [Object? data]) => DioException(
       requestOptions: RequestOptions(),
       response: status == null
           ? null
-          : Response<void>(requestOptions: RequestOptions(), statusCode: status),
+          : Response<Object?>(
+              requestOptions: RequestOptions(),
+              statusCode: status,
+              data: data,
+            ),
     );
 
     test('returns the profile on success', () async {
-      when(
-        () => remote.fetchProfile('driver-1'),
-      ).thenAnswer((_) async => testDriverProfile);
+      when(() => remote.fetchProfile('driver-1'))
+          .thenAnswer((_) async => testDriverProfile);
 
       final result = await repository.findProfile('driver-1');
 
       expect(result.valueOrNull, testDriverProfile);
     });
 
-    test('maps a 404 to NotFoundDriverFailure', () async {
-      when(() => remote.fetchProfile('driver-1')).thenThrow(statusError(404));
+    test('maps driver.not_found code to NotFoundDriverFailure', () async {
+      when(() => remote.fetchProfile('driver-1'))
+          .thenThrow(statusError(404, {'code': 'driver.not_found'}));
 
       final result = await repository.findProfile('driver-1');
 
@@ -82,12 +84,17 @@ void main() {
       expect(result.errorOrNull, isA<NetworkDriverFailure>());
     });
 
-    test('maps any other status to UnexpectedDriverFailure', () async {
-      when(() => remote.fetchProfile('driver-1')).thenThrow(statusError(500));
+    test(
+      'maps unknown code to UnexpectedDriverFailure carrying detail',
+      () async {
+        when(() => remote.fetchProfile('driver-1')).thenThrow(
+          statusError(404, {'code': 'unknown.code', 'detail': 'Detalhes.'}),
+        );
 
-      final result = await repository.findProfile('driver-1');
+        final result = await repository.findProfile('driver-1');
 
-      expect(result.errorOrNull, isA<UnexpectedDriverFailure>());
-    });
+        expect(result.errorOrNull, const UnexpectedDriverFailure('Detalhes.'));
+      },
+    );
   });
 }

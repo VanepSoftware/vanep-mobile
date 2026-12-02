@@ -40,6 +40,13 @@ void main() {
     );
     expect(
       mapAssistantFailure(
+        _error(404, {'code': ApiErrorCodes.tripNotFound}),
+        notFound: AssistantFailure.routeUnavailable,
+      ),
+      AssistantFailure.routeUnavailable,
+    );
+    expect(
+      mapAssistantFailure(
         _error(404, {'code': ApiErrorCodes.assistantInviteEmailNotFound}),
       ),
       AssistantFailure.invalidInviteCode,
@@ -64,31 +71,20 @@ void main() {
     );
   });
 
-  test('does not match free text in message or detail', () {
+  test('does not infer failures from free text or status without code', () {
     expect(
-      mapAssistantFailure(
-        _error(409, {'detail': 'convite expired or revoked already_used'}),
-      ),
+      mapAssistantFailure(_error(409, {'detail': 'convite expired already'})),
       AssistantFailure.unexpected,
     );
+    expect(mapAssistantFailure(_error(401)), AssistantFailure.unexpected);
+    expect(mapAssistantFailure(_error(404)), AssistantFailure.unexpected);
+    expect(mapAssistantFailure(_error(400)), AssistantFailure.unexpected);
   });
 
-  test('falls back cleanly for unknown code, empty body and network', () {
+  test('maps unknown code to unexpected and missing response to network', () {
     expect(mapAssistantFailure(_error(null)), AssistantFailure.network);
     expect(
-      mapAssistantFailure(_error(401, {'code': 'unknown'})),
-      AssistantFailure.unauthorized,
-    );
-    expect(
-      mapAssistantFailure(_error(404)),
-      AssistantFailure.invalidInviteCode,
-    );
-    expect(
-      mapAssistantFailure(_error(400)),
-      AssistantFailure.invalidPersonalData,
-    );
-    expect(
-      mapAssistantFailure(_error(500, {'code': 'unknown'})),
+      mapAssistantFailure(_error(404, {'code': 'unknown.code'})),
       AssistantFailure.unexpected,
     );
   });

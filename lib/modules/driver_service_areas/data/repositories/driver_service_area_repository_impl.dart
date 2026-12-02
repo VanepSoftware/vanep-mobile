@@ -9,50 +9,41 @@ import 'package:vanep_mobile/modules/driver_service_areas/domain/failures/servic
 import 'package:vanep_mobile/modules/driver_service_areas/domain/repositories/driver_service_area_repository.dart';
 import 'package:vanep_mobile/modules/driver_service_areas/data/datasources/driver_service_area_remote_datasource.dart';
 
-const _placeNotResolvedCodes = {
-  ApiErrorCodes.driverServiceAreaAreaTokenUnknown,
-  ApiErrorCodes.driverServiceAreaAreasRequired,
-  ApiErrorCodes.driverServiceAreaItemInvalid,
-  ApiErrorCodes.driverServiceAreaPlaceIdTooLong,
-  ApiErrorCodes.driverServiceAreaAreaTokenTooLong,
-  ApiErrorCodes.driverServiceAreaSessionTokenTooLong,
-  ApiErrorCodes.locationPlaceNotResolvable,
-  ApiErrorCodes.locationPlaceNotFound,
-  ApiErrorCodes.locationCountryUnsupported,
-  ApiErrorCodes.locationStateUnsupported,
-  ApiErrorCodes.locationComponentUnknownType,
-  ApiErrorCodes.validationFailed,
-  ApiErrorCodes.requestBodyUnreadable,
-  ApiErrorCodes.requestParameterInvalid,
+const Map<String, ServiceAreaFailure> _failuresByCode = {
+  ApiErrorCodes.locationCityUnmatched: ServiceAreaFailure.cityUnmatched,
+  ApiErrorCodes.driverServiceAreaAreasTooMany: ServiceAreaFailure.tooManyAreas,
+  ApiErrorCodes.driverServiceAreaDistrictRequired:
+      ServiceAreaFailure.districtRequired,
+  ApiErrorCodes.locationPlaceRateLimited: ServiceAreaFailure.rateLimited,
+  ApiErrorCodes.requestRateLimited: ServiceAreaFailure.rateLimited,
+  ApiErrorCodes.driverServiceAreaAreaTokenUnknown:
+      ServiceAreaFailure.placeNotResolved,
+  ApiErrorCodes.driverServiceAreaAreasRequired:
+      ServiceAreaFailure.placeNotResolved,
+  ApiErrorCodes.driverServiceAreaItemInvalid:
+      ServiceAreaFailure.placeNotResolved,
+  ApiErrorCodes.driverServiceAreaPlaceIdTooLong:
+      ServiceAreaFailure.placeNotResolved,
+  ApiErrorCodes.driverServiceAreaAreaTokenTooLong:
+      ServiceAreaFailure.placeNotResolved,
+  ApiErrorCodes.driverServiceAreaSessionTokenTooLong:
+      ServiceAreaFailure.placeNotResolved,
+  ApiErrorCodes.locationPlaceNotResolvable: ServiceAreaFailure.placeNotResolved,
+  ApiErrorCodes.locationPlaceNotFound: ServiceAreaFailure.placeNotResolved,
+  ApiErrorCodes.locationCountryUnsupported: ServiceAreaFailure.placeNotResolved,
+  ApiErrorCodes.locationStateUnsupported: ServiceAreaFailure.placeNotResolved,
+  ApiErrorCodes.locationComponentUnknownType:
+      ServiceAreaFailure.placeNotResolved,
+  ApiErrorCodes.validationFailed: ServiceAreaFailure.placeNotResolved,
+  ApiErrorCodes.requestBodyUnreadable: ServiceAreaFailure.placeNotResolved,
+  ApiErrorCodes.requestParameterInvalid: ServiceAreaFailure.placeNotResolved,
 };
 
 ServiceAreaFailure serviceAreaFailureFrom(DioException exception) {
   final problem = ApiProblem.fromDioException(exception);
   if (problem.isNetworkFailure) return ServiceAreaFailure.network;
-  if (problem.matchesCode(ApiErrorCodes.locationCityUnmatched)) {
-    return ServiceAreaFailure.cityUnmatched;
-  }
-  if (problem.matchesCode(ApiErrorCodes.driverServiceAreaAreasTooMany)) {
-    return ServiceAreaFailure.tooManyAreas;
-  }
-  if (problem.matchesCode(ApiErrorCodes.driverServiceAreaDistrictRequired)) {
-    return ServiceAreaFailure.districtRequired;
-  }
-  if (problem.matchesAnyCode(const [
-    ApiErrorCodes.locationPlaceRateLimited,
-    ApiErrorCodes.requestRateLimited,
-  ])) {
-    return ServiceAreaFailure.rateLimited;
-  }
-  if (problem.matchesAnyCode(_placeNotResolvedCodes)) {
-    return ServiceAreaFailure.placeNotResolved;
-  }
-
-  return switch (problem.status) {
-    429 => ServiceAreaFailure.rateLimited,
-    400 => ServiceAreaFailure.placeNotResolved,
-    _ => ServiceAreaFailure.unexpected,
-  };
+  return problem.resolveByCode(_failuresByCode) ??
+      ServiceAreaFailure.unexpected;
 }
 
 class DriverServiceAreaRepositoryImpl implements DriverServiceAreaRepository {

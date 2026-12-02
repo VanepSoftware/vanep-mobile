@@ -91,20 +91,23 @@ void main() {
     );
   }
 
-  Future<void> openDetail(WidgetTester tester, String token) {
+  Future<void> openDetail(
+    WidgetTester tester,
+    String token, {
+    ValueChanged<String>? onOpenContract,
+  }) {
     return pumpAndOpen(
       tester,
       dependentsHarness(
         dependents,
-        (context) => openDependentDetail(context, token),
+        (context) =>
+            openDependentDetail(context, token, onOpenContract: onOpenContract),
       ),
     );
   }
 
   group('structure', () {
-    testWidgets('the header shows the name, the age and the default mark', (
-      tester,
-    ) async {
+    testWidgets('the header shows the name and the age', (tester) async {
       seed(readyWith([testHelenaDependent, pedro]));
 
       await openDetail(tester, 'dep-helena');
@@ -112,7 +115,7 @@ void main() {
       expect(find.text('Helena'), findsOneWidget);
       expect(find.text('Dependente'), findsOneWidget);
       expect(find.text('Helena Souza'), findsOneWidget);
-      expect(find.textContaining('dependente padrão'), findsOneWidget);
+      expect(find.textContaining('dependente padrão'), findsNothing);
     });
 
     testWidgets('the readiness card shows only while something is missing', (
@@ -324,6 +327,38 @@ void main() {
     expect(find.text('ABC-4E21'), findsOneWidget);
   });
 
+  testWidgets('the contract of the linked van opens from the dependent', (
+    tester,
+  ) async {
+    final vansCubit = MockClientVansCubit();
+    whenListen(
+      vansCubit,
+      const Stream<ClientVansState>.empty(),
+      initialState: ClientVansState(
+        status: ClientVansStatus.loaded,
+        vans: [testClientVan],
+      ),
+    );
+    when(() => vansCubit.loadVans()).thenAnswer((_) async {});
+    getIt.registerSingleton<ClientVansCubit>(vansCubit);
+    final opened = <String>[];
+
+    const lucas = TestDependent(token: 'dep-test-01', name: 'Lucas Silva');
+    seed(readyWith([lucas]));
+    await openDetail(tester, 'dep-test-01', onOpenContract: opened.add);
+    await tester.tap(find.text('Van'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Contrato'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Contrato'));
+    await tester.pumpAndSettle();
+
+    expect(opened, [testClientVan.contract!.token]);
+  });
+
   testWidgets('shows feedback when dependent has no linked van', (
     tester,
   ) async {
@@ -355,37 +390,6 @@ void main() {
       ),
       findsOneWidget,
     );
-  });
-
-  group('default dependent menu', () {
-    testWidgets('offers to set as default for another dependent', (
-      tester,
-    ) async {
-      when(() => dependents.chooseDefault(any())).thenAnswer((_) async {});
-      seed(readyWith([testHelenaDependent, pedro]));
-      await openDetail(tester, 'dep-pedro');
-
-      await tester.tap(find.byTooltip('Mais opções'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Definir como padrão'));
-      await tester.pumpAndSettle();
-
-      verify(() => dependents.chooseDefault('dep-pedro')).called(1);
-    });
-
-    testWidgets('is not offered for the default dependent', (tester) async {
-      seed(readyWith([testHelenaDependent, pedro]));
-      await openDetail(tester, 'dep-helena');
-
-      expect(find.byTooltip('Mais opções'), findsNothing);
-    });
-
-    testWidgets('is not offered with a single dependent', (tester) async {
-      seed(readyWith([pedro]));
-      await openDetail(tester, 'dep-pedro');
-
-      expect(find.byTooltip('Mais opções'), findsNothing);
-    });
   });
 
   group('removal', () {

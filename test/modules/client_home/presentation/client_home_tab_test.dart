@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/modules/client_home/presentation/widgets/van_day_cards.dart';
+import 'package:vanep_mobile/core/ui/vanep_steps_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
@@ -31,6 +33,7 @@ class HomeCallbacks {
   int addAddress = 0;
   int addDependent = 0;
   int proposals = 0;
+  int driverInvite = 0;
   final openedRequests = <String>[];
   final chats = <String>[];
 }
@@ -48,6 +51,7 @@ Widget clientHomeHarness(ClientHomeCubit cubit, HomeCallbacks callbacks) {
           onAddAddressTapped: () => callbacks.addAddress++,
           onAddDependentTapped: () => callbacks.addDependent++,
           onProposalsTapped: () => callbacks.proposals++,
+          onDriverInviteTapped: () => callbacks.driverInvite++,
           onProposalTapped: (request) =>
               callbacks.openedRequests.add(request.token),
           onNegotiationChatTapped: (request) =>
@@ -150,8 +154,55 @@ void main() {
       expect(find.text('PRIMEIROS PASSOS · 1 DE 3'), findsOneWidget);
       expect(find.text('Como funciona na Vanep'), findsOneWidget);
 
-      await tester.tap(find.text('Adicionar meu endereço'));
+      expect(find.text('Agora'), findsNothing);
+      expect(find.text('Para achar motoristas perto de você'), findsOneWidget);
+      expect(find.text('Escola, turno e endereço de embarque'), findsNothing);
+      expect(
+        find.bySemanticsLabel(RegExp('^Seu endereço, etapa atual')),
+        findsOneWidget,
+      );
+      expect(find.byType(VanepStepRow), findsNWidgets(3));
+
+      await tester.tap(find.text('Continuar'));
       expect(callbacks.addAddress, 1);
+    });
+
+    testWidgets('the driver invite row opens the invite screen', (
+      tester,
+    ) async {
+      await pumpReady(
+        tester,
+        testClientHome(
+          today: const FirstStepsSection(
+            hasAddress: false,
+            hasDependents: false,
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Recebi um convite do motorista'));
+
+      expect(callbacks.driverInvite, 1);
+    });
+
+    testWidgets('a pending step opens when tapped, the account does not', (
+      tester,
+    ) async {
+      await pumpReady(
+        tester,
+        testClientHome(
+          today: const FirstStepsSection(
+            hasAddress: false,
+            hasDependents: false,
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Conta criada'));
+      await tester.tap(find.text('Quem vai na van'));
+
+      expect(callbacks.addAddress, 0);
+      expect(callbacks.addDependent, 1);
     });
 
     testWidgets('with the address done it asks for a dependent', (
@@ -168,7 +219,7 @@ void main() {
       );
 
       expect(find.text('PRIMEIROS PASSOS · 2 DE 3'), findsOneWidget);
-      await tester.tap(find.text('Cadastrar dependente'));
+      await tester.tap(find.text('Continuar'));
       expect(callbacks.addDependent, 1);
     });
   });
@@ -388,6 +439,28 @@ void main() {
     expect(find.text('Renovação para 2027'), findsOneWidget);
     expect(find.text('Vistoria da van venceu'), findsOneWidget);
     expect(find.text('Como está a van de Carlos?'), findsOneWidget);
+  });
+
+  testWidgets('no route today still lists the child without a van', (
+    tester,
+  ) async {
+    await pumpReady(
+      tester,
+      testClientHome(
+        today: NoRouteTodaySection(
+          nextRouteAt: testNoRouteTodaySection.nextRouteAt,
+          week: testNoRouteTodaySection.week,
+          childrenWithoutRoute: const [
+            ChildWithoutRoute(name: 'Davi', reason: NoRouteReason.noVanYet),
+          ],
+        ),
+        date: testSaturdayMorning,
+      ),
+    );
+
+    expect(find.text('Sem rota hoje'), findsOneWidget);
+    expect(find.text('Davi'), findsOneWidget);
+    expect(find.byType(ChildrenWithoutRouteRow), findsOneWidget);
   });
 
   group('needs you', () {

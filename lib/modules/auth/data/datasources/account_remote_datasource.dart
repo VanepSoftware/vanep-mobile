@@ -18,6 +18,17 @@ class AccountRemoteDataSource {
     );
   }
 
+  Future<void> checkSignupDuplicates({
+    String? email,
+    String? document,
+    String? phone,
+  }) async {
+    await dio.post<void>(
+      environment.signupCheckEndpoint,
+      data: {'email': ?email, 'document': ?document, 'phone': ?phone},
+    );
+  }
+
   Future<void> completeGoogleSignup({
     required String ticket,
     required SignupForm form,
@@ -99,7 +110,6 @@ Map<String, Object?> profileJsonOf(SignupForm form) {
 
 Map<String, Object?> driverJsonOf(SignupForm form) {
   return {
-    'basePrice': form.basePriceValue,
     if (form.cnpjDigits.isNotEmpty) 'cnpj': form.cnpjDigits,
     if (form.experienceYearsValue != null)
       'experienceYears': form.experienceYearsValue,

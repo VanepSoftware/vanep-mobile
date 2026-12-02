@@ -147,23 +147,27 @@ void main() {
       expect((await repository.listMyVans()).valueOrNull, [testVan]);
     });
 
-    test('maps each registration answer to a failure', () async {
-      final expectations = {
-        409: DriverVanFailure.duplicatePlate,
-        400: DriverVanFailure.invalidData,
-        null: DriverVanFailure.network,
-        500: DriverVanFailure.unexpected,
-      };
-      for (final entry in expectations.entries) {
-        when(() => remote.registerVan(any())).thenThrow(statusError(entry.key));
+    test(
+      'maps unknown code and empty body to unexpected and null to network',
+      () async {
+        final expectations = {
+          null: DriverVanFailure.network,
+          409: DriverVanFailure.unexpected,
+          400: DriverVanFailure.unexpected,
+          500: DriverVanFailure.unexpected,
+        };
+        for (final entry in expectations.entries) {
+          when(() => remote.registerVan(any()))
+              .thenThrow(statusError(entry.key));
 
-        final result = await repository.registerVan(validRegistration);
+          final result = await repository.registerVan(validRegistration);
 
-        expect(result.errorOrNull, entry.value, reason: '${entry.key}');
-      }
-    });
+          expect(result.errorOrNull, entry.value, reason: '${entry.key}');
+        }
+      },
+    );
 
-    test('maps known ProblemDetail codes strictly', () async {
+    test('maps known ProblemDetail codes and unknown code fallback', () async {
       DioException codeError(int status, String code) => DioException(
         requestOptions: RequestOptions(),
         response: Response<Object?>(
@@ -186,11 +190,26 @@ void main() {
         (await repository.registerVan(validRegistration)).errorOrNull,
         DriverVanFailure.invalidData,
       );
+
+      when(() => remote.registerVan(any()))
+          .thenThrow(codeError(409, 'unknown.code'));
+      expect(
+        (await repository.registerVan(validRegistration)).errorOrNull,
+        DriverVanFailure.unexpected,
+      );
     });
 
-    test('maps a refused photo to a photo failure', () async {
-      when(() => remote.uploadVanPhoto(any(), any(), any()))
-          .thenThrow(statusError(400));
+    test('maps a refused photo to a photo failure by code', () async {
+      when(() => remote.uploadVanPhoto(any(), any(), any())).thenThrow(
+        DioException(
+          requestOptions: RequestOptions(),
+          response: Response<Object?>(
+            requestOptions: RequestOptions(),
+            statusCode: 400,
+            data: {'code': 'media.mime.not_allowed'},
+          ),
+        ),
+      );
 
       final result = await repository.uploadVanPhoto(
         'van-1',

@@ -53,25 +53,16 @@ class DriverVanRepositoryImpl implements DriverVanRepository {
   }
 }
 
+const Map<String, DriverVanFailure> _failuresByCode = {
+  ApiErrorCodes.vehiclePlateDuplicate: DriverVanFailure.duplicatePlate,
+  ApiErrorCodes.vehicleAlreadyActive: DriverVanFailure.duplicatePlate,
+  ApiErrorCodes.validationFailed: DriverVanFailure.invalidData,
+  ApiErrorCodes.requestBodyUnreadable: DriverVanFailure.invalidData,
+  ApiErrorCodes.requestParameterInvalid: DriverVanFailure.invalidData,
+};
+
 DriverVanFailure driverVanFailureFrom(DioException error) {
   final problem = ApiProblem.fromDioException(error);
   if (problem.isNetworkFailure) return DriverVanFailure.network;
-  if (problem.matchesAnyCode(const [
-    ApiErrorCodes.vehiclePlateDuplicate,
-    ApiErrorCodes.vehicleAlreadyActive,
-  ])) {
-    return DriverVanFailure.duplicatePlate;
-  }
-  if (problem.matchesAnyCode(const [
-    ApiErrorCodes.validationFailed,
-    ApiErrorCodes.requestBodyUnreadable,
-    ApiErrorCodes.requestParameterInvalid,
-  ])) {
-    return DriverVanFailure.invalidData;
-  }
-  return switch (problem.status) {
-    409 => DriverVanFailure.duplicatePlate,
-    400 => DriverVanFailure.invalidData,
-    _ => DriverVanFailure.unexpected,
-  };
+  return problem.resolveByCode(_failuresByCode) ?? DriverVanFailure.unexpected;
 }

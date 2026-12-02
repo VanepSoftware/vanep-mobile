@@ -57,28 +57,27 @@ void main() {
     );
   });
 
-  test('falls back cleanly for unknown code, empty body and network', () {
-    expect(
-      driverStudentFailureFrom(_error(null)),
-      const DriverStudentNetworkFailure(),
-    );
-    expect(
-      driverStudentFailureFrom(_error(404, {'code': 'unknown.code'})),
-      const DriverStudentNotFoundFailure(),
-    );
-    expect(
-      driverStudentFailureFrom(
-        _error(422, {'code': 'unknown.code', 'detail': 'Regra violada.'}),
-      ),
-      const DriverStudentRejectedFailure(detail: 'Regra violada.'),
-    );
-    expect(
-      driverStudentFailureFrom(_error(400)),
-      const DriverStudentUnexpectedFailure(),
-    );
-    expect(
-      driverStudentFailureFrom(_error(500)),
-      const DriverStudentUnexpectedFailure(),
-    );
-  });
+  test(
+    'maps unknown code and empty body to unexpected and null to network',
+    () {
+      expect(
+        driverStudentFailureFrom(_error(null)),
+        const DriverStudentNetworkFailure(),
+      );
+      expect(
+        driverStudentFailureFrom(_error(404, {'code': 'unknown.code'})),
+        const DriverStudentUnexpectedFailure(),
+      );
+      expect(
+        driverStudentFailureFrom(
+          _error(422, {'code': 'unknown.code', 'detail': 'Regra violada.'}),
+        ),
+        const DriverStudentUnexpectedFailure(),
+      );
+      expect(
+        driverStudentFailureFrom(_error(400)),
+        const DriverStudentUnexpectedFailure(),
+      );
+    },
+  );
 }

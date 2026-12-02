@@ -59,6 +59,7 @@ void main() {
       schoolDioFailure(
         400,
         body: const {
+          'code': 'school.place.not_a_school',
           'detail':
               'Este local não é uma escola. Escolha uma escola nas sugestões.',
         },
@@ -78,7 +79,10 @@ void main() {
     resolveThrows(
       schoolDioFailure(
         429,
-        body: const {'detail': 'Muitas consultas de endereço.'},
+        body: const {
+          'code': 'location.place.rate_limited',
+          'detail': 'Muitas consultas de endereço.',
+        },
       ),
     );
 
@@ -88,9 +92,16 @@ void main() {
     );
   });
 
-  test('a 4xx without a detail maps to unexpected', () async {
-    resolveThrows(schoolDioFailure(400));
+  test('an unknown code or missing body maps to unexpected', () async {
+    resolveThrows(
+      schoolDioFailure(
+        400,
+        body: const {'code': 'unknown.code', 'detail': 'x'},
+      ),
+    );
+    expect(await resolveFailure(), const SchoolUnexpectedFailure());
 
+    resolveThrows(schoolDioFailure(400));
     expect(await resolveFailure(), const SchoolUnexpectedFailure());
   });
 

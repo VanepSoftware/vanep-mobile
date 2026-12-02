@@ -1,11 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/negotiations/data/dtos/proposal_dto.dart';
 import 'package:vanep_mobile/modules/negotiations/data/dtos/service_request_dto.dart';
 import 'package:vanep_mobile/modules/negotiations/data/repositories/client_negotiation_repository_impl.dart';
 import 'package:vanep_mobile/modules/negotiations/data/repositories/driver_negotiation_repository_impl.dart';
 import 'package:vanep_mobile/modules/negotiations/data/repositories/negotiation_call_guard.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_data_consent.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
@@ -29,33 +31,135 @@ void main() {
       );
     });
 
-    test('404 is not found', () async {
+    test('not found code is not found', () async {
       expect(
-        await failureOf(dioFailure(404)),
+        await failureOf(
+          dioFailure(404, body: {'code': 'service_request.not_found'}),
+        ),
         const NegotiationNotFoundFailure(),
       );
     });
 
-    test('409 is a conflict with the detail of the back', () async {
+    test('conflict code carries detail and code', () async {
       expect(
         await failureOf(
-          dioFailure(409, body: {'detail': 'A versão 2 chegou.'}),
+          dioFailure(
+            409,
+            body: {
+              'code': 'proposal.sent_conflict',
+              'detail': 'A versão 2 chegou.',
+            },
+          ),
         ),
-        const NegotiationConflictFailure(detail: 'A versão 2 chegou.'),
+        const NegotiationConflictFailure(
+          detail: 'A versão 2 chegou.',
+          code: 'proposal.sent_conflict',
+        ),
       );
     });
 
-    test('422 is a rejection with the detail of the back', () async {
+    test('rejected code carries detail and code', () async {
       expect(
-        await failureOf(dioFailure(422, body: {'detail': 'Limite de 5.'})),
-        const NegotiationRejectedFailure(detail: 'Limite de 5.'),
+        await failureOf(
+          dioFailure(
+            422,
+            body: {
+              'code': 'service_request.open_limit',
+              'detail': 'Limite de 5.',
+            },
+          ),
+        ),
+        const NegotiationRejectedFailure(
+          detail: 'Limite de 5.',
+          code: 'service_request.open_limit',
+        ),
       );
     });
 
-    test('400 is invalid data', () async {
+    test('validation code is invalid data carrying code', () async {
       expect(
-        await failureOf(dioFailure(400)),
-        const NegotiationInvalidFailure(),
+        await failureOf(dioFailure(400, body: {'code': 'validation.failed'})),
+        const NegotiationInvalidFailure(code: 'validation.failed'),
+      );
+    });
+
+    test('409 keeps the code of the problem next to the detail', () async {
+      expect(
+        await failureOf(
+          dioFailure(
+            409,
+            body: {
+              'code': 'proposal.accept.slot_taken',
+              'detail': 'Um dos dependentes já tem contrato.',
+            },
+          ),
+        ),
+        const NegotiationConflictFailure(
+          detail: 'Um dos dependentes já tem contrato.',
+          code: 'proposal.accept.slot_taken',
+        ),
+      );
+    });
+
+    test('422 keeps the code of the problem next to the detail', () async {
+      expect(
+        await failureOf(
+          dioFailure(
+            422,
+            body: {
+              'code': 'proposal.driver_address_required',
+              'detail': 'Cadastre seu endereço.',
+            },
+          ),
+        ),
+        const NegotiationRejectedFailure(
+          detail: 'Cadastre seu endereço.',
+          code: 'proposal.driver_address_required',
+        ),
+      );
+    });
+
+    test('422 reads the failed credentials, skipping unknown ones', () async {
+      expect(
+        await failureOf(
+          dioFailure(
+            422,
+            body: {
+              'code': 'proposal.credentials.invalid',
+              'detail': 'Documentos pendentes.',
+              'failedCredentials': [
+                'CRIMINAL_RECORD',
+                'NEW_REQUIREMENT',
+                'VEHICLE_INSPECTION',
+              ],
+            },
+          ),
+        ),
+        const NegotiationRejectedFailure(
+          detail: 'Documentos pendentes.',
+          code: 'proposal.credentials.invalid',
+          failedCredentials: [
+            DocumentType.criminalRecord,
+            DocumentType.vehicleInspection,
+          ],
+        ),
+      );
+    });
+
+    test('400 keeps the code of the missing consent', () async {
+      expect(
+        await failureOf(
+          dioFailure(
+            400,
+            body: {
+              'code': 'proposal.accept.consent_required',
+              'field': 'childDataConsent',
+            },
+          ),
+        ),
+        const NegotiationInvalidFailure(
+          code: 'proposal.accept.consent_required',
+        ),
       );
     });
 
@@ -71,42 +175,8 @@ void main() {
     });
 
     test(
-      'maps known ProblemDetail codes strictly and unknown codes by status',
+      'maps unknown code, request.error and empty body to unexpected',
       () async {
-        expect(
-          await failureOf(
-            dioFailure(404, body: {'code': 'service_request.not_found'}),
-          ),
-          const NegotiationNotFoundFailure(),
-        );
-        expect(
-          await failureOf(
-            dioFailure(
-              409,
-              body: {
-                'code': 'proposal.accept.stale',
-                'detail': 'A proposta mudou.',
-              },
-            ),
-          ),
-          const NegotiationConflictFailure(detail: 'A proposta mudou.'),
-        );
-        expect(
-          await failureOf(
-            dioFailure(
-              422,
-              body: {
-                'code': 'proposal.expired',
-                'detail': 'Proposta expirada.',
-              },
-            ),
-          ),
-          const NegotiationRejectedFailure(detail: 'Proposta expirada.'),
-        );
-        expect(
-          await failureOf(dioFailure(400, body: {'code': 'validation.failed'})),
-          const NegotiationInvalidFailure(),
-        );
         expect(
           await failureOf(
             dioFailure(
@@ -114,7 +184,15 @@ void main() {
               body: {'code': 'unknown.code', 'detail': 'Conflito.'},
             ),
           ),
-          const NegotiationConflictFailure(detail: 'Conflito.'),
+          const NegotiationUnexpectedFailure(),
+        );
+        expect(
+          await failureOf(dioFailure(410, body: {'code': 'request.error'})),
+          const NegotiationUnexpectedFailure(),
+        );
+        expect(
+          await failureOf(dioFailure(404)),
+          const NegotiationUnexpectedFailure(),
         );
       },
     );
@@ -136,14 +214,21 @@ void main() {
       (_) async =>
           NegotiationPage(items: [request], isLast: true, totalElements: 1),
     );
-    when(() => remote.acceptProposal(any()))
-        .thenThrow(dioFailure(409, body: {'detail': 'O cadastro mudou.'}));
+    when(() => remote.acceptProposal(any(), any())).thenThrow(
+      dioFailure(
+        409,
+        body: {'code': 'proposal.accept.stale', 'detail': 'O cadastro mudou.'},
+      ),
+    );
 
     final page = await repository.listMyServiceRequests(
       statuses: {ServiceRequestStatus.open},
       conversationToken: 'conversation-1',
     );
-    final accepted = await repository.acceptProposal('proposal-v2');
+    final accepted = await repository.acceptProposal(
+      'proposal-v2',
+      const ChildDataConsent.granted(),
+    );
 
     expect(page.valueOrNull?.items, [request]);
     verify(
@@ -155,7 +240,10 @@ void main() {
     ).called(1);
     expect(
       accepted.errorOrNull,
-      const NegotiationConflictFailure(detail: 'O cadastro mudou.'),
+      const NegotiationConflictFailure(
+        detail: 'O cadastro mudou.',
+        code: 'proposal.accept.stale',
+      ),
     );
   });
 

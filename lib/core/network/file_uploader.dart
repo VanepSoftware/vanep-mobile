@@ -49,32 +49,23 @@ class FileUploader {
   }
 }
 
+const Map<String, PhotoFailure> _photoFailuresByCode = {
+  ApiErrorCodes.mediaFileTooLarge: PhotoFailure.tooLarge,
+  ApiErrorCodes.requestPayloadTooLarge: PhotoFailure.tooLarge,
+  ApiErrorCodes.mediaMimeNotAllowed: PhotoFailure.unsupportedType,
+  ApiErrorCodes.mediaFileUnreadable: PhotoFailure.unsupportedType,
+  ApiErrorCodes.mediaFileRequired: PhotoFailure.unsupportedType,
+  ApiErrorCodes.authForbidden: PhotoFailure.permissionDenied,
+};
+
 PhotoFailure photoFailureFrom(DioException error) {
   final problem = ApiProblem.fromDioException(error);
   if (problem.isNetworkFailure) return PhotoFailure.network;
-  if (problem.matchesAnyCode(const [
-    ApiErrorCodes.mediaFileTooLarge,
-    ApiErrorCodes.requestPayloadTooLarge,
-  ])) {
+  final mapped = _photoFailuresByCode[problem.code];
+  if (mapped != null) return mapped;
+  // Nginx/gateway can reject an oversized upload before the API builds JSON.
+  if (problem.code == null && problem.status == 413) {
     return PhotoFailure.tooLarge;
   }
-  if (problem.matchesAnyCode(const [
-    ApiErrorCodes.mediaMimeNotAllowed,
-    ApiErrorCodes.mediaFileUnreadable,
-    ApiErrorCodes.mediaFileRequired,
-  ])) {
-    return PhotoFailure.unsupportedType;
-  }
-  if (problem.matchesAnyCode(const [
-    ApiErrorCodes.authForbidden,
-    ApiErrorCodes.authUnauthenticated,
-  ])) {
-    return PhotoFailure.permissionDenied;
-  }
-  return switch (problem.status) {
-    413 => PhotoFailure.tooLarge,
-    400 => PhotoFailure.unsupportedType,
-    403 => PhotoFailure.permissionDenied,
-    _ => PhotoFailure.unexpected,
-  };
+  return PhotoFailure.unexpected;
 }

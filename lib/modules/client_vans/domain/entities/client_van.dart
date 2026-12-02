@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import 'package:vanep_mobile/core/domain/school_shift.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 
 class ClientVanDriver extends Equatable {
   const ClientVanDriver({
@@ -61,40 +62,6 @@ class ClientVanVehicle extends Equatable {
   ];
 }
 
-class ClientVanContract extends Equatable {
-  const ClientVanContract({
-    required this.token,
-    required this.status,
-    this.startsOn,
-    this.endsOn,
-    this.totalAmount,
-    this.installments,
-    this.installmentAmount,
-    this.dueDay,
-  });
-
-  final String token;
-  final String status;
-  final DateTime? startsOn;
-  final DateTime? endsOn;
-  final double? totalAmount;
-  final int? installments;
-  final double? installmentAmount;
-  final int? dueDay;
-
-  @override
-  List<Object?> get props => [
-    token,
-    status,
-    startsOn,
-    endsOn,
-    totalAmount,
-    installments,
-    installmentAmount,
-    dueDay,
-  ];
-}
-
 class ClientVanDependent extends Equatable {
   const ClientVanDependent({
     required this.token,
@@ -143,7 +110,7 @@ class ClientVan extends Equatable {
   final String status;
   final ClientVanDriver driver;
   final ClientVanVehicle? vehicle;
-  final ClientVanContract? contract;
+  final Contract? contract;
   final List<ClientVanDependent> dependents;
 
   bool get isActive =>

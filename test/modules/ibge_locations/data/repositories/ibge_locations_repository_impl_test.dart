@@ -39,9 +39,8 @@ void main() {
   });
 
   test('CEP 200 returns the mapped lookup', () async {
-    when(
-      () => remote.lookupCep(any()),
-    ).thenAnswer((_) async => fakeCepLookup());
+    when(() => remote.lookupCep(any()))
+        .thenAnswer((_) async => fakeCepLookup());
 
     final result = await repository.lookupCep('72120120');
 
@@ -49,10 +48,14 @@ void main() {
     expect(result.valueOrNull, fakeCepLookup());
   });
 
-  test('CEP 400 is invalidFormat', () async {
-    when(
-      () => remote.lookupCep(any()),
-    ).thenThrow(ibgeHttpFailure(path: '/api/cep/abc', statusCode: 400));
+  test('CEP 400 cep.invalid is invalidFormat', () async {
+    when(() => remote.lookupCep(any())).thenThrow(
+      ibgeHttpFailure(
+        path: '/api/cep/abc',
+        statusCode: 400,
+        data: const {'code': 'cep.invalid'},
+      ),
+    );
 
     final result = await repository.lookupCep('abc');
 
@@ -87,30 +90,51 @@ void main() {
     expect(result.errorOrNull, CepFailure.cityNotInCatalog);
   });
 
-  test('CEP 404 without a body is notFound', () async {
-    when(
-      () => remote.lookupCep(any()),
-    ).thenThrow(ibgeHttpFailure(path: '/api/cep/00000000', statusCode: 404));
+  test('CEP with unknown code or without body is unexpected', () async {
+    when(() => remote.lookupCep(any())).thenThrow(
+      ibgeHttpFailure(
+        path: '/api/cep/00000000',
+        statusCode: 404,
+        data: const {'code': 'unknown.code'},
+      ),
+    );
 
-    final result = await repository.lookupCep('00000000');
+    expect(
+      (await repository.lookupCep('00000000')).errorOrNull,
+      CepFailure.unexpected,
+    );
 
-    expect(result.errorOrNull, CepFailure.notFound);
+    when(() => remote.lookupCep(any()))
+        .thenThrow(ibgeHttpFailure(path: '/api/cep/00000000', statusCode: 404));
+
+    expect(
+      (await repository.lookupCep('00000000')).errorOrNull,
+      CepFailure.unexpected,
+    );
   });
 
-  test('CEP 429 is rateLimited', () async {
-    when(
-      () => remote.lookupCep(any()),
-    ).thenThrow(ibgeHttpFailure(path: '/api/cep/72120120', statusCode: 429));
+  test('CEP 429 cep.rate_limited is rateLimited', () async {
+    when(() => remote.lookupCep(any())).thenThrow(
+      ibgeHttpFailure(
+        path: '/api/cep/72120120',
+        statusCode: 429,
+        data: const {'code': 'cep.rate_limited'},
+      ),
+    );
 
     final result = await repository.lookupCep('72120120');
 
     expect(result.errorOrNull, CepFailure.rateLimited);
   });
 
-  test('CEP 503 is unavailable', () async {
-    when(
-      () => remote.lookupCep(any()),
-    ).thenThrow(ibgeHttpFailure(path: '/api/cep/72120120', statusCode: 503));
+  test('CEP 503 cep.lookup_failed is unavailable', () async {
+    when(() => remote.lookupCep(any())).thenThrow(
+      ibgeHttpFailure(
+        path: '/api/cep/72120120',
+        statusCode: 503,
+        data: const {'code': 'cep.lookup_failed'},
+      ),
+    );
 
     final result = await repository.lookupCep('72120120');
 
@@ -158,12 +182,11 @@ void main() {
     final result = await repository.listCities(uf: 'DF', page: 0, size: 20);
 
     expect(result.valueOrNull, page);
-    verify(
-      () => remote.listCities(uf: 'DF', search: null, page: 0, size: 20),
-    ).called(1);
+    verify(() => remote.listCities(uf: 'DF', search: null, page: 0, size: 20))
+        .called(1);
   });
 
-  test('cities with an unknown uf 404 is ufNotFound', () async {
+  test('cities with an unknown uf state.uf.not_found is ufNotFound', () async {
     when(
       () => remote.listCities(
         uf: 'XX',
@@ -171,10 +194,37 @@ void main() {
         page: any(named: 'page'),
         size: any(named: 'size'),
       ),
-    ).thenThrow(ibgeHttpFailure(path: '/api/cities', statusCode: 404));
+    ).thenThrow(
+      ibgeHttpFailure(
+        path: '/api/cities',
+        statusCode: 404,
+        data: const {'code': 'state.uf.not_found'},
+      ),
+    );
 
     final result = await repository.listCities(uf: 'XX', page: 0, size: 20);
 
     expect(result.errorOrNull, IbgeLocationsFailure.ufNotFound);
+  });
+
+  test('cities with unknown code maps to unexpected', () async {
+    when(
+      () => remote.listCities(
+        uf: 'XX',
+        search: any(named: 'search'),
+        page: any(named: 'page'),
+        size: any(named: 'size'),
+      ),
+    ).thenThrow(
+      ibgeHttpFailure(
+        path: '/api/cities',
+        statusCode: 404,
+        data: const {'code': 'unknown.code'},
+      ),
+    );
+
+    final result = await repository.listCities(uf: 'XX', page: 0, size: 20);
+
+    expect(result.errorOrNull, IbgeLocationsFailure.unexpected);
   });
 }

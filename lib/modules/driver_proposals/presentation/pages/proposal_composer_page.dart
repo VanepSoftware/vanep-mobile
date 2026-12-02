@@ -1,22 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/core/domain/document_situation.dart';
 import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
+import 'package:vanep_mobile/core/formatters/document_situation_label.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_installment_price.dart';
+import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/offer_eligibility.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/proposal_composer_setup.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/formatters/driver_proposals_labels.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/proposal_blocked_sheet.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_van_seats.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/proposal_composer_fields.dart';
+import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_policy.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_cancellation_policy.dart';
@@ -29,9 +37,39 @@ import 'package:vanep_mobile/core/ui/vanep_schedule_editor.dart';
 const proposalLatestEndWindow = Duration(days: 800);
 
 class ProposalComposerActions {
-  const ProposalComposerActions({required this.onRegisterVan});
+  const ProposalComposerActions({
+    required this.onRegisterVan,
+    required this.onOpenPersonalAddress,
+    required this.onOpenPersonalDocuments,
+    required this.onOpenVanDocuments,
+  });
 
   final Future<void> Function() onRegisterVan;
+  final Future<void> Function() onOpenPersonalAddress;
+  final Future<void> Function() onOpenPersonalDocuments;
+  final Future<void> Function(DriverVan van) onOpenVanDocuments;
+}
+
+Future<void> openDocumentsOfBlockedSend(
+  BuildContext context, {
+  required ProposalComposerActions actions,
+  required List<BlockedCredential> blocked,
+}) async {
+  final cubit = context.read<ProposalComposerCubit>();
+  if (!await showProposalBlockedSheet(context, blocked)) return;
+  final van = vanOfBlockedSend(blocked);
+  if (van == null) {
+    await actions.onOpenPersonalDocuments();
+  } else {
+    await actions.onOpenVanDocuments(van);
+  }
+  await cubit.refreshCompliance();
+}
+
+DriverVan? vanOfBlockedSend(List<BlockedCredential> blocked) {
+  if (blocked.isEmpty) return null;
+  if (blocked.any((credential) => credential.van == null)) return null;
+  return blocked.first.van;
 }
 
 String? errorTextOf(
@@ -53,7 +91,10 @@ class ProposalComposerPage extends StatelessWidget {
   void onStateChanged(BuildContext context, ProposalComposerState state) {
     final l10n = AppLocalizations.of(context)!;
     final failure = state.failure;
-    if (state.sentProposal != null) {
+    final blocked = state.blockedCredentials;
+    if (blocked != null) {
+      openDocumentsOfBlockedSend(context, actions: actions, blocked: blocked);
+    } else if (state.sentProposal != null) {
       VanepFeedback.showInfo(context, l10n.proposalComposerSent);
       Navigator.of(context).pop(ProposalComposerOutcome.sent);
     } else if (failure != null && state.isReady) {
@@ -75,7 +116,8 @@ class ProposalComposerPage extends StatelessWidget {
     return BlocConsumer<ProposalComposerCubit, ProposalComposerState>(
       listenWhen: (previous, current) =>
           current.sentProposal != previous.sentProposal ||
-          current.failure != previous.failure,
+          current.failure != previous.failure ||
+          current.blockedCredentials != previous.blockedCredentials,
       listener: onStateChanged,
       builder: (context, state) {
         final setup = state.setup;
@@ -137,9 +179,82 @@ class ProposalComposerBody extends StatelessWidget {
     final showsNames = draft.items.length > 1;
     final startsOn = draft.startsOn;
 
+    final reviewIssues = setup.reviewIssues;
+    final sendBlockers = setup.sendBlockers;
+    final vanSwap = setup.vanSwap;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
+        if (vanSwap != null) ...[
+          VanepNoticeBanner(
+            icon: Icons.swap_horiz,
+            message: l10n.proposalComposerVanSwapped(
+              formatDriverVan(l10n, vanSwap.previous),
+              documentSituationInSentence(
+                l10n,
+                vanSwap.reason.type,
+                vanSwap.reason.situation,
+              ),
+              formatDriverVan(l10n, vanSwap.chosen),
+            ),
+          ),
+          const SizedBox(height: detailSectionSpacing),
+        ],
+        if (setup.lacksPersonalAddress) ...[
+          VanepNoticeBanner(
+            icon: Icons.home_outlined,
+            title: l10n.proposalComposerAddressTitle,
+            message: l10n.proposalComposerAddressMessage,
+            onTapHint: l10n.proposalComposerAddressAction,
+            onTap: () async {
+              await actions.onOpenPersonalAddress();
+              await cubit.refreshPersonalAddress();
+            },
+          ),
+          const SizedBox(height: detailSectionSpacing),
+        ],
+        if (sendBlockers.isNotEmpty) ...[
+          ComposerBlockedCard(
+            blockers: sendBlockers,
+            onTap: () async {
+              final van = vanToResolve(sendBlockers);
+              if (van == null) {
+                await actions.onOpenPersonalDocuments();
+              } else {
+                await actions.onOpenVanDocuments(van);
+              }
+              await cubit.refreshCompliance();
+            },
+          ),
+          const SizedBox(height: detailSectionSpacing),
+        ],
+        if (reviewIssues.isNotEmpty) ...[
+          VanepNoticeBanner(
+            icon: Icons.hourglass_top,
+            title: reviewIssues.length == 1
+                ? documentSituationLabel(
+                    l10n,
+                    reviewIssues.single.type,
+                    DocumentSituation.inReview,
+                  )
+                : l10n.proposalComposerReviewMany,
+            message: l10n.proposalComposerReviewMessage,
+          ),
+          const SizedBox(height: detailSectionSpacing),
+        ],
+        ComposerVanSection(
+          setup: setup,
+          onRegisterVan: () async {
+            await actions.onRegisterVan();
+            await cubit.refreshVans();
+            await cubit.refreshCompliance();
+          },
+          onResolve: (van) async {
+            await actions.onOpenVanDocuments(van);
+            await cubit.refreshCompliance();
+          },
+        ),
+        const SizedBox(height: detailSectionSpacing),
         DetailSection(
           title: l10n.proposalComposerValuesTitle,
           child: Column(
@@ -240,14 +355,6 @@ class ProposalComposerBody extends StatelessWidget {
           ),
           const SizedBox(height: detailSectionSpacing),
         ],
-        ComposerVanSection(
-          setup: setup,
-          onRegisterVan: () async {
-            await actions.onRegisterVan();
-            await cubit.refreshVans();
-          },
-        ),
-        const SizedBox(height: detailSectionSpacing),
         ComposerConditionsSection(draft: draft),
         const SizedBox(height: detailSectionSpacing),
         ComposerValiditySection(draft: draft, errors: errors),
@@ -331,27 +438,69 @@ class ComposerItemSchedule extends StatelessWidget {
   }
 }
 
+// The driver's own documents come first; only when none is left does the card
+// lead to the van whose documents still block the sending.
+DriverVan? vanToResolve(List<SendBlocker> blockers) {
+  if (blockers.any((blocker) => blocker.van == null)) return null;
+  return blockers.first.van;
+}
+
+String sendBlockersTitle(AppLocalizations l10n, List<SendBlocker> blockers) {
+  final count = blockers.length;
+  final situations = {for (final blocker in blockers) blocker.issue.situation};
+  if (situations.length != 1) return l10n.proposalComposerBlockedMixed(count);
+  return switch (situations.single) {
+    DocumentSituation.expired => l10n.proposalComposerBlockedExpired(count),
+    DocumentSituation.rejected => l10n.proposalComposerBlockedRejected(count),
+    DocumentSituation.missing => l10n.proposalComposerBlockedMissing(count),
+    DocumentSituation.inReview => l10n.proposalComposerBlockedMixed(count),
+  };
+}
+
+class ComposerBlockedCard extends StatelessWidget {
+  const ComposerBlockedCard({
+    required this.blockers,
+    required this.onTap,
+    super.key,
+  });
+
+  final List<SendBlocker> blockers;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return VanepNoticeBanner(
+      icon: Icons.error,
+      title: sendBlockersTitle(l10n, blockers),
+      message: l10n.proposalComposerDriverBlockedMessage,
+      onTap: onTap,
+    );
+  }
+}
+
 class ComposerVanSection extends StatelessWidget {
   const ComposerVanSection({
     required this.setup,
     required this.onRegisterVan,
+    required this.onResolve,
     super.key,
   });
 
   final ProposalComposerSetup setup;
   final VoidCallback onRegisterVan;
+  final void Function(DriverVan van) onResolve;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<ProposalComposerCubit>();
-    final selected = setup.draft.vehicleToken;
-    return DetailSection(
-      title: l10n.proposalComposerVanTitle,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (setup.hasNoVan) ...[
+    if (setup.hasNoVan) {
+      return DetailSection(
+        title: l10n.proposalComposerVanTitle,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             DetailNotice(
               icon: Icons.warning_amber_rounded,
               text: l10n.proposalComposerNoVan,
@@ -364,21 +513,254 @@ class ComposerVanSection extends StatelessWidget {
                 onPressed: onRegisterVan,
               ),
             ),
-          ] else if (setup.choosesVan) ...[
-            if (selected == null)
-              DetailNotice(text: l10n.proposalComposerChooseVan),
-            for (final van in setup.vans)
-              ProposalChoiceOption(
-                label: formatDriverVan(l10n, van),
-                isSelected: van.token == selected,
-                onTap: () => cubit.chooseVehicle(van.token),
-              ),
-          ] else
-            DetailNotice(
-              icon: Icons.airport_shuttle_outlined,
-              text: formatDriverVan(l10n, setup.vans.single),
+          ],
+        ),
+      );
+    }
+    final chosen = setup.chosenVan;
+    final seats = setup.requestedShiftSeats;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ProposalsSectionTitle(title: l10n.proposalComposerVanTitle),
+        ComposerVanSelect(
+          setup: setup,
+          onChoose: (van) => cubit.chooseVehicle(van.token),
+          onResolve: onResolve,
+        ),
+        if (chosen != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+            child: Text(
+              l10n.driverProfileVanCapacity(chosen.capacity),
+              style: context.typography.cardSubtitle.copyWith(fontSize: 12),
             ),
+          ),
+        if (seats.isNotEmpty) DriverVanVacancies(seats: seats),
+      ],
+    );
+  }
+}
+
+class ComposerVanSelect extends StatefulWidget {
+  const ComposerVanSelect({
+    required this.setup,
+    required this.onChoose,
+    required this.onResolve,
+    super.key,
+  });
+
+  final ProposalComposerSetup setup;
+  final ValueChanged<DriverVan> onChoose;
+  final ValueChanged<DriverVan> onResolve;
+
+  @override
+  State<ComposerVanSelect> createState() => ComposerVanSelectState();
+}
+
+class ComposerVanSelectState extends State<ComposerVanSelect> {
+  final MenuController menu = MenuController();
+  bool isOpen = false;
+
+  void toggle() => menu.isOpen ? menu.close() : menu.open();
+
+  void choose(DriverVan van) {
+    menu.close();
+    widget.onChoose(van);
+  }
+
+  void resolve(DriverVan van) {
+    menu.close();
+    widget.onResolve(van);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final palette = context.palette;
+    final setup = widget.setup;
+    final chosen = setup.chosenVan;
+    return LayoutBuilder(
+      builder: (context, constraints) => MenuAnchor(
+        controller: menu,
+        alignmentOffset: const Offset(0, 6),
+        onOpen: () => setState(() => isOpen = true),
+        onClose: () => setState(() => isOpen = false),
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(palette.card),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+          shadowColor: WidgetStatePropertyAll(palette.shadow),
+          elevation: const WidgetStatePropertyAll(8),
+          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(VanepTheme.cardRadius),
+              side: BorderSide(color: palette.cardBorder),
+            ),
+          ),
+        ),
+        menuChildren: [
+          SizedBox(
+            width: constraints.maxWidth,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (index, van) in setup.vans.indexed) ...[
+                  if (index > 0) Divider(height: 1, color: palette.divider),
+                  ComposerVanOption(
+                    van: van,
+                    issues: setup.blockingIssuesOf(van),
+                    isSelected: van.token == chosen?.token,
+                    onChoose: () => choose(van),
+                    onResolve: () => resolve(van),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
+        builder: (context, controller, child) => Semantics(
+          button: true,
+          expanded: isOpen,
+          child: InkWell(
+            onTap: toggle,
+            borderRadius: BorderRadius.circular(10),
+            child: InputDecorator(
+              isFocused: isOpen,
+              decoration: vanepInputDecoration(
+                context,
+                prefixIcon: Icons.airport_shuttle,
+                suffixIcon: Icon(
+                  isOpen ? Icons.expand_less : Icons.expand_more,
+                  color: palette.textSecondary,
+                ),
+              ),
+              child: Text(
+                chosen == null
+                    ? l10n.proposalComposerChooseVan
+                    : l10n.proposalComposerVanName(chosen.model, chosen.plate),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.typography.fieldValue.copyWith(
+                  color: chosen == null ? palette.textMuted : null,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ComposerVanOption extends StatelessWidget {
+  const ComposerVanOption({
+    required this.van,
+    required this.issues,
+    required this.isSelected,
+    required this.onChoose,
+    required this.onResolve,
+    super.key,
+  });
+
+  final DriverVan van;
+  final List<CredentialIssue> issues;
+  final bool isSelected;
+  final VoidCallback? onChoose;
+  final VoidCallback onResolve;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isBlocked = issues.isNotEmpty;
+    final iconColor = isBlocked
+        ? context.palette.textMuted
+        : isSelected
+        ? context.palette.action
+        : context.palette.textSecondary;
+    return Semantics(
+      inMutuallyExclusiveGroup: !isBlocked,
+      checked: isBlocked ? null : isSelected,
+      button: isBlocked,
+      onTapHint: isBlocked ? l10n.proposalComposerVanResolve : null,
+      child: Material(
+        color: isSelected ? context.palette.actionSurface : Colors.transparent,
+        child: InkWell(
+          onTap: isBlocked ? onResolve : onChoose,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 62),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  Icon(Icons.airport_shuttle, size: 22, color: iconColor),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.proposalComposerVanName(van.model, van.plate),
+                          style: context.typography.cardTitle.copyWith(
+                            fontSize: 15,
+                            color: isBlocked
+                                ? context.palette.textMuted
+                                : context.palette.textPrimary,
+                          ),
+                        ),
+                        if (!isBlocked)
+                          Text(
+                            l10n.driverProfileVanCapacity(van.capacity),
+                            style: context.typography.cardSubtitle.copyWith(
+                              fontSize: 12,
+                            ),
+                          ),
+                        for (final issue in issues)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.error,
+                                  size: 15,
+                                  color: context.palette.dangerText,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    documentSituationLabel(
+                                      l10n,
+                                      issue.type,
+                                      issue.situation,
+                                    ),
+                                    style: context.typography.cardSubtitle
+                                        .copyWith(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: context.palette.dangerText,
+                                        ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (isBlocked)
+                    Icon(
+                      Icons.chevron_right,
+                      size: 22,
+                      color: context.palette.textMuted,
+                    )
+                  else if (isSelected)
+                    Icon(Icons.check, size: 22, color: context.palette.action),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -402,6 +784,7 @@ class ComposerConditionsSection extends StatelessWidget {
             key: const ValueKey('enrollment-fee'),
             label: l10n.proposalDetailEnrollmentFee,
             hintText: l10n.proposalAdjustmentOptional,
+            supportText: l10n.proposalComposerEnrollmentFeeSupport,
             cents: draft.enrollmentFeeCents,
             onChanged: cubit.changeEnrollmentFee,
           ),

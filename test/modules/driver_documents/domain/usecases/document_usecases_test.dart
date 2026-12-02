@@ -7,7 +7,7 @@ import 'package:vanep_mobile/modules/driver_documents/domain/repositories/docume
 import 'package:vanep_mobile/modules/driver_documents/domain/usecases/download_document_file.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/usecases/load_my_compliance.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/usecases/submit_document.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_type.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_upload.dart';
 
 import '../../../../core/media/document_capture_fixture.dart';

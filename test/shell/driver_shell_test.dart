@@ -9,10 +9,11 @@ import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/core/ui/vanep_bottom_nav.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/onboarding_step.dart';
-import 'package:vanep_mobile/modules/driver_service_areas/presentation/widgets/service_areas_onboarding_banner.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_cubit.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/conversations_inbox_cubit.dart';
+import 'package:vanep_mobile/modules/driver/domain/entities/driver_home_data.dart';
+import 'package:vanep_mobile/modules/driver/domain/repositories/driver_home_repository.dart';
 import 'package:vanep_mobile/modules/driver/presentation/cubit/driver_home_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_central/presentation/pages/van_central_tab.dart';
 import 'package:vanep_mobile/modules/driver_van_central/presentation/cubit/van_central_cubit.dart';
@@ -24,6 +25,10 @@ import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/pus
 import 'package:vanep_mobile/modules/push_notifications/presentation/cubit/push_navigation_cubit.dart';
 import 'package:vanep_mobile/shell/driver_shell.dart';
 
+import 'package:vanep_mobile/modules/notifications/presentation/pages/notifications_page.dart';
+
+import 'package:vanep_mobile/modules/driver_van_central/presentation/pages/van_assistants_page.dart';
+
 import '../modules/auth/auth_fixtures.dart';
 import '../modules/auth/presentation/auth_presentation_mocks.dart';
 import '../modules/conversations/conversations_fixtures.dart';
@@ -33,6 +38,38 @@ import '../modules/profile/profile_mocks.dart';
 import '../modules/push_notifications/push_notifications_fixtures.dart';
 import '../modules/driver_van_central/driver_van_central_mocks.dart';
 import '../modules/driver_van_central/driver_van_central_fixtures.dart';
+import '../modules/notifications/notifications_doubles.dart';
+
+class _StubHomeRepository implements DriverHomeRepository {
+  _StubHomeRepository(this.data);
+  final DriverHomeData data;
+  @override
+  Future<DriverHomeData> load() async => data;
+  @override
+  Future<void> startTrip(String tripId) async {}
+  @override
+  Future<void> confirmStop(StopConfirmation confirmation) async {}
+  @override
+  Future<void> submitRegistration() async {}
+}
+
+class _CountingHomeRepository implements DriverHomeRepository {
+  _CountingHomeRepository(this.data);
+  DriverHomeData data;
+  int loads = 0;
+  @override
+  Future<DriverHomeData> load() async {
+    loads++;
+    return data;
+  }
+
+  @override
+  Future<void> startTrip(String tripId) async {}
+  @override
+  Future<void> confirmStop(StopConfirmation confirmation) async {}
+  @override
+  Future<void> submitRegistration() async {}
+}
 
 Widget harness(
   DriverHomeCubit cubit,
@@ -47,6 +84,8 @@ Widget harness(
   Future<void> Function(BuildContext, DriverVan)? openVanStudents,
   Future<void> Function(BuildContext, DriverVan)? openVanDocuments,
   Future<void> Function(BuildContext)? openProfessionalData,
+  Future<void> Function(BuildContext)? openDocuments,
+  Future<void> Function(BuildContext)? openVanRegistration,
   PushNavigationCubit? pushNavigationCubit,
   Future<void> Function(BuildContext, ChatPushTarget)? openPushChat,
 }) {
@@ -81,9 +120,12 @@ Widget harness(
         profile: FakeUserProfile(pendingOnboardingSteps: pendingSteps),
         openServiceAreas: openServiceAreas ?? (_) async {},
         openMyVans: (_) async {},
-        openVanRegistration: (_) async {},
+        openVanRegistration: openVanRegistration ?? (_) async {},
         openVanStudents: openVanStudents ?? (_, _) async {},
         openVanDocuments: openVanDocuments ?? (_, _) async {},
+        openDocuments: openDocuments ?? (_) async {},
+        openPersonalData: (_) async {},
+        openPersonalAddress: (_) async {},
         openProfessionalData: openProfessionalData ?? (_) async {},
         openConversationChat: openConversationChat ?? (_, _) async {},
         proposalsActions: DriverProposalsTabActions(
@@ -167,9 +209,7 @@ void main() {
     expect(find.text('Vans'), findsWidgets);
   });
 
-  testWidgets('where you operate opens service areas and rereads profile', (
-    tester,
-  ) async {
+  testWidgets('where you operate opens service areas', (tester) async {
     var opened = false;
     await tester.pumpWidget(
       harness(
@@ -188,7 +228,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(opened, isTrue);
-    verify(() => authCubit.refreshSessionProfile()).called(1);
   });
 
   testWidgets('the Propostas tab loads and shows the negotiations', (
@@ -289,6 +328,9 @@ void main() {
     (tester) async {
       final centralCubit = readyVanCentralCubit();
       var opened = 0;
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 1800);
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         harness(
           cubit,
@@ -335,18 +377,18 @@ void main() {
     expect(opened, [testConversation]);
   });
 
-  testWidgets('the bell opens the notifications coming soon page', (
-    tester,
-  ) async {
+  testWidgets('the bell opens the notifications page', (tester) async {
+    final notifications = registerNotificationsCubitDouble();
     await tester.pumpWidget(harness(cubit, authCubit, profileSummaryCubit));
 
     await tester.tap(find.byTooltip('Notificações'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(VanepComingSoonPage), findsOneWidget);
+    expect(find.byType(NotificationsPage), findsOneWidget);
+    verify(notifications.load).called(1);
   });
 
-  testWidgets('offers the service areas screen when the step is pending', (
+  testWidgets('no service areas banner, even with the step pending', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -358,67 +400,70 @@ void main() {
       ),
     );
 
-    expect(find.byType(ServiceAreasOnboardingBanner), findsOneWidget);
+    expect(find.text('Falta dizer onde você atende'), findsNothing);
+    expect(find.text('Cadastrar agora'), findsNothing);
   });
 
-  testWidgets('does not offer it when nothing is pending', (tester) async {
-    await tester.pumpWidget(harness(cubit, authCubit, profileSummaryCubit));
+  group('registration home', () {
+    late DriverHomeCubit incompleteCubit;
+    late _CountingHomeRepository repository;
 
-    expect(find.byType(ServiceAreasOnboardingBanner), findsNothing);
-  });
+    setUp(() {
+      repository = _CountingHomeRepository(
+        const DriverHomeData(
+          registration: RegistrationStatus.incomplete,
+          progress: RegistrationProgress(),
+        ),
+      );
+      incompleteCubit = DriverHomeCubit(repository: repository);
+    });
 
-  testWidgets('skipping keeps full access to the app', (tester) async {
-    await tester.pumpWidget(
-      harness(
-        cubit,
-        authCubit,
-        profileSummaryCubit,
-        pendingSteps: const [OnboardingStep.serviceArea],
-      ),
-    );
+    tearDown(() => incompleteCubit.close());
 
-    await tester.tap(find.text('Depois'));
-    await tester.pumpAndSettle();
+    testWidgets('the Documents shortcut opens M0 and reloads the home', (
+      tester,
+    ) async {
+      var opened = 0;
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 1800);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        harness(
+          incompleteCubit,
+          authCubit,
+          profileSummaryCubit,
+          openDocuments: (_) async => opened++,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final loadsBefore = repository.loads;
 
-    expect(find.byType(ServiceAreasOnboardingBanner), findsNothing);
-    expect(find.text('Olá, Ana!'), findsOneWidget);
-  });
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Documentos'));
+      await tester.pumpAndSettle();
 
-  testWidgets('accepting opens the service areas screen', (tester) async {
-    var opened = false;
-    await tester.pumpWidget(
-      harness(
-        cubit,
-        authCubit,
-        profileSummaryCubit,
-        pendingSteps: const [OnboardingStep.serviceArea],
-        openServiceAreas: (_) async => opened = true,
-      ),
-    );
+      expect(opened, 1);
+      expect(repository.loads, loadsBefore + 1);
+    });
 
-    await tester.tap(find.text('Cadastrar agora'));
-    await tester.pumpAndSettle();
+    testWidgets('Continuar opens the current step', (tester) async {
+      var registrations = 0;
+      await tester.pumpWidget(
+        harness(
+          incompleteCubit,
+          authCubit,
+          profileSummaryCubit,
+          openVanRegistration: (_) async => registrations++,
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(opened, isTrue);
-  });
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sua van'));
+      await tester.pumpAndSettle();
 
-  testWidgets('rereads the pending steps after the areas screen closes', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      harness(
-        cubit,
-        authCubit,
-        profileSummaryCubit,
-        pendingSteps: const [OnboardingStep.serviceArea],
-        openServiceAreas: (_) async {},
-      ),
-    );
-
-    await tester.tap(find.text('Cadastrar agora'));
-    await tester.pumpAndSettle();
-
-    verify(() => authCubit.refreshSessionProfile()).called(1);
+      expect(registrations, 2);
+    });
   });
 
   group('push notification targets', () {
@@ -474,5 +519,69 @@ void main() {
         verify(() => negotiationsCubit.load()).called(1);
       });
     }
+  });
+
+  testWidgets(
+    'tapping Adicionar alunos on home opens Alunos coming soon page',
+    (tester) async {
+      final approvedCubit = DriverHomeCubit(
+        repository: _StubHomeRepository(
+          const DriverHomeData(registration: RegistrationStatus.approved),
+        ),
+      );
+      addTearDown(approvedCubit.close);
+
+      await tester.pumpWidget(
+        harness(approvedCubit, authCubit, profileSummaryCubit),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Adicionar alunos'));
+      await tester.tap(find.text('Adicionar alunos'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(VanepComingSoonPage), findsOneWidget);
+    },
+  );
+
+  testWidgets('the Auxiliares shortcut on home opens the assistant team', (
+    tester,
+  ) async {
+    final approvedCubit = DriverHomeCubit(
+      repository: _StubHomeRepository(
+        const DriverHomeData(registration: RegistrationStatus.approved),
+      ),
+    );
+    addTearDown(approvedCubit.close);
+    final centralCubit = readyVanCentralCubit();
+
+    await tester.pumpWidget(
+      harness(
+        approvedCubit,
+        authCubit,
+        profileSummaryCubit,
+        vanCentralCubit: centralCubit,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final shortcut = find.text('Auxiliares');
+    await tester.scrollUntilVisible(
+      shortcut,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(shortcut);
+    await tester.pumpAndSettle();
+    await tester.tap(shortcut);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(VanAssistantsPage), findsOneWidget);
+    expect(find.byType(VanepComingSoonPage), findsNothing);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    verify(() => centralCubit.refresh()).called(1);
   });
 }

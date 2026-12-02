@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
 
@@ -69,6 +71,14 @@ class ApiProblem extends Equatable {
 
   bool matchesAnyCode(Iterable<String> targets) => targets.any(matchesCode);
 
+  T? resolveByCode<T>(Map<String, T> byCode) {
+    for (final error in errors) {
+      final matched = byCode[error.code];
+      if (matched != null) return matched;
+    }
+    return byCode[code];
+  }
+
   DateTime? readDateTimeExtra(String key) {
     final value = extras[key];
     if (value is DateTime) return value;
@@ -88,20 +98,24 @@ class ApiProblem extends Equatable {
   }
 
   factory ApiProblem.fromResponseBody(Object? body, {int? statusCode}) {
-    if (body is! Map) {
+    final normalized = _decodeBodyMap(body);
+    if (normalized == null) {
       return ApiProblem(status: statusCode);
     }
 
     final parsedStatus =
         statusCode ??
-        (body['status'] is num ? (body['status'] as num).toInt() : null);
-    final code = _readNonEmptyString(body['code']);
-    final detail = _readString(body['detail']) ?? _readString(body['message']);
-    final field = _readNonEmptyString(body['field']);
-    final title = _readString(body['title']);
-    final errors = _parseFieldErrors(body['errors']);
+        (normalized['status'] is num
+            ? (normalized['status'] as num).toInt()
+            : null);
+    final code = _readNonEmptyString(normalized['code']);
+    final detail =
+        _readString(normalized['detail']) ?? _readString(normalized['message']);
+    final field = _readNonEmptyString(normalized['field']);
+    final title = _readString(normalized['title']);
+    final errors = _parseFieldErrors(normalized['errors']);
     final extras = <String, Object?>{};
-    for (final entry in body.entries) {
+    for (final entry in normalized.entries) {
       final key = entry.key;
       if (key is String && !_standardProblemKeys.contains(key)) {
         extras[key] = entry.value;
@@ -129,6 +143,17 @@ class ApiProblem extends Equatable {
     errors,
     extras,
   ];
+}
+
+Map<Object?, Object?>? _decodeBodyMap(Object? body) {
+  if (body is Map) return body;
+  if (body is! List<int>) return null;
+  try {
+    final decoded = jsonDecode(utf8.decode(body));
+    return decoded is Map ? decoded : null;
+  } on FormatException {
+    return null;
+  }
 }
 
 String? _readNonEmptyString(Object? value) {

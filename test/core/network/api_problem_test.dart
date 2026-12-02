@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/network/api_error_codes.dart';
@@ -102,5 +104,19 @@ void main() {
     expect(blankCode.code, isNull);
     expect(blankCode.detail, isNull);
     expect(blankCode.detailText, isEmpty);
+  });
+
+  test('decodes UTF-8 JSON bytes from ResponseType.bytes errors', () {
+    final bytes = utf8.encode(
+      jsonEncode({
+        'code': ApiErrorCodes.validationFailed,
+        'detail': 'Bytes problem.',
+      }),
+    );
+    final problem = ApiProblem.fromResponseBody(bytes, statusCode: 400);
+
+    expect(problem.status, 400);
+    expect(problem.code, ApiErrorCodes.validationFailed);
+    expect(problem.detailText, 'Bytes problem.');
   });
 }

@@ -36,6 +36,21 @@ void main() {
       remote = VanCentralRemoteDataSource(dio: dio, environment: environment);
     });
 
+    test('reads the occupancy of one van through its token', () async {
+      when(
+        () => dio.get<Map<String, dynamic>>(
+          any(),
+          queryParameters: {'vehicleToken': 'van-1'},
+        ),
+      ).thenAnswer(
+        (_) async => okResponse(Map<String, dynamic>.of(occupancyJson)),
+      );
+
+      final occupancy = await remote.fetchVanOccupancy('van-1');
+
+      expect(occupancy.students, 28);
+    });
+
     test('reads the occupancy per shift of the signed-in driver', () async {
       when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
         (_) async => okResponse(Map<String, dynamic>.of(occupancyJson)),
@@ -77,38 +92,30 @@ void main() {
       ]);
     });
 
-    test(
-      'reads whether the driver accepts students and the base price',
-      () async {
-        when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
-          (_) async => okResponse(Map<String, dynamic>.of(driverMeJson)),
-        );
-
-        final attendance = await remote.fetchAttendance();
-
-        expect(attendance.acceptingStudents, isTrue);
-        expect(attendance.basePriceCents, 32050);
-        verify(
-          () => dio.get<Map<String, dynamic>>(
-            'http://10.0.2.2:8080/api/drivers/me',
-          ),
-        ).called(1);
-      },
-    );
-
-    test('a driver without a base price has none', () async {
+    test('reads whether the driver accepts students', () async {
       when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
-        (_) async => okResponse(<String, dynamic>{
-          ...driverMeJson,
-          'available': false,
-          'basePrice': null,
-        }),
+        (_) async => okResponse(Map<String, dynamic>.of(driverMeJson)),
+      );
+
+      final attendance = await remote.fetchAttendance();
+
+      expect(attendance.acceptingStudents, isTrue);
+      verify(
+        () => dio.get<Map<String, dynamic>>(
+          'http://10.0.2.2:8080/api/drivers/me',
+        ),
+      ).called(1);
+    });
+
+    test('a driver that stopped accepting students reads as closed', () async {
+      when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
+        (_) async =>
+            okResponse(<String, dynamic>{...driverMeJson, 'available': false}),
       );
 
       final attendance = await remote.fetchAttendance();
 
       expect(attendance.acceptingStudents, isFalse);
-      expect(attendance.basePriceCents, isNull);
     });
 
     test('replaces the availability with a full body', () async {
@@ -149,6 +156,9 @@ void main() {
         VanAssistantStatus.active,
         VanAssistantStatus.pending,
       ]);
+      expect(assistants.first.email, 'marcos@vanep.test');
+      expect(assistants.first.activatedAt, DateTime.utc(2026, 10, 1, 12));
+      expect(assistants.last.activatedAt, isNull);
       verify(
         () => dio.get<List<dynamic>>('http://10.0.2.2:8080/api/assistants'),
       ).called(1);
@@ -168,6 +178,15 @@ void main() {
       when(() => remote.fetchOccupancy()).thenAnswer((_) async => occupancyDto);
 
       final result = await repository.findOccupancy();
+
+      expect(result.valueOrNull, occupancyDto);
+    });
+
+    test('returns the occupancy of one van', () async {
+      when(() => remote.fetchVanOccupancy('van-1'))
+          .thenAnswer((_) async => occupancyDto);
+
+      final result = await repository.findVanOccupancy('van-1');
 
       expect(result.valueOrNull, occupancyDto);
     });
