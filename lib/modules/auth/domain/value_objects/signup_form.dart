@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:vanep_mobile/core/domain/cnpj.dart';
 import 'package:vanep_mobile/core/domain/cpf.dart';
 import 'package:vanep_mobile/core/domain/gender.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/account_field.dart';
@@ -41,7 +42,7 @@ class SignupForm extends Equatable {
 
   String get phoneDigits => extractDigits(phone);
 
-  String get cnpjDigits => extractDigits(cnpj);
+  String get cnpjDigits => extractCnpjDigits(cnpj);
 
   int? get experienceYearsValue => int.tryParse(experienceYears.trim());
 
@@ -137,6 +138,8 @@ Map<AccountField, AccountFieldIssue> driverIssuesOf(SignupForm form) {
     if (form.experienceYears.trim().isNotEmpty &&
         (experienceYears == null || experienceYears < 0))
       AccountField.experienceYears: AccountFieldIssue.invalid,
+    if (!isBlankOrCompleteCnpj(form.cnpj))
+      AccountField.cnpj: AccountFieldIssue.invalid,
   };
 }
 
