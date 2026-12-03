@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/core/network/api_error_codes.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
@@ -62,28 +63,60 @@ void main() {
   });
 
   group('failures', () {
-    DioException status(int? code) => DioException(
+    DioException problem(int status, {String? code}) => DioException(
       requestOptions: RequestOptions(),
-      response: code == null
-          ? null
-          : Response(requestOptions: RequestOptions(), statusCode: code),
+      response: Response(
+        requestOptions: RequestOptions(),
+        statusCode: status,
+        data: code == null
+            ? null
+            : {'status': status, 'code': code, 'detail': 'Detalhe da API'},
+      ),
     );
 
-    test('404 is an unknown invite', () {
+    test('family_invite.not_found is an unknown invite', () {
       expect(
-        familyInviteFailureFrom(status(404)),
+        familyInviteFailureFrom(
+          problem(404, code: ApiErrorCodes.familyInviteNotFound),
+        ),
         FamilyInviteFailure.notFound,
       );
     });
-    test('409 is a conflict', () {
+    for (final code in [
+      ApiErrorCodes.familyInviteAlreadyLinked,
+      ApiErrorCodes.familyInviteLinkBlocked,
+      ApiErrorCodes.familyInviteConcurrentRequest,
+    ]) {
+      test('$code is a conflict', () {
+        expect(
+          familyInviteFailureFrom(problem(409, code: code)),
+          FamilyInviteFailure.conflict,
+        );
+      });
+    }
+    test('another 404 code is not an unknown invite', () {
       expect(
-        familyInviteFailureFrom(status(409)),
-        FamilyInviteFailure.conflict,
+        familyInviteFailureFrom(
+          problem(404, code: ApiErrorCodes.clientProfileNotFound),
+        ),
+        FamilyInviteFailure.unexpected,
+      );
+    });
+    test('an unknown code is unexpected', () {
+      expect(
+        familyInviteFailureFrom(problem(400, code: 'validation.failed')),
+        FamilyInviteFailure.unexpected,
+      );
+    });
+    test('a response without body is unexpected', () {
+      expect(
+        familyInviteFailureFrom(problem(500)),
+        FamilyInviteFailure.unexpected,
       );
     });
     test('no response is a network failure', () {
       expect(
-        familyInviteFailureFrom(status(null)),
+        familyInviteFailureFrom(DioException(requestOptions: RequestOptions())),
         FamilyInviteFailure.network,
       );
     });
@@ -102,9 +135,8 @@ void main() {
         acceptFamilyInvite: AcceptFamilyInvite(invites),
         findMyDependents: FindMyDependents(dependents),
       );
-      when(
-        () => invites.preview('ABC123'),
-      ).thenAnswer((_) async => const Ok(preview));
+      when(() => invites.preview('ABC123'))
+          .thenAnswer((_) async => const Ok(preview));
       when(
         () => invites.accept(
           code: any(named: 'code'),
@@ -139,9 +171,8 @@ void main() {
     });
 
     test('an unknown code fails', () async {
-      when(
-        () => invites.preview('NOPE'),
-      ).thenAnswer((_) async => const Err(FamilyInviteFailure.notFound));
+      when(() => invites.preview('NOPE'))
+          .thenAnswer((_) async => const Err(FamilyInviteFailure.notFound));
       children([]);
 
       await cubit.validate('NOPE');
@@ -165,9 +196,8 @@ void main() {
 
       await cubit.accept();
 
-      verify(
-        () => invites.accept(code: 'ABC123', dependentToken: 'dep-1'),
-      ).called(1);
+      verify(() => invites.accept(code: 'ABC123', dependentToken: 'dep-1'))
+          .called(1);
       expect(cubit.state.accepted, isTrue);
     });
 
@@ -221,9 +251,8 @@ void main() {
       await tester.tap(find.text('Aceitar convite'));
       await tester.pumpAndSettle();
 
-      verify(
-        () => invites.accept(code: 'ABC123', dependentToken: 'dep-1'),
-      ).called(1);
+      verify(() => invites.accept(code: 'ABC123', dependentToken: 'dep-1'))
+          .called(1);
     });
   });
 }

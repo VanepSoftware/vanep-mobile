@@ -3607,6 +3607,7 @@
   "familyInviteNotFound": "We could not find this invite. Check the code or the link.",
   "familyInviteConflict": "This invite cannot be accepted right now. Talk to the driver.",
   "familyInviteNetwork": "Could not reach the server. Try again.",
+  "familyInviteUnexpected": "Something went wrong. Try again.",
   "dependentsDefaultBadge": "Default",
   "dependentsSetDefault": "Set as default",
   "dependentsDefaultUpdated": "Default dependent updated.",
