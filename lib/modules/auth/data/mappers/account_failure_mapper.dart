@@ -1,33 +1,35 @@
 import 'package:dio/dio.dart';
 
+import 'package:vanep_mobile/core/network/api_error_codes.dart';
+import 'package:vanep_mobile/core/network/api_problem.dart';
 import 'package:vanep_mobile/modules/auth/domain/failures/account_failure.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/account_field.dart';
-import 'package:vanep_mobile/modules/auth/data/dtos/auth_api_error_dto.dart';
 
 AccountFailure mapAccountFailure(DioException error) {
-  final response = error.response;
-  if (response == null) return NetworkAccountFailure(error.message);
-  if (response.statusCode == 429) return const TooManyRequestsAccountFailure();
-
-  final body = response.data;
-  if (body is! Map) {
-    return UnexpectedAccountFailure('http_${response.statusCode}');
+  final problem = ApiProblem.fromDioException(error);
+  if (problem.isNetworkFailure) return NetworkAccountFailure(error.message);
+  if (problem.hasCode(ApiErrorCodes.requestRateLimited) ||
+      (problem.code == null && problem.status == 429)) {
+    return const TooManyRequestsAccountFailure();
   }
-  final envelope = AuthApiErrorDto.fromJson(Map<String, Object?>.from(body));
-  return switch (envelope.code) {
-    'validation_error' => AccountValidationFailure(
-      rejectedFieldsOf(envelope.errors),
+
+  if (error.response?.data is! Map) {
+    return UnexpectedAccountFailure('http_${problem.status}');
+  }
+
+  return switch (problem.code) {
+    ApiErrorCodes.validationFailed => AccountValidationFailure(
+      rejectedFieldsOf(problem.errors, fallbackField: problem.field),
     ),
-    'email_duplicate' ||
-    'document_duplicate' ||
-    'phone_duplicate' => AccountValidationFailure(
-      duplicateFieldsOf(envelope.code, envelope.errors),
+    ApiErrorCodes.authSignupEmailDuplicate ||
+    ApiErrorCodes.authSignupDocumentDuplicate ||
+    ApiErrorCodes.authSignupPhoneDuplicate => AccountValidationFailure(
+      duplicateFieldsOf(problem.code, problem.errors),
     ),
-    'invalid_code' => const InvalidCodeAccountFailure(),
-    'invalid_signup_ticket' => const InvalidSignupTicketAccountFailure(),
-    final code => UnexpectedAccountFailure(
-      code ?? 'http_${response.statusCode}',
-    ),
+    ApiErrorCodes.authErrorInvalidCode => const InvalidCodeAccountFailure(),
+    ApiErrorCodes.authErrorInvalidSignupTicket =>
+      const InvalidSignupTicketAccountFailure(),
+    final code => UnexpectedAccountFailure(code ?? 'http_${problem.status}'),
   };
 }
 
@@ -35,7 +37,7 @@ AccountFailure mapAccountFailure(DioException error) {
 /// first one, so it still works if the list is missing.
 Map<AccountField, AccountFieldIssue> duplicateFieldsOf(
   String? code,
-  List<AuthApiFieldErrorDto> errors,
+  List<ApiProblemFieldError> errors,
 ) {
   final fromErrors = {
     for (final error in errors)
@@ -43,18 +45,24 @@ Map<AccountField, AccountFieldIssue> duplicateFieldsOf(
   };
   if (fromErrors.isNotEmpty) return fromErrors;
   final field = switch (code) {
-    'email_duplicate' => AccountField.email,
-    'document_duplicate' => AccountField.document,
+    ApiErrorCodes.authSignupEmailDuplicate => AccountField.email,
+    ApiErrorCodes.authSignupDocumentDuplicate => AccountField.document,
     _ => AccountField.phone,
   };
   return {field: AccountFieldIssue.duplicate};
 }
 
 Map<AccountField, AccountFieldIssue> rejectedFieldsOf(
-  List<AuthApiFieldErrorDto> errors,
-) {
-  return {
+  List<ApiProblemFieldError> errors, {
+  String? fallbackField,
+}) {
+  final mapped = {
     for (final error in errors)
       ?AccountField.fromApi(error.field): AccountFieldIssue.rejected,
   };
+  if (mapped.isEmpty && fallbackField != null) {
+    final parsed = AccountField.fromApi(fallbackField);
+    if (parsed != null) return {parsed: AccountFieldIssue.rejected};
+  }
+  return mapped;
 }

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
-import 'package:vanep_mobile/core/network/problem_detail.dart';
+import 'package:vanep_mobile/core/network/api_error_codes.dart';
+import 'package:vanep_mobile/core/network/api_problem.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/ibge_locations/domain/entities/brazilian_city.dart';
 import 'package:vanep_mobile/modules/ibge_locations/domain/entities/brazilian_state.dart';
@@ -11,28 +12,36 @@ import 'package:vanep_mobile/modules/ibge_locations/domain/failures/ibge_locatio
 import 'package:vanep_mobile/modules/ibge_locations/domain/repositories/ibge_locations_repository.dart';
 import 'package:vanep_mobile/modules/ibge_locations/data/datasources/ibge_locations_remote_datasource.dart';
 
+const Map<String, CepFailure> _cepFailuresByCode = {
+  ApiErrorCodes.cepInvalid: CepFailure.invalidFormat,
+  ApiErrorCodes.validationFailed: CepFailure.invalidFormat,
+  ApiErrorCodes.requestParameterInvalid: CepFailure.invalidFormat,
+  ApiErrorCodes.cepIbgeNotFound: CepFailure.cityNotInCatalog,
+  ApiErrorCodes.cepNotFound: CepFailure.notFound,
+  ApiErrorCodes.cepRateLimited: CepFailure.rateLimited,
+  ApiErrorCodes.requestRateLimited: CepFailure.rateLimited,
+  ApiErrorCodes.cepLookupFailed: CepFailure.unavailable,
+};
+
+const Map<String, IbgeLocationsFailure> _locationsFailuresByCode = {
+  ApiErrorCodes.cityUfRequired: IbgeLocationsFailure.ufMissing,
+  ApiErrorCodes.validationFailed: IbgeLocationsFailure.ufMissing,
+  ApiErrorCodes.requestParameterInvalid: IbgeLocationsFailure.ufMissing,
+  ApiErrorCodes.stateUfNotFound: IbgeLocationsFailure.ufNotFound,
+  ApiErrorCodes.stateNotFound: IbgeLocationsFailure.ufNotFound,
+};
+
 CepFailure cepFailureFrom(DioException exception) {
-  final status = exception.response?.statusCode;
-  if (status == null) return CepFailure.network;
-  if (status == 400) return CepFailure.invalidFormat;
-  if (status == 429) return CepFailure.rateLimited;
-  if (status == 503) return CepFailure.unavailable;
-  if (status == 404) {
-    final code = readProblemCode(exception.response?.data);
-    if (code == 'cep.ibge.not_found') {
-      return CepFailure.cityNotInCatalog;
-    }
-    return CepFailure.notFound;
-  }
-  return CepFailure.unexpected;
+  final problem = ApiProblem.fromDioException(exception);
+  if (problem.isNetworkFailure) return CepFailure.network;
+  return problem.resolveByCode(_cepFailuresByCode) ?? CepFailure.unexpected;
 }
 
 IbgeLocationsFailure ibgeLocationsFailureFrom(DioException exception) {
-  final status = exception.response?.statusCode;
-  if (status == null) return IbgeLocationsFailure.network;
-  if (status == 400) return IbgeLocationsFailure.ufMissing;
-  if (status == 404) return IbgeLocationsFailure.ufNotFound;
-  return IbgeLocationsFailure.unexpected;
+  final problem = ApiProblem.fromDioException(exception);
+  if (problem.isNetworkFailure) return IbgeLocationsFailure.network;
+  return problem.resolveByCode(_locationsFailuresByCode) ??
+      IbgeLocationsFailure.unexpected;
 }
 
 class IbgeLocationsRepositoryImpl implements IbgeLocationsRepository {

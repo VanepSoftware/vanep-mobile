@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import 'package:vanep_mobile/core/network/api_error_codes.dart';
+import 'package:vanep_mobile/core/network/api_problem.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/conversations/data/datasources/conversation_events_datasource.dart';
 import 'package:vanep_mobile/modules/conversations/data/datasources/conversation_remote_datasource.dart';
@@ -9,14 +11,25 @@ import 'package:vanep_mobile/modules/conversations/domain/failures/conversation_
 import 'package:vanep_mobile/modules/conversations/domain/repositories/conversation_repository.dart';
 import 'package:vanep_mobile/modules/conversations/domain/value_objects/conversation_realtime_event.dart';
 
+const Map<String, ConversationFailure> _failuresByCode = {
+  ApiErrorCodes.conversationNotFound: ConversationNotFoundFailure(),
+  ApiErrorCodes.requestRouteNotFound: ConversationNotFoundFailure(),
+  ApiErrorCodes.authForbidden: ConversationForbiddenFailure(),
+  ApiErrorCodes.authUnauthenticated: ConversationForbiddenFailure(),
+  ApiErrorCodes.validationFailed: ConversationMessageRejectedFailure(),
+  ApiErrorCodes.requestBodyUnreadable: ConversationMessageRejectedFailure(),
+  ApiErrorCodes.requestParameterInvalid: ConversationMessageRejectedFailure(),
+  ApiErrorCodes.conversationMessageBodyRequired:
+      ConversationMessageRejectedFailure(),
+  ApiErrorCodes.conversationMessageBodyTooLong:
+      ConversationMessageRejectedFailure(),
+};
+
 ConversationFailure conversationFailureFrom(DioException exception) {
-  return switch (exception.response?.statusCode) {
-    null => const ConversationNetworkFailure(),
-    400 => const ConversationMessageRejectedFailure(),
-    403 => const ConversationForbiddenFailure(),
-    404 => const ConversationNotFoundFailure(),
-    _ => const ConversationUnexpectedFailure(),
-  };
+  final problem = ApiProblem.fromDioException(exception);
+  if (problem.isNetworkFailure) return const ConversationNetworkFailure();
+  return problem.resolveByCode(_failuresByCode) ??
+      const ConversationUnexpectedFailure();
 }
 
 Future<Result<ConversationFailure, T>> guardConversationCall<T>(

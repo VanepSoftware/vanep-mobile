@@ -11,13 +11,17 @@ import '../fixtures/client_vans_fixture.dart';
 
 class _MockClientVansDataSource extends Mock implements ClientVansDataSource {}
 
-DioException _dioError(int? statusCode) {
+DioException _dioError(int? statusCode, {Object? data}) {
   final options = RequestOptions(path: '/api/client-drivers/me');
   return DioException(
     requestOptions: options,
     response: statusCode == null
         ? null
-        : Response<Object?>(requestOptions: options, statusCode: statusCode),
+        : Response<Object?>(
+            requestOptions: options,
+            statusCode: statusCode,
+            data: data,
+          ),
   );
 }
 
@@ -48,21 +52,35 @@ void main() {
     expect(result.valueOrNull, isEmpty);
   });
 
-  test('maps 401 and 403 responses to unauthenticated failure', () async {
-    when(dataSource.fetchMyVans).thenThrow(_dioError(403));
+  test(
+    'maps auth.forbidden and auth.unauthenticated to unauthenticated failure',
+    () async {
+      when(dataSource.fetchMyVans)
+          .thenThrow(_dioError(403, data: const {'code': 'auth.forbidden'}));
 
-    final result = await repository.findMyVans();
+      final result = await repository.findMyVans();
 
-    expect(result.errorOrNull, ClientVansFailure.unauthenticated);
-  });
+      expect(result.errorOrNull, ClientVansFailure.unauthenticated);
+    },
+  );
 
-  test('maps network dio errors to network failure', () async {
-    when(dataSource.fetchMyVans).thenThrow(_dioError(500));
+  test(
+    'maps dio without response to network and unknown code to unexpected',
+    () async {
+      when(dataSource.fetchMyVans).thenThrow(_dioError(null));
+      expect(
+        (await repository.findMyVans()).errorOrNull,
+        ClientVansFailure.network,
+      );
 
-    final result = await repository.findMyVans();
-
-    expect(result.errorOrNull, ClientVansFailure.network);
-  });
+      when(dataSource.fetchMyVans)
+          .thenThrow(_dioError(403, data: const {'code': 'unknown.code'}));
+      expect(
+        (await repository.findMyVans()).errorOrNull,
+        ClientVansFailure.unexpected,
+      );
+    },
+  );
 
   test('maps unexpected errors to unexpected failure', () async {
     when(dataSource.fetchMyVans).thenThrow(const FormatException('bad'));

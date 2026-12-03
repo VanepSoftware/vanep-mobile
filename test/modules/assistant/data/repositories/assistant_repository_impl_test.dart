@@ -76,26 +76,34 @@ void main() {
     });
 
     test('a 404 on the linked vans is unexpected', () async {
-      when(remote.fetchLinkedVans).thenThrow(_dioException(404));
+      when(remote.fetchLinkedVans).thenThrow(
+        _dioException(404, data: {'code': 'assistant.profile.not_found'}),
+      );
 
       final result = await repository.getLinkedVans();
 
       expect(result.errorOrNull, AssistantFailure.unexpected);
     });
 
-    test('returns Err(invalidInviteCode) when status is 404', () async {
-      when(() => remote.validateInvite(any())).thenThrow(_dioException(404));
+    test(
+      'returns Err(invalidInviteCode) for assistant.invite.not_found',
+      () async {
+        when(() => remote.validateInvite(any())).thenThrow(
+          _dioException(404, data: {'code': 'assistant.invite.not_found'}),
+        );
 
-      final result = await repository.validateInvite('UNKNOWN');
+        final result = await repository.validateInvite('UNKNOWN');
 
-      expect(result.errorOrNull, AssistantFailure.invalidInviteCode);
-    });
+        expect(result.errorOrNull, AssistantFailure.invalidInviteCode);
+      },
+    );
 
     test(
-      'returns Err(expiredInvite) when error payload indicates expiry',
+      'returns Err(expiredInvite) when error code indicates expiry',
       () async {
-        when(() => remote.validateInvite(any()))
-            .thenThrow(_dioException(400, data: {'code': 'invite_expired'}));
+        when(() => remote.validateInvite(any())).thenThrow(
+          _dioException(410, data: {'code': 'assistant.invite.expired'}),
+        );
 
         final result = await repository.validateInvite('EXPIRED');
 
@@ -123,7 +131,7 @@ void main() {
 
     test('returns Err(invalidPersonalData) when status is 400', () async {
       when(() => remote.registerWithInvite(any()))
-          .thenThrow(_dioException(400, data: {'code': 'validation_error'}));
+          .thenThrow(_dioException(400, data: {'code': 'validation.failed'}));
 
       final result = await repository.registerWithInvite(
         inviteToken: 'tok-invite',
@@ -157,8 +165,10 @@ void main() {
       expect(result.valueOrNull, hasLength(1));
     });
 
-    test('returns Err(unauthorized) when status is 401', () async {
-      when(() => remote.fetchLinkedVans()).thenThrow(_dioException(401));
+    test('returns Err(unauthorized) for auth.unauthenticated', () async {
+      when(
+        () => remote.fetchLinkedVans(),
+      ).thenThrow(_dioException(401, data: {'code': 'auth.unauthenticated'}));
 
       final result = await repository.getLinkedVans();
 
@@ -177,7 +187,9 @@ void main() {
     });
 
     test('reject maps an HTTP failure', () async {
-      when(() => remote.rejectInvite('invite')).thenThrow(_dioException(401));
+      when(
+        () => remote.rejectInvite('invite'),
+      ).thenThrow(_dioException(401, data: {'code': 'auth.unauthenticated'}));
 
       final result = await repository.rejectInvite('invite');
 

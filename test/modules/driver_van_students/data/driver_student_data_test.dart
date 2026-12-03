@@ -219,15 +219,36 @@ void main() {
     test('maps HTTP errors to failures', () async {
       final cases = <DioException, DriverStudentFailure>{
         statusError(null): const DriverStudentNetworkFailure(),
-        statusError(404): const DriverStudentNotFoundFailure(),
-        statusError(400, body: {'detail': 'Dados inválidos.'}):
-            const DriverStudentRejectedFailure(detail: 'Dados inválidos.'),
-        statusError(409, body: {'detail': 'Já juntado.'}):
-            const DriverStudentRejectedFailure(detail: 'Já juntado.'),
-        statusError(422, body: {'detail': 'Van inválida.'}):
-            const DriverStudentRejectedFailure(detail: 'Van inválida.'),
+        statusError(404, body: {'code': 'unlinked_passenger.not_found'}):
+            const DriverStudentNotFoundFailure(),
+        statusError(
+          400,
+          body: {'code': 'validation.failed', 'detail': 'Dados inválidos.'},
+        ): const DriverStudentRejectedFailure(
+          detail: 'Dados inválidos.',
+        ),
+        statusError(
+          409,
+          body: {
+            'code': 'family_match.already_pending',
+            'detail': 'Já juntado.',
+          },
+        ): const DriverStudentRejectedFailure(
+          detail: 'Já juntado.',
+        ),
+        statusError(
+          422,
+          body: {
+            'code': 'unlinked_passenger.vehicle.not_owned',
+            'detail': 'Van inválida.',
+          },
+        ): const DriverStudentRejectedFailure(
+          detail: 'Van inválida.',
+        ),
         statusError(500): const DriverStudentUnexpectedFailure(),
         statusError(409): const DriverStudentUnexpectedFailure(),
+        statusError(404, body: {'code': 'unknown.code'}):
+            const DriverStudentUnexpectedFailure(),
       };
       for (final MapEntry(key: error, value: failure) in cases.entries) {
         when(() => remote.mergeFamily('rafa')).thenThrow(error);
@@ -240,8 +261,12 @@ void main() {
     });
 
     test('a rejected registration preserves HTTP 400 detail', () async {
-      when(() => remote.createUnlinkedPassenger(any()))
-          .thenThrow(statusError(400, body: {'detail': 'Escola inválida.'}));
+      when(() => remote.createUnlinkedPassenger(any())).thenThrow(
+        statusError(
+          400,
+          body: {'code': 'validation.failed', 'detail': 'Escola inválida.'},
+        ),
+      );
       expect(
         (await repository.createUnlinkedPassenger(completeDraft())).errorOrNull,
         const DriverStudentRejectedFailure(detail: 'Escola inválida.'),

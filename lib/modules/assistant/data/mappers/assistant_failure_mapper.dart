@@ -1,51 +1,56 @@
 import 'package:dio/dio.dart';
 
+import 'package:vanep_mobile/core/network/api_error_codes.dart';
+import 'package:vanep_mobile/core/network/api_problem.dart';
 import 'package:vanep_mobile/modules/assistant/domain/failures/assistant_failure.dart';
+
+const Map<String, AssistantFailure> _failuresByCode = {
+  ApiErrorCodes.assistantInviteExpired: AssistantFailure.expiredInvite,
+  ApiErrorCodes.assistantInviteNotPending: AssistantFailure.alreadyUsedInvite,
+  ApiErrorCodes.authUnauthenticated: AssistantFailure.unauthorized,
+  ApiErrorCodes.authForbidden: AssistantFailure.unauthorized,
+  ApiErrorCodes.assistantInviteForbidden: AssistantFailure.unauthorized,
+  ApiErrorCodes.assistantLinkForbidden: AssistantFailure.unauthorized,
+  ApiErrorCodes.assistantInviteEmailNotFound:
+      AssistantFailure.invalidInviteCode,
+  ApiErrorCodes.validationFailed: AssistantFailure.invalidPersonalData,
+  ApiErrorCodes.requestBodyUnreadable: AssistantFailure.invalidPersonalData,
+  ApiErrorCodes.requestParameterInvalid: AssistantFailure.invalidPersonalData,
+  ApiErrorCodes.assistantInviteEmailInvalid:
+      AssistantFailure.invalidPersonalData,
+  ApiErrorCodes.assistantInviteEmailRequired:
+      AssistantFailure.invalidPersonalData,
+  ApiErrorCodes.assistantInviteWrongUserType:
+      AssistantFailure.invalidPersonalData,
+  ApiErrorCodes.assistantInviteNotUnlinked:
+      AssistantFailure.invalidPersonalData,
+  ApiErrorCodes.authSignupEmailDuplicate: AssistantFailure.invalidPersonalData,
+  ApiErrorCodes.authSignupDocumentDuplicate:
+      AssistantFailure.invalidPersonalData,
+};
+
+const Set<String> _contextualNotFoundCodes = {
+  ApiErrorCodes.assistantInviteNotFound,
+  ApiErrorCodes.assistantProfileNotFound,
+  ApiErrorCodes.assistantNotFound,
+  ApiErrorCodes.userAccountNotFound,
+  ApiErrorCodes.tripNotFound,
+  ApiErrorCodes.requestRouteNotFound,
+};
 
 AssistantFailure mapAssistantFailure(
   DioException exception, {
   AssistantFailure notFound = AssistantFailure.invalidInviteCode,
 }) {
-  final response = exception.response;
-  if (response == null) return AssistantFailure.network;
+  final problem = ApiProblem.fromDioException(exception);
+  if (problem.isNetworkFailure) return AssistantFailure.network;
 
-  final statusCode = response.statusCode;
-  if (statusCode == 401 || statusCode == 403) {
-    return AssistantFailure.unauthorized;
-  }
-  if (statusCode == 404) {
-    return notFound;
-  }
-
-  final body = response.data;
-  final code = _extractErrorCode(body);
-
-  if (code.contains('expired')) {
-    return AssistantFailure.expiredInvite;
-  }
-  if (code.contains('already_used') || code.contains('alreadyused')) {
-    return AssistantFailure.alreadyUsedInvite;
-  }
-  if (code.contains('revoked')) {
-    return AssistantFailure.revokedInvite;
-  }
-  if (code.contains('invalid_code') || code.contains('not_found')) {
-    return AssistantFailure.invalidInviteCode;
-  }
-  if (statusCode == 400 || code.contains('validation')) {
-    return AssistantFailure.invalidPersonalData;
+  final code = problem.code;
+  if (code != null) {
+    final mapped = _failuresByCode[code];
+    if (mapped != null) return mapped;
+    if (_contextualNotFoundCodes.contains(code)) return notFound;
   }
 
   return AssistantFailure.unexpected;
-}
-
-String _extractErrorCode(Object? body) {
-  if (body is Map) {
-    final code = body['code'] ?? body['error'] ?? body['message'];
-    if (code is String) return code.toLowerCase();
-  }
-  if (body is String) {
-    return body.toLowerCase();
-  }
-  return '';
 }

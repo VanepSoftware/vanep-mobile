@@ -1,19 +1,17 @@
 import 'dart:convert';
 
+import 'package:vanep_mobile/core/network/api_problem.dart';
+
 String readProblemDetail(Object? body) {
-  final problem = problemOf(body);
-  final detail = problem['detail'] ?? problem['message'];
-  return detail is String ? detail : '';
+  return ApiProblem.fromResponseBody(body).detailText;
 }
 
 String readProblemField(Object? body) {
-  final field = problemOf(body)['field'];
-  return field is String ? field : '';
+  return ApiProblem.fromResponseBody(body).field ?? '';
 }
 
 String readProblemCode(Object? body) {
-  final code = problemOf(body)['code'];
-  return code is String ? code : '';
+  return ApiProblem.fromResponseBody(body).code ?? '';
 }
 
 // A request made with ResponseType.bytes (the contract PDF, an image) gets the

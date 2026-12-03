@@ -95,6 +95,7 @@ Map<String, Object?> fakeAddressValidationProblem() {
     'type': 'about:blank',
     'title': 'Bad Request',
     'status': 400,
+    'code': 'validation.failed',
     'detail': 'Invalid request content.',
   };
 }
