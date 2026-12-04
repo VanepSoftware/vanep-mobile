@@ -45,19 +45,19 @@ Notas sobre as regras:
 
 ## 1. Fase 1 — Domínio da assinatura (`feat/VAN-32-m1-signature-domain`)
 
-- [ ] 1.1 Criar a branch a partir da `feat/VAN-32-spec-contract-signature`
-- [ ] 1.2 Ler a `constitution.md` inteira e o `proposal.md`, o `design.md` e os specs desta change
-- [ ] 1.3 Testes primeiro para os value objects, depois implementá-los em `contracts/domain/value_objects/`:
+- [x] 1.1 Criar a branch a partir da `feat/VAN-32-spec-contract-signature`
+- [x] 1.2 Ler a `constitution.md` inteira e o `proposal.md`, o `design.md` e os specs desta change
+- [x] 1.3 Testes primeiro para os value objects, depois implementá-los em `contracts/domain/value_objects/`:
   - `SignatureStatus.fromApi` (os 7 status; desconhecido → `null`);
   - `ContractCancelReason.fromApi` (os 5);
   - `ContractRefusalReason` (`fromApi`, `apiName`, `isAllowedFor` com uma linha por motivo e papel, e `reasonsFor` na ordem da folha);
   - `ContractRefusal`: "Outro" sem texto ou com mais de 280 caracteres é recusado; o texto é cortado nas pontas; com outro motivo, o texto não é levado.
-- [ ] 1.4 Adicionar a entidade abstrata `ContractSignature` e os getters `signature`, `driverToken` e `createdAt` em `Contract`, e o value object `SignatureLink`
-- [ ] 1.5 Testes primeiro para as regras do D2 (`signatureTurnOf`, `isViewerTurn`, `hasViewerSigned`, `canViewerRefuse`, `missedDeadlineParty`, `wasCancelledAfterSigning`), cobrindo cada status, os dois papéis e o `slotTaken` com as duas assinaturas; depois implementá-las em `contracts/domain/`
-- [ ] 1.6 Adicionar `SignatureLinkFailure`, `ContractRefusalFailure`, `ContractFailure.signedDocumentNotReady` e os métodos `findSignatureLink`, `refuse` e `downloadSignedDocument` no contrato `ContractRepository`
-- [ ] 1.7 Testes primeiro para `FindSignatureLink`, `RefuseContract` e `DownloadSignedContractDocument` contra um repositório falso (repassam e devolvem o `Result`); depois implementá-los
-- [ ] 1.8 Atualizar as fábricas e os fakes de teste que montam `Contract` e o repositório, para a fase passar sozinha
-- [ ] 1.9 Rodar `make lint` e `make test`; parar para revisão (R27a)
+- [x] 1.4 Adicionar a entidade abstrata `ContractSignature` e os getters `signature`, `driverToken` e `createdAt` em `Contract`, e o value object `SignatureLink`
+- [x] 1.5 Testes primeiro para as regras do D2 (`signatureTurnOf`, `isViewerTurn`, `hasViewerSigned`, `canViewerRefuse`, `missedDeadlineParty`, `wasCancelledAfterSigning`), cobrindo cada status, os dois papéis e o `slotTaken` com as duas assinaturas; depois implementá-las em `contracts/domain/`
+- [x] 1.6 Adicionar `SignatureLinkFailure`, `ContractRefusalFailure`, `ContractFailure.signedDocumentNotReady` e os métodos `findSignatureLink`, `refuse` e `downloadSignedDocument` no contrato `ContractRepository`
+- [x] 1.7 Testes primeiro para `FindSignatureLink`, `RefuseContract` e `DownloadSignedContractDocument` contra um repositório falso (repassam e devolvem o `Result`); depois implementá-los
+- [x] 1.8 Atualizar as fábricas e os fakes de teste que montam `Contract` e o repositório, para a fase passar sozinha
+- [x] 1.9 Rodar `make lint` e `make test`; parar para revisão (R27a)
 - [ ] 1.10 Abrir o PR (só depois de aprovação explícita)
 
 ## 2. Fase 2 — Dados da assinatura (`feat/VAN-32-m2-signature-data`)

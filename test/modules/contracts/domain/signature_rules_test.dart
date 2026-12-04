@@ -1,0 +1,187 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/modules/contracts/domain/signature_rules.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
+
+import '../contracts_fixtures.dart';
+
+void main() {
+  final clientSignedAt = DateTime.utc(2026, 12, 3, 18, 10);
+  final driverSignedAt = DateTime.utc(2026, 12, 4, 11, 42);
+
+  group('signatureTurnOf', () {
+    test('the client signs first and the driver after', () {
+      expect(
+        signatureTurnOf(
+          const TestContractSignature(status: SignatureStatus.awaitingClient),
+        ),
+        ContractViewer.client,
+      );
+      expect(
+        signatureTurnOf(
+          TestContractSignature(
+            status: SignatureStatus.awaitingDriver,
+            clientSignedAt: clientSignedAt,
+          ),
+        ),
+        ContractViewer.driver,
+      );
+    });
+
+    test('no one has the turn outside the two awaiting states', () {
+      for (final status in [
+        SignatureStatus.notSent,
+        SignatureStatus.finishing,
+        SignatureStatus.signed,
+        SignatureStatus.cancelled,
+        null,
+      ]) {
+        expect(signatureTurnOf(TestContractSignature(status: status)), isNull);
+      }
+    });
+  });
+
+  test('isViewerTurn is true only for the party of the turn', () {
+    const awaitingClient = TestContractSignature(
+      status: SignatureStatus.awaitingClient,
+    );
+    expect(isViewerTurn(awaitingClient, ContractViewer.client), isTrue);
+    expect(isViewerTurn(awaitingClient, ContractViewer.driver), isFalse);
+  });
+
+  test('hasViewerSigned reads the signing time of the viewer', () {
+    final signature = TestContractSignature(
+      status: SignatureStatus.awaitingDriver,
+      clientSignedAt: clientSignedAt,
+    );
+    expect(hasViewerSigned(signature, ContractViewer.client), isTrue);
+    expect(hasViewerSigned(signature, ContractViewer.driver), isFalse);
+  });
+
+  group('canViewerRefuse', () {
+    test('before signing, in any awaiting state, both parties refuse', () {
+      for (final status in [
+        SignatureStatus.notSent,
+        SignatureStatus.awaitingClient,
+      ]) {
+        for (final viewer in ContractViewer.values) {
+          expect(
+            canViewerRefuse(TestContractSignature(status: status), viewer),
+            isTrue,
+          );
+        }
+      }
+    });
+
+    test(
+      'the driver refuses before the turn and the client not after signing',
+      () {
+        final awaitingDriver = TestContractSignature(
+          status: SignatureStatus.awaitingDriver,
+          clientSignedAt: clientSignedAt,
+        );
+        expect(canViewerRefuse(awaitingDriver, ContractViewer.driver), isTrue);
+        expect(canViewerRefuse(awaitingDriver, ContractViewer.client), isFalse);
+      },
+    );
+
+    test('no one refuses once both signed or the contract fell', () {
+      for (final status in [
+        SignatureStatus.finishing,
+        SignatureStatus.signed,
+        SignatureStatus.cancelled,
+        null,
+      ]) {
+        for (final viewer in ContractViewer.values) {
+          expect(
+            canViewerRefuse(TestContractSignature(status: status), viewer),
+            isFalse,
+          );
+        }
+      }
+    });
+  });
+
+  group('missedDeadlineParty', () {
+    test('the client when the client never signed', () {
+      expect(
+        missedDeadlineParty(
+          const TestContractSignature(
+            status: SignatureStatus.cancelled,
+            cancelReason: ContractCancelReason.signatureExpired,
+          ),
+        ),
+        ContractViewer.client,
+      );
+    });
+
+    test('the driver once the client signed', () {
+      expect(
+        missedDeadlineParty(
+          TestContractSignature(
+            status: SignatureStatus.cancelled,
+            cancelReason: ContractCancelReason.signatureExpired,
+            clientSignedAt: clientSignedAt,
+          ),
+        ),
+        ContractViewer.driver,
+      );
+    });
+
+    test('no one outside an expired signature', () {
+      expect(
+        missedDeadlineParty(
+          const TestContractSignature(
+            status: SignatureStatus.cancelled,
+            cancelReason: ContractCancelReason.adminCancelled,
+          ),
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('wasCancelledAfterSigning', () {
+    test('the team cancelled a contract both parties had signed', () {
+      expect(
+        wasCancelledAfterSigning(
+          TestContractSignature(
+            status: SignatureStatus.cancelled,
+            cancelReason: ContractCancelReason.adminCancelled,
+            clientSignedAt: clientSignedAt,
+            driverSignedAt: driverSignedAt,
+          ),
+        ),
+        isTrue,
+      );
+    });
+
+    test('a taken slot with both signatures is not it', () {
+      expect(
+        wasCancelledAfterSigning(
+          TestContractSignature(
+            status: SignatureStatus.cancelled,
+            cancelReason: ContractCancelReason.slotTaken,
+            clientSignedAt: clientSignedAt,
+            driverSignedAt: driverSignedAt,
+          ),
+        ),
+        isFalse,
+      );
+    });
+
+    test('the team cancelling before the driver signed is not it', () {
+      expect(
+        wasCancelledAfterSigning(
+          TestContractSignature(
+            status: SignatureStatus.cancelled,
+            cancelReason: ContractCancelReason.adminCancelled,
+            clientSignedAt: clientSignedAt,
+          ),
+        ),
+        isFalse,
+      );
+    });
+  });
+}

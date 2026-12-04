@@ -3,6 +3,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:vanep_mobile/core/data/schedule_slot_dto.dart';
 import 'package:vanep_mobile/modules/contracts/data/dtos/contract_json.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract_signature.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 
@@ -50,11 +51,14 @@ abstract class ContractDocumentInfoDto
 
 @Freezed(toJson: false)
 abstract class ContractDto with _$ContractDto implements Contract {
+  const ContractDto._();
+
   const factory ContractDto({
     @JsonKey(fromJson: readToken) required String token,
     @JsonKey(fromJson: readContractStatus) ContractStatus? status,
     @JsonKey(fromJson: readText) required String clientName,
     @JsonKey(fromJson: readText) required String driverName,
+    @JsonKey(fromJson: readToken) required String driverToken,
     String? vehicleToken,
     @JsonKey(fromJson: readCalendarDate) required DateTime startsOn,
     @JsonKey(fromJson: readCalendarDate) required DateTime endsOn,
@@ -68,8 +72,14 @@ abstract class ContractDto with _$ContractDto implements Contract {
     @JsonKey(fromJson: readInt) required int dueDay,
     @Default([]) List<ContractItemDto> items,
     ContractDocumentInfoDto? document,
+    @JsonKey(fromJson: readInstant) required DateTime createdAt,
   }) = _ContractDto;
 
   factory ContractDto.fromJson(Map<String, Object?> json) =>
       _$ContractDtoFromJson(json);
+
+  // TODO(VAN-32): stands in until phase 2 (feat/VAN-32-m2-signature-data)
+  // reads the signature block of GET /api/contracts/{token}.
+  @override
+  ContractSignature? get signature => null;
 }

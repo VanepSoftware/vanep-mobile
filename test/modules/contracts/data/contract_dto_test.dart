@@ -31,6 +31,16 @@ void main() {
       expect(contract.dueDay, 5);
     });
 
+    test('reads the driver token and the moment of the acceptance', () {
+      final contract = ContractDto.fromJson(contractJson());
+
+      expect(contract.driverToken, '31f71888947b488a8b6e1bfc8');
+      expect(
+        contract.createdAt,
+        DateTime.utc(2026, 11, 28, 7, 54, 45, 990, 618),
+      );
+    });
+
     test('reads each item with the full pickup address and the slots', () {
       final contract = ContractDto.fromJson(
         contractJson(

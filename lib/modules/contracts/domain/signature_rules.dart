@@ -1,0 +1,52 @@
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract_signature.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
+
+ContractViewer? signatureTurnOf(ContractSignature signature) {
+  return switch (signature.status) {
+    SignatureStatus.awaitingClient => ContractViewer.client,
+    SignatureStatus.awaitingDriver => ContractViewer.driver,
+    _ => null,
+  };
+}
+
+bool isViewerTurn(ContractSignature signature, ContractViewer viewer) =>
+    signatureTurnOf(signature) == viewer;
+
+bool hasViewerSigned(ContractSignature signature, ContractViewer viewer) {
+  return switch (viewer) {
+    ContractViewer.client => signature.clientSignedAt != null,
+    ContractViewer.driver => signature.driverSignedAt != null,
+  };
+}
+
+// The driver may refuse before their turn, so a waiting driver can free the
+// family from signing for nothing.
+bool canViewerRefuse(ContractSignature signature, ContractViewer viewer) {
+  final isOpen = switch (signature.status) {
+    SignatureStatus.notSent ||
+    SignatureStatus.awaitingClient ||
+    SignatureStatus.awaitingDriver => true,
+    _ => false,
+  };
+  return isOpen && !hasViewerSigned(signature, viewer);
+}
+
+ContractViewer? missedDeadlineParty(ContractSignature signature) {
+  if (signature.cancelReason != ContractCancelReason.signatureExpired) {
+    return null;
+  }
+  return signature.clientSignedAt == null
+      ? ContractViewer.client
+      : ContractViewer.driver;
+}
+
+// The back refuses an admin cancellation while both signatures are being
+// finished, so both signatures with ADMIN_CANCELLED mean a contract that was
+// already signed.
+bool wasCancelledAfterSigning(ContractSignature signature) {
+  return signature.cancelReason == ContractCancelReason.adminCancelled &&
+      signature.clientSignedAt != null &&
+      signature.driverSignedAt != null;
+}

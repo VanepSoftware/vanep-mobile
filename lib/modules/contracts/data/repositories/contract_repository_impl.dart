@@ -8,6 +8,10 @@ import 'package:vanep_mobile/modules/contracts/data/datasources/contract_remote_
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
+import 'package:vanep_mobile/modules/contracts/domain/failures/contract_refusal_failure.dart';
+import 'package:vanep_mobile/modules/contracts/domain/failures/signature_link_failure.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_link.dart';
 import 'package:vanep_mobile/modules/contracts/domain/repositories/contract_repository.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
 
@@ -34,6 +38,31 @@ class ContractRepositoryImpl implements ContractRepository {
     return guardContractCall(
       () => remote.downloadDocument(token, version: version),
     );
+  }
+
+  // TODO(VAN-32): the three signature routes are answered here only once
+  // phase 2 (feat/VAN-32-m2-signature-data) adds them to the datasource.
+  @override
+  Future<Result<SignatureLinkFailure, SignatureLink>> findSignatureLink(
+    String token,
+  ) async {
+    return const Err(SignatureLinkFailure.unexpected);
+  }
+
+  @override
+  Future<Result<ContractRefusalFailure, Contract>> refuse(
+    String token,
+    ContractRefusal refusal,
+  ) async {
+    return const Err(ContractRefusalFailure.unexpected);
+  }
+
+  @override
+  Future<Result<ContractFailure, ContractPdf>> downloadSignedDocument(
+    String token, {
+    required String version,
+  }) async {
+    return const Err(ContractFailure.unexpected);
   }
 
   @override
