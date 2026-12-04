@@ -133,12 +133,16 @@ ContractFailure signedDocumentFailureOf(ApiProblem problem) {
       : contractFailureOf(problem.status, code: problem.code ?? '');
 }
 
+const signatureDisabledCode = 'contract.signature.disabled';
+
+const signatureNotAwaitingCode = 'contract.signature.not_awaiting';
+
 const signatureLinkFailureByCode = {
   'contract.signature.not_sent': SignatureLinkFailure.notSent,
-  'contract.signature.disabled': SignatureLinkFailure.disabled,
+  signatureDisabledCode: SignatureLinkFailure.disabled,
   'contract.signature.not_your_turn': SignatureLinkFailure.notYourTurn,
   'contract.signature.already_signed': SignatureLinkFailure.alreadySigned,
-  'contract.signature.not_awaiting': SignatureLinkFailure.notAwaiting,
+  signatureNotAwaitingCode: SignatureLinkFailure.notAwaiting,
 };
 
 SignatureLinkFailure signatureLinkFailureOf(ApiProblem problem) {
@@ -155,8 +159,8 @@ SignatureLinkFailure signatureLinkFailureOf(ApiProblem problem) {
 
 const contractRefusalFailureByCode = {
   'contract.refusal.already_signed': ContractRefusalFailure.alreadySigned,
-  'contract.signature.not_awaiting': ContractRefusalFailure.notAwaiting,
-  'contract.signature.disabled': ContractRefusalFailure.disabled,
+  signatureNotAwaitingCode: ContractRefusalFailure.notAwaiting,
+  signatureDisabledCode: ContractRefusalFailure.disabled,
 };
 
 const noteFieldName = 'note';

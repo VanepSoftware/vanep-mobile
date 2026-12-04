@@ -5,8 +5,8 @@ import 'package:vanep_mobile/modules/contracts/data/dtos/contract_json.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_signature.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
-import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 

@@ -79,6 +79,18 @@ void main() {
       await cache.find(signedDocumentCacheKeyOf('c1'), version: 'def'),
       signed,
     );
+
+    await cache.save(
+      'c1',
+      version: 'xyz',
+      fileName: 'contrato.pdf',
+      bytes: Uint8List.fromList([3]),
+    );
+
+    expect(
+      await cache.find(signedDocumentCacheKeyOf('c1'), version: 'def'),
+      signed,
+    );
   });
 
   test('a file name with a path keeps only its last part', () async {

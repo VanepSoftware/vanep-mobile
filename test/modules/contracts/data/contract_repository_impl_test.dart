@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -231,6 +232,34 @@ void main() {
       });
     }
   });
+
+  test('an unreadable refusal answer is unexpected', () async {
+    when(() => remote.refuse('c1', refusal))
+        .thenThrow(const FormatException('bad contract'));
+
+    expect(
+      (await repository.refuse('c1', refusal)).errorOrNull,
+      ContractRefusalFailure.unexpected,
+    );
+  });
+
+  for (final failure in [
+    const FormatException('Empty contract document.'),
+    const FileSystemException('disk full'),
+  ]) {
+    test('a signed PDF that cannot be kept is unexpected: $failure', () async {
+      when(() => remote.downloadSignedDocument('c1', version: 'def'))
+          .thenThrow(failure);
+
+      expect(
+        (await repository.downloadSignedDocument(
+          'c1',
+          version: 'def',
+        )).errorOrNull,
+        ContractFailure.unexpected,
+      );
+    });
+  }
 
   group('the signed PDF', () {
     test('returns the file the datasource read', () async {

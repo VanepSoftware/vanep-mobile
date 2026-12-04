@@ -291,7 +291,16 @@ void main() {
     });
 
     test('a link that is not a web address is unreadable', () {
-      for (final url in [null, '', 'javascript:alert(1)', 'not a url']) {
+      for (final url in [
+        null,
+        '',
+        'javascript:alert(1)',
+        'not a url',
+        'http://painel.autentique.com.br/assinar/abc',
+        'ftp://painel.autentique.com.br/x',
+        'https://',
+        '//painel.autentique.com.br/assinar/abc',
+      ]) {
         expect(
           () => SignatureLinkDto.fromJson({'url': url}),
           throwsFormatException,
