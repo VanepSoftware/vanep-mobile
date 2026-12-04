@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/core/ui/vanep_timeline.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_accepted_page.dart';
@@ -114,10 +115,13 @@ void main() {
   });
 
   bool isCurrent(WidgetTester tester, String label) {
-    final step = tester.widget<AcceptedStep>(
-      find.ancestor(of: find.text(label), matching: find.byType(AcceptedStep)),
+    final row = tester.widget<VanepTimelineRow>(
+      find.ancestor(
+        of: find.text(label),
+        matching: find.byType(VanepTimelineRow),
+      ),
     );
-    return step.state == AcceptedStepState.current;
+    return row.entry.state == VanepTimelineState.current;
   }
 
   testWidgets('a ready PDF moves on to your signature', (tester) async {

@@ -77,10 +77,10 @@ Notas sobre as regras:
 
 ## 3. Fase 3 — Fundações no `core` (`feat/VAN-32-m3-signature-ui-foundations`)
 
-- [ ] 3.1 Criar a branch a partir da `feat/VAN-32-m2-signature-data`
-- [ ] 3.2 Testes primeiro para o `InAppBrowserOpener` (`LaunchMode.inAppBrowserView`, `PlatformException` → `false`); depois implementá-lo em `core/browser/` e fazer o `UrlLauncherLegalPageOpener` delegar para ele. Os testes das páginas legais continuam verdes
-- [ ] 3.3 Testes primeiro para `formatDayAndTime` e `formatHoursLeft` (D8): fuso do aparelho, arredondamento para baixo, "< 1 h", `null` depois do prazo, `Clock` injetável. Depois implementar em `core/formatters/`, com as chaves pt/en no ARB
-- [ ] 3.4 Testes de widget primeiro para o `VanepOutcomeHeader` (ícone num círculo com tom, título, subtítulo) e para a `VanepTimeline` (linhas com bolinha concluída, atual, vazia ou com erro, rótulo, linha de apoio, selo opcional e traço entre as bolinhas). Depois extraí-los da `proposal_accepted_page.dart` para o `core/ui`, com os tokens do `VanepPalette` (claro e escuro), e fazer a "Proposta aceita" usá-los sem mudar o que mostra (R06, R10b)
+- [x] 3.1 Criar a branch a partir da `feat/VAN-32-m2-signature-data`
+- [x] 3.2 Testes primeiro para o `InAppBrowserOpener` (`LaunchMode.inAppBrowserView`, `PlatformException` → `false`); depois implementá-lo em `core/browser/` e fazer o `UrlLauncherLegalPageOpener` delegar para ele. Os testes das páginas legais continuam verdes
+- [x] 3.3 Testes primeiro para `formatDayAndTime` e `formatHoursLeft` (D8): fuso do aparelho, arredondamento para baixo, "< 1 h", `null` depois do prazo, `Clock` injetável. Depois implementar em `core/formatters/`, com as chaves pt/en no ARB
+- [x] 3.4 Testes de widget primeiro para o `VanepOutcomeHeader` (ícone num círculo com tom, título, subtítulo) e para a `VanepTimeline` (linhas com bolinha concluída, atual, vazia ou com erro, rótulo, linha de apoio, selo opcional e traço entre as bolinhas). Depois extraí-los da `proposal_accepted_page.dart` para o `core/ui`, com os tokens do `VanepPalette` (claro e escuro), e fazer a "Proposta aceita" usá-los sem mudar o que mostra (R06, R10b)
 - [ ] 3.5 Rodar `make lint` e `make test`; no aparelho: página legal abrindo como antes e "Proposta aceita" igual; parar para revisão (R27a)
 - [ ] 3.6 Abrir o PR (só depois de aprovação explícita)
 

@@ -2261,5 +2261,8 @@
   "contractFullPdfRow": "Contrato completo em PDF",
   "contractFullPdfRowHint": "Ler, baixar ou compartilhar",
   "driverProposalsCredentialResend": "{document} · reenvie",
-  "driverProposalsCredentialMore": "{label} +{count}"
+  "driverProposalsCredentialMore": "{label} +{count}",
+  "deadlineDayAtTime": "{day} às {time}",
+  "deadlineHoursLeft": "{hours} h",
+  "deadlineUnderOneHour": "< 1 h"
 }

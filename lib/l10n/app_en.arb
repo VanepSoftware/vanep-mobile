@@ -4345,5 +4345,25 @@
         "type": "int"
       }
     }
-  }
+  },
+  "deadlineDayAtTime": "{day} at {time}",
+  "@deadlineDayAtTime": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "deadlineHoursLeft": "{hours} h",
+  "@deadlineHoursLeft": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "deadlineUnderOneHour": "< 1 h"
 }
