@@ -86,9 +86,9 @@ Notas sobre as regras:
 
 ## 4. Fase 4 — Estado do detalhe (`feat/VAN-32-m4-signature-detail-state`)
 
-- [ ] 4.1 Criar a branch a partir da `feat/VAN-32-m3-signature-ui-foundations`
-- [ ] 4.2 Testes primeiro para o mapeador puro: `ContractSignatureView` para cada linha das tabelas do D9, nos dois lados; `signature: null` igual à VAN-31; documento fora de `ready` igual à VAN-31; o card do topo, a seção "Assinaturas" no lugar de "Partes", o rodapé, as notas, `{alunos}` com plural, o prazo vencido e a linha do PDF (D10). Depois implementar
-- [ ] 4.3 Testes primeiro (`bloc_test` com `fake_async`) para o `ContractDetailCubit`:
+- [x] 4.1 Criar a branch a partir da `feat/VAN-32-m3-signature-ui-foundations`
+- [x] 4.2 Testes primeiro para o mapeador puro: `ContractSignatureView` para cada linha das tabelas do D9, nos dois lados; `signature: null` igual à VAN-31; documento fora de `ready` igual à VAN-31; o card do topo, a seção "Assinaturas" no lugar de "Partes", o rodapé, as notas, `{alunos}` com plural, o prazo vencido e a linha do PDF (D10). Depois implementar
+- [x] 4.3 Testes primeiro (`bloc_test` com `fake_async`) para o `ContractDetailCubit`:
   - com `notSent` e o documento `ready`, pede o link uma vez: `not_sent` vira `preparing`; falha de rede vira `preparing` e a próxima consulta pede o link de novo; `disabled` vira `signingUnavailable`; qualquer outra resposta (200, `not_your_turn`, `not_awaiting`, `already_signed`, 403, 404) é descartada e o contrato é recarregado uma vez, sem abrir nada;
   - `refresh` com 403/404 mostra o mesmo que o `load` mostra para um contrato que não abre;
   - consulta automática por motivo, com prioridade e esperas injetáveis (`ContractPollingSchedules`, D7); troca de motivo recomeça a sequência; `pause`/`resume`, com o confirmando recomeçando do início; `refresh` não reinicia;
@@ -97,7 +97,7 @@ Notas sobre as regras:
   - prazo vencido consulta pela sequência própria (30, 30 e 60 s) e fica em `deadlinePassed` quando ela acaba; o finalizando usa 30, 30, 30 e 60 s.
 
   Depois implementar
-- [ ] 4.4 Testes primeiro: os três tipos de push novos não viram alvo em `pushNavigationTargetFrom` (D14)
+- [x] 4.4 Testes primeiro: os três tipos de push novos não viram alvo em `pushNavigationTargetFrom` (D14)
 - [ ] 4.5 Rodar `make lint` e `make test`; parar para revisão (R27a). A tela ainda não muda nesta fase
 - [ ] 4.6 Abrir o PR (só depois de aprovação explícita)
 

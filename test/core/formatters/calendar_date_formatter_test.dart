@@ -16,6 +16,21 @@ void main() {
     expect(formatCalendarDate(l10n, DateTime(2027, 2, 15)), '15 fev 2027');
   });
 
+  test('writes a date out with the first day as an ordinal', () async {
+    await initializeDateFormatting('en');
+    final en = await AppLocalizations.delegate.load(const Locale('en'));
+
+    expect(
+      formatLongCalendarDate(l10n, DateTime(2027, 2)),
+      '1º de fevereiro de 2027',
+    );
+    expect(
+      formatLongCalendarDate(l10n, DateTime(2027, 2, 15)),
+      '15 de fevereiro de 2027',
+    );
+    expect(formatLongCalendarDate(en, DateTime(2027, 2)), 'February 1, 2027');
+  });
+
   test('shows a calendar date in numbers for a date field', () {
     expect(formatNumericDate(l10n, DateTime(2027, 2, 1)), '01/02/2027');
   });

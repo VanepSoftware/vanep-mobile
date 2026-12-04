@@ -365,4 +365,47 @@ void main() {
       );
     });
   });
+
+  group('hasTurnDeadlinePassed', () {
+    final deadline = DateTime.utc(2026, 12, 5, 18, 10);
+
+    test('is true from the deadline of the party of the turn on', () {
+      final signature = TestContractSignature(deadlineAt: deadline);
+
+      expect(
+        hasTurnDeadlinePassed(
+          signature,
+          deadline.subtract(const Duration(seconds: 1)),
+        ),
+        isFalse,
+      );
+      expect(hasTurnDeadlinePassed(signature, deadline), isTrue);
+      expect(
+        hasTurnDeadlinePassed(
+          signature,
+          deadline.add(const Duration(hours: 1)),
+        ),
+        isTrue,
+      );
+    });
+
+    test('is false without a turn or without a deadline', () {
+      final after = deadline.add(const Duration(hours: 1));
+
+      expect(
+        hasTurnDeadlinePassed(const TestContractSignature(), after),
+        isFalse,
+      );
+      expect(
+        hasTurnDeadlinePassed(
+          TestContractSignature(
+            status: SignatureStatus.finishing,
+            deadlineAt: deadline,
+          ),
+          after,
+        ),
+        isFalse,
+      );
+    });
+  });
 }

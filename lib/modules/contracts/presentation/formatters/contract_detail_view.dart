@@ -17,6 +17,8 @@ import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
 
 class ContractDetailRow extends Equatable {
   const ContractDetailRow({required this.label, required this.values});
@@ -111,6 +113,14 @@ class ContractDetailView extends Equatable {
     this.boardingNote,
     this.clausesHint,
     this.pdfHint,
+    this.signatureView = ContractSignatureView.none,
+    this.signatureCard,
+    this.signatureLines = const [],
+    this.signatureFooter = const ContractSignatureFooterView(),
+    this.signatureNote,
+    this.showsRefusal = false,
+    this.showsAmendmentNote = true,
+    this.signedPdfVersion,
   });
 
   final String statusLine;
@@ -160,6 +170,25 @@ class ContractDetailView extends Equatable {
 
   final String? pdfHint;
 
+  final ContractSignatureView signatureView;
+
+  final ContractSignatureCardView? signatureCard;
+
+  // In place of "Partes" when the contract has a signature (R06a).
+  final List<ContractSignatureLineView> signatureLines;
+
+  final ContractSignatureFooterView signatureFooter;
+
+  final ContractSignatureNoteView? signatureNote;
+
+  final bool showsRefusal;
+
+  final bool showsAmendmentNote;
+
+  // The PDF row opens the signed file of this version instead of the
+  // original (D10).
+  final String? signedPdfVersion;
+
   @override
   List<Object?> get props => [
     statusLine,
@@ -186,6 +215,14 @@ class ContractDetailView extends Equatable {
     clausesHint,
     pdfLabel,
     pdfHint,
+    signatureView,
+    signatureCard,
+    signatureLines,
+    signatureFooter,
+    signatureNote,
+    showsRefusal,
+    showsAmendmentNote,
+    signedPdfVersion,
   ];
 }
 
@@ -318,7 +355,10 @@ ContractDetailView buildContractDetailView(
   required Contract contract,
   required ContractSummary? summary,
   required ContractViewer viewer,
+  required DateTime now,
   bool isDocumentSlow = false,
+  ContractSigningPhase signingPhase = ContractSigningPhase.none,
+  bool hasTriedSigning = false,
 }) {
   final isAwaiting = contract.status == ContractStatus.awaitingSignatures;
   final isClient = viewer == ContractViewer.client;
@@ -327,6 +367,30 @@ ContractDetailView buildContractDetailView(
     isSlow: isDocumentSlow,
   );
   final isDocumentInProgress = document.isInProgress;
+  final signatureView = contractSignatureViewOf(
+    contract: contract,
+    viewer: viewer,
+    phase: signingPhase,
+    now: now,
+  );
+  final hasSignatureView = signatureView != ContractSignatureView.none;
+  final signatureFooter = contractSignatureFooterOf(
+    view: signatureView,
+    viewer: viewer,
+  );
+  final showsRefusal = showsSignatureRefusal(
+    view: signatureView,
+    contract: contract,
+    viewer: viewer,
+    hasTriedSigning: hasTriedSigning,
+  );
+  final signedPdfVersion = signatureView == ContractSignatureView.signed
+      ? contract.signature?.signedPdfSha256
+      : null;
+  final originalPdfLabel = isClient
+      ? l10n.contractPdfRow
+      : l10n.contractFullPdfRow;
+  final originalPdfHint = isClient ? null : l10n.contractFullPdfRowHint;
   return ContractDetailView(
     statusLine: contractStatusLineOf(l10n, contract, viewer),
     statusHint: isClient && isAwaiting
@@ -352,8 +416,9 @@ ContractDetailView buildContractDetailView(
         role: isClient ? l10n.contractPartyDriver : l10n.contractPartyDriverYou,
       ),
     ],
-    showsSignActions:
-        isClient && isAwaiting && document == ContractDocumentView.ready,
+    showsSignActions: hasSignatureView
+        ? signatureFooter.primary == ContractSignatureAction.review
+        : isClient && isAwaiting && document == ContractDocumentView.ready,
     hasClauses: summary != null,
     hasDocument: contract.document != null,
     showsWaitingIcon: !isClient && isAwaiting,
@@ -372,8 +437,40 @@ ContractDetailView buildContractDetailView(
         : null,
     boardingNote: isClient ? null : l10n.contractBoardingFullAddressNote,
     clausesHint: isClient ? null : l10n.contractClausesRowHint,
-    pdfLabel: isClient ? l10n.contractPdfRow : l10n.contractFullPdfRow,
-    pdfHint: isClient ? null : l10n.contractFullPdfRowHint,
+    pdfLabel: signedPdfVersion != null
+        ? l10n.contractSignedPdfRow
+        : originalPdfLabel,
+    pdfHint: switch (signatureView) {
+      _ when signedPdfVersion != null => l10n.contractSignedPdfRowHint,
+      ContractSignatureView.finishing => l10n.contractPdfUnsignedHint,
+      _ => originalPdfHint,
+    },
+    signatureView: signatureView,
+    signatureCard: contractSignatureCardOf(
+      l10n,
+      view: signatureView,
+      contract: contract,
+      viewer: viewer,
+      now: now,
+    ),
+    signatureLines: contractSignatureLinesOf(
+      l10n,
+      view: signatureView,
+      contract: contract,
+      viewer: viewer,
+      now: now,
+    ),
+    signatureFooter: signatureFooter,
+    signatureNote: contractSignatureNoteOf(
+      l10n,
+      view: signatureView,
+      contract: contract,
+      viewer: viewer,
+      showsRefusal: showsRefusal,
+    ),
+    showsRefusal: showsRefusal,
+    showsAmendmentNote: showsAmendmentNoteOf(signatureView),
+    signedPdfVersion: signedPdfVersion,
   );
 }
 

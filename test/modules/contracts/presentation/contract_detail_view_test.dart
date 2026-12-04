@@ -27,6 +27,8 @@ const pedro = TestContractItem(
   pickupCityName: 'Brasília',
 );
 
+final testNow = DateTime.utc(2026, 12, 4, 12);
+
 void main() {
   late AppLocalizations l10n;
 
@@ -45,6 +47,7 @@ void main() {
   }) {
     return buildContractDetailView(
       l10n,
+      now: testNow,
       isDocumentSlow: isDocumentSlow,
       contract: TestContract(
         document: document,
@@ -269,6 +272,7 @@ void main() {
   test('without the summary there is no van, fee nor clauses', () {
     final view = buildContractDetailView(
       l10n,
+      now: testNow,
       contract: TestContract(items: const [pedro]),
       summary: null,
       viewer: ContractViewer.client,
@@ -469,6 +473,7 @@ void main() {
   test('a contract without its document has no PDF and no signing', () {
     final view = buildContractDetailView(
       l10n,
+      now: testNow,
       contract: TestContract(
         status: ContractStatus.awaitingSignatures,
         items: const [pedro],
@@ -488,6 +493,7 @@ void main() {
     }) {
       return buildContractDetailView(
         l10n,
+        now: testNow,
         contract: TestContract(
           status: status,
           clientName: 'Paula Andrade',
@@ -545,6 +551,7 @@ void main() {
     test('a student whose days differ gets their own rows', () {
       final view = buildContractDetailView(
         l10n,
+        now: testNow,
         contract: TestContract(
           clientName: 'Paula Andrade',
           items: [
@@ -601,6 +608,7 @@ void main() {
     test('a contract without its summary keeps only the period', () {
       final view = buildContractDetailView(
         l10n,
+        now: testNow,
         contract: TestContract(
           status: ContractStatus.awaitingSignatures,
           clientName: 'Paula Andrade',

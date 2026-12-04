@@ -55,4 +55,18 @@ void main() {
       isNull,
     );
   });
+
+  test('the signature pushes only open the app (VAN-100)', () {
+    for (final type in [
+      'CONTRACT_AWAITING_DRIVER_SIGNATURE',
+      'CONTRACT_SIGNED',
+      'CONTRACT_CANCELLED',
+    ]) {
+      expect(
+        pushNavigationTargetFrom({'type': type, 'contractToken': 'c1'}),
+        isNull,
+        reason: type,
+      );
+    }
+  });
 }

@@ -18,6 +18,15 @@ String formatCalendarDate(AppLocalizations l10n, DateTime date) {
   );
 }
 
+// "1º de fevereiro de 2027" / "February 1, 2027".
+String formatLongCalendarDate(AppLocalizations l10n, DateTime date) {
+  return l10n.calendarLongDate(
+    date.day == 1 ? l10n.calendarFirstDayOfMonth : '${date.day}',
+    DateFormat.MMMM(l10n.localeName).format(date),
+    '${date.year}',
+  );
+}
+
 String formatNumericDate(AppLocalizations l10n, DateTime date) {
   return DateFormat('dd/MM/yyyy', l10n.localeName).format(date);
 }

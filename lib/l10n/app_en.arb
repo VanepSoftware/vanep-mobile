@@ -4365,5 +4365,173 @@
       }
     }
   },
-  "deadlineUnderOneHour": "< 1 h"
+  "deadlineUnderOneHour": "< 1 h",
+  "calendarFirstDayOfMonth": "1",
+  "calendarLongDate": "{month} {day}, {year}",
+  "@calendarLongDate": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignaturesTitle": "Signatures",
+  "contractSignatureYou": "You",
+  "contractSignatureYouSigned": "You signed",
+  "contractSignaturePartySigned": "{name} signed",
+  "@contractSignaturePartySigned": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignatureSignsBy": "Signs by {deadline}",
+  "@contractSignatureSignsBy": {
+    "placeholders": {
+      "deadline": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignatureSignsAfterYou": "Signs after you",
+  "contractSignatureSignsAfter": "Signs after {name}",
+  "@contractSignatureSignsAfter": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignatureConfirming": "Confirming the signature",
+  "contractSignatureYourTurnClientMessage": "Sign by {deadline}. Then the driver signs.",
+  "@contractSignatureYourTurnClientMessage": {
+    "placeholders": {
+      "deadline": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignatureWaitingDriverTitle": "Awaiting the driver",
+  "contractSignatureWaitingDriverMessage": "{name} has until {deadline} to sign.",
+  "@contractSignatureWaitingDriverMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "deadline": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignatureWaitingClientTitle": "Awaiting {name}",
+  "@contractSignatureWaitingClientTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignatureWaitingClientMessage": "{name} has until {deadline} to sign. Then it's your turn.",
+  "@contractSignatureWaitingClientMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "deadline": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignatureWaitingClientNotSent": "{name} signs first. Then it's your turn.",
+  "@contractSignatureWaitingClientNotSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignatureYourTurnDriverTitle": "Your turn to sign",
+  "contractSignatureYourTurnDriverMessage": "Sign by {deadline} to confirm the seat for {students}.",
+  "@contractSignatureYourTurnDriverMessage": {
+    "placeholders": {
+      "deadline": {
+        "type": "String"
+      },
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSigningUnavailableTitle": "In-app signing unavailable",
+  "contractSigningUnavailableClientMessage": "The Vanep team will contact you to arrange signing this contract. We'll let you know when it's signed.",
+  "contractSigningUnavailableDriverMessage": "The Vanep team will arrange signing this contract with both parties.",
+  "contractConfirmingTitle": "Confirming your signature",
+  "contractConfirmingMessage": "It takes a few seconds. If you leave this screen, the confirmation shows when you come back to the contract.",
+  "contractConfirmMissingTitle": "We haven't received your signature yet",
+  "contractConfirmMissingMessage": "If you signed, it will show here in a few minutes. If you closed the page before signing, open it again.",
+  "contractReopenSigning": "Open the signing page again",
+  "contractReopenSigningNote": "Closed the page before signing? Open it again below. The link stays the same until the deadline.",
+  "contractFinishingTitle": "Signatures complete",
+  "contractFinishingMessage": "We're finishing the contract. It usually takes about a minute.",
+  "contractFinishingClientNote": "You don't need to do anything. We'll let you know here and by e-mail when the contract is signed.",
+  "contractFinishingDriverNote": "{count, plural, =1{{students} joins your route when the contract is finished. We'll let you know here and by e-mail.} other{{students} join your route when the contract is finished. We'll let you know here and by e-mail.}}",
+  "@contractFinishingDriverNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignedTitle": "Contract signed",
+  "contractSignedClientMessage": "Transport for {students} starts on {date}.",
+  "@contractSignedClientMessage": {
+    "placeholders": {
+      "students": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignedDriverMessage": "{count, plural, =1{{students} joins your route on {date}.} other{{students} join your route on {date}.}}",
+  "@contractSignedDriverMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "students": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "contractDeadlinePassedTitle": "The signing deadline has passed.",
+  "contractDeadlinePassedMessage": "The contract will be cancelled shortly.",
+  "contractWaitingDriverNote": "If the deadline passes without the driver's signature, the contract is cancelled and you can ask for a new quote.",
+  "contractRefuseEarlyNote": "No seats left? Refuse now: {name} gets notified and won't sign for nothing.",
+  "@contractRefuseEarlyNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractTalkToDriver": "Talk to the driver",
+  "contractSeeVanStudents": "See the van's students",
+  "contractSignedPdfRow": "Signed contract (PDF)",
+  "contractSignedPdfRowHint": "With both signatures and the authenticity record",
+  "contractPdfUnsignedHint": "No signatures yet."
 }

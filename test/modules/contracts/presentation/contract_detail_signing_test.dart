@@ -1,0 +1,431 @@
+import 'package:fake_async/fake_async.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
+import 'package:vanep_mobile/modules/contracts/domain/failures/signature_link_failure.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_link.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
+
+import '../contracts_fixtures.dart';
+import '../contracts_mocks.dart';
+
+const second = Duration(seconds: 1);
+
+// Short waits, so each reason is told apart by its count of reads.
+const schedules = ContractPollingSchedules(
+  document: [second],
+  confirming: [second, second, second],
+  preparing: [second, second],
+  finishing: [second, second, second, second],
+  deadlinePassed: [second, second, second],
+);
+
+void main() {
+  late MockFindContract findContract;
+  late MockFindContractSummary findSummary;
+  late MockFindSignatureLink findLink;
+  final now = DateTime.utc(2026, 12, 4, 12);
+  final deadline = now.add(const Duration(hours: 47));
+
+  TestContract contractWith(
+    SignatureStatus? status, {
+    DateTime? deadlineAt,
+    DateTime? clientSignedAt,
+  }) {
+    return TestContract(
+      token: 'c1',
+      signature: TestContractSignature(
+        status: status,
+        deadlineAt: deadlineAt,
+        clientSignedAt: clientSignedAt,
+      ),
+    );
+  }
+
+  final notSent = contractWith(SignatureStatus.notSent);
+  final awaitingClient = contractWith(
+    SignatureStatus.awaitingClient,
+    deadlineAt: deadline,
+  );
+  final awaitingDriver = contractWith(
+    SignatureStatus.awaitingDriver,
+    deadlineAt: deadline,
+    clientSignedAt: now,
+  );
+  final finishing = contractWith(SignatureStatus.finishing);
+
+  setUp(() {
+    findContract = MockFindContract();
+    findSummary = MockFindContractSummary();
+    findLink = MockFindSignatureLink();
+    when(() => findSummary('c1'))
+        .thenAnswer((_) async => Ok(TestContractSummary()));
+    when(() => findLink('c1'))
+        .thenAnswer((_) async => const Err(SignatureLinkFailure.notSent));
+  });
+
+  ContractDetailCubit build({DateTime? at}) => ContractDetailCubit(
+    contractToken: 'c1',
+    findContract: findContract,
+    findContractSummary: findSummary,
+    findSignatureLink: findLink,
+    schedules: schedules,
+    clock: () => at ?? now,
+  );
+
+  void answer(Contract contract) {
+    when(() => findContract('c1')).thenAnswer((_) async => Ok(contract));
+  }
+
+  void answerInTurn(List<Result<ContractFailure, Contract>> answers) {
+    var call = 0;
+    when(() => findContract('c1')).thenAnswer((_) async {
+      final next = answers[call < answers.length ? call : answers.length - 1];
+      call++;
+      return next;
+    });
+  }
+
+  group('before the back sends the contract', () {
+    test('not_sent is preparing, read twice and then slow', () {
+      answer(notSent);
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.flushMicrotasks();
+        expect(cubit.state.signingPhase, ContractSigningPhase.preparing);
+
+        async.elapse(const Duration(seconds: 10));
+
+        verify(() => findContract('c1')).called(3);
+        verify(() => findLink('c1')).called(1);
+        expect(cubit.state.signingPhase, ContractSigningPhase.preparingSlow);
+        cubit.close();
+      });
+    });
+
+    test('disabled is unavailable, with no reads', () {
+      answer(notSent);
+      when(() => findLink('c1'))
+          .thenAnswer((_) async => const Err(SignatureLinkFailure.disabled));
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.elapse(const Duration(minutes: 1));
+
+        expect(
+          cubit.state.signingPhase,
+          ContractSigningPhase.signingUnavailable,
+        );
+        verify(() => findContract('c1')).called(1);
+        cubit.close();
+      });
+    });
+
+    test('a network failure is preparing and asks for the link again', () {
+      answer(notSent);
+      var calls = 0;
+      when(() => findLink('c1')).thenAnswer((_) async {
+        calls++;
+        return Err(
+          calls == 1
+              ? SignatureLinkFailure.network
+              : SignatureLinkFailure.disabled,
+        );
+      });
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.flushMicrotasks();
+        expect(cubit.state.signingPhase, ContractSigningPhase.preparing);
+
+        async.elapse(second);
+
+        verify(() => findLink('c1')).called(2);
+        expect(
+          cubit.state.signingPhase,
+          ContractSigningPhase.signingUnavailable,
+        );
+        cubit.close();
+      });
+    });
+
+    for (final (name, result)
+        in <(String, Result<SignatureLinkFailure, SignatureLink>)>[
+          ('a link', Ok(SignatureLink(url: Uri.parse('https://x.example/a')))),
+          ('not_your_turn', const Err(SignatureLinkFailure.notYourTurn)),
+          ('not_awaiting', const Err(SignatureLinkFailure.notAwaiting)),
+          ('already_signed', const Err(SignatureLinkFailure.alreadySigned)),
+          ('403', const Err(SignatureLinkFailure.forbidden)),
+          ('404', const Err(SignatureLinkFailure.notFound)),
+        ]) {
+      test('$name means the contract changed, so it is read once more', () {
+        answerInTurn([Ok(notSent), Ok(awaitingClient)]);
+        when(() => findLink('c1')).thenAnswer((_) async => result);
+        fakeAsync((async) {
+          final cubit = build()..load();
+          async.elapse(const Duration(minutes: 1));
+
+          expect(cubit.state.contract, awaitingClient);
+          expect(cubit.state.signingPhase, ContractSigningPhase.none);
+          verify(() => findContract('c1')).called(2);
+          verify(() => findLink('c1')).called(1);
+          cubit.close();
+        });
+      });
+    }
+
+    test('the link is not asked for while the document is pending', () {
+      answer(
+        TestContract(
+          token: 'c1',
+          document: const TestContractDocumentInfo.pending(),
+          signature: const TestContractSignature(
+            status: SignatureStatus.notSent,
+          ),
+        ),
+      );
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.flushMicrotasks();
+
+        verifyNever(() => findLink('c1'));
+        cubit.close();
+      });
+    });
+
+    test('preparing ends once the back sends the contract', () {
+      answerInTurn([Ok(notSent), Ok(awaitingClient)]);
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.elapse(second);
+
+        expect(cubit.state.contract, awaitingClient);
+        expect(cubit.state.signingPhase, ContractSigningPhase.none);
+        async.elapse(const Duration(minutes: 1));
+        verify(() => findContract('c1')).called(2);
+        cubit.close();
+      });
+    });
+  });
+
+  group('confirming', () {
+    test('leaves on the first status that changes', () {
+      answerInTurn([
+        Ok(awaitingClient),
+        Ok(awaitingClient),
+        Ok(awaitingDriver),
+      ]);
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.flushMicrotasks();
+        cubit.startConfirming();
+        expect(cubit.state.signingPhase, ContractSigningPhase.confirming);
+        expect(cubit.state.hasTriedSigning, isTrue);
+
+        async.elapse(const Duration(seconds: 2));
+
+        expect(cubit.state.contract, awaitingDriver);
+        expect(cubit.state.signingPhase, ContractSigningPhase.none);
+        expect(cubit.state.hasTriedSigning, isTrue);
+        async.elapse(const Duration(minutes: 1));
+        verify(() => findContract('c1')).called(3);
+        cubit.close();
+      });
+    });
+
+    test('is missing once its reads run out without a change', () {
+      answer(awaitingClient);
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.flushMicrotasks();
+        cubit.startConfirming();
+
+        async.elapse(const Duration(minutes: 1));
+
+        expect(cubit.state.signingPhase, ContractSigningPhase.confirmMissing);
+        verify(() => findContract('c1')).called(4);
+        cubit.close();
+      });
+    });
+
+    test('opening the page again starts the reads over', () {
+      answer(awaitingClient);
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.flushMicrotasks();
+        cubit.startConfirming();
+        async.elapse(const Duration(minutes: 1));
+        clearInteractions(findContract);
+
+        cubit.startConfirming();
+        expect(cubit.state.signingPhase, ContractSigningPhase.confirming);
+        async.elapse(const Duration(minutes: 1));
+
+        verify(() => findContract('c1')).called(3);
+        expect(cubit.state.signingPhase, ContractSigningPhase.confirmMissing);
+        cubit.close();
+      });
+    });
+
+    test('coming back from the background starts the reads over', () {
+      answer(awaitingClient);
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.flushMicrotasks();
+        cubit.startConfirming();
+        async.elapse(const Duration(seconds: 2));
+        cubit.pause();
+        async.elapse(const Duration(minutes: 5));
+        clearInteractions(findContract);
+
+        cubit.resume();
+        async.elapse(const Duration(minutes: 1));
+
+        verify(() => findContract('c1')).called(4);
+        expect(cubit.state.signingPhase, ContractSigningPhase.confirmMissing);
+        cubit.close();
+      });
+    });
+  });
+
+  test('finishing is read four times and stays', () {
+    answer(finishing);
+    fakeAsync((async) {
+      final cubit = build()..load();
+      async.elapse(const Duration(minutes: 1));
+
+      verify(() => findContract('c1')).called(5);
+      expect(cubit.state.contract, finishing);
+      cubit.close();
+    });
+  });
+
+  test('the real waits of finishing read at 30 s, 1 min, 1 min 30 s and 2 min 30 s', () {
+    answer(finishing);
+    fakeAsync((async) {
+      final cubit = ContractDetailCubit(
+        contractToken: 'c1',
+        findContract: findContract,
+        findContractSummary: findSummary,
+        findSignatureLink: findLink,
+        clock: () => now,
+      )..load();
+      async.flushMicrotasks();
+      clearInteractions(findContract);
+
+      for (final wait in [30, 30, 30, 60]) {
+        async.elapse(Duration(seconds: wait) - const Duration(milliseconds: 1));
+        verifyNever(() => findContract('c1'));
+        async.elapse(const Duration(milliseconds: 1));
+        verify(() => findContract('c1')).called(1);
+      }
+      async.elapse(const Duration(minutes: 10));
+      verifyNever(() => findContract('c1'));
+      cubit.close();
+    });
+  });
+
+  test('a passed deadline is read three times until the back cancels', () {
+    answer(awaitingClient);
+    fakeAsync((async) {
+      final cubit = build(at: deadline)..load();
+      async.elapse(const Duration(minutes: 1));
+
+      verify(() => findContract('c1')).called(4);
+      cubit.close();
+    });
+  });
+
+  test('the real waits of a passed deadline are 30, 30 and 60 s', () {
+    expect(contractDeadlinePassedPollDelays, const [
+      Duration(seconds: 30),
+      Duration(seconds: 30),
+      Duration(seconds: 60),
+    ]);
+  });
+
+  test('a deadline still ahead is not read by itself', () {
+    answer(awaitingClient);
+    fakeAsync((async) {
+      final cubit = build()..load();
+      async.elapse(const Duration(minutes: 1));
+
+      verify(() => findContract('c1')).called(1);
+      cubit.close();
+    });
+  });
+
+  test('a new reason starts its own reads', () {
+    answerInTurn([
+      Ok(
+        TestContract(
+          token: 'c1',
+          document: const TestContractDocumentInfo.pending(),
+          signature: const TestContractSignature(
+            status: SignatureStatus.notSent,
+          ),
+        ),
+      ),
+      Ok(notSent),
+    ]);
+    fakeAsync((async) {
+      final cubit = build()..load();
+      async.elapse(second);
+      expect(cubit.state.signingPhase, ContractSigningPhase.preparing);
+
+      async.elapse(const Duration(seconds: 2));
+
+      verify(() => findContract('c1')).called(4);
+      expect(cubit.state.signingPhase, ContractSigningPhase.preparingSlow);
+      cubit.close();
+    });
+  });
+
+  test('refreshing with a contract that no longer opens is unavailable', () {
+    answerInTurn([Ok(awaitingClient), const Err(ContractFailure.notFound)]);
+    fakeAsync((async) {
+      final cubit = build()..load();
+      async.flushMicrotasks();
+
+      cubit.refresh();
+      async.flushMicrotasks();
+
+      expect(cubit.state.status, ContractDetailStatus.unavailable);
+      cubit.close();
+    });
+  });
+
+  test('showing a contract changes it without a request', () {
+    answer(awaitingClient);
+    final cancelled = contractWith(SignatureStatus.cancelled);
+    fakeAsync((async) {
+      final cubit = build()..load();
+      async.flushMicrotasks();
+      clearInteractions(findContract);
+
+      cubit.showContract(cancelled);
+      async.elapse(const Duration(minutes: 1));
+
+      expect(cubit.state.contract, cancelled);
+      verifyNever(() => findContract('c1'));
+      cubit.close();
+    });
+  });
+
+  test('coming back reads a contract that awaits a signature', () {
+    answer(awaitingClient);
+    fakeAsync((async) {
+      final cubit = build()..load();
+      async.flushMicrotasks();
+      cubit
+        ..pause()
+        ..resume();
+      async.flushMicrotasks();
+
+      verify(() => findContract('c1')).called(2);
+      cubit.close();
+    });
+  });
+}

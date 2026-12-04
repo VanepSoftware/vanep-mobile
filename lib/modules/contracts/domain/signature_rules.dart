@@ -48,6 +48,15 @@ bool hasViewerSigned(ContractSignature signature, ContractViewer viewer) {
   };
 }
 
+// The back cancels a missed deadline in its next sweep (every minute, after
+// asking the signing service), so for a while the contract still awaits.
+bool hasTurnDeadlinePassed(ContractSignature signature, DateTime now) {
+  final deadline = signature.deadlineAt;
+  return signatureTurnOf(signature) != null &&
+      deadline != null &&
+      !now.isBefore(deadline);
+}
+
 // The driver may refuse before their turn, so a waiting driver can free the
 // family from signing for nothing.
 bool canViewerRefuse(ContractSignature signature, ContractViewer viewer) {

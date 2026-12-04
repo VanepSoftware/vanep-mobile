@@ -33,6 +33,7 @@ void main() {
     contractToken: 'c1',
     findContract: findContract,
     findContractSummary: findSummary,
+    findSignatureLink: MockFindSignatureLink(),
   );
 
   blocTest<ContractDetailCubit, ContractDetailState>(

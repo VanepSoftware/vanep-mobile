@@ -81,7 +81,10 @@ class ContractDetailPage extends StatelessWidget {
                 contract: contract,
                 summary: summary,
                 viewer: viewer,
+                now: DateTime.now(),
                 isDocumentSlow: state.isDocumentSlow,
+                signingPhase: state.signingPhase,
+                hasTriedSigning: state.hasTriedSigning,
               );
         final documentFooter = view?.documentFooter;
         return ContractDocumentLifecycle(

@@ -55,6 +55,7 @@ void registerContractsDependencies(GetIt getIt) {
         contractToken: contractToken,
         findContract: getIt<FindContract>(),
         findContractSummary: getIt<FindContractSummary>(),
+        findSignatureLink: getIt<FindSignatureLink>(),
       ),
     )
     ..registerFactoryParam<ContractDocumentCubit, String, String>(
