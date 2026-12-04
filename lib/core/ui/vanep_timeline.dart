@@ -13,8 +13,6 @@ const timelineConnectorWidth = 2.0;
 
 enum VanepTimelineState { done, current, upcoming, failed }
 
-// Dots for the steps ahead ("Próximas etapas"); icons for what each party did
-// ("Assinaturas" of a cancelled contract).
 enum VanepTimelineMarker { dot, icon }
 
 class VanepTimelineEntry {
@@ -24,6 +22,7 @@ class VanepTimelineEntry {
     this.state = VanepTimelineState.upcoming,
     this.trailing,
     this.isEmphasized = false,
+    this.semanticLabel,
   });
 
   final String label;
@@ -31,6 +30,9 @@ class VanepTimelineEntry {
   final VanepTimelineState state;
   final Widget? trailing;
   final bool isEmphasized;
+
+  // Read before the label, since the marker of the state is only drawn.
+  final String? semanticLabel;
 }
 
 class VanepTimeline extends StatelessWidget {
@@ -127,6 +129,10 @@ class VanepTimelineRow extends StatelessWidget {
                 children: [
                   Text(
                     entry.label,
+                    semanticsLabel: switch (entry.semanticLabel) {
+                      final state? => '$state, ${entry.label}',
+                      null => null,
+                    },
                     style: context.typography.cardSubtitle.copyWith(
                       fontSize: 14,
                       color: isQuiet

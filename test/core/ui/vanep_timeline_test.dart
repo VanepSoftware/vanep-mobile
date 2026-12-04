@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
+import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
 import 'package:vanep_mobile/core/ui/vanep_timeline.dart';
 
@@ -134,5 +135,67 @@ void main() {
       expect(weightOfText(tester, 'Cancelado'), FontWeight.w700);
       expect(colorOfText(tester, 'Cancelado'), VanepPalette.light.textPrimary);
     });
+  });
+
+  testWidgets('a done dot is green and a failed one is red', (tester) async {
+    await pumpTimeline(tester, const [
+      VanepTimelineEntry(label: 'Feito', state: VanepTimelineState.done),
+      VanepTimelineEntry(label: 'Falhou', state: VanepTimelineState.failed),
+    ]);
+
+    final colors = [
+      for (final dot in tester.widgetList<VanepTimelineDot>(
+        find.byType(VanepTimelineDot),
+      ))
+        ((tester.widget<Container>(
+                  find.descendant(
+                    of: find.byWidget(dot),
+                    matching: find.byType(Container),
+                  ),
+                )).decoration!
+                as BoxDecoration)
+            .color,
+    ];
+    expect(colors, [VanepPalette.light.success, VanepPalette.light.danger]);
+  });
+
+  testWidgets('the dark theme uses the dark palette', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VanepTheme.dark(),
+        home: const Scaffold(
+          body: VanepTimeline(
+            marker: VanepTimelineMarker.icon,
+            entries: [
+              VanepTimelineEntry(
+                label: 'Assinou',
+                state: VanepTimelineState.done,
+              ),
+              VanepTimelineEntry(label: 'Sem vez'),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.check)).color,
+      VanepPalette.dark.success,
+    );
+    expect(colorOfText(tester, 'Sem vez'), VanepPalette.dark.textSecondary);
+  });
+
+  testWidgets('the state is read before the label', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpTimeline(tester, marker: VanepTimelineMarker.icon, const [
+      VanepTimelineEntry(
+        label: 'Sua assinatura',
+        state: VanepTimelineState.done,
+        semanticLabel: 'Concluído',
+      ),
+    ]);
+
+    expect(find.bySemanticsLabel('Concluído, Sua assinatura'), findsOneWidget);
+    semantics.dispose();
   });
 }

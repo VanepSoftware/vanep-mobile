@@ -33,6 +33,18 @@ void main() {
 
       expect(formatDayAndTime(pt, instant), '$day/$month às $hour:$minute');
     });
+
+    test(
+      'an instant of the back is not shown in UTC on a device elsewhere',
+      () {
+        final instant = DateTime.utc(2026, 12, 5, 18, 10);
+
+        expect(formatDayAndTime(pt, instant), isNot('05/12 às 18:10'));
+      },
+      skip: DateTime(2026, 12, 5).timeZoneOffset == Duration.zero
+          ? 'the machine is on UTC'
+          : false,
+    );
   });
 
   group('wholeHoursLeft', () {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
+import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/ui/vanep_outcome_header.dart';
 
 void main() {
@@ -62,5 +63,23 @@ void main() {
       tester.widget<Icon>(find.byIcon(Icons.block)).color,
       VanepPalette.light.success,
     );
+  });
+
+  testWidgets('the dark theme uses the dark palette', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VanepTheme.dark(),
+        home: const Scaffold(
+          body: VanepOutcomeHeader(
+            icon: Icons.block,
+            tone: VanepOutcomeTone.danger,
+            title: 'Contrato cancelado',
+            subtitle: 'x',
+          ),
+        ),
+      ),
+    );
+
+    expect(badgeOf(tester).color, VanepPalette.dark.dangerSurface);
   });
 }
