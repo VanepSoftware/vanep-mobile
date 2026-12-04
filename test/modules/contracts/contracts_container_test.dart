@@ -6,9 +6,12 @@ import 'package:vanep_mobile/core/network/dio_client.dart';
 import 'package:vanep_mobile/modules/contracts/contracts_container.dart';
 import 'package:vanep_mobile/modules/contracts/domain/repositories/contract_repository.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/download_contract_document.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/download_signed_contract_document.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contracts_of_link.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/find_signature_link.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/refuse_contract.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
@@ -30,6 +33,12 @@ void main() {
     expect(getIt<FindContractSummary>(), isA<FindContractSummary>());
     expect(getIt<DownloadContractDocument>(), isA<DownloadContractDocument>());
     expect(getIt<FindContractsOfLink>(), isA<FindContractsOfLink>());
+    expect(getIt<FindSignatureLink>(), isA<FindSignatureLink>());
+    expect(getIt<RefuseContract>(), isA<RefuseContract>());
+    expect(
+      getIt<DownloadSignedContractDocument>(),
+      isA<DownloadSignedContractDocument>(),
+    );
     expect(getIt<ContractDetailCubit>(param1: 'c1').contractToken, 'c1');
     expect(
       getIt<ContractDocumentCubit>(param1: 'c1', param2: 'abc').version,

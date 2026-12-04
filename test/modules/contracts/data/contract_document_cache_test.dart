@@ -59,6 +59,28 @@ void main() {
     expect(await cache.find('c2', version: 'abc'), isA<ContractPdf>());
   });
 
+  test('the signed file has its own key and keeps the original', () async {
+    final original = await cache.save(
+      'c1',
+      version: 'abc',
+      fileName: 'contrato.pdf',
+      bytes: Uint8List.fromList([1]),
+    );
+
+    final signed = await cache.save(
+      signedDocumentCacheKeyOf('c1'),
+      version: 'def',
+      fileName: 'contrato-assinado.pdf',
+      bytes: Uint8List.fromList([2]),
+    );
+
+    expect(await cache.find('c1', version: 'abc'), original);
+    expect(
+      await cache.find(signedDocumentCacheKeyOf('c1'), version: 'def'),
+      signed,
+    );
+  });
+
   test('a file name with a path keeps only its last part', () async {
     final saved = await cache.save(
       'c1',

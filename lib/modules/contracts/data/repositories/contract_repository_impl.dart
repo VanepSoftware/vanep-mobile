@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 
-import 'package:vanep_mobile/core/network/problem_detail.dart';
+import 'package:vanep_mobile/core/network/api_problem.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/contracts/data/datasources/contract_remote_datasource.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
@@ -10,10 +10,10 @@ import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_refusal_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/signature_link_failure.dart';
-import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal.dart';
-import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_link.dart';
 import 'package:vanep_mobile/modules/contracts/domain/repositories/contract_repository.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_link.dart';
 
 class ContractRepositoryImpl implements ContractRepository {
   const ContractRepositoryImpl({required this.remote});
@@ -40,29 +40,39 @@ class ContractRepositoryImpl implements ContractRepository {
     );
   }
 
-  // TODO(VAN-32): the three signature routes are answered here only once
-  // phase 2 (feat/VAN-32-m2-signature-data) adds them to the datasource.
   @override
   Future<Result<SignatureLinkFailure, SignatureLink>> findSignatureLink(
     String token,
-  ) async {
-    return const Err(SignatureLinkFailure.unexpected);
+  ) {
+    return guardRemoteCall(
+      () => remote.findSignatureLink(token),
+      failureOf: signatureLinkFailureOf,
+      unreadable: SignatureLinkFailure.unexpected,
+    );
   }
 
   @override
   Future<Result<ContractRefusalFailure, Contract>> refuse(
     String token,
     ContractRefusal refusal,
-  ) async {
-    return const Err(ContractRefusalFailure.unexpected);
+  ) {
+    return guardRemoteCall(
+      () => remote.refuse(token, refusal),
+      failureOf: contractRefusalFailureOf,
+      unreadable: ContractRefusalFailure.unexpected,
+    );
   }
 
   @override
   Future<Result<ContractFailure, ContractPdf>> downloadSignedDocument(
     String token, {
     required String version,
-  }) async {
-    return const Err(ContractFailure.unexpected);
+  }) {
+    return guardRemoteCall(
+      () => remote.downloadSignedDocument(token, version: version),
+      failureOf: signedDocumentFailureOf,
+      unreadable: ContractFailure.unexpected,
+    );
   }
 
   @override
@@ -77,20 +87,28 @@ class ContractRepositoryImpl implements ContractRepository {
 
 Future<Result<ContractFailure, T>> guardContractCall<T>(
   Future<T> Function() call,
-) async {
+) {
+  return guardRemoteCall(
+    call,
+    failureOf: (problem) =>
+        contractFailureOf(problem.status, code: problem.code ?? ''),
+    unreadable: ContractFailure.unexpected,
+  );
+}
+
+Future<Result<F, T>> guardRemoteCall<F, T>(
+  Future<T> Function() call, {
+  required F Function(ApiProblem problem) failureOf,
+  required F unreadable,
+}) async {
   try {
     return Ok(await call());
   } on DioException catch (exception) {
-    return Err(
-      contractFailureOf(
-        exception.response?.statusCode,
-        code: readProblemCode(exception.response?.data),
-      ),
-    );
+    return Err(failureOf(ApiProblem.fromDioException(exception)));
   } on FormatException {
-    return const Err(ContractFailure.unexpected);
+    return Err(unreadable);
   } on FileSystemException {
-    return const Err(ContractFailure.unexpected);
+    return Err(unreadable);
   }
 }
 
@@ -104,5 +122,59 @@ ContractFailure contractFailureOf(int? status, {String code = ''}) {
     409 when code == contractDocumentNotReadyCode =>
       ContractFailure.documentNotReady,
     _ => ContractFailure.unexpected,
+  };
+}
+
+const signedDocumentNotReadyCode = 'contract.signature.not_signed';
+
+ContractFailure signedDocumentFailureOf(ApiProblem problem) {
+  return problem.status == 409 && problem.hasCode(signedDocumentNotReadyCode)
+      ? ContractFailure.signedDocumentNotReady
+      : contractFailureOf(problem.status, code: problem.code ?? '');
+}
+
+const signatureLinkFailureByCode = {
+  'contract.signature.not_sent': SignatureLinkFailure.notSent,
+  'contract.signature.disabled': SignatureLinkFailure.disabled,
+  'contract.signature.not_your_turn': SignatureLinkFailure.notYourTurn,
+  'contract.signature.already_signed': SignatureLinkFailure.alreadySigned,
+  'contract.signature.not_awaiting': SignatureLinkFailure.notAwaiting,
+};
+
+SignatureLinkFailure signatureLinkFailureOf(ApiProblem problem) {
+  return switch (problem.status) {
+    null => SignatureLinkFailure.network,
+    403 => SignatureLinkFailure.forbidden,
+    404 => SignatureLinkFailure.notFound,
+    409 =>
+      signatureLinkFailureByCode[problem.code] ??
+          SignatureLinkFailure.unexpected,
+    _ => SignatureLinkFailure.unexpected,
+  };
+}
+
+const contractRefusalFailureByCode = {
+  'contract.refusal.already_signed': ContractRefusalFailure.alreadySigned,
+  'contract.signature.not_awaiting': ContractRefusalFailure.notAwaiting,
+  'contract.signature.disabled': ContractRefusalFailure.disabled,
+};
+
+const noteFieldName = 'note';
+
+ContractRefusalFailure contractRefusalFailureOf(ApiProblem problem) {
+  final isNoteInvalid =
+      problem.field == noteFieldName ||
+      problem.errors.any((error) => error.field == noteFieldName);
+  return switch (problem.status) {
+    null => ContractRefusalFailure.network,
+    503 when problem.hasCode('contract.signature.provider_unavailable') =>
+      ContractRefusalFailure.providerUnavailable,
+    409 =>
+      contractRefusalFailureByCode[problem.code] ??
+          ContractRefusalFailure.unexpected,
+    422 when problem.hasCode('contract.refusal.note_required') =>
+      ContractRefusalFailure.noteRequired,
+    400 when isNoteInvalid => ContractRefusalFailure.noteTooLong,
+    _ => ContractRefusalFailure.unexpected,
   };
 }

@@ -5,10 +5,14 @@ import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/contracts/data/dtos/contract_dto.dart';
 import 'package:vanep_mobile/modules/contracts/data/dtos/contract_summary_dto.dart';
+import 'package:vanep_mobile/modules/contracts/data/dtos/signature_link_dto.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_clause_key.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 
 import '../contracts_json_fixtures.dart';
 
@@ -137,6 +141,163 @@ void main() {
         () => ContractDto.fromJson({...contractJson(), 'token': null}),
         throwsFormatException,
       );
+    });
+  });
+
+  group('a signature', () {
+    test('reads the turn of the client with the deadline', () {
+      final signature = ContractDto.fromJson(contractJson()).signature!;
+
+      expect(signature.status, SignatureStatus.awaitingClient);
+      expect(signature.sentAt, DateTime.utc(2026, 12, 3, 13, 10, 2, 418));
+      expect(signature.clientSignedAt, isNull);
+      expect(signature.driverSignedAt, isNull);
+      expect(signature.deadlineAt, DateTime.utc(2026, 12, 5, 13, 10, 2, 418));
+      expect(signature.signedPdfSha256, isNull);
+      expect(signature.cancelReason, isNull);
+      expect(signature.refusalReason, isNull);
+    });
+
+    test('reads the turn of the driver after the client signed', () {
+      final signature = ContractDto.fromJson(
+        contractJson(
+          signature: {
+            ...awaitingClientSignatureJson,
+            'status': 'AWAITING_DRIVER',
+            'clientSignedAt': '2026-12-03T18:10:44.120Z',
+            'deadlineAt': '2026-12-05T18:10:44.120Z',
+          },
+        ),
+      ).signature!;
+
+      expect(signature.status, SignatureStatus.awaitingDriver);
+      expect(
+        signature.clientSignedAt,
+        DateTime.utc(2026, 12, 3, 18, 10, 44, 120),
+      );
+      expect(signature.deadlineAt, DateTime.utc(2026, 12, 5, 18, 10, 44, 120));
+    });
+
+    test('reads both signatures and the hash of the signed file', () {
+      final signature = ContractDto.fromJson(
+        contractJson(signature: signedSignatureJson),
+      ).signature!;
+
+      expect(signature.status, SignatureStatus.signed);
+      expect(
+        signature.driverSignedAt,
+        DateTime.utc(2026, 12, 4, 11, 42, 9, 731),
+      );
+      expect(signature.deadlineAt, isNull);
+      expect(signature.signedPdfSha256, startsWith('5f1d3c0e'));
+    });
+
+    test('reads every status of the back', () {
+      const statuses = {
+        'NOT_SENT': SignatureStatus.notSent,
+        'AWAITING_CLIENT': SignatureStatus.awaitingClient,
+        'AWAITING_DRIVER': SignatureStatus.awaitingDriver,
+        'FINISHING': SignatureStatus.finishing,
+        'SIGNED': SignatureStatus.signed,
+        'CANCELLED': SignatureStatus.cancelled,
+      };
+      for (final MapEntry(:key, :value) in statuses.entries) {
+        final signature = ContractDto.fromJson(
+          contractJson(
+            signature: {...awaitingClientSignatureJson, 'status': key},
+          ),
+        ).signature!;
+        expect(signature.status, value, reason: key);
+      }
+    });
+
+    test('reads the reasons of a refused contract', () {
+      final signature = ContractDto.fromJson(
+        contractJson(
+          signature: {
+            ...awaitingClientSignatureJson,
+            'status': 'CANCELLED',
+            'deadlineAt': null,
+            'cancelReason': 'CLIENT_REFUSED',
+            'refusalReason': 'FOUND_ANOTHER_TRANSPORT',
+          },
+        ),
+      ).signature!;
+
+      expect(signature.cancelReason, ContractCancelReason.clientRefused);
+      expect(
+        signature.refusalReason,
+        ContractRefusalReason.foundAnotherTransport,
+      );
+    });
+
+    test('an empty signed hash is read as absent', () {
+      final signature = ContractDto.fromJson(
+        contractJson(
+          signature: {...signedSignatureJson, 'signedPdfSha256': ''},
+        ),
+      ).signature!;
+
+      expect(signature.signedPdfSha256, isNull);
+    });
+
+    test('unknown values of the back are read as unknown', () {
+      final contract = ContractDto.fromJson(
+        contractJson(
+          signature: {
+            ...awaitingClientSignatureJson,
+            'status': 'ON_HOLD',
+            'cancelReason': 'LEGAL_HOLD',
+            'refusalReason': 'MOVED_ABROAD',
+          },
+        ),
+      );
+
+      expect(contract.signature!.status, isNull);
+      expect(contract.signature!.cancelReason, isNull);
+      expect(contract.signature!.refusalReason, isNull);
+      expect(contract.clientName, 'Fernanda Dias');
+    });
+
+    test('a contract made by the admin has no signature', () {
+      expect(
+        ContractDto.fromJson(contractJson(signature: null)).signature,
+        isNull,
+      );
+    });
+  });
+
+  group('a signature link', () {
+    test('reads the address and the deadline', () {
+      final link = SignatureLinkDto.fromJson({
+        'url': 'https://painel.autentique.com.br/assinar/abc123',
+        'deadlineAt': '2026-12-05T13:10:02.418Z',
+      });
+
+      expect(
+        link.url,
+        Uri.parse('https://painel.autentique.com.br/assinar/abc123'),
+      );
+      expect(link.deadlineAt, DateTime.utc(2026, 12, 5, 13, 10, 2, 418));
+    });
+
+    test('a link without a deadline reads it as absent', () {
+      final link = SignatureLinkDto.fromJson({
+        'url': 'https://painel.autentique.com.br/assinar/abc123',
+        'deadlineAt': null,
+      });
+
+      expect(link.deadlineAt, isNull);
+    });
+
+    test('a link that is not a web address is unreadable', () {
+      for (final url in [null, '', 'javascript:alert(1)', 'not a url']) {
+        expect(
+          () => SignatureLinkDto.fromJson({'url': url}),
+          throwsFormatException,
+          reason: '$url',
+        );
+      }
     });
   });
 

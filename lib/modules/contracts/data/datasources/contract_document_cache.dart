@@ -13,6 +13,10 @@ const String contractsCacheFolderName = 'vanep_contracts';
 // mid-write never leaves a broken PDF that would be served from the cache.
 const String partialFileSuffix = '.part';
 
+// The signed PDF has a key of its own, so saving it never deletes the
+// original, whose versions are deleted by the prefix "<token>-".
+String signedDocumentCacheKeyOf(String token) => 'signed-$token';
+
 class ContractDocumentCache {
   ContractDocumentCache({Future<Directory> Function()? baseDirectory})
     : baseDirectory = baseDirectory ?? getTemporaryDirectory;

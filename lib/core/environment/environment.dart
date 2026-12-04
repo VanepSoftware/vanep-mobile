@@ -137,6 +137,15 @@ class Environment {
   String contractDocumentEndpoint(String contractToken) =>
       '${contractEndpoint(contractToken)}/document';
 
+  String contractSignedDocumentEndpoint(String contractToken) =>
+      '${contractDocumentEndpoint(contractToken)}/signed';
+
+  String contractSignatureLinkEndpoint(String contractToken) =>
+      '${contractEndpoint(contractToken)}/signature-link';
+
+  String contractRefuseEndpoint(String contractToken) =>
+      '${contractEndpoint(contractToken)}/refuse';
+
   String get clientsEndpoint => '$authBaseUrl/api/clients';
 
   String get clientsMeEndpoint => '$clientsEndpoint/me';

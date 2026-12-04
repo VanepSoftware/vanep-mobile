@@ -3,10 +3,31 @@ import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_clause_key.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 
 export 'package:vanep_mobile/core/data/json_readers.dart';
 
 ContractStatus? readContractStatus(Object? raw) => ContractStatus.fromApi(raw);
+
+SignatureStatus? readSignatureStatus(Object? raw) =>
+    SignatureStatus.fromApi(raw);
+
+ContractCancelReason? readCancelReason(Object? raw) =>
+    ContractCancelReason.fromApi(raw);
+
+ContractRefusalReason? readRefusalReason(Object? raw) =>
+    ContractRefusalReason.fromApi(raw);
+
+// The signing page opens in the browser of the system, so only an https
+// address of a host is let through.
+Uri readSecureWebAddress(Object? raw) {
+  final parsed = raw is String ? Uri.tryParse(raw) : null;
+  final isSecure =
+      parsed != null && parsed.isScheme('https') && parsed.host.isNotEmpty;
+  return requireRead(isSecure ? parsed : null, 'https address', raw);
+}
 
 ContractClauseKey readClauseKey(Object? raw) =>
     requireRead(ContractClauseKey.fromApi(raw), 'clause key', raw);

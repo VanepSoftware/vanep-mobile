@@ -62,16 +62,16 @@ Notas sobre as regras:
 
 ## 2. Fase 2 — Dados da assinatura (`feat/VAN-32-m2-signature-data`)
 
-- [ ] 2.1 Criar a branch a partir da `feat/VAN-32-m1-signature-domain`
-- [ ] 2.2 Testes primeiro para os DTOs, com JSON copiado do back local (`VAN-32/7`): `signature` em cada status, `null`, enum desconhecido, os horários, `signedPdfSha256`, `cancelReason` e `refusalReason`; `driverToken` e `createdAt` no contrato; o link `{url, deadlineAt}`. Depois criar os DTOs e rodar `make build`
-- [ ] 2.3 Testes primeiro para o datasource:
+- [x] 2.1 Criar a branch a partir da `feat/VAN-32-m1-signature-domain`
+- [x] 2.2 Testes primeiro para os DTOs, com JSON copiado do back local (`VAN-32/7`): `signature` em cada status, `null`, enum desconhecido, os horários, `signedPdfSha256`, `cancelReason` e `refusalReason`; `driverToken` e `createdAt` no contrato; o link `{url, deadlineAt}`. Depois criar os DTOs e rodar `make build`
+- [x] 2.3 Testes primeiro para o datasource:
   - caminho e método de cada rota nova;
   - o corpo da recusa, com e sem `note`;
   - `?v=` no PDF assinado.
 
   Depois adicionar `contractSignatureLinkEndpoint`, `contractRefuseEndpoint` e `contractSignedDocumentEndpoint` no `Environment` (R09) e o datasource
-- [ ] 2.4 Testes primeiro para o repositório: cada linha das tabelas de `code` do spec `contract-signature-data` (link e recusa); o 409 `not_signed` em bytes vira `signedDocumentNotReady` sem gravar no cache; o PDF assinado fica no cache com uma chave própria e é reaproveitado sem requisição; o link nunca é guardado. Depois implementar
-- [ ] 2.5 Registrar os use cases novos no `contracts_container.dart`; um teste do service locator resolve cada um
+- [x] 2.4 Testes primeiro para o repositório: cada linha das tabelas de `code` do spec `contract-signature-data` (link e recusa); o 409 `not_signed` em bytes vira `signedDocumentNotReady` sem gravar no cache; o PDF assinado fica no cache com uma chave própria e é reaproveitado sem requisição; o link nunca é guardado. Depois implementar
+- [x] 2.5 Registrar os use cases novos no `contracts_container.dart`; um teste do service locator resolve cada um
 - [ ] 2.6 Rodar `make lint` e `make test`; contra o back local, ler o bloco `signature` de um contrato enviado, pedir o link e baixar um PDF assinado com os usuários do seed; parar para revisão (R27a)
 - [ ] 2.7 Abrir o PR (só depois de aprovação explícita)
 
