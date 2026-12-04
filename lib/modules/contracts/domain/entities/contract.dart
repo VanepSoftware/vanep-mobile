@@ -37,7 +37,6 @@ abstract class Contract {
   // Null on a contract created by the admin, which is never signed in the app.
   ContractSignature? get signature;
 
-  // The moment the proposal was accepted.
   DateTime get createdAt;
 }
 

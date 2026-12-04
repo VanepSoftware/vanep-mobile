@@ -8,11 +8,11 @@ import 'package:vanep_mobile/modules/contracts/domain/failures/contract_refusal_
 import 'package:vanep_mobile/modules/contracts/domain/failures/signature_link_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/download_contract_document.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/download_signed_contract_document.dart';
-import 'package:vanep_mobile/modules/contracts/domain/usecases/find_signature_link.dart';
-import 'package:vanep_mobile/modules/contracts/domain/usecases/refuse_contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contracts_of_link.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/find_signature_link.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/refuse_contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';

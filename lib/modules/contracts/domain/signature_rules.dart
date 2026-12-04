@@ -42,9 +42,10 @@ ContractViewer? missedDeadlineParty(ContractSignature signature) {
       : ContractViewer.driver;
 }
 
-// The back refuses an admin cancellation while both signatures are being
-// finished, so both signatures with ADMIN_CANCELLED mean a contract that was
-// already signed.
+// The back normally refuses an admin cancellation while both signatures are
+// being finished, so both signatures with ADMIN_CANCELLED mean a contract that
+// was signed. When the signing service lost the document it lets it through,
+// and that contract may have no signed PDF.
 bool wasCancelledAfterSigning(ContractSignature signature) {
   return signature.cancelReason == ContractCancelReason.adminCancelled &&
       signature.clientSignedAt != null &&

@@ -159,6 +159,17 @@ void main() {
     });
   });
 
+  test('a refusal is equal by its reason and note', () {
+    expect(
+      const ContractRefusal(ContractRefusalReason.other, note: 'a'),
+      const ContractRefusal(ContractRefusalReason.other, note: 'a'),
+    );
+    expect(
+      const ContractRefusal(ContractRefusalReason.other, note: 'a'),
+      isNot(const ContractRefusal(ContractRefusalReason.other, note: 'b')),
+    );
+  });
+
   test('a signature link is equal by its url and deadline', () {
     final deadline = DateTime.utc(2026, 12, 5, 18, 10);
     expect(

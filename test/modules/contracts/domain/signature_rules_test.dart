@@ -57,10 +57,21 @@ void main() {
     );
     expect(hasViewerSigned(signature, ContractViewer.client), isTrue);
     expect(hasViewerSigned(signature, ContractViewer.driver), isFalse);
+    expect(
+      hasViewerSigned(
+        TestContractSignature(
+          status: SignatureStatus.finishing,
+          clientSignedAt: clientSignedAt,
+          driverSignedAt: clientSignedAt,
+        ),
+        ContractViewer.driver,
+      ),
+      isTrue,
+    );
   });
 
   group('canViewerRefuse', () {
-    test('before signing, in any awaiting state, both parties refuse', () {
+    test('before signing, in any open state, both parties refuse', () {
       for (final status in [
         SignatureStatus.notSent,
         SignatureStatus.awaitingClient,
@@ -69,6 +80,27 @@ void main() {
           expect(
             canViewerRefuse(TestContractSignature(status: status), viewer),
             isTrue,
+          );
+        }
+      }
+    });
+
+    test('whoever signed never refuses, whatever the open state', () {
+      for (final status in [
+        SignatureStatus.notSent,
+        SignatureStatus.awaitingClient,
+        SignatureStatus.awaitingDriver,
+      ]) {
+        final signature = TestContractSignature(
+          status: status,
+          clientSignedAt: clientSignedAt,
+          driverSignedAt: clientSignedAt,
+        );
+        for (final viewer in ContractViewer.values) {
+          expect(
+            canViewerRefuse(signature, viewer),
+            isFalse,
+            reason: '$status $viewer',
           );
         }
       }
