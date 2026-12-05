@@ -57,17 +57,6 @@ class ContractScheduleDay extends Equatable {
   List<Object?> get props => [day, outbound, homebound];
 }
 
-class ContractStudentLine extends Equatable {
-  const ContractStudentLine({required this.title, required this.scheduleDays});
-
-  final String title;
-
-  final List<ContractScheduleDay> scheduleDays;
-
-  @override
-  List<Object?> get props => [title, scheduleDays];
-}
-
 class ContractStudentCard extends Equatable {
   const ContractStudentCard({
     required this.name,
@@ -94,7 +83,6 @@ class ContractDetailView extends Equatable {
     required this.totalAmount,
     required this.installmentsLine,
     required this.summaryRows,
-    required this.boardingRows,
     required this.parties,
     required this.showsSignActions,
     required this.hasClauses,
@@ -103,7 +91,6 @@ class ContractDetailView extends Equatable {
     this.statusHint,
     this.showsWaitingIcon = false,
     this.showsSignatureIcon = false,
-    this.studentLines = const [],
     this.studentCards = const [],
     this.documentView = ContractDocumentView.none,
     this.showsStatusLine = true,
@@ -111,8 +98,6 @@ class ContractDetailView extends Equatable {
     this.pdfStateHint,
     this.documentNotice,
     this.documentFooter,
-    this.boardingNote,
-    this.clausesHint,
     this.pdfHint,
     this.signatureView = ContractSignatureView.none,
     this.signatureCard,
@@ -134,8 +119,6 @@ class ContractDetailView extends Equatable {
 
   final List<ContractDetailRow> summaryRows;
 
-  final List<ContractDetailRow> boardingRows;
-
   final List<ContractParty> parties;
 
   final bool showsSignActions;
@@ -146,8 +129,6 @@ class ContractDetailView extends Equatable {
   final bool showsWaitingIcon;
 
   final bool showsSignatureIcon;
-
-  final List<ContractStudentLine> studentLines;
 
   final List<ContractStudentCard> studentCards;
 
@@ -163,10 +144,6 @@ class ContractDetailView extends Equatable {
   final ContractDocumentNoticeView? documentNotice;
 
   final ContractDocumentFooterView? documentFooter;
-  final String? boardingNote;
-
-  final String? clausesHint;
-
   final String pdfLabel;
 
   final String? pdfHint;
@@ -197,14 +174,12 @@ class ContractDetailView extends Equatable {
     totalAmount,
     installmentsLine,
     summaryRows,
-    boardingRows,
     parties,
     showsSignActions,
     hasClauses,
     hasDocument,
     showsWaitingIcon,
     showsSignatureIcon,
-    studentLines,
     studentCards,
     documentView,
     showsStatusLine,
@@ -212,8 +187,6 @@ class ContractDetailView extends Equatable {
     pdfStateHint,
     documentNotice,
     documentFooter,
-    boardingNote,
-    clausesHint,
     pdfLabel,
     pdfHint,
     signatureView,
@@ -392,7 +365,6 @@ ContractDetailView buildContractDetailView(
   final originalPdfLabel = isClient
       ? l10n.contractPdfRow
       : l10n.contractFullPdfRow;
-  final originalPdfHint = isClient ? null : l10n.contractFullPdfRowHint;
   return ContractDetailView(
     statusLine: contractStatusLineOf(l10n, contract, viewer),
     statusHint: isClient && isAwaiting
@@ -410,7 +382,6 @@ ContractDetailView buildContractDetailView(
     summaryRows: isClient
         ? contractSummaryRows(l10n, contract, summary)
         : driverContractSummaryRows(l10n, contract, summary),
-    boardingRows: isClient ? const [] : contractBoardingRows(l10n, contract),
     parties: [
       ContractParty(name: contract.clientName, role: l10n.contractPartyClient),
       ContractParty(
@@ -428,8 +399,7 @@ ContractDetailView buildContractDetailView(
     hasDocument: contract.document != null,
     showsWaitingIcon: !isClient && isAwaiting,
     showsSignatureIcon: isClient && isAwaiting,
-    studentLines: isClient ? const [] : driverStudentLines(l10n, contract),
-    studentCards: isClient ? clientStudentCards(l10n, contract) : const [],
+    studentCards: contractStudentCards(l10n, contract, viewer),
     documentView: document,
     showsStatusLine: !isDocumentInProgress,
     opensPdf: !isDocumentInProgress,
@@ -440,8 +410,6 @@ ContractDetailView buildContractDetailView(
     documentFooter: isClient && isAwaiting
         ? clientDocumentFooterOf(l10n, document)
         : null,
-    boardingNote: isClient ? null : l10n.contractBoardingFullAddressNote,
-    clausesHint: isClient ? null : l10n.contractClausesRowHint,
     pdfLabel: signedPdfVersion != null
         ? l10n.contractSignedPdfRow
         : originalPdfLabel,
@@ -449,7 +417,7 @@ ContractDetailView buildContractDetailView(
       _ when signedPdfVersion != null => l10n.contractSignedPdfRowHint,
       ContractSignatureView.finishing ||
       ContractSignatureView.finishingSlow => l10n.contractPdfUnsignedHint,
-      _ => originalPdfHint,
+      _ => null,
     },
     signatureView: signatureView,
     signatureCard: contractSignatureCardOf(
@@ -567,23 +535,14 @@ List<ContractDetailRow> driverContractSummaryRows(
   ];
 }
 
-List<ContractStudentLine> driverStudentLines(
+// The driver already holds the full pickup address, so their card adds the
+// neighborhood and the city under the street.
+List<ContractStudentCard> contractStudentCards(
   AppLocalizations l10n,
   Contract contract,
+  ContractViewer viewer,
 ) {
-  return [
-    for (final item in contract.items)
-      ContractStudentLine(
-        title: l10n.contractStudentLine(item.dependentName, item.schoolName),
-        scheduleDays: contractScheduleDays(l10n, item.slots),
-      ),
-  ];
-}
-
-List<ContractStudentCard> clientStudentCards(
-  AppLocalizations l10n,
-  Contract contract,
-) {
+  final isDriver = viewer == ContractViewer.driver;
   return [
     for (final item in contract.items)
       ContractStudentCard(
@@ -592,7 +551,10 @@ List<ContractStudentCard> clientStudentCards(
         rows: [
           ContractDetailRow(
             label: l10n.contractBoardingTitle,
-            values: [contractStreetLine(item)],
+            values: [
+              contractStreetLine(item),
+              if (isDriver) contractPlaceLine(item),
+            ].where((line) => line.trim().isNotEmpty).toList(),
           ),
         ],
         scheduleDays: contractScheduleDays(l10n, item.slots),
@@ -608,30 +570,6 @@ String contractSchoolAndShift(AppLocalizations l10n, ContractItem item) {
     item.schoolName,
     operationShiftLabel(l10n, shifts.single).toLowerCase(),
   );
-}
-
-List<ContractDetailRow> contractBoardingRows(
-  AppLocalizations l10n,
-  Contract contract,
-) {
-  final items = contract.items;
-  final isSingle = items.length == 1;
-  return [
-    ContractDetailRow(
-      label: l10n.contractRowAddress,
-      values: [
-        for (final item in items) ...[
-          isSingle
-              ? contractStreetLine(item)
-              : l10n.contractNamedLine(
-                  item.dependentName,
-                  contractStreetLine(item),
-                ),
-          contractPlaceLine(item),
-        ],
-      ],
-    ),
-  ];
 }
 
 String contractStreetLine(ContractItem item) {

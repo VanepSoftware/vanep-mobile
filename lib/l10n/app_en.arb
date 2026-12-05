@@ -4279,7 +4279,6 @@
     }
   },
   "contractBoardingTitle": "Pickup",
-  "contractRowAddress": "Address",
   "contractPartiesTitle": "Parties",
   "contractPartyClient": "Guardian",
   "contractPartyDriver": "Driver",
@@ -4322,10 +4321,7 @@
   "contractReviewAgreeLink": "highlighted clauses",
   "contractReviewHint": "Read the contract to the end to enable signing.",
   "contractPartyDriverYou": "Driver · you",
-  "contractBoardingFullAddressNote": "The full address only comes with the contract.",
-  "contractClausesRowHint": "What the family reads before signing",
   "contractFullPdfRow": "Full contract PDF",
-  "contractFullPdfRowHint": "Read, download or share",
   "driverProposalsCredentialResend": "{document} · resend",
   "@driverProposalsCredentialResend": {
     "placeholders": {

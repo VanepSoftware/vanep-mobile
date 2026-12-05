@@ -117,7 +117,6 @@ void main() {
       for (final day in ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'])
         ContractScheduleDay(day: day, outbound: '12:05', homebound: '18:00'),
     ]);
-    expect(view.boardingRows, isEmpty);
   });
 
   test('a student riding in two shifts shows only the school', () {
@@ -531,21 +530,18 @@ void main() {
       );
     });
 
-    test('each student gets a line with the school and the table', () {
+    test('each student gets the same card as the guardian sees', () {
       final week = [
         for (final day in ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'])
           ContractScheduleDay(day: day, outbound: '12:05', homebound: '18:00'),
       ];
-      expect(driverViewOf().studentLines, [
-        ContractStudentLine(
-          title: 'Theo Andrade · Colégio Horizonte',
-          scheduleDays: week,
-        ),
-        ContractStudentLine(
-          title: 'Alice Andrade · Colégio Horizonte',
-          scheduleDays: week,
-        ),
-      ]);
+      final cards = driverViewOf().studentCards;
+
+      expect(
+        [for (final card in cards) card.name],
+        ['Theo Andrade', 'Alice Andrade'],
+      );
+      expect([for (final card in cards) card.scheduleDays], [week, week]);
     });
 
     test('a student whose days differ gets their own rows', () {
@@ -575,34 +571,31 @@ void main() {
         viewer: ContractViewer.driver,
       );
 
-      expect(view.studentLines.single.scheduleDays, const [
+      expect(view.studentCards.single.scheduleDays, const [
         ContractScheduleDay(day: 'Seg', outbound: '12:05'),
         ContractScheduleDay(day: 'Ter', homebound: '12:05'),
       ]);
     });
 
-    test('the pickup keeps the full address and its note', () {
-      expect(
-        [for (final row in driverViewOf().boardingRows) row.label],
-        ['Endereço'],
-      );
-      expect(driverViewOf().studentCards, isEmpty);
-      expect(
-        driverViewOf().boardingNote,
-        'O endereço completo chega só com o contrato.',
-      );
+    test('the card of each student carries the full pickup address', () {
+      final student = driverViewOf().studentCards.first;
+
+      expect([for (final row in student.rows) row.label], ['Embarque']);
+      expect(valuesOf(student.rows, 'Embarque'), [
+        'Rua das Flores, 123',
+        'Jardins · São Paulo',
+      ]);
     });
 
     test('the driver is "you" among the parties', () {
       expect(driverViewOf().parties.last.role, 'Motorista · você');
     });
 
-    test('the rows of the clauses and the PDF explain themselves', () {
+    test('the rows of the clauses and the PDF have no subtitle', () {
       final view = driverViewOf();
 
-      expect(view.clausesHint, 'O que a família lê antes de assinar');
       expect(view.pdfLabel, 'Contrato completo em PDF');
-      expect(view.pdfHint, 'Ler, baixar ou compartilhar');
+      expect(view.pdfHint, isNull);
     });
 
     test('a contract without its summary keeps only the period', () {
@@ -636,10 +629,6 @@ void main() {
   test('the client side keeps its layout', () {
     final view = viewOf();
 
-    expect(view.studentLines, isEmpty);
-    expect(view.boardingRows, isEmpty);
-    expect(view.boardingNote, isNull);
-    expect(view.clausesHint, isNull);
     expect(view.pdfLabel, 'Contrato em PDF');
     expect(view.pdfHint, isNull);
     expect(view.showsWaitingIcon, isFalse);

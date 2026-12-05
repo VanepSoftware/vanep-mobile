@@ -247,7 +247,7 @@ void main() {
     expect(calls, isEmpty);
   });
 
-  testWidgets('the driver sees the students, the note and no actions', (
+  testWidgets('the driver sees the student card with the full pickup', (
     tester,
   ) async {
     await pumpDetail(tester, ready(), viewer: ContractViewer.driver);
@@ -255,18 +255,18 @@ void main() {
     expect(find.text('Aguardando Maria assinar'), findsOneWidget);
     expect(find.byIcon(Icons.hourglass_top), findsOneWidget);
     expect(find.byType(VanepNoticeBanner), findsOneWidget);
-    expect(find.text('Alunos'), findsOneWidget);
-    expect(find.text('Pedro Oliveira · Colégio Delta'), findsOneWidget);
+    expect(find.text('Aluno'), findsOneWidget);
+    expect(find.text('Pedro Oliveira'), findsOneWidget);
+    expect(find.text('Colégio Delta · tarde'), findsOneWidget);
+    expect(find.text('Embarque'), findsOneWidget);
+    expect(find.text('Rua das Flores, 123'), findsOneWidget);
+    expect(find.text('Jardins · São Paulo'), findsOneWidget);
     expect(find.byType(ContractScheduleTable), findsOneWidget);
     expect(find.text('Seg'), findsOneWidget);
-    expect(
-      find.text('O endereço completo chega só com o contrato.'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('endereço completo'), findsNothing);
     expect(find.text('Motorista · você'), findsOneWidget);
-    expect(find.text('O que a família lê antes de assinar'), findsOneWidget);
     expect(find.text('Contrato completo em PDF'), findsOneWidget);
-    expect(find.text('Ler, baixar ou compartilhar'), findsOneWidget);
+    expect(find.text('Ler, baixar ou compartilhar'), findsNothing);
     expect(find.text('Revisar e assinar'), findsNothing);
     expect(find.text('Recusar contrato'), findsNothing);
 

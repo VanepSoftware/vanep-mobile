@@ -344,58 +344,6 @@ class ContractDetailBody extends StatelessWidget {
             ),
           ),
         ],
-        if (view.studentLines.isNotEmpty) ...[
-          const SizedBox(height: contractSectionSpacing),
-          VanepSection(
-            title: l10n.contractRowStudents,
-            child: VanepCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (index, student) in view.studentLines.indexed) ...[
-                    if (index > 0)
-                      Divider(height: 32, color: context.palette.divider),
-                    ContractStudentRow(student: student),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ],
-        if (view.boardingRows.isNotEmpty) ...[
-          const SizedBox(height: contractSectionSpacing),
-          VanepSection(
-            title: l10n.contractBoardingTitle,
-            child: VanepCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final row in view.boardingRows)
-                    VanepInfoRow(label: row.label, values: row.values),
-                  if (view.boardingNote case final note?) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.lock_outline,
-                          size: 16,
-                          color: context.palette.textSecondary,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            note,
-                            style: context.typography.cardSubtitle,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ],
         if (view.signatureLines.isEmpty) ...[
           const SizedBox(height: contractSectionSpacing),
           VanepSection(
@@ -419,7 +367,6 @@ class ContractDetailBody extends StatelessWidget {
             if (onOpenClauses case final onOpenClauses?)
               VanepMenuItem(
                 label: l10n.contractClausesRow,
-                subtitle: view.clausesHint,
                 icon: Icons.format_list_bulleted,
                 onTap: onOpenClauses,
               ),
@@ -533,24 +480,6 @@ class ContractStudentCardView extends StatelessWidget {
           ContractScheduleTable(days: student.scheduleDays),
         ],
       ),
-    );
-  }
-}
-
-class ContractStudentRow extends StatelessWidget {
-  const ContractStudentRow({required this.student, super.key});
-
-  final ContractStudentLine student;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(student.title, style: context.typography.cardTitle),
-        const SizedBox(height: 12),
-        ContractScheduleTable(days: student.scheduleDays),
-      ],
     );
   }
 }
