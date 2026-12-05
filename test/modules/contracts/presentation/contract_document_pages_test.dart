@@ -9,8 +9,12 @@ import 'package:vanep_mobile/core/media/file_saver.dart';
 import 'package:vanep_mobile/core/ui/vanep_pdf_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_pdf_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_review_page.dart';
 
@@ -185,7 +189,63 @@ void main() {
   });
 
   group('the review', () {
-    Future<void> pumpReview(WidgetTester tester) async {
+    late MockContractDetailCubit detail;
+    late MockContractSigningCubit signing;
+
+    void signingIn(
+      ContractSigningState state, [
+      Stream<ContractSigningState> changes = const Stream.empty(),
+    ]) {
+      whenListen(signing, changes, initialState: state);
+    }
+
+    void detailIn(ContractSigningPhase phase) {
+      whenListen(
+        detail,
+        const Stream<ContractDetailState>.empty(),
+        initialState: ContractDetailState(
+          status: ContractDetailStatus.ready,
+          signingPhase: phase,
+        ),
+      );
+    }
+
+    setUp(() {
+      detail = MockContractDetailCubit();
+      signing = MockContractSigningCubit();
+      when(detail.refresh).thenAnswer((_) async {});
+      when(signing.requestSignature).thenAnswer((_) async {});
+      detailIn(ContractSigningPhase.none);
+      signingIn(const ContractSigningState());
+    });
+
+    Widget review({
+      ContractViewer viewer = ContractViewer.client,
+      VoidCallback? onOpenClauses,
+    }) {
+      return MultiBlocProvider(
+        providers: [
+          BlocProvider<ContractDetailCubit>.value(value: detail),
+          BlocProvider<ContractSigningCubit>.value(value: signing),
+          BlocProvider<ContractDocumentCubit>.value(value: document),
+          BlocProvider<ContractReviewCubit>(
+            create: (_) => ContractReviewCubit(),
+          ),
+        ],
+        child: ContractReviewPage(
+          viewer: viewer,
+          pagesBuilder: pages.build,
+          actions: ContractReviewActions(
+            onOpenClauses: onOpenClauses ?? () => calls.add('clauses'),
+          ),
+        ),
+      );
+    }
+
+    Future<void> pumpReview(
+      WidgetTester tester, {
+      ContractViewer viewer = ContractViewer.client,
+    }) async {
       tester.view.physicalSize = const Size(430, 1200);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -194,25 +254,15 @@ void main() {
         const Stream<ContractDocumentState>.empty(),
         initialState: readyState,
       );
-      await tester.pumpWidget(
-        localizedHarness(
-          MultiBlocProvider(
-            providers: [
-              BlocProvider<ContractDocumentCubit>.value(value: document),
-              BlocProvider<ContractReviewCubit>(
-                create: (_) => ContractReviewCubit(),
-              ),
-            ],
-            child: ContractReviewPage(
-              pagesBuilder: pages.build,
-              actions: ContractReviewActions(
-                onOpenClauses: () => calls.add('clauses'),
-                onSign: () => calls.add('sign'),
-              ),
-            ),
-          ),
-        ),
-      );
+      await tester.pumpWidget(localizedHarness(review(viewer: viewer)));
+      await tester.pump();
+    }
+
+    Future<void> readAndAgree(WidgetTester tester) async {
+      pages.ready!(5);
+      pages.pageChanged!(5);
+      await tester.pump();
+      await tester.tap(find.byType(Checkbox));
       await tester.pump();
     }
 
@@ -235,7 +285,7 @@ void main() {
       expect(signButton(tester).onPressed, isNull);
     });
 
-    testWidgets('after the last page, checking the box opens the signing', (
+    testWidgets('after the last page, checking the box asks for the link', (
       tester,
     ) async {
       await pumpReview(tester);
@@ -250,10 +300,186 @@ void main() {
       );
       await tester.tap(find.byType(Checkbox));
       await tester.pump();
-      await tester.tap(find.text('Assinar contrato'));
+      await tester.tap(find.text('Assinar'));
 
-      expect(calls, ['sign']);
+      verify(signing.requestSignature).called(1);
     });
+
+    testWidgets('"Assinar" with the line of the signing service', (
+      tester,
+    ) async {
+      await pumpReview(tester);
+
+      expect(find.byIcon(Icons.verified_user_outlined), findsOneWidget);
+      expect(
+        find.text(
+          'Abrimos um serviço seguro de assinatura eletrônica. Lá, confirme '
+          'seus dados, assine e feche a página para voltar ao app.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.draw_outlined), findsOneWidget);
+    });
+
+    testWidgets('the button spins while the link is asked for', (tester) async {
+      signingIn(
+        const ContractSigningState(status: ContractSigningStatus.loading),
+      );
+      await pumpReview(tester);
+
+      expect(signButton(tester).isLoading, isTrue);
+    });
+
+    testWidgets('preparing waits, with the button off', (tester) async {
+      detailIn(ContractSigningPhase.preparing);
+      await pumpReview(tester);
+      await readAndAgree(tester);
+
+      expect(find.text('Preparando a assinatura'), findsOneWidget);
+      expect(
+        find.text(
+          'O contrato acabou de ser gerado. A assinatura será liberada em '
+          'instantes, nesta mesma tela.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Preparando a assinatura…'), findsOneWidget);
+      expect(signButton(tester).onPressed, isNull);
+    });
+
+    testWidgets('a slow preparing offers "Atualizar"', (tester) async {
+      detailIn(ContractSigningPhase.preparingSlow);
+      await pumpReview(tester);
+
+      await tester.tap(find.text('Atualizar'));
+
+      verify(detail.refresh).called(1);
+    });
+
+    testWidgets('unavailable says who signs and turns the button off', (
+      tester,
+    ) async {
+      detailIn(ContractSigningPhase.signingUnavailable);
+      await pumpReview(tester);
+      await readAndAgree(tester);
+
+      expect(find.text('Assinatura pelo app indisponível'), findsOneWidget);
+      expect(
+        find.textContaining('A equipe Vanep vai entrar em contato'),
+        findsOneWidget,
+      );
+      expect(signButton(tester).onPressed, isNull);
+    });
+
+    testWidgets('without connection, "Tentar" asks again and the box stays', (
+      tester,
+    ) async {
+      final changes = StreamController<ContractSigningState>();
+      addTearDown(changes.close);
+      signingIn(const ContractSigningState(), changes.stream);
+      await pumpReview(tester);
+      await readAndAgree(tester);
+
+      changes.add(
+        const ContractSigningState(
+          status: ContractSigningStatus.failed,
+          issue: ContractSigningIssue.noConnection,
+          attempt: 1,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Sem conexão. Confira a internet e toque em Assinar de novo.',
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
+      await tester.tap(find.text('Tentar'));
+      verify(signing.requestSignature).called(1);
+    });
+
+    for (final (state, exit) in <(ContractSigningState, ContractReviewExit)>[
+      (
+        const ContractSigningState(status: ContractSigningStatus.opened),
+        ContractReviewExit.signingOpened,
+      ),
+      (
+        const ContractSigningState(
+          status: ContractSigningStatus.failed,
+          issue: ContractSigningIssue.contractChanged,
+        ),
+        ContractReviewExit.contractChanged,
+      ),
+      (
+        const ContractSigningState(
+          status: ContractSigningStatus.failed,
+          issue: ContractSigningIssue.alreadySigned,
+        ),
+        ContractReviewExit.alreadySigned,
+      ),
+    ]) {
+      testWidgets('closes with ${exit.name}', (tester) async {
+        final changes = StreamController<ContractSigningState>();
+        addTearDown(changes.close);
+        signingIn(const ContractSigningState(), changes.stream);
+        whenListen(
+          document,
+          const Stream<ContractDocumentState>.empty(),
+          initialState: readyState,
+        );
+        Object? result;
+        await tester.pumpWidget(
+          localizedHarness(
+            Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () async {
+                    result = await Navigator.of(
+                      context,
+                    ).push<Object>(MaterialPageRoute(builder: (_) => review()));
+                  },
+                  child: const Text('Abrir'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Abrir'));
+        await tester.pumpAndSettle();
+
+        changes.add(state);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ContractReviewPage), findsNothing);
+        expect(result, exit);
+      });
+    }
+
+    for (final issue in [
+      ContractSigningIssue.notOpened,
+      ContractSigningIssue.unexpected,
+      ContractSigningIssue.notSent,
+      ContractSigningIssue.disabled,
+    ]) {
+      testWidgets('${issue.name} keeps the review open', (tester) async {
+        final changes = StreamController<ContractSigningState>();
+        addTearDown(changes.close);
+        signingIn(const ContractSigningState(), changes.stream);
+        await pumpReview(tester);
+
+        changes.add(
+          ContractSigningState(
+            status: ContractSigningStatus.failed,
+            issue: issue,
+          ),
+        );
+        await tester.pump();
+
+        expect(find.byType(ContractReviewPage), findsOneWidget);
+      });
+    }
 
     testWidgets('the highlighted clauses words open the clauses', (
       tester,
@@ -276,25 +502,7 @@ void main() {
           status: ContractDocumentStatus.loading,
         ),
       );
-      await tester.pumpWidget(
-        localizedHarness(
-          MultiBlocProvider(
-            providers: [
-              BlocProvider<ContractDocumentCubit>.value(value: document),
-              BlocProvider<ContractReviewCubit>(
-                create: (_) => ContractReviewCubit(),
-              ),
-            ],
-            child: ContractReviewPage(
-              pagesBuilder: pages.build,
-              actions: ContractReviewActions(
-                onOpenClauses: () {},
-                onSign: () {},
-              ),
-            ),
-          ),
-        ),
-      );
+      await tester.pumpWidget(localizedHarness(review(onOpenClauses: () {})));
       await tester.pump();
 
       expect(find.text('Abrindo o contrato…'), findsOneWidget);

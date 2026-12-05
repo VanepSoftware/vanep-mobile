@@ -4,14 +4,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/download_contract_document.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/download_signed_contract_document.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
 
-// notReady: the back answered that the PDF is not finished (an old screen),
-// which is not a connection failure.
+// notReady: the back answered that the PDF is not finished, or not signed
+// yet (an old screen), which is not a connection failure.
 enum ContractDocumentStatus { initial, loading, ready, failed, notReady }
 
 // What a PDF page tells the contract detail when it closes by itself.
 enum ContractDocumentExit { notReady }
+
+// The file the back generated, or the one the signing service sealed with
+// both signatures (D10).
+enum ContractDocumentSource { original, signed }
 
 class ContractDocumentState extends Equatable {
   const ContractDocumentState({
@@ -32,7 +37,13 @@ class ContractDocumentCubit extends Cubit<ContractDocumentState> {
     required this.contractToken,
     required this.version,
     required this.downloadContractDocument,
-  }) : super(const ContractDocumentState());
+    this.downloadSignedContractDocument,
+    this.source = ContractDocumentSource.original,
+  }) : assert(
+         source == ContractDocumentSource.original ||
+             downloadSignedContractDocument != null,
+       ),
+       super(const ContractDocumentState());
 
   final String contractToken;
 
@@ -40,19 +51,27 @@ class ContractDocumentCubit extends Cubit<ContractDocumentState> {
 
   final DownloadContractDocument downloadContractDocument;
 
+  final DownloadSignedContractDocument? downloadSignedContractDocument;
+
+  final ContractDocumentSource source;
+
   Future<void> load() async {
     emit(const ContractDocumentState(status: ContractDocumentStatus.loading));
-    final result = await downloadContractDocument(
-      contractToken,
-      version: version,
-    );
+    final downloadSigned = downloadSignedContractDocument;
+    final result =
+        source == ContractDocumentSource.signed && downloadSigned != null
+        ? await downloadSigned(contractToken, version: version)
+        : await downloadContractDocument(contractToken, version: version);
     if (isClosed) return;
     emit(switch (result) {
       Ok(value: final pdf) => ContractDocumentState(
         status: ContractDocumentStatus.ready,
         pdf: pdf,
       ),
-      Err(error: ContractFailure.documentNotReady) =>
+      Err(
+        error: ContractFailure.documentNotReady ||
+            ContractFailure.signedDocumentNotReady,
+      ) =>
         const ContractDocumentState(status: ContractDocumentStatus.notReady),
       Err() => const ContractDocumentState(
         status: ContractDocumentStatus.failed,

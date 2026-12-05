@@ -26,6 +26,7 @@ class ProposalAcceptedPage extends StatelessWidget {
     required this.proposal,
     required this.onOpenContract,
     this.documentStep = AcceptedDocumentStep.generating,
+    this.signatureHoursLeft,
     super.key,
   });
 
@@ -33,6 +34,9 @@ class ProposalAcceptedPage extends StatelessWidget {
   final Proposal proposal;
   final ValueChanged<String> onOpenContract;
   final AcceptedDocumentStep documentStep;
+
+  // "47 h" once the client's deadline to sign is running.
+  final String? signatureHoursLeft;
 
   @override
   Widget build(BuildContext context) {
@@ -112,6 +116,11 @@ class ProposalAcceptedPage extends StatelessWidget {
                 ),
                 VanepTimelineEntry(
                   label: l10n.proposalAcceptedStepYourSignature,
+                  detail: switch (signatureHoursLeft) {
+                    final hoursLeft? when isDocumentReady =>
+                      l10n.proposalAcceptedStepSignatureHoursLeft(hoursLeft),
+                    _ => null,
+                  },
                   state: isDocumentReady
                       ? VanepTimelineState.current
                       : VanepTimelineState.upcoming,

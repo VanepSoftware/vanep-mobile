@@ -4,12 +4,14 @@ import 'package:vanep_mobile/modules/contracts/data/datasources/contract_documen
 import 'package:vanep_mobile/modules/contracts/data/datasources/contract_remote_datasource.dart';
 import 'package:vanep_mobile/modules/contracts/domain/repositories/contract_repository.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/download_contract_document.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/download_signed_contract_document.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_signature_link.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 
 class MockContractRepository extends Mock implements ContractRepository {}
 
@@ -30,5 +32,11 @@ class MockContractDetailCubit extends MockCubit<ContractDetailState>
 class MockDownloadContractDocument extends Mock
     implements DownloadContractDocument {}
 
+class MockDownloadSignedContractDocument extends Mock
+    implements DownloadSignedContractDocument {}
+
 class MockContractDocumentCubit extends MockCubit<ContractDocumentState>
     implements ContractDocumentCubit {}
+
+class MockContractSigningCubit extends MockCubit<ContractSigningState>
+    implements ContractSigningCubit {}

@@ -103,15 +103,15 @@ Notas sobre as regras:
 
 ## 5. Fase 5 — Assinar, lado do responsável (`feat/VAN-32-m5-client-signing`)
 
-- [ ] 5.1 Criar a branch a partir da `feat/VAN-32-m4-signature-detail-state`
-- [ ] 5.2 Testes primeiro (`bloc_test`) para o `ContractSigningCubit`:
+- [x] 5.1 Criar a branch a partir da `feat/VAN-32-m4-signature-detail-state`
+- [x] 5.2 Testes primeiro (`bloc_test`) para o `ContractSigningCubit`:
   - `requestSignature`: spinner; 200 abre o `url` e emite "abriu"; abertura `false` vira falha "não abriu";
   - cada linha da tabela do link no D3;
   - nenhum link guardado no estado depois de abrir.
 
   Depois implementar
-- [ ] 5.3 Testes primeiro para a volta da revisão (`ContractReviewExit`, D3): navegador aberto fecha com `signingOpened` e o detalhe entra em "Confirmando"; `not_your_turn`, `not_awaiting`, 403 e 404 fecham com `contractChanged` e o detalhe recarrega; `already_signed` fecha com `alreadySigned`, o detalhe recarrega e mostra o aviso; sem conexão, navegador que não abre, erro genérico, preparando e indisponível mantêm a revisão aberta. Depois ligar no `app.dart`, junto do `refreshContractAfter`
-- [ ] 5.4 Testes de widget primeiro para a revisão:
+- [x] 5.3 Testes primeiro para a volta da revisão (`ContractReviewExit`, D3): navegador aberto fecha com `signingOpened` e o detalhe entra em "Confirmando"; `not_your_turn`, `not_awaiting`, 403 e 404 fecham com `contractChanged` e o detalhe recarrega; `already_signed` fecha com `alreadySigned`, o detalhe recarrega e mostra o aviso; sem conexão, navegador que não abre, erro genérico, preparando e indisponível mantêm a revisão aberta. Depois ligar no `app.dart`, junto do `refreshContractAfter`
+- [x] 5.4 Testes de widget primeiro para a revisão:
   - botão "Assinar" e a linha do serviço no card azul;
   - preparando, com o "demorando" e "Atualizar";
   - indisponível;
@@ -119,7 +119,7 @@ Notas sobre as regras:
   - "Você já assinou…".
 
   Depois ligar a revisão ao `ContractSigningCubit` e ao `ContractDetailCubit` do detalhe (`BlocProvider.value`) no `app.dart`, trocando o "Em breve"
-- [ ] 5.5 Testes de widget primeiro para o detalhe do responsável:
+- [x] 5.5 Testes de widget primeiro para o detalhe do responsável:
   - "Aguardando sua assinatura" com prazo e chip;
   - "Aguardando o motorista";
   - "Confirmando" com "Abrir a assinatura de novo" e a nota;
@@ -130,8 +130,8 @@ Notas sobre as regras:
   - "Assinaturas" no lugar de "Partes".
 
   Depois implementar, com todos os textos pt/en do D9 e do D16 no ARB (R10)
-- [ ] 5.6 Testes primeiro: "Contrato assinado (PDF)" abre o visualizador com a origem `signed` e a versão `signedPdfSha256`; `signedDocumentNotReady` fecha e o detalhe recarrega. Depois dar ao `ContractDocumentCubit` a origem do arquivo (D10)
-- [ ] 5.7 Testes primeiro: "Falar com o motorista" acha a conversa pelo `driverToken` e a abre, e sem conversa mostra o aviso; "Proposta aceita" mostra "Faltam {n} h" com o `signatureHoursLeft` e só o rótulo sem ele; "Ver contrato" troca a "Proposta aceita" pelo contrato, e voltar leva para a origem. Depois ligar no `app.dart` (D13)
+- [x] 5.6 Testes primeiro: "Contrato assinado (PDF)" abre o visualizador com a origem `signed` e a versão `signedPdfSha256`; `signedDocumentNotReady` fecha e o detalhe recarrega. Depois dar ao `ContractDocumentCubit` a origem do arquivo (D10)
+- [x] 5.7 Testes primeiro: "Falar com o motorista" acha a conversa pelo `driverToken` e a abre, e sem conversa mostra o aviso; "Proposta aceita" mostra "Faltam {n} h" com o `signatureHoursLeft` e só o rótulo sem ele; "Ver contrato" troca a "Proposta aceita" pelo contrato, e voltar leva para a origem. Depois ligar no `app.dart` (D13)
 - [ ] 5.8 Rodar `make lint` e `make test`; no aparelho, contra o back local com o sandbox:
   - aceitar uma proposta e ver o preparando virar "Assinar";
   - assinar no navegador do app e voltar ("Confirmando" → "Aguardando o motorista");

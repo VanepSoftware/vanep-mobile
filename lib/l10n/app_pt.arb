@@ -2305,5 +2305,19 @@
   "contractSeeVanStudents": "Ver alunos da van",
   "contractSignedPdfRow": "Contrato assinado (PDF)",
   "contractSignedPdfRowHint": "Com as duas assinaturas e o registro de autenticidade",
-  "contractPdfUnsignedHint": "Ainda sem as assinaturas."
+  "contractPdfUnsignedHint": "Ainda sem as assinaturas.",
+  "contractSigningServiceNote": "Abrimos um serviço seguro de assinatura eletrônica. Lá, confirme seus dados, assine e feche a página para voltar ao app.",
+  "contractPreparingTitle": "Preparando a assinatura",
+  "contractPreparingMessage": "O contrato acabou de ser gerado. A assinatura será liberada em instantes, nesta mesma tela.",
+  "contractPreparingButton": "Preparando a assinatura…",
+  "contractPreparingSlowTitle": "Está demorando mais que o normal",
+  "contractPreparingSlowMessage": "Quando a assinatura for liberada, você também recebe o link por e-mail.",
+  "contractSigningNoConnection": "Sem conexão. Confira a internet e toque em Assinar de novo.",
+  "contractSigningRetry": "Tentar",
+  "contractSigningNotOpened": "Não deu para abrir a assinatura. Tente de novo.",
+  "contractSigningError": "Não conseguimos abrir a assinatura agora. Tente de novo em instantes.",
+  "contractAlreadySigned": "Você já assinou este contrato. Estamos finalizando; a tela se atualiza sozinha.",
+  "contractDriverChatNotFound": "Não encontramos a conversa com o motorista.",
+  "proposalAcceptedStepSignatureHoursLeft": "Faltam {hoursLeft}",
+  "contractReviewSign": "Assinar"
 }

@@ -15,6 +15,7 @@ import 'package:vanep_mobile/modules/contracts/domain/usecases/refuse_contract.d
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 
 void main() {
   test('resolves the repository and every use case', () {
@@ -53,6 +54,18 @@ void main() {
       getIt<ContractDocumentCubit>(param1: 'c1', param2: 'abc').version,
       'abc',
     );
+    expect(
+      getIt<ContractDocumentCubit>(param1: 'c1', param2: 'abc').source,
+      ContractDocumentSource.original,
+    );
+    final signed = getIt<ContractDocumentCubit>(
+      instanceName: signedContractDocumentName,
+      param1: 'c1',
+      param2: 'sha',
+    );
+    expect(signed.source, ContractDocumentSource.signed);
+    expect(signed.version, 'sha');
     expect(getIt<ContractReviewCubit>(), isA<ContractReviewCubit>());
+    expect(getIt<ContractSigningCubit>(param1: 'c1').contractToken, 'c1');
   });
 }

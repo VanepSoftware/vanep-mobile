@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 
+import 'package:vanep_mobile/core/browser/in_app_browser_opener.dart';
 import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/core/network/dio_client.dart';
 import 'package:vanep_mobile/modules/contracts/data/datasources/contract_document_cache.dart';
@@ -17,6 +18,9 @@ import 'package:vanep_mobile/modules/contracts/domain/usecases/refuse_contract.d
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
+
+const signedContractDocumentName = 'signedContractDocument';
 
 void registerContractsDependencies(GetIt getIt) {
   getIt
@@ -64,6 +68,23 @@ void registerContractsDependencies(GetIt getIt) {
         contractToken: contractToken,
         version: version,
         downloadContractDocument: getIt<DownloadContractDocument>(),
+      ),
+    )
+    ..registerFactoryParam<ContractDocumentCubit, String, String>(
+      (contractToken, version) => ContractDocumentCubit(
+        contractToken: contractToken,
+        version: version,
+        downloadContractDocument: getIt<DownloadContractDocument>(),
+        downloadSignedContractDocument: getIt<DownloadSignedContractDocument>(),
+        source: ContractDocumentSource.signed,
+      ),
+      instanceName: signedContractDocumentName,
+    )
+    ..registerFactoryParam<ContractSigningCubit, String, void>(
+      (contractToken, _) => ContractSigningCubit(
+        contractToken: contractToken,
+        findSignatureLink: getIt<FindSignatureLink>(),
+        browser: const InAppBrowserOpener(),
       ),
     )
     ..registerFactory<ContractReviewCubit>(ContractReviewCubit.new);

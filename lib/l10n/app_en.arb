@@ -4531,5 +4531,26 @@
   "contractSeeVanStudents": "See the van's students",
   "contractSignedPdfRow": "Signed contract (PDF)",
   "contractSignedPdfRowHint": "With both signatures and the authenticity record",
-  "contractPdfUnsignedHint": "No signatures yet."
+  "contractPdfUnsignedHint": "No signatures yet.",
+  "contractSigningServiceNote": "We open a secure e-signature service. There, confirm your details, sign, and close the page to return to the app.",
+  "contractPreparingTitle": "Preparing the signature",
+  "contractPreparingMessage": "The contract was just generated. Signing will be available in a moment, on this same screen.",
+  "contractPreparingButton": "Preparing the signature…",
+  "contractPreparingSlowTitle": "This is taking longer than usual",
+  "contractPreparingSlowMessage": "When signing is available, you'll also get the link by e-mail.",
+  "contractSigningNoConnection": "No connection. Check your internet and tap Sign again.",
+  "contractSigningRetry": "Retry",
+  "contractSigningNotOpened": "We couldn't open the signing page. Try again.",
+  "contractSigningError": "We couldn't open the signing page right now. Try again in a moment.",
+  "contractAlreadySigned": "You've already signed this contract. We're finishing it; the screen updates by itself.",
+  "contractDriverChatNotFound": "We couldn't find the conversation with the driver.",
+  "proposalAcceptedStepSignatureHoursLeft": "{hoursLeft} left",
+  "@proposalAcceptedStepSignatureHoursLeft": {
+    "placeholders": {
+      "hoursLeft": {
+        "type": "String"
+      }
+    }
+  },
+  "contractReviewSign": "Sign"
 }

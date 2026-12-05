@@ -1,0 +1,358 @@
+import 'dart:async';
+
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_signature_widgets.dart';
+
+import '../../../core/ui/localized_harness.dart';
+import '../contracts_fixtures.dart';
+import '../contracts_mocks.dart';
+
+const pedro = TestContractItem(dependentName: 'Pedro Oliveira');
+
+void main() {
+  late MockContractDetailCubit detail;
+  late MockContractSigningCubit signing;
+  late List<String> calls;
+
+  // The page reads the clock, so the deadline is set from it.
+  final deadline = DateTime.now().add(const Duration(hours: 47, minutes: 30));
+  final clientSignedAt = DateTime(2026, 12, 3, 15, 10);
+  final driverSignedAt = DateTime(2026, 12, 4, 8, 42);
+
+  setUpAll(() {
+    registerFallbackValue(ContractSigningIssue.notSent);
+  });
+
+  setUp(() {
+    detail = MockContractDetailCubit();
+    signing = MockContractSigningCubit();
+    calls = [];
+    when(detail.load).thenAnswer((_) async {});
+    when(detail.refresh).thenAnswer((_) async {});
+    when(signing.requestSignature).thenAnswer((_) async {});
+  });
+
+  TestContract contractOf(
+    SignatureStatus status, {
+    ContractStatus contractStatus = ContractStatus.awaitingSignatures,
+    DateTime? deadlineAt,
+    DateTime? clientSigned,
+    DateTime? driverSigned,
+    String? signedPdfSha256,
+  }) {
+    return TestContract(
+      token: 'c1',
+      status: contractStatus,
+      clientName: 'Maria Oliveira',
+      driverName: 'João Pedro Lima',
+      startsOn: DateTime(2027, 2),
+      items: const [pedro],
+      signature: TestContractSignature(
+        status: status,
+        deadlineAt: deadlineAt,
+        clientSignedAt: clientSigned,
+        driverSignedAt: driverSigned,
+        signedPdfSha256: signedPdfSha256,
+      ),
+    );
+  }
+
+  Future<void> pumpDetail(
+    WidgetTester tester,
+    Contract contract, {
+    ContractSigningPhase phase = ContractSigningPhase.none,
+    Stream<ContractSigningState> signingChanges = const Stream.empty(),
+  }) async {
+    tester.view.physicalSize = const Size(430, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    whenListen(
+      detail,
+      const Stream<ContractDetailState>.empty(),
+      initialState: ContractDetailState(
+        status: ContractDetailStatus.ready,
+        contract: contract,
+        summary: TestContractSummary(),
+        signingPhase: phase,
+      ),
+    );
+    whenListen(
+      signing,
+      signingChanges,
+      initialState: const ContractSigningState(),
+    );
+    await tester.pumpWidget(
+      localizedHarness(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<ContractDetailCubit>.value(value: detail),
+            BlocProvider<ContractSigningCubit>.value(value: signing),
+          ],
+          child: ContractDetailPage(
+            viewer: ContractViewer.client,
+            actions: ContractDetailActions(
+              onOpenClauses: (_) => calls.add('clauses'),
+              onOpenPdf: (contract, view) =>
+                  calls.add('pdf ${view.signedPdfVersion ?? 'original'}'),
+              onReview: (contract, _, _) => calls.add('review'),
+              onRefuse: () => calls.add('refuse'),
+              onTalkToDriver: (contract) => calls.add('chat'),
+              onSeeVanStudents: (contract) => calls.add('van'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+  }
+
+  testWidgets('your turn: the deadline, the hours left and "Assinaturas"', (
+    tester,
+  ) async {
+    await pumpDetail(
+      tester,
+      contractOf(SignatureStatus.awaitingClient, deadlineAt: deadline),
+    );
+
+    expect(find.text('Aguardando sua assinatura'), findsOneWidget);
+    expect(
+      find.textContaining('. Em seguida, o motorista assina.'),
+      findsOneWidget,
+    );
+    expect(find.text('47 h'), findsOneWidget);
+    expect(find.text('Assinaturas'), findsOneWidget);
+    expect(find.text('Partes'), findsNothing);
+    expect(find.text('Assina depois de você'), findsOneWidget);
+    expect(find.text('Recusar contrato'), findsOneWidget);
+
+    await tester.tap(find.text('Revisar e assinar'));
+    expect(calls, ['review']);
+  });
+
+  testWidgets('waiting for the driver: first name, chip and the note', (
+    tester,
+  ) async {
+    await pumpDetail(
+      tester,
+      contractOf(
+        SignatureStatus.awaitingDriver,
+        deadlineAt: deadline,
+        clientSigned: clientSignedAt,
+      ),
+    );
+
+    expect(find.text('Aguardando o motorista'), findsOneWidget);
+    expect(find.textContaining('João tem até'), findsOneWidget);
+    expect(find.text('47 h'), findsOneWidget);
+    expect(find.text('Você assinou'), findsOneWidget);
+    expect(find.text('03/12 às 15:10'), findsOneWidget);
+    expect(
+      find.textContaining('Se o prazo passar sem a assinatura do motorista'),
+      findsOneWidget,
+    );
+    expect(find.byType(ContractSignatureFooter), findsNothing);
+    expect(find.text('Recusar contrato'), findsNothing);
+  });
+
+  testWidgets('confirming: open the signing again, with the note', (
+    tester,
+  ) async {
+    await pumpDetail(
+      tester,
+      contractOf(SignatureStatus.awaitingClient, deadlineAt: deadline),
+      phase: ContractSigningPhase.confirming,
+    );
+
+    expect(find.text('Confirmando sua assinatura'), findsOneWidget);
+    expect(find.text('Confirmando a assinatura'), findsOneWidget);
+    expect(
+      find.textContaining('Fechou a página antes de assinar?'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Abrir a assinatura de novo'));
+    verify(signing.requestSignature).called(1);
+  });
+
+  testWidgets('confirmation missing: open again or refresh', (tester) async {
+    await pumpDetail(
+      tester,
+      contractOf(SignatureStatus.awaitingClient, deadlineAt: deadline),
+      phase: ContractSigningPhase.confirmMissing,
+    );
+
+    expect(find.text('Ainda não recebemos sua assinatura'), findsOneWidget);
+    expect(find.text('47 h'), findsOneWidget);
+
+    await tester.tap(find.text('Atualizar'));
+    verify(detail.refresh).called(1);
+    await tester.tap(find.text('Abrir a assinatura de novo'));
+    verify(signing.requestSignature).called(1);
+  });
+
+  testWidgets('finishing: the note, the original PDF and the chat', (
+    tester,
+  ) async {
+    await pumpDetail(
+      tester,
+      contractOf(
+        SignatureStatus.finishing,
+        clientSigned: clientSignedAt,
+        driverSigned: driverSignedAt,
+      ),
+    );
+
+    expect(find.text('Assinaturas concluídas'), findsOneWidget);
+    expect(find.text('João Pedro Lima assinou'), findsOneWidget);
+    expect(find.text('Ainda sem as assinaturas.'), findsOneWidget);
+    expect(find.textContaining('Você não precisa fazer nada.'), findsOneWidget);
+
+    await tester.tap(find.text('Contrato em PDF'));
+    await tester.tap(find.text('Falar com o motorista'));
+    expect(calls, ['pdf original', 'chat']);
+  });
+
+  testWidgets('signed: the green card and the signed PDF', (tester) async {
+    await pumpDetail(
+      tester,
+      contractOf(
+        SignatureStatus.signed,
+        contractStatus: ContractStatus.signed,
+        clientSigned: clientSignedAt,
+        driverSigned: driverSignedAt,
+        signedPdfSha256: 'sha-signed',
+      ),
+    );
+
+    expect(find.text('Contrato assinado'), findsOneWidget);
+    expect(find.byIcon(Icons.task_alt), findsOneWidget);
+    expect(
+      find.text('Com as duas assinaturas e o registro de autenticidade'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Contrato assinado (PDF)'));
+    expect(calls, ['pdf sha-signed']);
+  });
+
+  testWidgets('deadline passed: nothing to do', (tester) async {
+    await pumpDetail(
+      tester,
+      contractOf(
+        SignatureStatus.awaitingClient,
+        deadlineAt: DateTime.now().subtract(const Duration(minutes: 1)),
+      ),
+    );
+
+    expect(find.text('O prazo para assinar terminou.'), findsNWidgets(2));
+    expect(find.byType(ContractSignatureFooter), findsNothing);
+    expect(find.text('Recusar contrato'), findsNothing);
+  });
+
+  group('the answer of the signing', () {
+    late StreamController<ContractSigningState> changes;
+
+    setUp(() {
+      changes = StreamController<ContractSigningState>();
+      when(detail.startConfirming).thenReturn(null);
+      when(() => detail.learnFromSigning(any())).thenReturn(null);
+    });
+
+    tearDown(() => changes.close());
+
+    Future<void> answer(WidgetTester tester, ContractSigningState state) async {
+      await pumpDetail(
+        tester,
+        contractOf(SignatureStatus.awaitingClient, deadlineAt: deadline),
+        signingChanges: changes.stream,
+      );
+      changes.add(state);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('an opened signing starts confirming', (tester) async {
+      await answer(
+        tester,
+        const ContractSigningState(status: ContractSigningStatus.opened),
+      );
+
+      verify(detail.startConfirming).called(1);
+    });
+
+    testWidgets('a changed contract is read again', (tester) async {
+      await answer(
+        tester,
+        const ContractSigningState(
+          status: ContractSigningStatus.failed,
+          issue: ContractSigningIssue.contractChanged,
+        ),
+      );
+
+      verify(detail.refresh).called(1);
+    });
+
+    testWidgets('already signed is read again, with the notice', (
+      tester,
+    ) async {
+      await answer(
+        tester,
+        const ContractSigningState(
+          status: ContractSigningStatus.failed,
+          issue: ContractSigningIssue.alreadySigned,
+        ),
+      );
+
+      verify(detail.refresh).called(1);
+      expect(
+        find.text(
+          'Você já assinou este contrato. Estamos finalizando; a tela se '
+          'atualiza sozinha.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    for (final issue in [
+      ContractSigningIssue.notSent,
+      ContractSigningIssue.disabled,
+    ]) {
+      testWidgets('${issue.name} changes what the signature shows', (
+        tester,
+      ) async {
+        await answer(
+          tester,
+          ContractSigningState(
+            status: ContractSigningStatus.failed,
+            issue: issue,
+          ),
+        );
+
+        verify(() => detail.learnFromSigning(issue)).called(1);
+      });
+    }
+
+    testWidgets('a page that did not open says so', (tester) async {
+      await answer(
+        tester,
+        const ContractSigningState(
+          status: ContractSigningStatus.failed,
+          issue: ContractSigningIssue.notOpened,
+        ),
+      );
+
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
+  });
+}

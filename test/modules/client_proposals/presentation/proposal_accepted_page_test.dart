@@ -28,6 +28,7 @@ void main() {
   Future<void> pumpAccepted(
     WidgetTester tester, {
     AcceptedDocumentStep documentStep = AcceptedDocumentStep.generating,
+    String? signatureHoursLeft,
   }) async {
     openedContracts = [];
     tester.view.physicalSize = const Size(430, 2000);
@@ -44,6 +45,7 @@ void main() {
                   proposal: accepted,
                   onOpenContract: openedContracts.add,
                   documentStep: documentStep,
+                  signatureHoursLeft: signatureHoursLeft,
                 ),
               ),
             ),
@@ -139,6 +141,24 @@ void main() {
     expect(isCurrent(tester, 'Sua assinatura'), isTrue);
     expect(find.textContaining('Falta'), findsNothing);
     expect(find.text('Ver contrato'), findsOneWidget);
+  });
+
+  testWidgets('your signature shows the hours left once they run', (
+    tester,
+  ) async {
+    await pumpAccepted(
+      tester,
+      documentStep: AcceptedDocumentStep.ready,
+      signatureHoursLeft: '47 h',
+    );
+
+    expect(find.text('Faltam 47 h'), findsOneWidget);
+  });
+
+  testWidgets('the hours wait for the PDF', (tester) async {
+    await pumpAccepted(tester, signatureHoursLeft: '47 h');
+
+    expect(find.textContaining('Faltam'), findsNothing);
   });
 
   testWidgets('a slow PDF stops spinning and says it is late', (tester) async {

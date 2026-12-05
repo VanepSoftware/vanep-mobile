@@ -533,3 +533,19 @@ bool showsAmendmentNoteOf(ContractSignatureView view) {
     _ => false,
   };
 }
+
+// "47 h" while it is the client's turn to sign, for "Proposta aceita".
+String? clientSignatureHoursLeftOf(
+  AppLocalizations l10n,
+  Contract? contract,
+  DateTime now,
+) {
+  final signature = contract?.signature;
+  final deadline = signature?.deadlineAt;
+  if (signature == null ||
+      deadline == null ||
+      signatureTurnOf(signature) != ContractViewer.client) {
+    return null;
+  }
+  return formatHoursLeft(l10n, now, deadline);
+}

@@ -3,85 +3,220 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_checkbox_tile.dart';
+import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
+import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_pdf_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_view.dart';
 
 class ContractReviewActions {
-  const ContractReviewActions({
-    required this.onOpenClauses,
-    required this.onSign,
-  });
+  const ContractReviewActions({required this.onOpenClauses});
 
   final VoidCallback onOpenClauses;
-  final VoidCallback onSign;
 }
 
+// The review sits on top of the detail, which owns what the signature shows:
+// it reads the phase from the detail's cubit and closes with a
+// ContractReviewExit when the answer of the link ends the review (D3).
 class ContractReviewPage extends StatelessWidget {
   const ContractReviewPage({
     required this.actions,
+    this.viewer = ContractViewer.client,
     this.pagesBuilder = pdfrxPages,
     super.key,
   });
 
   final ContractReviewActions actions;
+  final ContractViewer viewer;
   final PdfPagesBuilder pagesBuilder;
+
+  // The detail underneath learns what the answer means for the signature;
+  // the review only closes or says what went wrong.
+  void onSigningChanged(BuildContext context, ContractSigningState state) {
+    final l10n = AppLocalizations.of(context)!;
+    final exit = reviewExitOf(state);
+    if (exit != null) {
+      Navigator.of(context).pop(exit);
+      return;
+    }
+    switch (state.issue) {
+      case ContractSigningIssue.noConnection:
+        VanepFeedback.showInfoWithAction(
+          context,
+          l10n.contractSigningNoConnection,
+          actionLabel: l10n.contractSigningRetry,
+          onAction: context.read<ContractSigningCubit>().requestSignature,
+        );
+      case ContractSigningIssue.notOpened:
+        VanepFeedback.showError(context, l10n.contractSigningNotOpened);
+      case ContractSigningIssue.unexpected:
+        VanepFeedback.showError(context, l10n.contractSigningError);
+      case _:
+        break;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final review = context.read<ContractReviewCubit>();
-    return Scaffold(
-      backgroundColor: context.palette.surface,
-      appBar: VanepAppBar(title: l10n.contractReviewTitle),
-      body: SafeArea(
-        child: BlocBuilder<ContractDocumentCubit, ContractDocumentState>(
-          builder: (context, state) => ContractDocumentView(
-            state: state,
-            pagesBuilder: pagesBuilder,
-            onPageChanged: review.showPage,
+    return BlocListener<ContractSigningCubit, ContractSigningState>(
+      listenWhen: (previous, current) =>
+          previous != current &&
+          current.status != ContractSigningStatus.loading,
+      listener: onSigningChanged,
+      child: Scaffold(
+        backgroundColor: context.palette.surface,
+        appBar: VanepAppBar(title: l10n.contractReviewTitle),
+        body: SafeArea(
+          child: BlocBuilder<ContractDocumentCubit, ContractDocumentState>(
+            builder: (context, state) => ContractDocumentView(
+              state: state,
+              pagesBuilder: pagesBuilder,
+              onPageChanged: review.showPage,
+            ),
           ),
         ),
-      ),
-      bottomNavigationBar:
-          BlocBuilder<ContractReviewCubit, ContractReviewState>(
-            builder: (context, state) => SafeArea(
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                decoration: BoxDecoration(
-                  color: context.palette.card,
-                  border: Border(
-                    top: BorderSide(color: context.palette.divider),
+        bottomNavigationBar: SafeArea(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            decoration: BoxDecoration(
+              color: context.palette.card,
+              border: Border(top: BorderSide(color: context.palette.divider)),
+            ),
+            child: BlocBuilder<ContractReviewCubit, ContractReviewState>(
+              builder: (context, reviewState) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  VanepCheckboxTile(
+                    label: l10n.contractReviewAgree,
+                    linkText: l10n.contractReviewAgreeLink,
+                    onLinkTap: actions.onOpenClauses,
+                    hint: reviewState.hasReadToEnd
+                        ? null
+                        : l10n.contractReviewHint,
+                    value: reviewState.hasAgreed,
+                    onChanged: reviewState.hasReadToEnd
+                        ? review.changeAgreed
+                        : null,
                   ),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    VanepCheckboxTile(
-                      label: l10n.contractReviewAgree,
-                      linkText: l10n.contractReviewAgreeLink,
-                      onLinkTap: actions.onOpenClauses,
-                      hint: state.hasReadToEnd ? null : l10n.contractReviewHint,
-                      value: state.hasAgreed,
-                      onChanged: state.hasReadToEnd
-                          ? review.changeAgreed
-                          : null,
-                    ),
-                    const SizedBox(height: 8),
-                    VanepPrimaryButton(
-                      label: l10n.contractSign,
-                      onPressed: state.canSign ? actions.onSign : null,
-                    ),
-                  ],
-                ),
+                  const SizedBox(height: 8),
+                  ContractReviewSigning(
+                    viewer: viewer,
+                    canSign: reviewState.canSign,
+                  ),
+                ],
               ),
             ),
           ),
+        ),
+      ),
     );
+  }
+}
+
+class ContractReviewSigning extends StatelessWidget {
+  const ContractReviewSigning({
+    required this.viewer,
+    required this.canSign,
+    super.key,
+  });
+
+  final ContractViewer viewer;
+  final bool canSign;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final phase = context.select<ContractDetailCubit, ContractSigningPhase>(
+      (cubit) => cubit.state.signingPhase,
+    );
+    final isLoading = context.select<ContractSigningCubit, bool>(
+      (cubit) => cubit.state.status == ContractSigningStatus.loading,
+    );
+    final isPreparing =
+        phase == ContractSigningPhase.preparing ||
+        phase == ContractSigningPhase.preparingSlow;
+    final isUnavailable = phase == ContractSigningPhase.signingUnavailable;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ContractReviewSigningNotice(phase: phase, viewer: viewer),
+        const SizedBox(height: 10),
+        if (isPreparing)
+          VanepPrimaryButton(
+            label: l10n.contractPreparingButton,
+            onPressed: null,
+            neutralWhenDisabled: true,
+            leading: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: context.palette.disabledText,
+            ),
+          )
+        else
+          VanepPrimaryButton(
+            label: l10n.contractReviewSign,
+            leadingIcon: Icons.draw_outlined,
+            isLoading: isLoading,
+            onPressed: canSign && !isUnavailable
+                ? context.read<ContractSigningCubit>().requestSignature
+                : null,
+          ),
+      ],
+    );
+  }
+}
+
+class ContractReviewSigningNotice extends StatelessWidget {
+  const ContractReviewSigningNotice({
+    required this.phase,
+    required this.viewer,
+    super.key,
+  });
+
+  final ContractSigningPhase phase;
+  final ContractViewer viewer;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return switch (phase) {
+      ContractSigningPhase.preparing => VanepNoticeBanner(
+        tone: VanepNoticeTone.info,
+        title: l10n.contractPreparingTitle,
+        message: l10n.contractPreparingMessage,
+      ),
+      ContractSigningPhase.preparingSlow => VanepNoticeBanner(
+        tone: VanepNoticeTone.info,
+        icon: Icons.schedule,
+        title: l10n.contractPreparingSlowTitle,
+        message: l10n.contractPreparingSlowMessage,
+        actionLabel: l10n.contractDocumentRefresh,
+        actionIcon: Icons.refresh,
+        onAction: context.read<ContractDetailCubit>().refresh,
+      ),
+      ContractSigningPhase.signingUnavailable => VanepNoticeBanner(
+        icon: Icons.info_outline,
+        title: l10n.contractSigningUnavailableTitle,
+        message: viewer == ContractViewer.client
+            ? l10n.contractSigningUnavailableClientMessage
+            : l10n.contractSigningUnavailableDriverMessage,
+      ),
+      _ => VanepNoticeBanner(
+        tone: VanepNoticeTone.info,
+        icon: Icons.verified_user_outlined,
+        message: l10n.contractSigningServiceNote,
+      ),
+    };
   }
 }

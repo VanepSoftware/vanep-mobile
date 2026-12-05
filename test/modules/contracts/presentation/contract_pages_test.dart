@@ -16,6 +16,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_sta
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_schedule_table.dart';
@@ -27,6 +28,7 @@ import '../contracts_mocks.dart';
 
 void main() {
   late MockContractDetailCubit cubit;
+  late MockContractSigningCubit signing;
   late List<String> calls;
 
   final contract = TestContract(
@@ -46,6 +48,12 @@ void main() {
 
   setUp(() {
     cubit = MockContractDetailCubit();
+    signing = MockContractSigningCubit();
+    whenListen(
+      signing,
+      const Stream<ContractSigningState>.empty(),
+      initialState: const ContractSigningState(),
+    );
     calls = [];
     when(cubit.load).thenAnswer((_) async {});
     when(cubit.refresh).thenAnswer((_) async {});
@@ -69,16 +77,22 @@ void main() {
     whenListen(cubit, changes, initialState: state);
     await tester.pumpWidget(
       localizedHarness(
-        BlocProvider<ContractDetailCubit>.value(
-          value: cubit,
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<ContractDetailCubit>.value(value: cubit),
+            BlocProvider<ContractSigningCubit>.value(value: signing),
+          ],
           child: ContractDetailPage(
             viewer: viewer,
             actions: ContractDetailActions(
               onOpenClauses: (_) => calls.add('clauses'),
-              onOpenPdf: (contract) => calls.add('pdf ${contract.token}'),
+              onOpenPdf: (contract, _) => calls.add('pdf ${contract.token}'),
               onReview: (contract, _, _) =>
                   calls.add('review ${contract.token}'),
               onRefuse: () => calls.add('refuse'),
+              onTalkToDriver: (contract) => calls.add('chat ${contract.token}'),
+              onSeeVanStudents: (contract) =>
+                  calls.add('van ${contract.token}'),
             ),
           ),
         ),
@@ -405,15 +419,20 @@ void main() {
             builder: (context) => TextButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => BlocProvider<ContractDetailCubit>.value(
-                    value: cubit,
+                  builder: (_) => MultiBlocProvider(
+                    providers: [
+                      BlocProvider<ContractDetailCubit>.value(value: cubit),
+                      BlocProvider<ContractSigningCubit>.value(value: signing),
+                    ],
                     child: ContractDetailPage(
                       viewer: ContractViewer.client,
                       actions: ContractDetailActions(
                         onOpenClauses: (_) {},
-                        onOpenPdf: (_) {},
+                        onOpenPdf: (_, _) {},
                         onReview: (_, _, _) {},
                         onRefuse: () {},
+                        onTalkToDriver: (_) {},
+                        onSeeVanStudents: (_) {},
                       ),
                     ),
                   ),
@@ -484,9 +503,11 @@ void main() {
     ContractSummary? opened;
     final actions = ContractDetailActions(
       onOpenClauses: (summary) => opened = summary,
-      onOpenPdf: (_) {},
+      onOpenPdf: (_, _) {},
       onReview: (_, _, _) {},
       onRefuse: () {},
+      onTalkToDriver: (_) {},
+      onSeeVanStudents: (_) {},
     );
 
     actions.onOpenClauses(summary);

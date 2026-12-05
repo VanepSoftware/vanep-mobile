@@ -15,6 +15,7 @@ import 'package:vanep_mobile/core/network/api_image_loader.dart';
 import 'package:vanep_mobile/core/network/api_image_provider.dart';
 import 'package:vanep_mobile/core/ui/vanep_brand_splash.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
+import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_intro_gate.dart';
 import 'package:vanep_mobile/core/ui/vanep_upgrade_wall.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -29,7 +30,12 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
+import 'package:vanep_mobile/modules/contracts/contracts_container.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
+import 'package:vanep_mobile/modules/conversations/domain/usecases/list_my_conversations.dart';
+import 'package:vanep_mobile/modules/driver_vans/domain/usecases/list_my_vans.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
@@ -599,6 +605,11 @@ Future<void> openProposalAccepted(
                 request: request,
                 proposal: proposal,
                 documentStep: acceptedDocumentStepOf(state),
+                signatureHoursLeft: clientSignatureHoursLeftOf(
+                  AppLocalizations.of(context)!,
+                  state.contract,
+                  DateTime.now(),
+                ),
                 onOpenContract: (token) =>
                     openContractFromAccepted(context, token),
               ),
@@ -651,13 +662,20 @@ Future<void> openContract(
     rolePageRoute<void>(
       context: context,
       settings: const RouteSettings(name: '/contracts/detail'),
-      builder: (_) => BlocProvider<ContractDetailCubit>(
-        create: (_) =>
-            getIt<ContractDetailCubit>(param1: contractToken)..load(),
+      builder: (_) => MultiBlocProvider(
+        providers: [
+          BlocProvider<ContractDetailCubit>(
+            create: (_) =>
+                getIt<ContractDetailCubit>(param1: contractToken)..load(),
+          ),
+          BlocProvider<ContractSigningCubit>(
+            create: (_) => getIt<ContractSigningCubit>(param1: contractToken),
+          ),
+        ],
         child: Builder(
           builder: (pageContext) => ContractDetailPage(
             viewer: viewer,
-            actions: contractDetailActions(pageContext),
+            actions: contractDetailActions(pageContext, viewer: viewer),
           ),
         ),
       ),
@@ -665,17 +683,26 @@ Future<void> openContract(
   );
 }
 
-ContractDetailActions contractDetailActions(BuildContext context) {
+ContractDetailActions contractDetailActions(
+  BuildContext context, {
+  ContractViewer viewer = ContractViewer.client,
+}) {
   final l10n = AppLocalizations.of(context)!;
   return ContractDetailActions(
     onOpenClauses: (summary) => openContractClauses(context, summary),
-    onOpenPdf: (contract) => openContractPdf(context, contract),
+    onOpenPdf: (contract, view) => openContractPdf(
+      context,
+      contract,
+      signedVersion: view.signedPdfVersion,
+    ),
     onReview: (contract, summary, view) => openContractReview(
       context,
       contract: contract,
       summary: summary,
-      view: view,
+      viewer: viewer,
     ),
+    onTalkToDriver: (contract) => openContractDriverChat(context, contract),
+    onSeeVanStudents: (contract) => openContractVanStudents(context, contract),
     onRefuse: () => openComingSoonPage(
       context,
       title: l10n.contractRefuse,
@@ -697,8 +724,14 @@ Future<void> openContractClauses(
   );
 }
 
-Future<void> openContractPdf(BuildContext context, Contract contract) async {
-  final version = contract.document?.readyVersion;
+// With both signatures the PDF is the signed one, read from its own address
+// and kept by its own version (D10).
+Future<void> openContractPdf(
+  BuildContext context,
+  Contract contract, {
+  String? signedVersion,
+}) async {
+  final version = signedVersion ?? contract.document?.readyVersion;
   if (version == null) return;
   final exit = await Navigator.of(context).push(
     rolePageRoute<ContractDocumentExit>(
@@ -706,6 +739,9 @@ Future<void> openContractPdf(BuildContext context, Contract contract) async {
       settings: const RouteSettings(name: '/contracts/pdf'),
       builder: (_) => BlocProvider<ContractDocumentCubit>(
         create: (_) => getIt<ContractDocumentCubit>(
+          instanceName: signedVersion == null
+              ? null
+              : signedContractDocumentName,
           param1: contract.token,
           param2: version,
         )..load(),
@@ -739,21 +775,26 @@ Future<bool> shareContractPdf(ContractPdf pdf) async {
   }
 }
 
+// The review shares the detail's cubits: the signature it shows and the
+// answer of the link belong to the detail, which the review closes onto (D3).
 Future<void> openContractReview(
   BuildContext context, {
   required Contract contract,
   required ContractSummary summary,
-  required ContractDetailView view,
+  required ContractViewer viewer,
 }) async {
   final version = contract.document?.readyVersion;
   if (version == null) return;
-  final l10n = AppLocalizations.of(context)!;
+  final detail = context.read<ContractDetailCubit>();
+  final signing = context.read<ContractSigningCubit>();
   final exit = await Navigator.of(context).push(
-    rolePageRoute<ContractDocumentExit>(
+    rolePageRoute<Object>(
       context: context,
       settings: const RouteSettings(name: '/contracts/review'),
       builder: (_) => MultiBlocProvider(
         providers: [
+          BlocProvider<ContractDetailCubit>.value(value: detail),
+          BlocProvider<ContractSigningCubit>.value(value: signing),
           BlocProvider<ContractDocumentCubit>(
             create: (_) => getIt<ContractDocumentCubit>(
               param1: contract.token,
@@ -766,20 +807,60 @@ Future<void> openContractReview(
         ],
         child: Builder(
           builder: (pageContext) => ContractReviewPage(
+            viewer: viewer,
             actions: ContractReviewActions(
               onOpenClauses: () => openContractClauses(pageContext, summary),
-              onSign: () => openComingSoonPage(
-                pageContext,
-                title: l10n.contractSign,
-                message: l10n.comingSoon,
-              ),
             ),
           ),
         ),
       ),
     ),
   );
-  if (context.mounted) refreshContractAfter(context, exit);
+  if (exit is ContractDocumentExit && context.mounted) {
+    refreshContractAfter(context, exit);
+  }
+}
+
+// The family's chat with the driver is the one of the negotiation; without
+// it, the screen says so (D13).
+Future<void> openContractDriverChat(
+  BuildContext context,
+  Contract contract,
+) async {
+  final conversations = (await getIt<ListMyConversations>()()).valueOrNull;
+  if (!context.mounted) return;
+  final conversation = conversations
+      ?.where((item) => item.driverToken == contract.driverToken)
+      .firstOrNull;
+  if (conversation == null) {
+    VanepFeedback.showError(
+      context,
+      AppLocalizations.of(context)!.contractDriverChatNotFound,
+    );
+    return;
+  }
+  await openInboxConversation(
+    context,
+    conversation,
+    viewerSide: ConversationParticipant.client,
+  );
+}
+
+// The van of the contract, or the list of vans when it is not found (D13).
+Future<void> openContractVanStudents(
+  BuildContext context,
+  Contract contract,
+) async {
+  final vans = (await getIt<ListMyVans>()()).valueOrNull;
+  if (!context.mounted) return;
+  final van = vans
+      ?.where((item) => item.token == contract.vehicleToken)
+      .firstOrNull;
+  if (van == null) {
+    await openDriverVans(context);
+    return;
+  }
+  await openDriverVanStudents(context, van);
 }
 
 /// [canRequestQuote] is false when the driver looks at their own profile.

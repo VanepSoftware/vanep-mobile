@@ -20,9 +20,12 @@ import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_schedule_table.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_signature_widgets.dart';
 
 const double contractSectionSpacing = 20;
 
@@ -32,10 +35,12 @@ class ContractDetailActions {
     required this.onOpenPdf,
     required this.onReview,
     required this.onRefuse,
+    required this.onTalkToDriver,
+    required this.onSeeVanStudents,
   });
 
   final void Function(ContractSummary summary) onOpenClauses;
-  final void Function(Contract contract) onOpenPdf;
+  final void Function(Contract contract, ContractDetailView view) onOpenPdf;
   final void Function(
     Contract contract,
     ContractSummary summary,
@@ -43,6 +48,8 @@ class ContractDetailActions {
   )
   onReview;
   final VoidCallback onRefuse;
+  final void Function(Contract contract) onTalkToDriver;
+  final void Function(Contract contract) onSeeVanStudents;
 }
 
 class ContractDetailPage extends StatelessWidget {
@@ -64,73 +71,174 @@ class ContractDetailPage extends StatelessWidget {
     Navigator.of(context).pop();
   }
 
+  // The review, when it is on top, closes itself and says what went wrong
+  // there; the detail learns what the answer means for the signature.
+  void onSigningChanged(BuildContext context, ContractSigningState state) {
+    final l10n = AppLocalizations.of(context)!;
+    final detail = context.read<ContractDetailCubit>();
+    final signing = context.read<ContractSigningCubit>();
+    final isOnTop = ModalRoute.of(context)?.isCurrent ?? true;
+    if (state.status == ContractSigningStatus.opened) {
+      detail.startConfirming();
+      return;
+    }
+    switch (state.issue) {
+      case ContractSigningIssue.notSent || ContractSigningIssue.disabled:
+        detail.learnFromSigning(state.issue!);
+      case ContractSigningIssue.contractChanged:
+        detail.refresh();
+      case ContractSigningIssue.alreadySigned:
+        detail.refresh();
+        VanepFeedback.showInfo(context, l10n.contractAlreadySigned);
+      case ContractSigningIssue.noConnection when isOnTop:
+        VanepFeedback.showInfoWithAction(
+          context,
+          l10n.contractSigningNoConnection,
+          actionLabel: l10n.contractSigningRetry,
+          onAction: signing.requestSignature,
+        );
+      case ContractSigningIssue.notOpened when isOnTop:
+        VanepFeedback.showError(context, l10n.contractSigningNotOpened);
+      case ContractSigningIssue.unexpected when isOnTop:
+        VanepFeedback.showError(context, l10n.contractSigningError);
+      case _:
+        break;
+    }
+  }
+
+  void onSignatureAction(
+    BuildContext context,
+    ContractSignatureAction action, {
+    required Contract contract,
+    required ContractSummary? summary,
+    required ContractDetailView view,
+  }) {
+    switch (action) {
+      case ContractSignatureAction.review when summary != null:
+        actions.onReview(contract, summary, view);
+      case ContractSignatureAction.review:
+        break;
+      case ContractSignatureAction.reopenSigning:
+        context.read<ContractSigningCubit>().requestSignature();
+      case ContractSignatureAction.refresh:
+        context.read<ContractDetailCubit>().refresh();
+      case ContractSignatureAction.talkToDriver:
+        actions.onTalkToDriver(contract);
+      case ContractSignatureAction.seeVanStudents:
+        actions.onSeeVanStudents(contract);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<ContractDetailCubit>();
-    return BlocConsumer<ContractDetailCubit, ContractDetailState>(
-      listenWhen: (previous, current) => previous.status != current.status,
-      listener: onStateChanged,
-      builder: (context, state) {
-        final contract = state.contract;
-        final summary = state.summary;
-        final view = contract == null
-            ? null
-            : buildContractDetailView(
-                l10n,
-                contract: contract,
-                summary: summary,
-                viewer: viewer,
-                now: DateTime.now(),
-                isDocumentSlow: state.isDocumentSlow,
-                signingPhase: state.signingPhase,
-                hasTriedSigning: state.hasTriedSigning,
-              );
-        final documentFooter = view?.documentFooter;
-        return ContractDocumentLifecycle(
-          child: Scaffold(
-            backgroundColor: context.palette.surface,
-            appBar: VanepAppBar(title: l10n.contractDetailTitle),
-            body: switch (state.status) {
-              ContractDetailStatus.ready
-                  when view != null && contract != null =>
-                RefreshIndicator(
-                  color: context.palette.action,
-                  onRefresh: cubit.refresh,
-                  child: ContractDetailBody(
-                    view: view,
-                    onOpenClauses: summary == null
-                        ? null
-                        : () => actions.onOpenClauses(summary),
-                    onOpenPdf: () => actions.onOpenPdf(contract),
-                    onRefuse: summary != null && view.showsSignActions
-                        ? actions.onRefuse
-                        : null,
+    return BlocListener<ContractSigningCubit, ContractSigningState>(
+      listenWhen: (previous, current) =>
+          previous != current &&
+          current.status != ContractSigningStatus.loading,
+      listener: onSigningChanged,
+      child: BlocConsumer<ContractDetailCubit, ContractDetailState>(
+        listenWhen: (previous, current) => previous.status != current.status,
+        listener: onStateChanged,
+        builder: (context, state) {
+          final contract = state.contract;
+          final summary = state.summary;
+          final view = contract == null
+              ? null
+              : buildContractDetailView(
+                  l10n,
+                  contract: contract,
+                  summary: summary,
+                  viewer: viewer,
+                  now: DateTime.now(),
+                  isDocumentSlow: state.isDocumentSlow,
+                  signingPhase: state.signingPhase,
+                  hasTriedSigning: state.hasTriedSigning,
+                );
+          final documentFooter = view?.documentFooter;
+          final hasSignatureView =
+              view != null && view.signatureView != ContractSignatureView.none;
+          final signatureFooter = view?.signatureFooter;
+          final hasSignatureButtons =
+              signatureFooter != null &&
+              (signatureFooter.primary != null ||
+                  signatureFooter.secondary != null);
+          final showsRefusal = view == null
+              ? false
+              : hasSignatureView
+              ? view.showsRefusal
+              : summary != null && view.showsSignActions;
+          return ContractDocumentLifecycle(
+            child: Scaffold(
+              backgroundColor: context.palette.surface,
+              appBar: VanepAppBar(title: l10n.contractDetailTitle),
+              body: switch (state.status) {
+                ContractDetailStatus.ready
+                    when view != null && contract != null =>
+                  RefreshIndicator(
+                    color: context.palette.action,
+                    onRefresh: cubit.refresh,
+                    child: ContractDetailBody(
+                      view: view,
+                      onOpenClauses: summary == null
+                          ? null
+                          : () => actions.onOpenClauses(summary),
+                      onOpenPdf: () => actions.onOpenPdf(contract, view),
+                      onRefuse: showsRefusal ? actions.onRefuse : null,
+                    ),
+                  ),
+                ContractDetailStatus.failed => VanepErrorView(
+                  message: l10n.contractLoadError,
+                  retryLabel: l10n.contractRetry,
+                  onRetry: cubit.load,
+                ),
+                _ => Center(
+                  child: CircularProgressIndicator(
+                    color: context.palette.action,
                   ),
                 ),
-              ContractDetailStatus.failed => VanepErrorView(
-                message: l10n.contractLoadError,
-                retryLabel: l10n.contractRetry,
-                onRetry: cubit.load,
-              ),
-              _ => Center(
-                child: CircularProgressIndicator(color: context.palette.action),
-              ),
-            },
-            bottomNavigationBar:
-                view != null &&
-                    contract != null &&
-                    summary != null &&
-                    view.showsSignActions
-                ? ContractSignFooter(
-                    onReview: () => actions.onReview(contract, summary, view),
-                  )
-                : documentFooter == null
-                ? null
-                : ContractDocumentFooter(footer: documentFooter),
-          ),
-        );
-      },
+              },
+              bottomNavigationBar:
+                  hasSignatureView &&
+                      contract != null &&
+                      state.status == ContractDetailStatus.ready
+                  ? !hasSignatureButtons
+                        ? null
+                        : BlocSelector<
+                            ContractSigningCubit,
+                            ContractSigningState,
+                            bool
+                          >(
+                            selector: (signing) =>
+                                signing.status == ContractSigningStatus.loading,
+                            builder: (context, isOpening) =>
+                                ContractSignatureFooter(
+                                  footer: signatureFooter,
+                                  isOpening: isOpening,
+                                  onAction: (action) => onSignatureAction(
+                                    context,
+                                    action,
+                                    contract: contract,
+                                    summary: summary,
+                                    view: view,
+                                  ),
+                                ),
+                          )
+                  : view != null &&
+                        contract != null &&
+                        summary != null &&
+                        view.showsSignActions
+                  ? ContractSignFooter(
+                      onReview: () => actions.onReview(contract, summary, view),
+                    )
+                  : documentFooter == null
+                  ? null
+                  : ContractDocumentFooter(footer: documentFooter),
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -161,8 +269,15 @@ class ContractDetailBody extends StatelessWidget {
           ContractDocumentNotice(document: view.documentView, notice: notice),
           const SizedBox(height: contractSectionSpacing),
         ],
-        if (view.showsStatusLine) ...[
+        if (view.signatureCard case final card?) ...[
+          ContractSignatureCard(card: card),
+          const SizedBox(height: contractSectionSpacing),
+        ] else if (view.showsStatusLine) ...[
           ContractStatusCard(view: view),
+          const SizedBox(height: contractSectionSpacing),
+        ],
+        if (view.signatureLines.isNotEmpty) ...[
+          ContractSignatureLines(lines: view.signatureLines),
           const SizedBox(height: contractSectionSpacing),
         ],
         VanepSection(
@@ -252,21 +367,23 @@ class ContractDetailBody extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: contractSectionSpacing),
-        VanepSection(
-          title: l10n.contractPartiesTitle,
-          child: VanepCard(
-            child: Column(
-              children: [
-                for (final (index, party) in view.parties.indexed) ...[
-                  if (index > 0)
-                    Divider(height: 12, color: context.palette.divider),
-                  ContractPartyRow(party: party),
+        if (view.signatureLines.isEmpty) ...[
+          const SizedBox(height: contractSectionSpacing),
+          VanepSection(
+            title: l10n.contractPartiesTitle,
+            child: VanepCard(
+              child: Column(
+                children: [
+                  for (final (index, party) in view.parties.indexed) ...[
+                    if (index > 0)
+                      Divider(height: 12, color: context.palette.divider),
+                    ContractPartyRow(party: party),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
-        ),
+        ],
         const SizedBox(height: contractSectionSpacing),
         VanepMenuCard(
           items: [
@@ -287,11 +404,17 @@ class ContractDetailBody extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: contractSectionSpacing),
-        VanepInlineNote(
-          text: l10n.contractAmendmentNote,
-          icon: Icons.edit_note,
-        ),
+        if (view.signatureNote case final note?) ...[
+          const SizedBox(height: contractSectionSpacing),
+          ContractSignatureNote(note: note),
+        ],
+        if (view.showsAmendmentNote) ...[
+          const SizedBox(height: contractSectionSpacing),
+          VanepInlineNote(
+            text: l10n.contractAmendmentNote,
+            icon: Icons.edit_note,
+          ),
+        ],
         if (onRefuse != null) ...[
           const SizedBox(height: contractSectionSpacing),
           VanepSecondaryButton(

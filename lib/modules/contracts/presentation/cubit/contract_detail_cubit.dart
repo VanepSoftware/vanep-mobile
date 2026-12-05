@@ -13,6 +13,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_doc
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 
 // The waits between the automatic reads of a contract whose PDF the back is
 // still generating, each counted from the previous answer (~32 s in all).
@@ -265,6 +266,23 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
         hasTriedSigning: true,
       ),
     );
+    follow();
+  }
+
+  // A tap on "Assinar" can learn first that the contract is not sent yet or
+  // that signing is off (D3); the screen shows it as the link above would.
+  void learnFromSigning(ContractSigningIssue issue) {
+    final isNotSent =
+        state.contract?.signature?.status == SignatureStatus.notSent;
+    final phase = switch (issue) {
+      ContractSigningIssue.notSent when isNotSent =>
+        ContractSigningPhase.preparing,
+      ContractSigningIssue.disabled => ContractSigningPhase.signingUnavailable,
+      _ => null,
+    };
+    if (phase == null || state.status != ContractDetailStatus.ready) return;
+    hasAskedForLink = true;
+    emit(state.copyWith(signingPhase: phase));
     follow();
   }
 
