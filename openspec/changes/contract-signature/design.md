@@ -200,7 +200,7 @@ O back só envia o contrato ao serviço de assinatura segundos depois de o PDF f
   - o botão fica cinza desabilitado, "Preparando a assinatura…", com spinner (`as-10`);
   - quando a sequência acaba sem mudança, o card vira "Está demorando mais que o normal" com "Quando a assinatura for liberada, você também recebe o link por e-mail." e "Atualizar". Isso é verdade: no envio, o serviço manda o e-mail ao responsável.
 - **Indisponível** (`signingUnavailable`, para não confundir com o `ContractDetailStatus.unavailable` da VAN-31, que é o contrato que não abre por 403/404):
-  - a revisão mostra o card âmbar "Assinatura pelo app indisponível" e "A equipe Vanep vai entrar em contato para combinar a assinatura deste contrato. Você será avisado quando ele estiver assinado.";
+  - a revisão mostra o card âmbar "Assinatura pelo app indisponível" e "A equipe Vanep vai entrar em contato para combinar a assinatura deste contrato. Avisamos você quando ele estiver assinado.";
   - "Assinar" fica desabilitado (`as-11`);
   - o detalhe esconde "Recusar contrato", porque o back responde `disabled` à recusa de um contrato nunca enviado.
 - **Motorista:** com o status `NOT_SENT` em `preparing`, ele vê o mesmo "Aguardando {responsável}" de sempre, sem prazo. Em `signingUnavailable`, vê no topo o mesmo card âmbar (texto do motorista no D16) e não tem "Recusar contrato".
@@ -424,7 +424,7 @@ O `contracts` não importa outros módulos (R02). Cada ação chega por callback
 | Revisão, botão | "Assinar" | "Sign" |
 | Preparando | "Preparando a assinatura" · "O contrato acabou de ser gerado. A assinatura será liberada em instantes, nesta mesma tela." · botão "Preparando a assinatura…" | "Preparing the signature" · "The contract was just generated. Signing will be available in a moment, on this same screen." · "Preparing the signature…" |
 | Preparando, demorando | "Está demorando mais que o normal" · "Quando a assinatura for liberada, você também recebe o link por e-mail." · "Atualizar" | "This is taking longer than usual" · "When signing is available, you'll also get the link by e-mail." · "Refresh" |
-| Indisponível (resp.) | "Assinatura pelo app indisponível" · "A equipe Vanep vai entrar em contato para combinar a assinatura deste contrato. Você será avisado quando ele estiver assinado." | "In-app signing unavailable" · "The Vanep team will contact you to arrange signing this contract. We'll let you know when it's signed." |
+| Indisponível (resp.) | "Assinatura pelo app indisponível" · "A equipe Vanep vai entrar em contato para combinar a assinatura deste contrato. Avisamos você quando ele estiver assinado." | "In-app signing unavailable" · "The Vanep team will contact you to arrange signing this contract. We'll let you know when it's signed." |
 | Indisponível (mot.) | "Assinatura pelo app indisponível" · "A equipe Vanep vai combinar a assinatura deste contrato com as duas partes." | "In-app signing unavailable" · "The Vanep team will arrange signing this contract with both parties." |
 | Sem conexão | "Sem conexão. Confira a internet e toque em Assinar de novo." · "Tentar" | "No connection. Check your internet and tap Sign again." · "Retry" |
 | Não abriu | "Não deu para abrir a assinatura. Tente de novo." | "We couldn't open the signing page. Try again." |
