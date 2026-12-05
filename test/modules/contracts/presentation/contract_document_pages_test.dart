@@ -306,20 +306,22 @@ void main() {
       verify(signing.requestSignature).called(1);
     });
 
-    testWidgets('"Assinar" with the line of the signing service', (
+    testWidgets('the line of the signing service waits for the agreement', (
       tester,
     ) async {
+      const serviceNote =
+          'Abrimos um serviço seguro de assinatura eletrônica. Lá, confirme '
+          'seus dados, assine e feche a página para voltar ao app.';
       await pumpReview(tester);
 
-      expect(find.byIcon(Icons.verified_user_outlined), findsOneWidget);
-      expect(
-        find.text(
-          'Abrimos um serviço seguro de assinatura eletrônica. Lá, confirme '
-          'seus dados, assine e feche a página para voltar ao app.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text(serviceNote), findsNothing);
+      expect(find.byIcon(Icons.verified_user_outlined), findsNothing);
       expect(find.byIcon(Icons.draw_outlined), findsOneWidget);
+
+      await readAndAgree(tester);
+
+      expect(find.byIcon(Icons.verified_user_outlined), findsOneWidget);
+      expect(find.text(serviceNote), findsOneWidget);
     });
 
     testWidgets('the button spins while the link is asked for', (tester) async {

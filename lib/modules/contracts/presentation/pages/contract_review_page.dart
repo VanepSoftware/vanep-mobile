@@ -131,6 +131,7 @@ class ContractReviewPage extends StatelessWidget {
                   ContractReviewSigning(
                     viewer: viewer,
                     canSign: reviewState.canSign,
+                    hasAgreed: reviewState.hasAgreed,
                   ),
                 ],
               ),
@@ -146,11 +147,15 @@ class ContractReviewSigning extends StatelessWidget {
   const ContractReviewSigning({
     required this.viewer,
     required this.canSign,
+    this.hasAgreed = false,
     super.key,
   });
 
   final ContractViewer viewer;
   final bool canSign;
+  // The note about the signing service only makes sense once the terms are
+  // accepted: before that there is nothing to open.
+  final bool hasAgreed;
 
   @override
   Widget build(BuildContext context) {
@@ -165,12 +170,15 @@ class ContractReviewSigning extends StatelessWidget {
         phase == ContractSigningPhase.preparing ||
         phase == ContractSigningPhase.preparingSlow;
     final isUnavailable = phase == ContractSigningPhase.signingUnavailable;
+    final showsNotice = hasAgreed || isPreparing || isUnavailable;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ContractReviewSigningNotice(phase: phase, viewer: viewer),
-        const SizedBox(height: 10),
+        if (showsNotice) ...[
+          ContractReviewSigningNotice(phase: phase, viewer: viewer),
+          const SizedBox(height: 10),
+        ],
         if (isPreparing)
           VanepPrimaryButton(
             label: l10n.contractPreparingButton,
