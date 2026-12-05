@@ -4473,7 +4473,7 @@
   "contractSigningUnavailableClientMessage": "The Vanep team will contact you to arrange signing this contract. We'll let you know when it's signed.",
   "contractSigningUnavailableDriverMessage": "The Vanep team will arrange signing this contract with both parties.",
   "contractConfirmingTitle": "Confirming your signature",
-  "contractConfirmingMessage": "It takes a few seconds. If you leave this screen, the confirmation shows when you come back to the contract.",
+  "contractConfirmingMessage": "It takes a few seconds.",
   "contractConfirmMissingTitle": "We haven't received your signature yet",
   "contractConfirmMissingMessage": "If you signed, it will show here in a few minutes. If you closed the page before signing, open it again.",
   "contractReopenSigning": "Open the signing page again",

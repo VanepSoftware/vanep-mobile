@@ -2287,7 +2287,7 @@
   "contractSigningUnavailableClientMessage": "A equipe Vanep vai entrar em contato para combinar a assinatura deste contrato. Você será avisado quando ele estiver assinado.",
   "contractSigningUnavailableDriverMessage": "A equipe Vanep vai combinar a assinatura deste contrato com as duas partes.",
   "contractConfirmingTitle": "Confirmando sua assinatura",
-  "contractConfirmingMessage": "Leva alguns segundos. Se sair desta tela, a confirmação aparece quando você voltar ao contrato.",
+  "contractConfirmingMessage": "Leva alguns segundos.",
   "contractConfirmMissingTitle": "Ainda não recebemos sua assinatura",
   "contractConfirmMissingMessage": "Se você assinou, ela aparece aqui em alguns minutos. Se fechou a página antes de assinar, abra a assinatura de novo.",
   "contractReopenSigning": "Abrir a assinatura de novo",
