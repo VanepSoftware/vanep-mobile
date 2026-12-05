@@ -280,7 +280,11 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
       ContractSigningIssue.disabled => ContractSigningPhase.signingUnavailable,
       _ => null,
     };
-    if (phase == null || state.status != ContractDetailStatus.ready) return;
+    if (phase == null ||
+        isClosed ||
+        state.status != ContractDetailStatus.ready) {
+      return;
+    }
     hasAskedForLink = true;
     emit(state.copyWith(signingPhase: phase));
     follow();

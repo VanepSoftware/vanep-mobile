@@ -80,15 +80,12 @@ class ContractSignatureCardView extends Equatable {
 
 class ContractSignatureLineView extends Equatable {
   const ContractSignatureLineView({
-    required this.avatarName,
     required this.title,
     required this.mark,
     this.detail,
     this.hoursLeft,
     this.isUrgent = false,
   });
-
-  final String avatarName;
 
   final String title;
 
@@ -102,7 +99,6 @@ class ContractSignatureLineView extends Equatable {
 
   @override
   List<Object?> get props => [
-    avatarName,
     title,
     mark,
     detail,
@@ -367,7 +363,6 @@ ContractSignatureLineView contractSignatureLineOf(
   final deadline = signature.deadlineAt;
   if (signedAt != null) {
     return ContractSignatureLineView(
-      avatarName: fullName,
       title: isViewer
           ? l10n.contractSignatureYouSigned
           : l10n.contractSignaturePartySigned(fullName),
@@ -377,7 +372,6 @@ ContractSignatureLineView contractSignatureLineOf(
   }
   if (isViewer && view == ContractSignatureView.confirming) {
     return ContractSignatureLineView(
-      avatarName: fullName,
       title: name,
       mark: ContractSignatureMark.hourglass,
       detail: l10n.contractSignatureConfirming,
@@ -389,7 +383,6 @@ ContractSignatureLineView contractSignatureLineOf(
           party == ContractViewer.client);
   if (!hasTurn) {
     return ContractSignatureLineView(
-      avatarName: fullName,
       title: name,
       mark: ContractSignatureMark.waiting,
       detail: viewer == ContractViewer.client
@@ -399,7 +392,6 @@ ContractSignatureLineView contractSignatureLineOf(
   }
   if (view == ContractSignatureView.deadlinePassed) {
     return ContractSignatureLineView(
-      avatarName: fullName,
       title: name,
       mark: ContractSignatureMark.expired,
       detail: l10n.contractDeadlinePassedTitle,
@@ -407,7 +399,6 @@ ContractSignatureLineView contractSignatureLineOf(
   }
   final showsHours = isViewer && view == ContractSignatureView.confirmMissing;
   return ContractSignatureLineView(
-    avatarName: fullName,
     title: name,
     mark: ContractSignatureMark.hourglass,
     detail: deadline == null

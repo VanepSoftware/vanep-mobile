@@ -58,8 +58,13 @@ class ContractDocumentCubit extends Cubit<ContractDocumentState> {
   Future<void> load() async {
     emit(const ContractDocumentState(status: ContractDocumentStatus.loading));
     final downloadSigned = downloadSignedContractDocument;
-    final result =
-        source == ContractDocumentSource.signed && downloadSigned != null
+    if (source == ContractDocumentSource.signed && downloadSigned == null) {
+      emit(const ContractDocumentState(status: ContractDocumentStatus.failed));
+      return;
+    }
+    // Never the original in place of the signed one (D10).
+    final result = downloadSigned != null &&
+            source == ContractDocumentSource.signed
         ? await downloadSigned(contractToken, version: version)
         : await downloadContractDocument(contractToken, version: version);
     if (isClosed) return;

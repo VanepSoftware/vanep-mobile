@@ -87,7 +87,7 @@ void main() {
             actions: ContractDetailActions(
               onOpenClauses: (_) => calls.add('clauses'),
               onOpenPdf: (contract, _) => calls.add('pdf ${contract.token}'),
-              onReview: (contract, _, _) =>
+              onReview: (contract, _) =>
                   calls.add('review ${contract.token}'),
               onRefuse: () => calls.add('refuse'),
               onTalkToDriver: (contract) => calls.add('chat ${contract.token}'),
@@ -429,7 +429,7 @@ void main() {
                       actions: ContractDetailActions(
                         onOpenClauses: (_) {},
                         onOpenPdf: (_, _) {},
-                        onReview: (_, _, _) {},
+                        onReview: (_, _) {},
                         onRefuse: () {},
                         onTalkToDriver: (_) {},
                         onSeeVanStudents: (_) {},
@@ -504,7 +504,7 @@ void main() {
     final actions = ContractDetailActions(
       onOpenClauses: (summary) => opened = summary,
       onOpenPdf: (_, _) {},
-      onReview: (_, _, _) {},
+      onReview: (_, _) {},
       onRefuse: () {},
       onTalkToDriver: (_) {},
       onSeeVanStudents: (_) {},

@@ -215,6 +215,7 @@ void main() {
       signing = MockContractSigningCubit();
       when(detail.refresh).thenAnswer((_) async {});
       when(signing.requestSignature).thenAnswer((_) async {});
+      when(() => signing.isClosed).thenReturn(false);
       detailIn(ContractSigningPhase.none);
       signingIn(const ContractSigningState());
     });
@@ -456,6 +457,86 @@ void main() {
         expect(result, exit);
       });
     }
+
+    testWidgets('closes itself even with the clauses on top', (tester) async {
+      final changes = StreamController<ContractSigningState>();
+      addTearDown(changes.close);
+      signingIn(const ContractSigningState(), changes.stream);
+      whenListen(
+        document,
+        const Stream<ContractDocumentState>.empty(),
+        initialState: readyState,
+      );
+      late BuildContext reviewContext;
+      await tester.pumpWidget(
+        localizedHarness(
+          Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Navigator.of(context).push<Object>(
+                  MaterialPageRoute(
+                    builder: (_) => Builder(
+                      builder: (inner) {
+                        reviewContext = inner;
+                        return review();
+                      },
+                    ),
+                  ),
+                ),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+      Navigator.of(
+        reviewContext,
+      ).push(MaterialPageRoute<void>(builder: (_) => const Text('Cláusulas')));
+      await tester.pumpAndSettle();
+
+      changes.add(
+        const ContractSigningState(status: ContractSigningStatus.opened),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byType(ContractReviewPage, skipOffstage: false),
+        findsNothing,
+      );
+      expect(find.text('Cláusulas'), findsOneWidget);
+    });
+
+    testWidgets('asking again hides the notice of the last try', (
+      tester,
+    ) async {
+      final changes = StreamController<ContractSigningState>();
+      addTearDown(changes.close);
+      signingIn(const ContractSigningState(), changes.stream);
+      await pumpReview(tester);
+      changes.add(
+        const ContractSigningState(
+          status: ContractSigningStatus.failed,
+          issue: ContractSigningIssue.noConnection,
+          attempt: 1,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+
+      changes.add(
+        const ContractSigningState(
+          status: ContractSigningStatus.loading,
+          attempt: 2,
+        ),
+      );
+      for (var frame = 0; frame < 5; frame++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(find.byType(SnackBar), findsNothing);
+    });
 
     for (final issue in [
       ContractSigningIssue.notOpened,

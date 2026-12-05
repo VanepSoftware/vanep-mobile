@@ -308,13 +308,11 @@ void main() {
       expect(view.showsAmendmentNote, isTrue);
       expect(view.signatureLines, [
         const ContractSignatureLineView(
-          avatarName: 'Maria Oliveira',
           title: 'Você',
           mark: ContractSignatureMark.hourglass,
           detail: 'Assina até 05/12 às 15:10',
         ),
         const ContractSignatureLineView(
-          avatarName: 'João Pedro Lima',
           title: 'João Pedro Lima',
           mark: ContractSignatureMark.waiting,
           detail: 'Assina depois de você',
@@ -426,13 +424,11 @@ void main() {
       expect(view.signatureCard!.hoursLeft, '47 h');
       expect(view.signatureLines, [
         ContractSignatureLineView(
-          avatarName: 'Maria Oliveira',
           title: 'Você assinou',
           mark: ContractSignatureMark.signed,
           detail: '03/12 às 15:10',
         ),
         const ContractSignatureLineView(
-          avatarName: 'João Pedro Lima',
           title: 'João Pedro Lima',
           mark: ContractSignatureMark.hourglass,
           detail: 'Assina até 05/12 às 15:10',
@@ -614,13 +610,11 @@ void main() {
       );
       expect(view.signatureLines, [
         const ContractSignatureLineView(
-          avatarName: 'Maria Oliveira',
           title: 'Maria Oliveira',
           mark: ContractSignatureMark.hourglass,
           detail: 'Assina até 05/12 às 15:10',
         ),
         const ContractSignatureLineView(
-          avatarName: 'João Pedro Lima',
           title: 'Você',
           mark: ContractSignatureMark.waiting,
           detail: 'Assina depois de Maria',
@@ -712,5 +706,21 @@ void main() {
     expect(view.signatureLines, isEmpty);
     expect(view.showsAmendmentNote, isTrue);
     expect(view.showsRefusal, isFalse);
+  });
+
+  group('hours left on "Proposta aceita"', () {
+    test('while it is the client\'s turn', () {
+      expect(clientSignatureHoursLeftOf(l10n, awaitingClient, now), '47 h');
+    });
+
+    test('nothing on the driver\'s turn, without a deadline or after it', () {
+      expect(clientSignatureHoursLeftOf(l10n, awaitingDriver, now), isNull);
+      expect(clientSignatureHoursLeftOf(l10n, notSent, now), isNull);
+      expect(clientSignatureHoursLeftOf(l10n, null, now), isNull);
+      expect(
+        clientSignatureHoursLeftOf(l10n, awaitingClient, deadline),
+        isNull,
+      );
+    });
   });
 }

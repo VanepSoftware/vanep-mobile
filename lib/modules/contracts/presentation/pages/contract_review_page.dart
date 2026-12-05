@@ -42,9 +42,14 @@ class ContractReviewPage extends StatelessWidget {
   // the review only closes or says what went wrong.
   void onSigningChanged(BuildContext context, ContractSigningState state) {
     final l10n = AppLocalizations.of(context)!;
+    final signing = context.read<ContractSigningCubit>();
+    if (state.status == ContractSigningStatus.loading) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      return;
+    }
     final exit = reviewExitOf(state);
     if (exit != null) {
-      Navigator.of(context).pop(exit);
+      closeReview(context, exit);
       return;
     }
     switch (state.issue) {
@@ -53,7 +58,9 @@ class ContractReviewPage extends StatelessWidget {
           context,
           l10n.contractSigningNoConnection,
           actionLabel: l10n.contractSigningRetry,
-          onAction: context.read<ContractSigningCubit>().requestSignature,
+          onAction: () {
+            if (!signing.isClosed) signing.requestSignature();
+          },
         );
       case ContractSigningIssue.notOpened:
         VanepFeedback.showError(context, l10n.contractSigningNotOpened);
@@ -64,14 +71,25 @@ class ContractReviewPage extends StatelessWidget {
     }
   }
 
+  // The clauses may be open on top of the review: it is the review that
+  // closes, not the page on top.
+  void closeReview(BuildContext context, ContractReviewExit exit) {
+    final route = ModalRoute.of(context);
+    if (route == null) return;
+    final navigator = Navigator.of(context);
+    if (route.isCurrent) {
+      navigator.pop(exit);
+    } else {
+      navigator.removeRoute(route, exit);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final review = context.read<ContractReviewCubit>();
     return BlocListener<ContractSigningCubit, ContractSigningState>(
-      listenWhen: (previous, current) =>
-          previous != current &&
-          current.status != ContractSigningStatus.loading,
+      listenWhen: (previous, current) => previous != current,
       listener: onSigningChanged,
       child: Scaffold(
         backgroundColor: context.palette.surface,

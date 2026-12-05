@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
+import 'package:vanep_mobile/core/ui/vanep_expiry_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_inline_note.dart';
 import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
@@ -23,7 +24,7 @@ class ContractSignatureCard extends StatelessWidget {
     final hoursLeft = card.hoursLeft;
     final trailing = hoursLeft == null
         ? null
-        : ContractHoursLeftChip(text: hoursLeft, isUrgent: card.isUrgent);
+        : VanepExpiryChip(label: hoursLeft, isUrgent: card.isUrgent);
     final isWorking = card.mark == ContractSignatureMark.working;
     return switch (card.tone) {
       ContractSignatureCardTone.info => VanepNoticeBanner(
@@ -84,38 +85,6 @@ IconData iconOfSignatureMark(ContractSignatureMark mark) {
   };
 }
 
-// "47 h" next to a deadline: amber while there is time, red when it is close.
-class ContractHoursLeftChip extends StatelessWidget {
-  const ContractHoursLeftChip({
-    required this.text,
-    required this.isUrgent,
-    super.key,
-  });
-
-  final String text;
-  final bool isUrgent;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isUrgent
-        ? context.palette.danger
-        : context.palette.warningText;
-    final style = context.typography.cardSubtitle.copyWith(
-      color: color,
-      fontWeight: FontWeight.w700,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.schedule, size: 16, color: color),
-        const SizedBox(width: 4),
-        Text(text, style: style),
-      ],
-    );
-  }
-}
-
 class ContractSignatureLines extends StatelessWidget {
   const ContractSignatureLines({required this.lines, super.key});
 
@@ -173,7 +142,7 @@ class ContractSignatureLine extends StatelessWidget {
           ),
           if (hoursLeft != null) ...[
             const SizedBox(width: 8),
-            ContractHoursLeftChip(text: hoursLeft, isUrgent: line.isUrgent),
+            VanepExpiryChip(label: hoursLeft, isUrgent: line.isUrgent),
           ],
         ],
       ),

@@ -13,6 +13,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_se
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 
 import '../contracts_fixtures.dart';
 import '../contracts_mocks.dart';
@@ -719,6 +720,95 @@ void main() {
 
       expect(cubit.state.contract, awaitingDriver);
       cubit.close();
+    });
+  });
+
+  group('what the signing tells the detail', () {
+    test('not_sent on a contract not sent is preparing, read again', () {
+      answer(notSent);
+      when(() => findLink('c1'))
+          .thenAnswer((_) async => const Err(SignatureLinkFailure.disabled));
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.flushMicrotasks();
+        expect(
+          cubit.state.signingPhase,
+          ContractSigningPhase.signingUnavailable,
+        );
+
+        cubit.learnFromSigning(ContractSigningIssue.notSent);
+
+        expect(cubit.state.signingPhase, ContractSigningPhase.preparing);
+        async.elapse(second);
+        verify(() => findContract('c1')).called(2);
+        cubit.close();
+      });
+    });
+
+    test('not_sent on a contract already sent changes nothing', () {
+      answer(awaitingClient);
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.flushMicrotasks();
+
+        cubit.learnFromSigning(ContractSigningIssue.notSent);
+
+        expect(cubit.state.signingPhase, ContractSigningPhase.none);
+        cubit.close();
+      });
+    });
+
+    test('disabled is unavailable, and the link is not asked again', () {
+      answer(notSent);
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.flushMicrotasks();
+        clearInteractions(findLink);
+
+        cubit.learnFromSigning(ContractSigningIssue.disabled);
+        cubit.refresh();
+        async.flushMicrotasks();
+
+        expect(
+          cubit.state.signingPhase,
+          ContractSigningPhase.signingUnavailable,
+        );
+        verifyNever(() => findLink('c1'));
+        cubit.close();
+      });
+    });
+
+    test('other issues change nothing', () {
+      answer(awaitingClient);
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.flushMicrotasks();
+
+        for (final issue in [
+          ContractSigningIssue.noConnection,
+          ContractSigningIssue.notOpened,
+          ContractSigningIssue.unexpected,
+        ]) {
+          cubit.learnFromSigning(issue);
+        }
+
+        expect(cubit.state.signingPhase, ContractSigningPhase.none);
+        cubit.close();
+      });
+    });
+
+    test('a closed detail learns nothing', () {
+      answer(notSent);
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.flushMicrotasks();
+        cubit.close();
+
+        expect(
+          () => cubit.learnFromSigning(ContractSigningIssue.disabled),
+          returnsNormally,
+        );
+      });
     });
   });
 }

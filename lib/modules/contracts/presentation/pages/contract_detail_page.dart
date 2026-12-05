@@ -41,12 +41,7 @@ class ContractDetailActions {
 
   final void Function(ContractSummary summary) onOpenClauses;
   final void Function(Contract contract, ContractDetailView view) onOpenPdf;
-  final void Function(
-    Contract contract,
-    ContractSummary summary,
-    ContractDetailView view,
-  )
-  onReview;
+  final void Function(Contract contract, ContractSummary summary) onReview;
   final VoidCallback onRefuse;
   final void Function(Contract contract) onTalkToDriver;
   final void Function(Contract contract) onSeeVanStudents;
@@ -78,6 +73,10 @@ class ContractDetailPage extends StatelessWidget {
     final detail = context.read<ContractDetailCubit>();
     final signing = context.read<ContractSigningCubit>();
     final isOnTop = ModalRoute.of(context)?.isCurrent ?? true;
+    if (state.status == ContractSigningStatus.loading) {
+      if (isOnTop) ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      return;
+    }
     if (state.status == ContractSigningStatus.opened) {
       detail.startConfirming();
       return;
@@ -95,7 +94,9 @@ class ContractDetailPage extends StatelessWidget {
           context,
           l10n.contractSigningNoConnection,
           actionLabel: l10n.contractSigningRetry,
-          onAction: signing.requestSignature,
+          onAction: () {
+            if (!signing.isClosed) signing.requestSignature();
+          },
         );
       case ContractSigningIssue.notOpened when isOnTop:
         VanepFeedback.showError(context, l10n.contractSigningNotOpened);
@@ -115,7 +116,7 @@ class ContractDetailPage extends StatelessWidget {
   }) {
     switch (action) {
       case ContractSignatureAction.review when summary != null:
-        actions.onReview(contract, summary, view);
+        actions.onReview(contract, summary);
       case ContractSignatureAction.review:
         break;
       case ContractSignatureAction.reopenSigning:
@@ -134,9 +135,7 @@ class ContractDetailPage extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<ContractDetailCubit>();
     return BlocListener<ContractSigningCubit, ContractSigningState>(
-      listenWhen: (previous, current) =>
-          previous != current &&
-          current.status != ContractSigningStatus.loading,
+      listenWhen: (previous, current) => previous != current,
       listener: onSigningChanged,
       child: BlocConsumer<ContractDetailCubit, ContractDetailState>(
         listenWhen: (previous, current) => previous.status != current.status,
@@ -230,7 +229,7 @@ class ContractDetailPage extends StatelessWidget {
                         summary != null &&
                         view.showsSignActions
                   ? ContractSignFooter(
-                      onReview: () => actions.onReview(contract, summary, view),
+                      onReview: () => actions.onReview(contract, summary),
                     )
                   : documentFooter == null
                   ? null

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/core/ui/vanep_expiry_chip.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
@@ -42,6 +43,7 @@ void main() {
     when(detail.load).thenAnswer((_) async {});
     when(detail.refresh).thenAnswer((_) async {});
     when(signing.requestSignature).thenAnswer((_) async {});
+    when(() => signing.isClosed).thenReturn(false);
   });
 
   TestContract contractOf(
@@ -106,7 +108,7 @@ void main() {
               onOpenClauses: (_) => calls.add('clauses'),
               onOpenPdf: (contract, view) =>
                   calls.add('pdf ${view.signedPdfVersion ?? 'original'}'),
-              onReview: (contract, _, _) => calls.add('review'),
+              onReview: (contract, _) => calls.add('review'),
               onRefuse: () => calls.add('refuse'),
               onTalkToDriver: (contract) => calls.add('chat'),
               onSeeVanStudents: (contract) => calls.add('van'),
@@ -132,6 +134,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('47 h'), findsOneWidget);
+    expect(
+      tester.widget<VanepExpiryChip>(find.byType(VanepExpiryChip)).isUrgent,
+      isFalse,
+    );
     expect(find.text('Assinaturas'), findsOneWidget);
     expect(find.text('Partes'), findsNothing);
     expect(find.text('Assina depois de você'), findsOneWidget);
@@ -342,6 +348,47 @@ void main() {
         verify(() => detail.learnFromSigning(issue)).called(1);
       });
     }
+
+    testWidgets('without connection, "Tentar" asks again', (tester) async {
+      await answer(
+        tester,
+        const ContractSigningState(
+          status: ContractSigningStatus.failed,
+          issue: ContractSigningIssue.noConnection,
+          attempt: 1,
+        ),
+      );
+
+      await tester.tap(find.text('Tentar'));
+      verify(signing.requestSignature).called(1);
+    });
+
+    testWidgets('under the review, the detail leaves the errors to it', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        contractOf(SignatureStatus.awaitingClient, deadlineAt: deadline),
+        signingChanges: changes.stream,
+      );
+      final context = tester.element(find.byType(ContractDetailPage));
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('Revisão')),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      changes.add(
+        const ContractSigningState(
+          status: ContractSigningStatus.failed,
+          issue: ContractSigningIssue.unexpected,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SnackBar), findsNothing);
+    });
 
     testWidgets('a page that did not open says so', (tester) async {
       await answer(

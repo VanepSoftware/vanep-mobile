@@ -695,7 +695,7 @@ ContractDetailActions contractDetailActions(
       contract,
       signedVersion: view.signedPdfVersion,
     ),
-    onReview: (contract, summary, view) => openContractReview(
+    onReview: (contract, summary) => openContractReview(
       context,
       contract: contract,
       summary: summary,
@@ -827,16 +827,19 @@ Future<void> openContractDriverChat(
   BuildContext context,
   Contract contract,
 ) async {
-  final conversations = (await getIt<ListMyConversations>()()).valueOrNull;
+  final result = await getIt<ListMyConversations>()();
   if (!context.mounted) return;
+  final l10n = AppLocalizations.of(context)!;
+  final conversations = result.valueOrNull;
+  if (conversations == null) {
+    VanepFeedback.showError(context, l10n.conversationFailureNetwork);
+    return;
+  }
   final conversation = conversations
-      ?.where((item) => item.driverToken == contract.driverToken)
+      .where((item) => item.driverToken == contract.driverToken)
       .firstOrNull;
   if (conversation == null) {
-    VanepFeedback.showError(
-      context,
-      AppLocalizations.of(context)!.contractDriverChatNotFound,
-    );
+    VanepFeedback.showError(context, l10n.contractDriverChatNotFound);
     return;
   }
   await openInboxConversation(

@@ -7,6 +7,7 @@ import 'package:vanep_mobile/app.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/contracts/contracts_container.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
+import 'package:vanep_mobile/modules/conversations/domain/failures/conversation_failure.dart';
 import 'package:vanep_mobile/modules/conversations/domain/usecases/list_my_conversations.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/chat_cubit.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/chat_state.dart';
@@ -479,6 +480,22 @@ void main() {
 
       expect(find.byType(ChatPage<ClientServiceRequest>), findsOneWidget);
       expect(chats, ['chat-1']);
+    });
+
+    testWidgets('a failed list of chats is a connection error', (tester) async {
+      final conversations = MockListMyConversations();
+      when(conversations.call)
+          .thenAnswer((_) async => const Err(ConversationNetworkFailure()));
+      getIt.registerFactory<ListMyConversations>(() => conversations);
+      await pumpClientContract(tester);
+
+      await tester.tap(find.text('Falar com o motorista'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Sem conexão com o servidor. Tente novamente.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('without the chat, the screen says so', (tester) async {
