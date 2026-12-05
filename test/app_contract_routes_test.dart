@@ -43,11 +43,15 @@ import 'modules/negotiations/negotiations_fixtures.dart';
 
 void main() {
   late List<String> openedTokens;
+  late List<bool?> detailCanRequestLink;
+  late List<bool?> signingCanRequestLink;
 
   late MockContractDetailCubit cubit;
 
   setUp(() {
     openedTokens = [];
+    detailCanRequestLink = [];
+    signingCanRequestLink = [];
     cubit = MockContractDetailCubit();
     whenListen(
       cubit,
@@ -65,11 +69,19 @@ void main() {
     when(cubit.load).thenAnswer((_) async {});
     when(cubit.refresh).thenAnswer((_) async {});
     getIt
-      ..registerFactoryParam<ContractDetailCubit, String, void>((token, _) {
+      ..registerFactoryParam<ContractDetailCubit, String, bool?>((
+        token,
+        canRequestLink,
+      ) {
         openedTokens.add(token);
+        detailCanRequestLink.add(canRequestLink);
         return cubit;
       })
-      ..registerFactoryParam<ContractSigningCubit, String, void>((_, _) {
+      ..registerFactoryParam<ContractSigningCubit, String, bool?>((
+        _,
+        canRequestLink,
+      ) {
+        signingCanRequestLink.add(canRequestLink);
         final signing = MockContractSigningCubit();
         whenListen(
           signing,
@@ -185,8 +197,12 @@ void main() {
       cubits = [];
       getIt
         ..unregister<ContractDetailCubit>()
-        ..registerFactoryParam<ContractDetailCubit, String, void>((token, _) {
+        ..registerFactoryParam<ContractDetailCubit, String, bool?>((
+          token,
+          canRequestLink,
+        ) {
           openedTokens.add(token);
+          detailCanRequestLink.add(canRequestLink);
           return cubits.removeAt(0);
         });
     });
@@ -554,5 +570,27 @@ void main() {
       BlocProvider.of<ContractDetailCubit>(tester.element(review)),
       same(cubit),
     );
+  });
+
+  testWidgets('opening a contract as admin disables signature link requests', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      negotiationRouteHarness(
+        UserType.admin,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => openContract(context, 'c1'),
+            child: const Text('Abrir'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+
+    expect(detailCanRequestLink, [false]);
+    expect(signingCanRequestLink, [false]);
   });
 }

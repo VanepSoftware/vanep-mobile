@@ -47,6 +47,7 @@ class ContractSigningCubit extends Cubit<ContractSigningState> {
     required this.contractToken,
     required this.findSignatureLink,
     required this.browser,
+    this.canRequestSignatureLink = true,
   }) : super(const ContractSigningState());
 
   final String contractToken;
@@ -55,8 +56,13 @@ class ContractSigningCubit extends Cubit<ContractSigningState> {
 
   final InAppBrowserOpener browser;
 
+  final bool canRequestSignatureLink;
+
   Future<void> requestSignature() async {
-    if (state.status == ContractSigningStatus.loading) return;
+    if (!canRequestSignatureLink ||
+        state.status == ContractSigningStatus.loading) {
+      return;
+    }
     final attempt = state.attempt + 1;
     emit(
       ContractSigningState(
@@ -99,6 +105,7 @@ ContractSigningIssue signingIssueOf(SignatureLinkFailure failure) {
     SignatureLinkFailure.notSent => ContractSigningIssue.notSent,
     SignatureLinkFailure.disabled => ContractSigningIssue.disabled,
     SignatureLinkFailure.alreadySigned => ContractSigningIssue.alreadySigned,
+    SignatureLinkFailure.sendFailed ||
     SignatureLinkFailure.notYourTurn ||
     SignatureLinkFailure.notAwaiting ||
     SignatureLinkFailure.forbidden ||
@@ -115,7 +122,8 @@ ContractReviewExit? reviewExitOf(ContractSigningState state) {
     return ContractReviewExit.signingOpened;
   }
   return switch (state.issue) {
-    ContractSigningIssue.contractChanged => ContractReviewExit.contractChanged,
+    ContractSigningIssue.contractChanged ||
+    ContractSigningIssue.disabled => ContractReviewExit.contractChanged,
     ContractSigningIssue.alreadySigned => ContractReviewExit.alreadySigned,
     _ => null,
   };

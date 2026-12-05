@@ -221,6 +221,12 @@ void main() {
     );
 
     expect(find.text('Assinaturas concluídas'), findsOneWidget);
+    expect(
+      find.textContaining('Estamos finalizando o contrato.'),
+      findsOneWidget,
+    );
+    expect(find.text('Revisar e assinar'), findsNothing);
+    expect(find.text('Assinar'), findsNothing);
     expect(find.text('João Pedro Lima assinou'), findsOneWidget);
     expect(find.text('Ainda sem as assinaturas.'), findsOneWidget);
     expect(find.textContaining('Você não precisa fazer nada.'), findsOneWidget);

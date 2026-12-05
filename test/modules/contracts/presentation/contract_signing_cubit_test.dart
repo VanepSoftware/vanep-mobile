@@ -26,11 +26,13 @@ void main() {
     when(() => browser.open(any())).thenAnswer((_) async => true);
   });
 
-  ContractSigningCubit build() => ContractSigningCubit(
-    contractToken: 'c1',
-    findSignatureLink: findLink,
-    browser: browser,
-  );
+  ContractSigningCubit build({bool canRequestSignatureLink = true}) =>
+      ContractSigningCubit(
+        contractToken: 'c1',
+        findSignatureLink: findLink,
+        browser: browser,
+        canRequestSignatureLink: canRequestSignatureLink,
+      );
 
   blocTest<ContractSigningCubit, ContractSigningState>(
     'opens the signing page and says it opened',
@@ -75,7 +77,16 @@ void main() {
 
   for (final (failure, issue, exit) in [
     (SignatureLinkFailure.notSent, ContractSigningIssue.notSent, null),
-    (SignatureLinkFailure.disabled, ContractSigningIssue.disabled, null),
+    (
+      SignatureLinkFailure.sendFailed,
+      ContractSigningIssue.contractChanged,
+      ContractReviewExit.contractChanged,
+    ),
+    (
+      SignatureLinkFailure.disabled,
+      ContractSigningIssue.disabled,
+      ContractReviewExit.contractChanged,
+    ),
     (
       SignatureLinkFailure.alreadySigned,
       ContractSigningIssue.alreadySigned,
@@ -142,4 +153,15 @@ void main() {
       isEmpty,
     );
   });
+
+  blocTest<ContractSigningCubit, ContractSigningState>(
+    'never asks for the signature link when signing link requests are off',
+    build: () => build(canRequestSignatureLink: false),
+    act: (cubit) => cubit.requestSignature(),
+    expect: () => const <ContractSigningState>[],
+    verify: (_) {
+      verifyNever(() => findLink(any()));
+      verifyNever(() => browser.open(any()));
+    },
+  );
 }

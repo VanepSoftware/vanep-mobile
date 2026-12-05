@@ -597,8 +597,10 @@ Future<void> openProposalAccepted(
         // The page follows the contract with the same automatic reads as its
         // detail, so the document step moves on once the PDF is ready (D17).
         return BlocProvider<ContractDetailCubit>(
-          create: (_) =>
-              getIt<ContractDetailCubit>(param1: contractToken)..load(),
+          create: (_) => getIt<ContractDetailCubit>(
+            param1: contractToken,
+            param2: canRequestContractSignatureLink(context),
+          )..load(),
           child: ContractDocumentLifecycle(
             child: BlocBuilder<ContractDetailCubit, ContractDetailState>(
               builder: (context, state) => ProposalAcceptedPage(
@@ -658,6 +660,7 @@ Future<void> openContract(
   String contractToken, {
   ContractViewer viewer = ContractViewer.client,
 }) {
+  final canRequestLink = canRequestContractSignatureLink(context);
   return Navigator.of(context).push(
     rolePageRoute<void>(
       context: context,
@@ -665,11 +668,16 @@ Future<void> openContract(
       builder: (_) => MultiBlocProvider(
         providers: [
           BlocProvider<ContractDetailCubit>(
-            create: (_) =>
-                getIt<ContractDetailCubit>(param1: contractToken)..load(),
+            create: (_) => getIt<ContractDetailCubit>(
+              param1: contractToken,
+              param2: canRequestLink,
+            )..load(),
           ),
           BlocProvider<ContractSigningCubit>(
-            create: (_) => getIt<ContractSigningCubit>(param1: contractToken),
+            create: (_) => getIt<ContractSigningCubit>(
+              param1: contractToken,
+              param2: canRequestLink,
+            ),
           ),
         ],
         child: Builder(
@@ -1565,6 +1573,12 @@ class SplashScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return const VanepBrandSplash();
   }
+}
+
+bool canRequestContractSignatureLink(BuildContext context) {
+  final state = context.read<AuthCubit>().state;
+  return state is! AuthAuthenticated ||
+      state.session.profile.type != UserType.admin;
 }
 
 MaterialPageRoute<T> rolePageRoute<T>({

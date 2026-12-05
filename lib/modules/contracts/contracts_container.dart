@@ -80,11 +80,12 @@ void registerContractsDependencies(GetIt getIt) {
       ),
       instanceName: signedContractDocumentName,
     )
-    ..registerFactoryParam<ContractSigningCubit, String, void>(
-      (contractToken, _) => ContractSigningCubit(
+    ..registerFactoryParam<ContractSigningCubit, String, bool?>(
+      (contractToken, canRequestSignatureLink) => ContractSigningCubit(
         contractToken: contractToken,
         findSignatureLink: getIt<FindSignatureLink>(),
         browser: const InAppBrowserOpener(),
+        canRequestSignatureLink: canRequestSignatureLink ?? true,
       ),
     )
     ..registerFactory<ContractReviewCubit>(ContractReviewCubit.new);

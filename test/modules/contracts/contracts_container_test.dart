@@ -66,6 +66,15 @@ void main() {
     expect(signed.source, ContractDocumentSource.signed);
     expect(signed.version, 'sha');
     expect(getIt<ContractReviewCubit>(), isA<ContractReviewCubit>());
-    expect(getIt<ContractSigningCubit>(param1: 'c1').contractToken, 'c1');
+    final signing = getIt<ContractSigningCubit>(param1: 'c1');
+    expect(signing.contractToken, 'c1');
+    expect(signing.canRequestSignatureLink, isTrue);
+    expect(
+      getIt<ContractSigningCubit>(
+        param1: 'c1',
+        param2: false,
+      ).canRequestSignatureLink,
+      isFalse,
+    );
   });
 }

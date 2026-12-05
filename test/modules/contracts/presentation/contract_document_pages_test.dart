@@ -9,7 +9,9 @@ import 'package:vanep_mobile/core/media/file_saver.dart';
 import 'package:vanep_mobile/core/ui/vanep_pdf_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
@@ -19,6 +21,7 @@ import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_pdf_p
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_review_page.dart';
 
 import '../../../core/ui/localized_harness.dart';
+import '../contracts_fixtures.dart';
 import '../contracts_mocks.dart';
 
 const pdf = ContractPdf(
@@ -199,12 +202,17 @@ void main() {
       whenListen(signing, changes, initialState: state);
     }
 
-    void detailIn(ContractSigningPhase phase) {
+    void detailIn(
+      ContractSigningPhase phase, {
+      Contract? contract,
+      Stream<ContractDetailState> changes = const Stream.empty(),
+    }) {
       whenListen(
         detail,
-        const Stream<ContractDetailState>.empty(),
+        changes,
         initialState: ContractDetailState(
           status: ContractDetailStatus.ready,
+          contract: contract,
           signingPhase: phase,
         ),
       );
@@ -359,20 +367,66 @@ void main() {
       verify(detail.refresh).called(1);
     });
 
-    testWidgets('unavailable says who signs and turns the button off', (
-      tester,
-    ) async {
-      detailIn(ContractSigningPhase.signingUnavailable);
-      await pumpReview(tester);
-      await readAndAgree(tester);
+    for (final (label, nextState) in [
+      (
+        'signingUnavailable',
+        const ContractDetailState(
+          status: ContractDetailStatus.ready,
+          signingPhase: ContractSigningPhase.signingUnavailable,
+        ),
+      ),
+      (
+        'sendFailed',
+        ContractDetailState(
+          status: ContractDetailStatus.ready,
+          contract: TestContract(
+            signature: const TestContractSignature(
+              status: SignatureStatus.sendFailed,
+            ),
+          ),
+        ),
+      ),
+    ]) {
+      testWidgets('closes back to the detail when the contract becomes $label', (
+        tester,
+      ) async {
+        final detailChanges = StreamController<ContractDetailState>();
+        addTearDown(detailChanges.close);
+        detailIn(ContractSigningPhase.preparing, changes: detailChanges.stream);
+        whenListen(
+          document,
+          const Stream<ContractDocumentState>.empty(),
+          initialState: readyState,
+        );
+        Object? result;
+        await tester.pumpWidget(
+          localizedHarness(
+            Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () async {
+                    result = await Navigator.of(
+                      context,
+                    ).push<Object>(MaterialPageRoute(builder: (_) => review()));
+                  },
+                  child: const Text('Abrir'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Abrir'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
 
-      expect(find.text('Assinatura pelo app indisponível'), findsOneWidget);
-      expect(
-        find.textContaining('A equipe Vanep vai entrar em contato'),
-        findsOneWidget,
-      );
-      expect(signButton(tester).onPressed, isNull);
-    });
+        detailChanges.add(nextState);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(find.byType(ContractReviewPage), findsNothing);
+        expect(result, ContractReviewExit.contractChanged);
+      });
+    }
 
     testWidgets('without connection, "Tentar" asks again and the box stays', (
       tester,
@@ -544,7 +598,6 @@ void main() {
       ContractSigningIssue.notOpened,
       ContractSigningIssue.unexpected,
       ContractSigningIssue.notSent,
-      ContractSigningIssue.disabled,
     ]) {
       testWidgets('${issue.name} keeps the review open', (tester) async {
         final changes = StreamController<ContractSigningState>();

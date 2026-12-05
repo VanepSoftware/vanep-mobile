@@ -9,6 +9,7 @@ import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_pdf_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/contracts/domain/signature_rules.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
@@ -88,9 +89,20 @@ class ContractReviewPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final review = context.read<ContractReviewCubit>();
-    return BlocListener<ContractSigningCubit, ContractSigningState>(
-      listenWhen: (previous, current) => previous != current,
-      listener: onSigningChanged,
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<ContractSigningCubit, ContractSigningState>(
+          listenWhen: (previous, current) => previous != current,
+          listener: onSigningChanged,
+        ),
+        BlocListener<ContractDetailCubit, ContractDetailState>(
+          listenWhen: (previous, current) =>
+              hasSignatureSendFailed(current.contract?.signature) ||
+              current.signingPhase == ContractSigningPhase.signingUnavailable,
+          listener: (context, _) =>
+              closeReview(context, ContractReviewExit.contractChanged),
+        ),
+      ],
       child: Scaffold(
         backgroundColor: context.palette.surface,
         appBar: VanepAppBar(title: l10n.contractReviewTitle),
@@ -169,14 +181,13 @@ class ContractReviewSigning extends StatelessWidget {
     final isPreparing =
         phase == ContractSigningPhase.preparing ||
         phase == ContractSigningPhase.preparingSlow;
-    final isUnavailable = phase == ContractSigningPhase.signingUnavailable;
-    final showsNotice = hasAgreed || isPreparing || isUnavailable;
+    final showsNotice = hasAgreed || isPreparing;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (showsNotice) ...[
-          ContractReviewSigningNotice(phase: phase, viewer: viewer),
+          ContractReviewSigningNotice(phase: phase),
           const SizedBox(height: 10),
         ],
         if (isPreparing)
@@ -194,7 +205,7 @@ class ContractReviewSigning extends StatelessWidget {
             label: l10n.contractReviewSign,
             leadingIcon: Icons.draw_outlined,
             isLoading: isLoading,
-            onPressed: canSign && !isUnavailable
+            onPressed: canSign
                 ? context.read<ContractSigningCubit>().requestSignature
                 : null,
           ),
@@ -204,14 +215,9 @@ class ContractReviewSigning extends StatelessWidget {
 }
 
 class ContractReviewSigningNotice extends StatelessWidget {
-  const ContractReviewSigningNotice({
-    required this.phase,
-    required this.viewer,
-    super.key,
-  });
+  const ContractReviewSigningNotice({required this.phase, super.key});
 
   final ContractSigningPhase phase;
-  final ContractViewer viewer;
 
   @override
   Widget build(BuildContext context) {
@@ -230,13 +236,6 @@ class ContractReviewSigningNotice extends StatelessWidget {
         actionLabel: l10n.contractDocumentRefresh,
         actionIcon: Icons.refresh,
         onAction: context.read<ContractDetailCubit>().refresh,
-      ),
-      ContractSigningPhase.signingUnavailable => VanepNoticeBanner(
-        icon: Icons.info_outline,
-        title: l10n.contractSigningUnavailableTitle,
-        message: viewer == ContractViewer.client
-            ? l10n.contractSigningUnavailableClientMessage
-            : l10n.contractSigningUnavailableDriverMessage,
       ),
       _ => VanepNoticeBanner(
         tone: VanepNoticeTone.info,
