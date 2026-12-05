@@ -12,6 +12,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_vie
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_signature_widgets.dart';
@@ -34,6 +35,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(ContractSigningIssue.notSent);
+    registerFallbackValue(TestContract());
   });
 
   setUp(() {
@@ -76,6 +78,8 @@ void main() {
     Contract contract, {
     ContractSigningPhase phase = ContractSigningPhase.none,
     Stream<ContractSigningState> signingChanges = const Stream.empty(),
+    ContractViewer viewer = ContractViewer.client,
+    ContractRefusalOutcome? refusal,
   }) async {
     tester.view.physicalSize = const Size(430, 3000);
     tester.view.devicePixelRatio = 1;
@@ -103,13 +107,16 @@ void main() {
             BlocProvider<ContractSigningCubit>.value(value: signing),
           ],
           child: ContractDetailPage(
-            viewer: ContractViewer.client,
+            viewer: viewer,
             actions: ContractDetailActions(
               onOpenClauses: (_) => calls.add('clauses'),
               onOpenPdf: (contract, view) =>
                   calls.add('pdf ${view.signedPdfVersion ?? 'original'}'),
               onReview: (contract, _) => calls.add('review'),
-              onRefuse: () => calls.add('refuse'),
+              onRefuse: (_) async {
+                calls.add('refuse');
+                return refusal;
+              },
               onTalkToDriver: (contract) => calls.add('chat'),
               onSeeVanStudents: (contract) => calls.add('van'),
             ),
@@ -407,5 +414,110 @@ void main() {
 
       expect(find.byType(SnackBar), findsOneWidget);
     });
+  });
+
+  group('refusing', () {
+    final yourTurn = contractOf(
+      SignatureStatus.awaitingClient,
+      deadlineAt: deadline,
+    );
+
+    setUp(() {
+      when(() => detail.showContract(any())).thenAnswer((_) async {});
+    });
+
+    testWidgets('the contract of the back is shown without a read', (
+      tester,
+    ) async {
+      final cancelled = contractOf(
+        SignatureStatus.cancelled,
+        contractStatus: ContractStatus.cancelled,
+      );
+      await pumpDetail(
+        tester,
+        yourTurn,
+        refusal: ContractRefusalOutcome(
+          ContractRefusalExit.refused,
+          contract: cancelled,
+        ),
+      );
+
+      await tester.tap(find.text('Recusar contrato'));
+      await tester.pumpAndSettle();
+
+      expect(calls, ['refuse']);
+      verify(() => detail.showContract(cancelled)).called(1);
+      verifyNever(detail.refresh);
+    });
+
+    for (final (exit, notice) in [
+      (
+        ContractRefusalExit.alreadySigned,
+        'Você já assinou este contrato, então ele não pode mais ser recusado.',
+      ),
+      (ContractRefusalExit.notAwaiting, null),
+      (
+        ContractRefusalExit.disabled,
+        'A recusa pelo app não está disponível para este contrato.',
+      ),
+    ]) {
+      testWidgets('${exit.name} reads the contract again', (tester) async {
+        await pumpDetail(
+          tester,
+          yourTurn,
+          refusal: ContractRefusalOutcome(exit),
+        );
+
+        await tester.tap(find.text('Recusar contrato'));
+        await tester.pumpAndSettle();
+
+        verify(detail.refresh).called(1);
+        expect(
+          find.byType(SnackBar),
+          notice == null ? findsNothing : findsOneWidget,
+        );
+        if (notice != null) expect(find.text(notice), findsOneWidget);
+      });
+    }
+
+    testWidgets('closing the sheet changes nothing', (tester) async {
+      await pumpDetail(tester, yourTurn);
+
+      await tester.tap(find.text('Recusar contrato'));
+      await tester.pumpAndSettle();
+
+      verifyNever(detail.refresh);
+      verifyNever(() => detail.showContract(any()));
+    });
+
+    testWidgets('the driver refuses before the client signs', (tester) async {
+      await pumpDetail(tester, yourTurn, viewer: ContractViewer.driver);
+
+      expect(find.text('Recusar contrato'), findsOneWidget);
+    });
+
+    for (final (name, phase, contract) in [
+      (
+        'unavailable',
+        ContractSigningPhase.signingUnavailable,
+        contractOf(SignatureStatus.notSent),
+      ),
+      ('confirming', ContractSigningPhase.confirming, yourTurn),
+      ('confirmation missing', ContractSigningPhase.confirmMissing, yourTurn),
+      (
+        'deadline passed',
+        ContractSigningPhase.none,
+        contractOf(
+          SignatureStatus.awaitingClient,
+          deadlineAt: DateTime.now().subtract(const Duration(minutes: 1)),
+        ),
+      ),
+    ]) {
+      testWidgets('no refusal when $name', (tester) async {
+        await pumpDetail(tester, contract, phase: phase);
+
+        expect(find.text('Recusar contrato'), findsNothing);
+      });
+    }
   });
 }

@@ -17,6 +17,7 @@ import 'package:vanep_mobile/modules/contracts/domain/usecases/find_signature_li
 import 'package:vanep_mobile/modules/contracts/domain/usecases/refuse_contract.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 
@@ -86,6 +87,12 @@ void registerContractsDependencies(GetIt getIt) {
         findSignatureLink: getIt<FindSignatureLink>(),
         browser: const InAppBrowserOpener(),
         canRequestSignatureLink: canRequestSignatureLink ?? true,
+      ),
+    )
+    ..registerFactoryParam<ContractRefusalCubit, String, void>(
+      (contractToken, _) => ContractRefusalCubit(
+        contractToken: contractToken,
+        refuseContract: getIt<RefuseContract>(),
       ),
     )
     ..registerFactory<ContractReviewCubit>(ContractReviewCubit.new);

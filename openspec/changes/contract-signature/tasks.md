@@ -145,10 +145,10 @@ Notas sobre as regras:
 
 ## 6. Fase 6 — Recusa, nos dois lados (`feat/VAN-32-m6-contract-refusal`)
 
-- [ ] 6.1 Criar a branch a partir da `feat/VAN-32-m5-client-signing`
-- [ ] 6.2 Testes primeiro (`bloc_test`) para o `ContractRefusalCubit`: escolha do motivo, texto de "Outro", botão habilitado, envio com spinner e cada linha da tabela da recusa no D3 (200 entrega o contrato ao detalhe; 503 e sem resposta mantêm a escolha). Depois implementar
-- [ ] 6.3 Testes de widget primeiro para a folha: motivos de cada papel na ordem, "Outro" com o campo, contador e limite de 280, subtítulo com o nome da outra parte, erro dentro da folha com "Tentar de novo", nenhuma segunda confirmação, sem arrastar para fechar durante o envio. Depois implementar com `VanepSheet` e os textos no ARB
-- [ ] 6.4 Testes primeiro: "Recusar contrato" aparece só pelas regras do spec `contract-refusal` (inclusive o motorista antes da vez e nada no indisponível, no confirmando e no prazo vencido). Depois trocar o "Em breve" de "Recusar contrato" no `app.dart`
+- [x] 6.1 Criar a branch a partir da `feat/VAN-32-m5-client-signing`
+- [x] 6.2 Testes primeiro (`bloc_test`) para o `ContractRefusalCubit`: escolha do motivo, texto de "Outro", botão habilitado, envio com spinner e cada linha da tabela da recusa no D3 (200 entrega o contrato ao detalhe; 503 e sem resposta mantêm a escolha). Depois implementar
+- [x] 6.3 Testes de widget primeiro para a folha: motivos de cada papel na ordem, "Outro" com o campo, contador e limite de 280, subtítulo com o nome da outra parte, erro dentro da folha com "Tentar de novo", nenhuma segunda confirmação, sem arrastar para fechar durante o envio. Depois implementar com `VanepSheet` e os textos no ARB
+- [x] 6.4 Testes primeiro: "Recusar contrato" aparece só pelas regras do spec `contract-refusal` (inclusive o motorista antes da vez e nada no indisponível, no confirmando e no prazo vencido). Depois trocar o "Em breve" de "Recusar contrato" no `app.dart`
 - [ ] 6.5 Rodar `make lint` e `make test`; no aparelho, contra o back local:
   - o responsável recusa com um motivo e com "Outro";
   - o motorista recusa antes da vez;

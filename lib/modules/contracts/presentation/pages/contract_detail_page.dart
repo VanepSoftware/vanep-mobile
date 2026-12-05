@@ -20,6 +20,7 @@ import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
@@ -42,7 +43,7 @@ class ContractDetailActions {
   final void Function(ContractSummary summary) onOpenClauses;
   final void Function(Contract contract, ContractDetailView view) onOpenPdf;
   final void Function(Contract contract, ContractSummary summary) onReview;
-  final VoidCallback onRefuse;
+  final Future<ContractRefusalOutcome?> Function(Contract contract) onRefuse;
   final void Function(Contract contract) onTalkToDriver;
   final void Function(Contract contract) onSeeVanStudents;
 }
@@ -104,6 +105,31 @@ class ContractDetailPage extends StatelessWidget {
         VanepFeedback.showError(context, l10n.contractSigningError);
       case _:
         break;
+    }
+  }
+
+  // The sheet hands back how it closed, and the detail follows it (D3).
+  Future<void> refuse(BuildContext context, Contract contract) async {
+    final outcome = await actions.onRefuse(contract);
+    if (outcome == null || !context.mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final detail = context.read<ContractDetailCubit>();
+    switch (outcome.exit) {
+      case ContractRefusalExit.refused:
+        final refused = outcome.contract;
+        if (refused == null) {
+          detail.refresh();
+        } else {
+          detail.showContract(refused);
+        }
+      case ContractRefusalExit.alreadySigned:
+        detail.refresh();
+        VanepFeedback.showInfo(context, l10n.contractRefusalAlreadySigned);
+      case ContractRefusalExit.notAwaiting:
+        detail.refresh();
+      case ContractRefusalExit.disabled:
+        detail.refresh();
+        VanepFeedback.showInfo(context, l10n.contractRefusalDisabled);
     }
   }
 
@@ -184,7 +210,9 @@ class ContractDetailPage extends StatelessWidget {
                           ? null
                           : () => actions.onOpenClauses(summary),
                       onOpenPdf: () => actions.onOpenPdf(contract, view),
-                      onRefuse: showsRefusal ? actions.onRefuse : null,
+                      onRefuse: showsRefusal
+                          ? () => refuse(context, contract)
+                          : null,
                     ),
                   ),
                 ContractDetailStatus.failed => VanepErrorView(

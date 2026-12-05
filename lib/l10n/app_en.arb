@@ -4551,5 +4551,48 @@
       }
     }
   },
-  "contractReviewSign": "Sign"
+  "contractReviewSign": "Sign",
+  "contractRefusalSubtitle": "The contract is cancelled, and {name} gets notified with the reason.",
+  "@contractRefusalSubtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractRefusalReasonFoundAnotherTransport": "I found another transport",
+  "contractRefusalReasonNoLongerNeeded": "I no longer need the transport",
+  "contractRefusalReasonDisagreeWithTerms": "I disagree with a term of the contract",
+  "contractRefusalReasonWrongContractData": "The contract has wrong data",
+  "contractRefusalReasonNoSeats": "I have no seats left",
+  "contractRefusalReasonCannotServeRoute": "I can't serve the route or the times",
+  "contractRefusalReasonOther": "Other",
+  "contractRefusalNoteLabel": "Tell us why",
+  "contractRefusalNoteRequired": "Tell us the reason for the refusal.",
+  "contractRefusalNoteTooLong": "Use up to {max} characters.",
+  "@contractRefusalNoteTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "contractRefusalBack": "Back",
+  "contractRefusalRetry": "Try again",
+  "contractRefusalUnavailable": "We couldn't record the refusal right now. Nothing changed in the contract. Try again in a moment.",
+  "contractRefusalNoConnection": "No connection. Nothing changed in the contract. Check your internet and try again.",
+  "contractRefusalError": "We couldn't refuse the contract. Nothing changed in it. Try again.",
+  "contractRefusalAlreadySigned": "You've already signed this contract, so it can no longer be refused.",
+  "contractRefusalDisabled": "Refusing in the app isn't available for this contract.",
+  "contractRefusalNoteCounter": "{count}/{max}",
+  "@contractRefusalNoteCounter": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  }
 }

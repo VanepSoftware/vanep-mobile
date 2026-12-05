@@ -13,6 +13,7 @@ class VanepPrimaryButton extends StatelessWidget {
     this.trailingIcon,
     this.leading,
     this.neutralWhenDisabled = false,
+    this.isDestructive = false,
     super.key,
   });
 
@@ -27,10 +28,16 @@ class VanepPrimaryButton extends StatelessWidget {
   // Disabled in the neutral gray of the design, for something the person
   // cannot do yet, instead of the faded action color.
   final bool neutralWhenDisabled;
+  // The red button of an action that cannot be undone.
+  final bool isDestructive;
 
   @override
   Widget build(BuildContext context) {
-    final background = onBrand ? VanepColors.onBrand : context.palette.action;
+    final background = onBrand
+        ? VanepColors.onBrand
+        : isDestructive
+        ? context.palette.danger
+        : context.palette.action;
     final foreground = onBrand
         ? VanepColors.brandNavy
         : context.palette.onAction;

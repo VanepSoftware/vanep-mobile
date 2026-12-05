@@ -87,9 +87,11 @@ void main() {
             actions: ContractDetailActions(
               onOpenClauses: (_) => calls.add('clauses'),
               onOpenPdf: (contract, _) => calls.add('pdf ${contract.token}'),
-              onReview: (contract, _) =>
-                  calls.add('review ${contract.token}'),
-              onRefuse: () => calls.add('refuse'),
+              onReview: (contract, _) => calls.add('review ${contract.token}'),
+              onRefuse: (_) async {
+                calls.add('refuse');
+                return null;
+              },
               onTalkToDriver: (contract) => calls.add('chat ${contract.token}'),
               onSeeVanStudents: (contract) =>
                   calls.add('van ${contract.token}'),
@@ -430,7 +432,7 @@ void main() {
                         onOpenClauses: (_) {},
                         onOpenPdf: (_, _) {},
                         onReview: (_, _) {},
-                        onRefuse: () {},
+                        onRefuse: (_) async => null,
                         onTalkToDriver: (_) {},
                         onSeeVanStudents: (_) {},
                       ),
@@ -505,7 +507,7 @@ void main() {
       onOpenClauses: (summary) => opened = summary,
       onOpenPdf: (_, _) {},
       onReview: (_, _) {},
-      onRefuse: () {},
+      onRefuse: (_) async => null,
       onTalkToDriver: (_) {},
       onSeeVanStudents: (_) {},
     );

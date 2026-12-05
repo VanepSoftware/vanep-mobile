@@ -14,8 +14,8 @@ import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/network/api_image_loader.dart';
 import 'package:vanep_mobile/core/network/api_image_provider.dart';
 import 'package:vanep_mobile/core/ui/vanep_brand_splash.dart';
-import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
+import 'package:vanep_mobile/core/ui/vanep_sheet.dart';
 import 'package:vanep_mobile/core/ui/vanep_intro_gate.dart';
 import 'package:vanep_mobile/core/ui/vanep_upgrade_wall.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -31,7 +31,9 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_vie
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/contracts_container.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_refusal_sheet.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
 import 'package:vanep_mobile/modules/conversations/domain/usecases/list_my_conversations.dart';
@@ -700,7 +702,6 @@ ContractDetailActions contractDetailActions(
   BuildContext context, {
   ContractViewer viewer = ContractViewer.client,
 }) {
-  final l10n = AppLocalizations.of(context)!;
   return ContractDetailActions(
     onOpenClauses: (summary) => openContractClauses(context, summary),
     onOpenPdf: (contract, view) => openContractPdf(
@@ -716,10 +717,29 @@ ContractDetailActions contractDetailActions(
     ),
     onTalkToDriver: (contract) => openContractDriverChat(context, contract),
     onSeeVanStudents: (contract) => openContractVanStudents(context, contract),
-    onRefuse: () => openComingSoonPage(
-      context,
-      title: l10n.contractRefuse,
-      message: l10n.comingSoon,
+    onRefuse: (contract) =>
+        openContractRefusal(context, contract, viewer: viewer),
+  );
+}
+
+// No drag to close: a drag would close the sheet while the refusal is on its
+// way, and its answer would be lost (D11).
+Future<ContractRefusalOutcome?> openContractRefusal(
+  BuildContext context,
+  Contract contract, {
+  required ContractViewer viewer,
+}) {
+  return showVanepSheet<ContractRefusalOutcome>(
+    context: context,
+    enableDrag: false,
+    builder: (_) => BlocProvider<ContractRefusalCubit>(
+      create: (_) => getIt<ContractRefusalCubit>(param1: contract.token),
+      child: ContractRefusalSheet(
+        viewer: viewer,
+        otherPartyName: viewer == ContractViewer.client
+            ? contract.driverName
+            : contract.clientName,
+      ),
     ),
   );
 }
