@@ -223,7 +223,7 @@ void main() {
       ]);
       expect(
         view.nextStep,
-        'João foi avisado. Se mudar de ideia, peça um novo orçamento: ele '
+        'João recebeu o aviso. Se mudar de ideia, peça um novo orçamento: ele '
         'monta uma nova proposta.',
       );
       expect(view.nextStepMark, ContractCancelledNextMark.info);
@@ -254,7 +254,7 @@ void main() {
       ]);
       expect(
         view.nextStep,
-        'Maria foi avisado com o motivo e pode procurar outro motorista.',
+        'Maria recebeu o aviso com o motivo e pode procurar outro motorista.',
       );
       expect(view.actions, [
         ContractCancelledAction.seeNegotiations,
@@ -343,7 +343,7 @@ void main() {
       expect(view.lines.last.label, 'Você não assinou no prazo');
       expect(
         view.nextStep,
-        'Maria também foi avisado. Se ainda quiser o transporte, pede um novo '
+        'Maria também recebeu o aviso. Se ainda quiser o transporte, pede um novo '
         'orçamento e você manda uma nova proposta.',
       );
       expect(view.nextStepMark, ContractCancelledNextMark.info);
