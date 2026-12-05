@@ -546,7 +546,13 @@ void main() {
       );
 
       expect(find.text('Aguardando Maria'), findsOneWidget);
-      expect(find.textContaining('. Depois é a sua vez.'), findsOneWidget);
+      expect(
+        find.textContaining(
+          RegExp(r'^Maria tem até .+ para assinar\. Depois é a sua vez\.$'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(VanepExpiryChip), findsNothing);
       expect(find.text('Assina depois de Maria'), findsOneWidget);
       expect(
         find.text(

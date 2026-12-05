@@ -37,6 +37,8 @@ import 'package:vanep_mobile/modules/conversations/presentation/pages/chat_page.
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_state.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/pages/van_students_page.dart';
+import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
+import 'package:vanep_mobile/modules/driver_vans/domain/failures/driver_van_failure.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/usecases/list_my_vans.dart';
 import 'package:vanep_mobile/modules/driver_vans/presentation/cubit/driver_vans_cubit.dart';
 import 'package:vanep_mobile/modules/driver_vans/presentation/cubit/driver_vans_state.dart';
@@ -895,32 +897,55 @@ void main() {
       expect(opened, [testVan.token]);
     });
 
-    testWidgets('a van not in the list opens the vans', (tester) async {
-      whenListen(
-        cubit,
-        const Stream<ContractDetailState>.empty(),
-        initialState: signedFor(vehicleToken: 'van-other'),
-      );
-      final vans = MockListMyVans();
-      when(vans.call).thenAnswer((_) async => const Ok([testVan]));
-      final driverVans = MockDriverVansCubit();
-      whenListen(
-        driverVans,
-        const Stream<DriverVansState>.empty(),
-        initialState: const DriverVansState(status: DriverVansStatus.loaded),
-      );
-      when(driverVans.loadVans).thenAnswer((_) async {});
-      getIt
-        ..registerFactory<ListMyVans>(() => vans)
-        ..registerFactory<DriverVansCubit>(() => driverVans);
-      await pumpDriverContract(tester);
+    final fallbacks = {
+      'a van not in the list': (
+        signedFor(vehicleToken: 'van-other'),
+        const Ok<DriverVanFailure, List<DriverVan>>([testVan]),
+      ),
+      'a contract without a van': (
+        signedFor(),
+        const Ok<DriverVanFailure, List<DriverVan>>([testVan]),
+      ),
+      'vans that do not load': (
+        signedFor(vehicleToken: testVan.token),
+        const Err<DriverVanFailure, List<DriverVan>>(DriverVanFailure.network),
+      ),
+    };
+    for (final MapEntry(key: name, value: (state, answer))
+        in fallbacks.entries) {
+      testWidgets('$name opens the vans', (tester) async {
+        whenListen(
+          cubit,
+          const Stream<ContractDetailState>.empty(),
+          initialState: state,
+        );
+        final vans = MockListMyVans();
+        when(vans.call).thenAnswer((_) async => answer);
+        final driverVans = MockDriverVansCubit();
+        whenListen(
+          driverVans,
+          const Stream<DriverVansState>.empty(),
+          initialState: const DriverVansState(status: DriverVansStatus.loaded),
+        );
+        when(driverVans.loadVans).thenAnswer((_) async {});
+        final students = <String>[];
+        getIt
+          ..registerFactory<ListMyVans>(() => vans)
+          ..registerFactory<DriverVansCubit>(() => driverVans)
+          ..registerFactoryParam<VanStudentsCubit, String, void>((token, _) {
+            students.add(token);
+            return MockVanStudentsCubit();
+          });
+        await pumpDriverContract(tester);
 
-      await tester.tap(find.text('Ver alunos da van'));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
+        await tester.tap(find.text('Ver alunos da van'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
 
-      expect(find.byType(DriverVansPage), findsOneWidget);
-    });
+        expect(find.byType(DriverVansPage), findsOneWidget);
+        expect(students, isEmpty);
+      });
+    }
   });
 }
 
