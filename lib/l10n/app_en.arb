@@ -4480,8 +4480,8 @@
   "contractReopenSigningNote": "Closed the page before signing? Open it again below. The link stays the same until the deadline.",
   "contractFinishingTitle": "Signatures complete",
   "contractFinishingMessage": "We're finishing the contract. It usually takes about a minute.",
-  "contractFinishingClientNote": "You don't need to do anything. We'll let you know here and by e-mail when the contract is signed.",
-  "contractFinishingDriverNote": "{count, plural, =1{{students} joins your route when the contract is finished. We'll let you know here and by e-mail.} other{{students} join your route when the contract is finished. We'll let you know here and by e-mail.}}",
+  "contractFinishingClientNote": "You don't need to do anything. We'll let you know here and by email when the contract is signed.",
+  "contractFinishingDriverNote": "{count, plural, =1{{students} joins your route when the contract is finished. We'll let you know here and by email.} other{{students} join your route when the contract is finished. We'll let you know here and by email.}}",
   "@contractFinishingDriverNote": {
     "placeholders": {
       "count": {
@@ -4521,7 +4521,7 @@
   "contractDeadlinePassedTitle": "The signing deadline has passed.",
   "contractDeadlinePassedMessage": "The contract will be cancelled shortly.",
   "contractWaitingDriverNote": "If the deadline passes without the driver's signature, the contract is cancelled and you can ask for a new quote.",
-  "contractRefuseEarlyNote": "No seats left? Refuse now: {name} gets notified and won't sign for nothing.",
+  "contractRefuseEarlyNote": "No seats left? Refuse now: {name} gets notified and won't sign for no reason.",
   "@contractRefuseEarlyNote": {
     "placeholders": {
       "name": {

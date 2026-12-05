@@ -133,6 +133,7 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
   bool asksForLinkAgain = false;
 
   bool hasReloadedAfterLink = false;
+  int readsStarted = 0;
 
   // The back builds the summary from the contract document, so a contract
   // without one (old or created by the admin) has no summary to ask for.
@@ -145,6 +146,7 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
     hasAskedForLink = false;
     asksForLinkAgain = false;
     hasReloadedAfterLink = false;
+    readsStarted++;
     emit(const ContractDetailState(status: ContractDetailStatus.loading));
     final contractResult = await findContract(contractToken);
     if (isClosed) return;
@@ -192,13 +194,15 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
   // automatic reads), keeping the summary, which does not change with it.
   Future<void> refresh() async {
     if (state.status != ContractDetailStatus.ready) return;
+    final read = ++readsStarted;
     final result = await findContract(contractToken);
     if (isClosed || state.status != ContractDetailStatus.ready) return;
+    // Reads overlap (timer, resume, pull to refresh): only the latest counts,
+    // so an older answer never takes the screen back.
+    if (read != readsStarted) return;
     final failure = result.errorOrNull;
     if (statusOfFailure(failure) == ContractDetailStatus.unavailable) {
-      pollTimer?.cancel();
-      pollTimer = null;
-      emit(ContractDetailState(status: statusOfFailure(failure)));
+      becomeUnavailable();
       return;
     }
     final contract = result.valueOrNull;
@@ -210,10 +214,18 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
   // The contract an answer of the back already brought (the refusal), shown
   // without another request.
   Future<void> showContract(Contract contract) async {
-    if (state.status != ContractDetailStatus.ready) return;
+    if (isClosed || state.status != ContractDetailStatus.ready) return;
+    readsStarted++;
     showRead(contract);
     await askForLinkIfNotSent();
     follow();
+  }
+
+  void becomeUnavailable() {
+    pollTimer?.cancel();
+    pollTimer = null;
+    pollReason = null;
+    emit(const ContractDetailState(status: ContractDetailStatus.unavailable));
   }
 
   void showRead(Contract contract) {
@@ -233,7 +245,11 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
   // status changes, then the screen follows it (D6).
   void startConfirming() {
     final contract = state.contract;
-    if (state.status != ContractDetailStatus.ready || contract == null) return;
+    if (isClosed ||
+        state.status != ContractDetailStatus.ready ||
+        contract == null) {
+      return;
+    }
     confirmingFrom = contract.signature?.status;
     pollReason = null;
     emit(
@@ -259,6 +275,7 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
     asksForLinkAgain = false;
     final failure = (await findSignatureLink(contractToken)).errorOrNull;
     if (isClosed || state.status != ContractDetailStatus.ready) return;
+    if (state.contract?.signature?.status != SignatureStatus.notSent) return;
     final preparing = state.signingPhase == ContractSigningPhase.preparingSlow
         ? ContractSigningPhase.preparingSlow
         : ContractSigningPhase.preparing;
@@ -285,9 +302,16 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
       return;
     }
     hasReloadedAfterLink = true;
-    final contract = (await findContract(contractToken)).valueOrNull;
+    final read = ++readsStarted;
+    final result = await findContract(contractToken);
     if (isClosed || state.status != ContractDetailStatus.ready) return;
-    if (contract != null) showRead(contract);
+    if (read != readsStarted) return;
+    final failure = result.errorOrNull;
+    if (statusOfFailure(failure) == ContractDetailStatus.unavailable) {
+      becomeUnavailable();
+      return;
+    }
+    if (result.valueOrNull case final contract?) showRead(contract);
     if (state.contract?.signature?.status == SignatureStatus.notSent) {
       emit(state.copyWith(signingPhase: preparing));
     }
@@ -298,6 +322,7 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
   void follow() {
     pollTimer?.cancel();
     pollTimer = null;
+    if (isClosed) return;
     final reason = pollReasonOf(state, clock());
     if (reason != pollReason) {
       pollReason = reason;

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
@@ -44,8 +45,16 @@ void main() {
     List<TestContractItem> items = const [pedro],
     ContractDocumentInfo? document = const TestContractDocumentInfo(),
     bool hasSignature = true,
+    ContractStatus? contractStatus,
   }) {
     return TestContract(
+      status:
+          contractStatus ??
+          switch (status) {
+            SignatureStatus.signed => ContractStatus.signed,
+            SignatureStatus.cancelled => ContractStatus.cancelled,
+            _ => ContractStatus.awaitingSignatures,
+          },
       clientName: 'Maria Oliveira',
       driverName: 'João Pedro Lima',
       startsOn: DateTime(2027, 2),
@@ -450,6 +459,37 @@ void main() {
         ContractSignatureAction.talkToDriver,
       );
       expect(view.showsAmendmentNote, isTrue);
+    });
+
+    test('in force: the status line again, with the signed PDF', () {
+      for (final status in [
+        ContractStatus.active,
+        ContractStatus.suspended,
+        ContractStatus.ended,
+        ContractStatus.terminated,
+      ]) {
+        final view = viewOf(
+          contractOf(
+            SignatureStatus.signed,
+            clientSigned: clientSignedAt,
+            driverSigned: driverSignedAt,
+            signedPdfSha256: 'abc',
+            contractStatus: status,
+          ),
+          client,
+        );
+
+        expect(
+          view.signatureView,
+          ContractSignatureView.none,
+          reason: '$status',
+        );
+        expect(view.signatureCard, isNull);
+        expect(view.signatureLines, isEmpty);
+        expect(view.signatureFooter, const ContractSignatureFooterView());
+        expect(view.pdfLabel, 'Contrato assinado (PDF)');
+        expect(view.signedPdfVersion, 'abc');
+      }
     });
 
     test('signed without a signed file keeps the original PDF', () {

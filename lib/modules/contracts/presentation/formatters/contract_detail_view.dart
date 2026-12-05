@@ -17,6 +17,7 @@ import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
 
@@ -384,7 +385,9 @@ ContractDetailView buildContractDetailView(
     viewer: viewer,
     hasTriedSigning: hasTriedSigning,
   );
-  final signedPdfVersion = signatureView == ContractSignatureView.signed
+  // The signed PDF stays once the contract is in force (D10).
+  final signedPdfVersion =
+      contract.signature?.status == SignatureStatus.signed
       ? contract.signature?.signedPdfSha256
       : null;
   final originalPdfLabel = isClient

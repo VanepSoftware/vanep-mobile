@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -425,6 +427,130 @@ void main() {
       async.flushMicrotasks();
 
       verify(() => findContract('c1')).called(2);
+      cubit.close();
+    });
+  });
+
+  test('the real waits of confirming', () {
+    expect(contractConfirmingPollDelays, const [
+      Duration(seconds: 2),
+      Duration(seconds: 3),
+      Duration(seconds: 5),
+      Duration(seconds: 5),
+      Duration(seconds: 10),
+      Duration(seconds: 10),
+      Duration(seconds: 15),
+      Duration(seconds: 15),
+      Duration(seconds: 15),
+      Duration(seconds: 30),
+      Duration(seconds: 30),
+      Duration(seconds: 30),
+    ]);
+  });
+
+  group('after the screen closes', () {
+    test('an answer of the link schedules nothing', () {
+      answer(notSent);
+      final link = Completer<Result<SignatureLinkFailure, SignatureLink>>();
+      when(() => findLink('c1')).thenAnswer((_) => link.future);
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.flushMicrotasks();
+        cubit.close();
+        link.complete(const Err(SignatureLinkFailure.network));
+        async.elapse(const Duration(minutes: 1));
+
+        verify(() => findContract('c1')).called(1);
+      });
+    });
+
+    test('the read after the link schedules nothing', () {
+      final reload = Completer<Result<ContractFailure, Contract>>();
+      var call = 0;
+      when(() => findContract('c1')).thenAnswer((_) async {
+        call++;
+        return call == 1 ? Ok(notSent) : reload.future;
+      });
+      when(() => findLink('c1'))
+          .thenAnswer((_) async => const Err(SignatureLinkFailure.notAwaiting));
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.flushMicrotasks();
+        cubit.close();
+        reload.complete(Ok(notSent));
+        async.elapse(const Duration(minutes: 1));
+
+        expect(call, 2);
+      });
+    });
+
+    test('confirming and showing a contract do nothing', () {
+      answer(awaitingClient);
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.flushMicrotasks();
+        cubit.close();
+
+        expect(cubit.startConfirming, returnsNormally);
+        expect(() => cubit.showContract(awaitingDriver), returnsNormally);
+        async.flushMicrotasks();
+      });
+    });
+  });
+
+  test('the read after the link that no longer opens is unavailable', () {
+    answerInTurn([Ok(notSent), const Err(ContractFailure.notFound)]);
+    when(() => findLink('c1'))
+        .thenAnswer((_) async => const Err(SignatureLinkFailure.notFound));
+    fakeAsync((async) {
+      final cubit = build()..load();
+      async.flushMicrotasks();
+
+      expect(cubit.state.status, ContractDetailStatus.unavailable);
+      cubit.close();
+    });
+  });
+
+  test('a late answer of the link does not undo a newer read', () {
+    final link = Completer<Result<SignatureLinkFailure, SignatureLink>>();
+    when(() => findLink('c1')).thenAnswer((_) => link.future);
+    answerInTurn([Ok(notSent), Ok(awaitingClient)]);
+    fakeAsync((async) {
+      final cubit = build()..load();
+      async.flushMicrotasks();
+      cubit.refresh();
+      async.flushMicrotasks();
+      link.complete(const Err(SignatureLinkFailure.notSent));
+      async.flushMicrotasks();
+
+      expect(cubit.state.contract, awaitingClient);
+      expect(cubit.state.signingPhase, ContractSigningPhase.none);
+      cubit.close();
+    });
+  });
+
+  test('an older read that lands last is ignored', () {
+    final older = Completer<Result<ContractFailure, Contract>>();
+    var call = 0;
+    when(() => findContract('c1')).thenAnswer((_) async {
+      call++;
+      return switch (call) {
+        1 => Ok(awaitingClient),
+        2 => older.future,
+        _ => Ok(awaitingDriver),
+      };
+    });
+    fakeAsync((async) {
+      final cubit = build()..load();
+      async.flushMicrotasks();
+      cubit
+        ..refresh()
+        ..refresh();
+      async.flushMicrotasks();
+      older.complete(Ok(awaitingClient));
+      async.flushMicrotasks();
+
+      expect(cubit.state.contract, awaitingDriver);
       cubit.close();
     });
   });

@@ -8,6 +8,7 @@ import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_signature.dart';
 import 'package:vanep_mobile/modules/contracts/domain/signature_rules.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
@@ -151,7 +152,10 @@ ContractSignatureView contractSignatureViewOf({
   return switch (signature.status) {
     null || SignatureStatus.cancelled => ContractSignatureView.none,
     SignatureStatus.finishing => ContractSignatureView.finishing,
-    SignatureStatus.signed => ContractSignatureView.signed,
+    // Once the contract is in force, the VAN-31 status line takes over.
+    SignatureStatus.signed when contract.status == ContractStatus.signed =>
+      ContractSignatureView.signed,
+    SignatureStatus.signed => ContractSignatureView.none,
     _ when phase == ContractSigningPhase.confirming =>
       ContractSignatureView.confirming,
     _ when phase == ContractSigningPhase.confirmMissing =>
