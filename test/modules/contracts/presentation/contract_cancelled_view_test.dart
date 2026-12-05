@@ -552,6 +552,187 @@ void main() {
     }
   });
 
+  group('either status marks the contract cancelled', () {
+    test('a contract CANCELLED whose signature still says signed', () {
+      final contract = TestContract(
+        status: ContractStatus.cancelled,
+        signature: const TestContractSignature(status: SignatureStatus.signed),
+      );
+
+      expect(isCancelledSignature(contract), isTrue);
+    });
+
+    test('a cancelled signature on a contract not yet read as cancelled', () {
+      final contract = TestContract(
+        status: ContractStatus.awaitingSignatures,
+        signature: const TestContractSignature(
+          status: SignatureStatus.cancelled,
+        ),
+      );
+
+      expect(isCancelledSignature(contract), isTrue);
+    });
+  });
+
+  test('a refusal without its reason is read without one', () {
+    final view = viewOf(cancelled(ContractCancelReason.driverRefused), client);
+
+    expect(view.subtitle, 'João recusou o contrato.');
+    expect(view.lines[2].label, 'João recusou');
+  });
+
+  group('two students, as the driver reads them', () {
+    const both = [pedro, ana];
+
+    test('the seat after a refusal', () {
+      final view = viewOf(
+        cancelled(
+          ContractCancelReason.clientRefused,
+          refusal: ContractRefusalReason.noLongerNeeded,
+          items: both,
+        ),
+        driver,
+      );
+
+      expect(
+        view.nextStep,
+        'As vagas de Pedro e Ana na sua van continuam livres.',
+      );
+    });
+
+    test('the deadline of the client', () {
+      final view = viewOf(
+        cancelled(ContractCancelReason.signatureExpired, items: both),
+        driver,
+      );
+
+      expect(
+        view.nextStep,
+        'As vagas de Pedro e Ana na sua van continuam livres. Se Maria ainda '
+        'quiser o transporte, pede um novo orçamento.',
+      );
+    });
+
+    test('the Vanep team', () {
+      final view = viewOf(
+        cancelled(ContractCancelReason.adminCancelled, items: both),
+        driver,
+      );
+
+      expect(
+        view.nextStep,
+        'Tem dúvida sobre o cancelamento? A equipe Vanep explica o motivo. '
+        'As vagas de Pedro e Ana na sua van continuam livres.',
+      );
+    });
+
+    test('the seat taken, read by the client', () {
+      final view = viewOf(
+        cancelled(
+          ContractCancelReason.slotTaken,
+          clientAt: clientSignedAt,
+          driverAt: driverSignedAt,
+          items: both,
+        ),
+        client,
+      );
+
+      expect(
+        view.subtitle,
+        'Pedro e Ana já têm outro contrato assinado para os mesmos dias e '
+        'trechos.',
+      );
+    });
+
+    test('the deadline of the driver, read by the client', () {
+      final view = viewOf(
+        cancelled(
+          ContractCancelReason.signatureExpired,
+          clientAt: clientSignedAt,
+          items: both,
+        ),
+        client,
+      );
+
+      expect(
+        view.nextStep,
+        'Pedro e Ana estão livres para outro motorista. Se ainda quiser João, '
+        'peça um novo orçamento.',
+      );
+    });
+  });
+
+  test('every case has two actions at most, on both sides', () {
+    for (final reason in [null, ...ContractCancelReason.values]) {
+      for (final viewer in ContractViewer.values) {
+        final view = viewOf(cancelled(reason), viewer);
+        expect(view.actions.length, lessThanOrEqualTo(2));
+      }
+    }
+  });
+
+  group('in English', () {
+    late AppLocalizations en;
+
+    setUpAll(() async {
+      await initializeDateFormatting('en');
+      en = await AppLocalizations.delegate.load(const Locale('en'));
+    });
+
+    ContractCancelledView englishOf(Contract contract, ContractViewer viewer) {
+      return contractCancelledViewOf(
+        en,
+        contract: contract,
+        summary: TestContractSummary(),
+        viewer: viewer,
+      )!;
+    }
+
+    test('the client reads the refusal of the driver, with two students', () {
+      final view = englishOf(
+        cancelled(
+          ContractCancelReason.driverRefused,
+          refusal: ContractRefusalReason.noSeats,
+          clientAt: clientSignedAt,
+          items: const [pedro, ana],
+        ),
+        client,
+      );
+
+      expect(
+        view.subtitle,
+        'João refused the contract. Reason: no seats left in the van.',
+      );
+      expect(view.lines.last.label, 'João refused · No seats left in the van');
+      expect(
+        view.nextStep,
+        'Pedro and Ana are free for another driver. Search again and ask for '
+        'a quote.',
+      );
+    });
+
+    test('the driver reads the Vanep team, with one student', () {
+      final view = englishOf(
+        cancelled(
+          ContractCancelReason.adminCancelled,
+          clientAt: clientSignedAt,
+        ),
+        driver,
+      );
+
+      expect(
+        view.subtitle,
+        'The Vanep team cancelled this contract before your signature.',
+      );
+      expect(view.lines.last.label, 'Cancelled by the Vanep team');
+      expect(
+        view.nextStep,
+        'Questions about the cancellation? The Vanep team explains why. The '
+        'seat for Pedro in your van is still free.',
+      );
+    });
+  });
+
   group('the summary', () {
     test('the client sees the driver by full name and the van', () {
       final view = viewOf(

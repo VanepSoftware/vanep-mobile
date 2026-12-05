@@ -70,6 +70,14 @@ bool canViewerRefuse(ContractSignature signature, ContractViewer viewer) {
   return isOpen && !hasViewerSigned(signature, viewer);
 }
 
+ContractViewer? refusingParty(ContractSignature signature) {
+  return switch (signature.cancelReason) {
+    ContractCancelReason.clientRefused => ContractViewer.client,
+    ContractCancelReason.driverRefused => ContractViewer.driver,
+    _ => null,
+  };
+}
+
 ContractViewer? missedDeadlineParty(ContractSignature signature) {
   if (signature.cancelReason != ContractCancelReason.signatureExpired) {
     return null;

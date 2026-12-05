@@ -26,7 +26,6 @@ enum ContractSignatureView {
   finishingSlow,
   signed,
   deadlinePassed,
-  cancelled,
 }
 
 enum ContractSignatureCardTone { neutral, info, attention, success }
@@ -98,13 +97,7 @@ class ContractSignatureLineView extends Equatable {
   final bool isUrgent;
 
   @override
-  List<Object?> get props => [
-    title,
-    mark,
-    detail,
-    hoursLeft,
-    isUrgent,
-  ];
+  List<Object?> get props => [title, mark, detail, hoursLeft, isUrgent];
 }
 
 class ContractSignatureNoteView extends Equatable {
@@ -137,10 +130,8 @@ ContractSignatureView contractSignatureViewOf({
   required DateTime now,
 }) {
   final signature = contract.signature;
+  // A cancelled signature has a page of its own (contract_cancelled_view).
   if (signature == null) return ContractSignatureView.none;
-  if (signature.status == SignatureStatus.cancelled) {
-    return ContractSignatureView.cancelled;
-  }
   final isDocumentReady =
       contract.document?.availability == ContractDocumentAvailability.ready;
   if (!isDocumentReady) return ContractSignatureView.none;
@@ -212,7 +203,7 @@ ContractSignatureCardView? contractSignatureCardOf(
     message: l10n.contractStatusAwaitingYourSignatureHint,
   );
   return switch (view) {
-    ContractSignatureView.none || ContractSignatureView.cancelled => null,
+    ContractSignatureView.none => null,
     ContractSignatureView.preparing ||
     ContractSignatureView.preparingSlow => awaitingYourSignature,
     ContractSignatureView.yourTurn =>
@@ -324,9 +315,7 @@ List<ContractSignatureLineView> contractSignatureLinesOf(
   required DateTime now,
 }) {
   final signature = contract.signature;
-  if (signature == null ||
-      view == ContractSignatureView.none ||
-      view == ContractSignatureView.cancelled) {
+  if (signature == null || view == ContractSignatureView.none) {
     return const [];
   }
   return [
@@ -445,8 +434,7 @@ ContractSignatureFooterView contractSignatureFooterOf({
             ),
     ContractSignatureView.none ||
     ContractSignatureView.waitingOther ||
-    ContractSignatureView.deadlinePassed ||
-    ContractSignatureView.cancelled => const ContractSignatureFooterView(),
+    ContractSignatureView.deadlinePassed => const ContractSignatureFooterView(),
   };
 }
 

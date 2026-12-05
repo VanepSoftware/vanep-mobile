@@ -84,7 +84,6 @@ class ContractCancelledView extends Equatable {
 
   final List<ContractCancelledLineView> lines;
 
-  // The other party, by full name, at the top of the summary.
   final String partyName;
 
   final String? partyCaption;
@@ -95,7 +94,6 @@ class ContractCancelledView extends Equatable {
 
   final ContractCancelledNextMark nextStepMark;
 
-  // The primary first; two at most.
   final List<ContractCancelledAction> actions;
 
   // Only the contract that was signed before the Vanep team cancelled it.
@@ -117,8 +115,7 @@ class ContractCancelledView extends Equatable {
   ];
 }
 
-// A contract cancelled without a signature (one of the admin's) keeps the
-// detail of VAN-31.
+// Without a signature (a contract of the admin's), the VAN-31 detail stays.
 bool isCancelledSignature(Contract contract) {
   final signature = contract.signature;
   return signature != null &&
@@ -130,11 +127,7 @@ ContractCancelledCase contractCancelledCaseOf(
   ContractSignature signature,
   ContractViewer viewer,
 ) {
-  final refusedBy = switch (signature.cancelReason) {
-    ContractCancelReason.clientRefused => ContractViewer.client,
-    ContractCancelReason.driverRefused => ContractViewer.driver,
-    _ => null,
-  };
+  final refusedBy = refusingParty(signature);
   return switch (signature.cancelReason) {
     ContractCancelReason.clientRefused || ContractCancelReason.driverRefused
         when refusedBy == viewer =>
@@ -182,7 +175,7 @@ ContractCancelledView? contractCancelledViewOf(
       signature: signature,
       viewer: viewer,
     ),
-    partyName: isClient ? contract.driverName : contract.clientName,
+    partyName: partyNameOf(contract, otherPartyOf(viewer)),
     partyCaption: isClient
         ? (vehicle == null
               ? null
@@ -316,12 +309,7 @@ ContractCancelledLineView cancelledPartyLineOf(
       detail: formatDayAndTime(l10n, signedAt),
     );
   }
-  final refusedBy = switch (signature.cancelReason) {
-    ContractCancelReason.clientRefused => ContractViewer.client,
-    ContractCancelReason.driverRefused => ContractViewer.driver,
-    _ => null,
-  };
-  if (refusedBy == party) {
+  if (refusingParty(signature) == party) {
     final step = isViewer
         ? l10n.contractCancelledStepYouRefused
         : l10n.contractCancelledStepPartyRefused(firstName);

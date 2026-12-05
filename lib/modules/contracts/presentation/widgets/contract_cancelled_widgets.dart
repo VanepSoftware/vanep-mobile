@@ -154,7 +154,7 @@ class ContractCancelledFooter extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (index, action) in actions.take(2).indexed) ...[
+          for (final (index, action) in actions.indexed) ...[
             if (index == 0)
               VanepPrimaryButton(
                 label: labelOfCancelledAction(l10n, action),

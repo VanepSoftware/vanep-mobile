@@ -266,11 +266,11 @@ void main() {
         ContractSignatureView.signed,
       ),
       (
-        'cancelled',
+        'cancelled, which has a page of its own',
         contractOf(SignatureStatus.cancelled),
         client,
         ContractSigningPhase.none,
-        ContractSignatureView.cancelled,
+        ContractSignatureView.none,
       ),
     ]) {
       test(name, () {

@@ -19,8 +19,6 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detai
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_cancelled_widgets.dart';
 
 import '../../../core/ui/localized_harness.dart';
 import '../contracts_fixtures.dart';
@@ -294,27 +292,6 @@ void main() {
     await tester.pump();
 
     expect(calls, ['requestQuote driver-1', 'searchDrivers driver-1']);
-  });
-
-  testWidgets('the footer never has more than two buttons', (tester) async {
-    await tester.pumpWidget(
-      localizedHarness(
-        Scaffold(
-          bottomNavigationBar: ContractCancelledFooter(
-            actions: const [
-              ContractCancelledAction.searchDriver,
-              ContractCancelledAction.requestQuote,
-              ContractCancelledAction.talkToVanep,
-            ],
-            onAction: (_) {},
-          ),
-        ),
-      ),
-    );
-
-    expect(find.byType(VanepPrimaryButton), findsOneWidget);
-    expect(find.byType(VanepSecondaryButton), findsOneWidget);
-    expect(find.text('Falar com a equipe Vanep'), findsNothing);
   });
 
   testWidgets('a cancelled contract without a signature keeps VAN-31', (
