@@ -7,12 +7,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/app.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
+import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
+import 'package:vanep_mobile/core/places/place_autocomplete_datasource.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/core/share/text_sharer.dart';
+import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_cubit.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_accepted_page.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/pages/quote_request_page.dart';
 import 'package:vanep_mobile/modules/contracts/contracts_container.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
@@ -22,6 +29,7 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_docum
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_pdf_page.dart';
@@ -34,6 +42,9 @@ import 'package:vanep_mobile/modules/conversations/presentation/cubit/chat_state
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/negotiation_timeline_cubit.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/negotiation_timeline_state.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/pages/chat_page.dart';
+import 'package:vanep_mobile/modules/driver_search/presentation/cubit/driver_search_cubit.dart';
+import 'package:vanep_mobile/modules/driver_search/presentation/cubit/driver_search_state.dart';
+import 'package:vanep_mobile/modules/driver_search/presentation/pages/driver_search_page.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_state.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/pages/van_students_page.dart';
@@ -45,9 +56,12 @@ import 'package:vanep_mobile/modules/driver_vans/presentation/cubit/driver_vans_
 import 'package:vanep_mobile/modules/driver_vans/presentation/pages/driver_vans_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
+import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
+import 'package:vanep_mobile/modules/push_notifications/presentation/cubit/push_navigation_cubit.dart';
 
 import 'app_negotiation_routes_test.dart' show negotiationRouteHarness;
 import 'modules/client_proposals/client_proposals_fixtures.dart';
+import 'modules/client_proposals/client_proposals_mocks.dart';
 import 'modules/contracts/contracts_fixtures.dart';
 import 'modules/contracts/contracts_mocks.dart';
 import 'modules/conversations/conversations_fixtures.dart';
@@ -947,4 +961,148 @@ void main() {
       });
     }
   });
+
+  group('a cancelled contract', () {
+    final contract = TestContract(token: 'c1', driverToken: 'driver-1');
+
+    Future<PushNavigationCubit> act(
+      WidgetTester tester,
+      ContractCancelledAction action, {
+      UserType role = UserType.client,
+    }) async {
+      final push = PushNavigationCubit();
+      addTearDown(push.close);
+      await tester.pumpWidget(
+        BlocProvider<PushNavigationCubit>.value(
+          value: push,
+          child: negotiationRouteHarness(
+            role,
+            Builder(
+              builder: (context) => TextButton(
+                onPressed: () =>
+                    openContractCancelledAction(context, contract, action),
+                child: const Text('Agir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Agir'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      return push;
+    }
+
+    for (final action in [
+      ContractCancelledAction.searchDriver,
+      ContractCancelledAction.searchDrivers,
+    ]) {
+      testWidgets('${action.name} opens the driver search', (tester) async {
+        final search = MockDriverSearchCubit();
+        whenListen(
+          search,
+          const Stream<DriverSearchState>.empty(),
+          initialState: const DriverSearchState(),
+        );
+        when(search.loadRecommended).thenAnswer((_) async {});
+        getIt
+          ..registerFactory<DriverSearchCubit>(() => search)
+          ..registerFactory<PlaceAutocompleteController>(
+            () => PlaceAutocompleteController(
+              datasource: MockPlaceAutocompleteDataSource(),
+            ),
+          );
+
+        await act(tester, action);
+
+        expect(find.byType(DriverSearchPage), findsOneWidget);
+      });
+    }
+
+    testWidgets('a new quote goes to the driver of the contract', (
+      tester,
+    ) async {
+      final quote = MockQuoteRequestCubit();
+      whenListen(
+        quote,
+        const Stream<QuoteRequestState>.empty(),
+        initialState: const QuoteRequestState(
+          status: QuoteRequestStatus.loading,
+        ),
+      );
+      when(quote.load).thenAnswer((_) async {});
+      final drivers = <String>[];
+      getIt.registerFactoryParam<QuoteRequestCubit, String, void>((token, _) {
+        drivers.add(token);
+        return quote;
+      });
+
+      await act(tester, ContractCancelledAction.requestQuote);
+
+      expect(find.byType(QuoteRequestPage), findsOneWidget);
+      expect(drivers, ['driver-1']);
+    });
+
+    testWidgets('"Ver minhas vans" goes where a contract push goes', (
+      tester,
+    ) async {
+      final push = await act(tester, ContractCancelledAction.seeVans);
+
+      expect(push.state, isA<ContractPushTarget>());
+    });
+
+    testWidgets('"Ver negociações" goes where a contract push goes', (
+      tester,
+    ) async {
+      final push = await act(
+        tester,
+        ContractCancelledAction.seeNegotiations,
+        role: UserType.driver,
+      );
+
+      expect(push.state, isA<ContractPushTarget>());
+    });
+
+    testWidgets('"Falar com a equipe Vanep" is coming soon', (tester) async {
+      await act(tester, ContractCancelledAction.talkToVanep);
+
+      expect(find.byType(VanepComingSoonPage), findsOneWidget);
+      expect(find.text('Falar com a equipe Vanep'), findsOneWidget);
+    });
+
+    testWidgets('the detail hands its buttons to these actions', (
+      tester,
+    ) async {
+      whenListen(
+        cubit,
+        const Stream<ContractDetailState>.empty(),
+        initialState: ContractDetailState(
+          status: ContractDetailStatus.ready,
+          contract: TestContract(
+            token: 'c1',
+            status: ContractStatus.cancelled,
+            items: const [TestContractItem()],
+            signature: const TestContractSignature(
+              status: SignatureStatus.cancelled,
+              cancelReason: ContractCancelReason.adminCancelled,
+            ),
+          ),
+          summary: TestContractSummary(),
+        ),
+      );
+      await pumpClientContract(tester);
+
+      expect(find.text('Contrato cancelado'), findsOneWidget);
+      await tester.tap(find.text('Falar com a equipe Vanep'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(VanepComingSoonPage), findsOneWidget);
+    });
+  });
 }
+
+class MockDriverSearchCubit extends MockCubit<DriverSearchState>
+    implements DriverSearchCubit {}
+
+class MockPlaceAutocompleteDataSource extends Mock
+    implements PlaceAutocompleteDataSource {}

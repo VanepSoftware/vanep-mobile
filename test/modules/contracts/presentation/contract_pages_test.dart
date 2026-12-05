@@ -95,6 +95,8 @@ void main() {
               onTalkToDriver: (contract) => calls.add('chat ${contract.token}'),
               onSeeVanStudents: (contract) =>
                   calls.add('van ${contract.token}'),
+              onCancelledAction: (contract, action) =>
+                  calls.add('${action.name} ${contract.token}'),
             ),
           ),
         ),
@@ -435,6 +437,7 @@ void main() {
                         onRefuse: (_) async => null,
                         onTalkToDriver: (_) {},
                         onSeeVanStudents: (_) {},
+                        onCancelledAction: (_, _) {},
                       ),
                     ),
                   ),
@@ -510,6 +513,7 @@ void main() {
       onRefuse: (_) async => null,
       onTalkToDriver: (_) {},
       onSeeVanStudents: (_) {},
+      onCancelledAction: (_, _) {},
     );
 
     actions.onOpenClauses(summary);

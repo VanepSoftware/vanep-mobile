@@ -110,8 +110,8 @@ void main() {
             viewer: viewer,
             actions: ContractDetailActions(
               onOpenClauses: (_) => calls.add('clauses'),
-              onOpenPdf: (contract, view) =>
-                  calls.add('pdf ${view.signedPdfVersion ?? 'original'}'),
+              onOpenPdf: (contract, signedVersion) =>
+                  calls.add('pdf ${signedVersion ?? 'original'}'),
               onReview: (contract, _) => calls.add('review'),
               onRefuse: (_) async {
                 calls.add('refuse');
@@ -119,6 +119,7 @@ void main() {
               },
               onTalkToDriver: (contract) => calls.add('chat'),
               onSeeVanStudents: (contract) => calls.add('van'),
+              onCancelledAction: (_, _) {},
             ),
           ),
         ),

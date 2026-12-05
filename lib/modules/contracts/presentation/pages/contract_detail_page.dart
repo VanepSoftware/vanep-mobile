@@ -24,8 +24,10 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detai
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_cancelled_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_schedule_table.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_signature_widgets.dart';
@@ -40,14 +42,18 @@ class ContractDetailActions {
     required this.onRefuse,
     required this.onTalkToDriver,
     required this.onSeeVanStudents,
+    required this.onCancelledAction,
   });
 
   final void Function(ContractSummary summary) onOpenClauses;
-  final void Function(Contract contract, ContractDetailView view) onOpenPdf;
+  // The signed version opens the signed PDF, and null the original one.
+  final void Function(Contract contract, String? signedVersion) onOpenPdf;
   final void Function(Contract contract, ContractSummary summary) onReview;
   final Future<ContractRefusalOutcome?> Function(Contract contract) onRefuse;
   final void Function(Contract contract) onTalkToDriver;
   final void Function(Contract contract) onSeeVanStudents;
+  final void Function(Contract contract, ContractCancelledAction action)
+  onCancelledAction;
 }
 
 class ContractDetailPage extends StatelessWidget {
@@ -174,6 +180,34 @@ class ContractDetailPage extends StatelessWidget {
         builder: (context, state) {
           final contract = state.contract;
           final summary = state.summary;
+          final cancelled =
+              contract == null || state.status != ContractDetailStatus.ready
+              ? null
+              : contractCancelledViewOf(
+                  l10n,
+                  contract: contract,
+                  summary: summary,
+                  viewer: viewer,
+                );
+          if (contract != null && cancelled != null) {
+            return Scaffold(
+              backgroundColor: context.palette.surface,
+              appBar: VanepAppBar(
+                leading: const CloseButton(),
+                backgroundColor: context.palette.surface,
+              ),
+              body: ContractCancelledBody(
+                view: cancelled,
+                onOpenSignedPdf: () =>
+                    actions.onOpenPdf(contract, cancelled.signedPdfVersion),
+              ),
+              bottomNavigationBar: ContractCancelledFooter(
+                actions: cancelled.actions,
+                onAction: (action) =>
+                    actions.onCancelledAction(contract, action),
+              ),
+            );
+          }
           final view = contract == null
               ? null
               : buildContractDetailView(
@@ -211,7 +245,8 @@ class ContractDetailPage extends StatelessWidget {
                       onOpenClauses: summary == null
                           ? null
                           : () => actions.onOpenClauses(summary),
-                      onOpenPdf: () => actions.onOpenPdf(contract, view),
+                      onOpenPdf: () =>
+                          actions.onOpenPdf(contract, view.signedPdfVersion),
                       onRefuse: showsRefusal
                           ? () => refuse(context, contract)
                           : null,

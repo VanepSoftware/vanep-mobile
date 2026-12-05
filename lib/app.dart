@@ -15,6 +15,7 @@ import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
 import 'package:vanep_mobile/core/share/file_sharer.dart';
 import 'package:vanep_mobile/core/share/text_sharer.dart';
 import 'package:vanep_mobile/core/ui/vanep_brand_splash.dart';
+import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_intro_gate.dart';
 import 'package:vanep_mobile/core/ui/vanep_pdf_view.dart';
@@ -58,6 +59,7 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_docum
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
@@ -703,11 +705,8 @@ ContractDetailActions contractDetailActions(
 }) {
   return ContractDetailActions(
     onOpenClauses: (summary) => openContractClauses(context, summary),
-    onOpenPdf: (contract, view) => openContractPdf(
-      context,
-      contract,
-      signedVersion: view.signedPdfVersion,
-    ),
+    onOpenPdf: (contract, signedVersion) =>
+        openContractPdf(context, contract, signedVersion: signedVersion),
     onReview: (contract, summary) => openContractReview(
       context,
       contract: contract,
@@ -718,7 +717,37 @@ ContractDetailActions contractDetailActions(
     onSeeVanStudents: (contract) => openContractVanStudents(context, contract),
     onRefuse: (contract) =>
         openContractRefusal(context, contract, viewer: viewer),
+    onCancelledAction: (contract, action) =>
+        openContractCancelledAction(context, contract, action),
   );
+}
+
+void openContractCancelledAction(
+  BuildContext context,
+  Contract contract,
+  ContractCancelledAction action,
+) {
+  switch (action) {
+    case ContractCancelledAction.searchDriver ||
+        ContractCancelledAction.searchDrivers:
+      openDriverSearch(context);
+    case ContractCancelledAction.requestQuote:
+      openQuoteRequest(context, contract.driverToken);
+    // Where a contract push leads: the client's Vans tab and the driver's
+    // Propostas tab, from any screen.
+    case ContractCancelledAction.seeVans ||
+        ContractCancelledAction.seeNegotiations:
+      context.read<PushNavigationCubit>().openTarget(
+        const ContractPushTarget(),
+      );
+    case ContractCancelledAction.talkToVanep:
+      final l10n = AppLocalizations.of(context)!;
+      openComingSoonPage(
+        context,
+        title: l10n.contractCancelledTalkToVanep,
+        message: l10n.comingSoon,
+      );
+  }
 }
 
 // No drag to close: a drag would close the sheet while the refusal is on its

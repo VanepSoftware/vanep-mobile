@@ -4589,5 +4589,223 @@
         "type": "int"
       }
     }
-  }
+  },
+  "contractCancelledTitle": "Contract cancelled",
+  "contractCancelledInvalidTitle": "This contract is no longer valid",
+  "contractCancelledInvalidMessage": "The e-signature was closed, and neither party can sign anymore.",
+  "contractCancelledAfterSigningMessage": "It no longer applies to either party.",
+  "contractCancelledOtherRefused": "{name} refused the contract. Reason: {reason}.",
+  "@contractCancelledOtherRefused": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledOtherRefusedNoReason": "{name} refused the contract.",
+  "@contractCancelledOtherRefusedNoReason": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledYouRefused": "You refused the contract. Reason: {reason}.",
+  "@contractCancelledYouRefused": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledYouRefusedNoReason": "You refused the contract.",
+  "contractCancelledYourDeadline": "The deadline for your signature has passed.",
+  "contractCancelledOtherDeadline": "{name} didn't sign within the deadline.",
+  "@contractCancelledOtherDeadline": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledSlotTaken": "{count, plural, =1{{students} already has another signed contract for the same days and legs.} other{{students} already have another signed contract for the same days and legs.}}",
+  "@contractCancelledSlotTaken": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledByVanep": "The Vanep team cancelled this contract.",
+  "contractCancelledByVanepBeforeYou": "The Vanep team cancelled this contract before your signature.",
+  "contractCancelledByVanepBeforeDriver": "The Vanep team cancelled this contract before the driver's signature.",
+  "contractCancelledByVanepBeforeClient": "The Vanep team cancelled this contract before the guardian's signature.",
+  "contractCancelledUnknown": "This contract was cancelled.",
+  "contractRefusalVoiceFoundAnotherTransport": "found another transport",
+  "contractRefusalVoiceNoLongerNeeded": "no longer needs the transport",
+  "contractRefusalVoiceDisagreeWithTerms": "disagrees with the terms",
+  "contractRefusalVoiceWrongContractData": "the contract has wrong data",
+  "contractRefusalVoiceNoSeats": "no seats left in the van",
+  "contractRefusalVoiceCannotServeRoute": "cannot serve this route",
+  "contractCancelledStepAccepted": "Proposal accepted",
+  "contractCancelledStepYourSignature": "Your signature",
+  "contractCancelledStepDriverSignature": "Driver's signature",
+  "contractCancelledStepClientSignature": "Guardian's signature",
+  "contractCancelledStepYouRefused": "You refused",
+  "contractCancelledStepPartyRefused": "{name} refused",
+  "@contractCancelledStepPartyRefused": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledStepWithReason": "{step} · {reason}",
+  "@contractCancelledStepWithReason": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledStepYouMissed": "You didn't sign in time",
+  "contractCancelledStepPartyMissed": "{name} didn't sign in time",
+  "@contractCancelledStepPartyMissed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledStepSlotTaken": "Cancelled: seat already taken",
+  "contractCancelledStepByVanep": "Cancelled by the Vanep team",
+  "contractCancelledStepDoneSemantics": "Done",
+  "contractCancelledStepFailedSemantics": "Closed",
+  "contractCancelledStepUpcomingSemantics": "Not reached",
+  "contractRowAmount": "Amount",
+  "contractCancelledNextClientOtherRefused": "{count, plural, =1{{students} is free for another driver. Search again and ask for a quote.} other{{students} are free for another driver. Search again and ask for a quote.}}",
+  "@contractCancelledNextClientOtherRefused": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextDriverSeatFree": "{count, plural, =1{The seat for {students} in your van is still free.} other{The seats for {students} in your van are still free.}}",
+  "@contractCancelledNextDriverSeatFree": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextClientYouRefused": "{driver} was notified. If you change your mind, ask for a new quote: they'll put together a new proposal.",
+  "@contractCancelledNextClientYouRefused": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextDriverYouRefused": "{client} was notified with the reason and can look for another driver.",
+  "@contractCancelledNextDriverYouRefused": {
+    "placeholders": {
+      "client": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextClientYourDeadline": "Still want the transport with {driver}? Ask for a new quote: they'll put together a new proposal, and the contract comes again after you accept.",
+  "@contractCancelledNextClientYourDeadline": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextDriverYourDeadline": "{client} was notified too. If they still want the transport, they'll ask for a new quote and you send a new proposal.",
+  "@contractCancelledNextDriverYourDeadline": {
+    "placeholders": {
+      "client": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextClientOtherDeadline": "{count, plural, =1{{students} is free for another driver. If you still want {driver}, ask for a new quote.} other{{students} are free for another driver. If you still want {driver}, ask for a new quote.}}",
+  "@contractCancelledNextClientOtherDeadline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "students": {
+        "type": "String"
+      },
+      "driver": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextDriverOtherDeadline": "{count, plural, =1{The seat for {students} in your van is still free. If {client} still wants the transport, they'll ask for a new quote.} other{The seats for {students} in your van are still free. If {client} still wants the transport, they'll ask for a new quote.}}",
+  "@contractCancelledNextDriverOtherDeadline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "students": {
+        "type": "String"
+      },
+      "client": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextClientSlotTaken": "The other contract for {students} was completed before this one and is the one that applies. It shows in the Vans tab.",
+  "@contractCancelledNextClientSlotTaken": {
+    "placeholders": {
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextDriverSlotTaken": "Another contract for {students} was completed before this one. The seat in your van is still free.",
+  "@contractCancelledNextDriverSlotTaken": {
+    "placeholders": {
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextClientVanep": "Questions about the cancellation? The Vanep team explains why and helps you find another driver.",
+  "contractCancelledNextDriverVanep": "{count, plural, =1{Questions about the cancellation? The Vanep team explains why. The seat for {students} in your van is still free.} other{Questions about the cancellation? The Vanep team explains why. The seats for {students} in your van are still free.}}",
+  "@contractCancelledNextDriverVanep": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledSearchDriver": "Find another driver",
+  "contractCancelledSearchDrivers": "Find other drivers",
+  "contractCancelledRequestQuote": "Ask for a new quote",
+  "contractCancelledSeeVans": "See my vans",
+  "contractCancelledSeeNegotiations": "See negotiations",
+  "contractCancelledTalkToVanep": "Talk to the Vanep team"
 }

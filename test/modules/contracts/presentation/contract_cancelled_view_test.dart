@@ -1,0 +1,599 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
+
+import '../contracts_fixtures.dart';
+
+const pedro = TestContractItem(
+  dependentName: 'Pedro Oliveira',
+  schoolName: 'Colégio Delta',
+);
+
+const ana = TestContractItem(
+  dependentToken: 'dep-test-02',
+  dependentName: 'Ana Oliveira',
+  schoolName: 'Colégio Delta',
+);
+
+// Local times, so the texts do not depend on the time zone of the machine.
+final acceptedAt = DateTime(2026, 12, 1, 10, 12);
+final clientSignedAt = DateTime(2026, 12, 3, 15, 10);
+final driverSignedAt = DateTime(2026, 12, 4, 8, 42);
+
+const client = ContractViewer.client;
+const driver = ContractViewer.driver;
+
+void main() {
+  late AppLocalizations l10n;
+
+  setUpAll(() async {
+    await initializeDateFormatting('pt');
+    l10n = await AppLocalizations.delegate.load(const Locale('pt'));
+  });
+
+  Contract cancelled(
+    ContractCancelReason? reason, {
+    ContractRefusalReason? refusal,
+    DateTime? clientAt,
+    DateTime? driverAt,
+    String? signedPdf,
+    List<ContractItem> items = const [pedro],
+  }) {
+    return TestContract(
+      token: 'c1',
+      status: ContractStatus.cancelled,
+      clientName: 'Maria Oliveira',
+      driverName: 'João Pedro Lima',
+      installmentAmountCents: 30000,
+      startsOn: DateTime(2027, 2),
+      endsOn: DateTime(2027, 12, 17),
+      items: items,
+      createdAt: acceptedAt,
+      signature: TestContractSignature(
+        status: SignatureStatus.cancelled,
+        clientSignedAt: clientAt,
+        driverSignedAt: driverAt,
+        signedPdfSha256: signedPdf,
+        cancelReason: reason,
+        refusalReason: refusal,
+      ),
+    );
+  }
+
+  ContractCancelledView viewOf(Contract contract, ContractViewer viewer) {
+    return contractCancelledViewOf(
+      l10n,
+      contract: contract,
+      summary: TestContractSummary(),
+      viewer: viewer,
+    )!;
+  }
+
+  List<(String, ContractCancelledLineMark, String?)> linesOf(
+    ContractCancelledView view,
+  ) => [for (final line in view.lines) (line.label, line.mark, line.detail)];
+
+  const done = ContractCancelledLineMark.done;
+  const failed = ContractCancelledLineMark.failed;
+  const notReached = ContractCancelledLineMark.notReached;
+
+  group('which contract is cancelled here', () {
+    test('a contract without a signature keeps the VAN-31 detail', () {
+      final contract = TestContract(status: ContractStatus.cancelled);
+
+      expect(
+        contractCancelledViewOf(
+          l10n,
+          contract: contract,
+          summary: null,
+          viewer: client,
+        ),
+        isNull,
+      );
+    });
+
+    test('a signature still open is not cancelled', () {
+      final contract = TestContract(
+        status: ContractStatus.awaitingSignatures,
+        signature: const TestContractSignature(),
+      );
+
+      expect(isCancelledSignature(contract), isFalse);
+    });
+  });
+
+  group('the other party refused', () {
+    test('the client reads the driver, in their voice', () {
+      final view = viewOf(
+        cancelled(
+          ContractCancelReason.driverRefused,
+          refusal: ContractRefusalReason.noSeats,
+          clientAt: clientSignedAt,
+        ),
+        client,
+      );
+
+      expect(view.cancelledCase, ContractCancelledCase.otherRefused);
+      expect(
+        view.subtitle,
+        'João recusou o contrato. Motivo: não há mais vaga na van.',
+      );
+      expect(linesOf(view), [
+        ('Aceite da proposta', done, '01/12 às 10:12'),
+        ('Sua assinatura', done, '03/12 às 15:10'),
+        ('João recusou · Não há mais vaga na van', failed, null),
+      ]);
+      expect(
+        view.nextStep,
+        'Pedro está livre para outro motorista. Busque de novo e peça um '
+        'orçamento.',
+      );
+      expect(view.nextStepMark, ContractCancelledNextMark.search);
+      expect(view.actions, [
+        ContractCancelledAction.searchDriver,
+        ContractCancelledAction.talkToVanep,
+      ]);
+    });
+
+    test('the driver reads the client, in their voice', () {
+      final view = viewOf(
+        cancelled(
+          ContractCancelReason.clientRefused,
+          refusal: ContractRefusalReason.foundAnotherTransport,
+        ),
+        driver,
+      );
+
+      expect(
+        view.subtitle,
+        'Maria recusou o contrato. Motivo: encontrou outro transporte.',
+      );
+      expect(linesOf(view), [
+        ('Aceite da proposta', done, '01/12 às 10:12'),
+        ('Maria recusou · Encontrou outro transporte', failed, null),
+        ('Sua assinatura', notReached, null),
+      ]);
+      expect(view.nextStep, 'A vaga de Pedro na sua van continua livre.');
+      expect(view.nextStepMark, ContractCancelledNextMark.seat);
+      expect(view.actions, [
+        ContractCancelledAction.seeNegotiations,
+        ContractCancelledAction.talkToVanep,
+      ]);
+    });
+
+    test('"Outro" is read without a reason', () {
+      final view = viewOf(
+        cancelled(
+          ContractCancelReason.clientRefused,
+          refusal: ContractRefusalReason.other,
+        ),
+        driver,
+      );
+
+      expect(view.subtitle, 'Maria recusou o contrato.');
+      expect(view.lines[1].label, 'Maria recusou');
+    });
+
+    test('two students agree with the sentence', () {
+      final view = viewOf(
+        cancelled(
+          ContractCancelReason.driverRefused,
+          refusal: ContractRefusalReason.cannotServeRoute,
+          items: const [pedro, ana],
+        ),
+        client,
+      );
+
+      expect(
+        view.nextStep,
+        'Pedro e Ana estão livres para outro motorista. Busque de novo e '
+        'peça um orçamento.',
+      );
+    });
+  });
+
+  group('you refused', () {
+    test('the client, in the first person', () {
+      final view = viewOf(
+        cancelled(
+          ContractCancelReason.clientRefused,
+          refusal: ContractRefusalReason.foundAnotherTransport,
+        ),
+        client,
+      );
+
+      expect(view.cancelledCase, ContractCancelledCase.youRefused);
+      expect(
+        view.subtitle,
+        'Você recusou o contrato. Motivo: Encontrei outro transporte.',
+      );
+      expect(linesOf(view), [
+        ('Aceite da proposta', done, '01/12 às 10:12'),
+        ('Você recusou · Encontrei outro transporte', failed, null),
+        ('Assinatura do motorista', notReached, null),
+      ]);
+      expect(
+        view.nextStep,
+        'João foi avisado. Se mudar de ideia, peça um novo orçamento: ele '
+        'monta uma nova proposta.',
+      );
+      expect(view.nextStepMark, ContractCancelledNextMark.info);
+      expect(view.actions, [
+        ContractCancelledAction.searchDriver,
+        ContractCancelledAction.requestQuote,
+      ]);
+    });
+
+    test('the driver, after the client signed', () {
+      final view = viewOf(
+        cancelled(
+          ContractCancelReason.driverRefused,
+          refusal: ContractRefusalReason.noSeats,
+          clientAt: clientSignedAt,
+        ),
+        driver,
+      );
+
+      expect(
+        view.subtitle,
+        'Você recusou o contrato. Motivo: Não tenho mais vaga.',
+      );
+      expect(linesOf(view), [
+        ('Aceite da proposta', done, '01/12 às 10:12'),
+        ('Assinatura do responsável', done, '03/12 às 15:10'),
+        ('Você recusou · Não tenho mais vaga', failed, null),
+      ]);
+      expect(
+        view.nextStep,
+        'Maria foi avisado com o motivo e pode procurar outro motorista.',
+      );
+      expect(view.actions, [
+        ContractCancelledAction.seeNegotiations,
+        ContractCancelledAction.talkToVanep,
+      ]);
+    });
+
+    test('"Outro" has no reason', () {
+      final view = viewOf(
+        cancelled(
+          ContractCancelReason.clientRefused,
+          refusal: ContractRefusalReason.other,
+        ),
+        client,
+      );
+
+      expect(view.subtitle, 'Você recusou o contrato.');
+      expect(view.lines[1].label, 'Você recusou');
+    });
+  });
+
+  group('a deadline passed', () {
+    test('the client missed their own', () {
+      final view = viewOf(
+        cancelled(ContractCancelReason.signatureExpired),
+        client,
+      );
+
+      expect(view.cancelledCase, ContractCancelledCase.yourDeadline);
+      expect(view.subtitle, 'O prazo para a sua assinatura terminou.');
+      expect(linesOf(view), [
+        ('Aceite da proposta', done, '01/12 às 10:12'),
+        ('Você não assinou no prazo', failed, null),
+        ('Assinatura do motorista', notReached, null),
+      ]);
+      expect(
+        view.nextStep,
+        'Ainda quer o transporte com João? Peça um novo orçamento: ele monta '
+        'uma nova proposta, e o contrato sai de novo depois do aceite.',
+      );
+      expect(view.nextStepMark, ContractCancelledNextMark.quote);
+      expect(view.actions, [
+        ContractCancelledAction.requestQuote,
+        ContractCancelledAction.searchDrivers,
+      ]);
+    });
+
+    test('the client reads that the driver missed theirs', () {
+      final view = viewOf(
+        cancelled(
+          ContractCancelReason.signatureExpired,
+          clientAt: clientSignedAt,
+        ),
+        client,
+      );
+
+      expect(view.cancelledCase, ContractCancelledCase.otherDeadline);
+      expect(view.subtitle, 'João não assinou dentro do prazo.');
+      expect(linesOf(view), [
+        ('Aceite da proposta', done, '01/12 às 10:12'),
+        ('Sua assinatura', done, '03/12 às 15:10'),
+        ('João não assinou no prazo', failed, null),
+      ]);
+      expect(
+        view.nextStep,
+        'Pedro está livre para outro motorista. Se ainda quiser João, peça um '
+        'novo orçamento.',
+      );
+      expect(view.nextStepMark, ContractCancelledNextMark.search);
+      expect(view.actions, [
+        ContractCancelledAction.searchDriver,
+        ContractCancelledAction.requestQuote,
+      ]);
+    });
+
+    test('the driver missed their own', () {
+      final view = viewOf(
+        cancelled(
+          ContractCancelReason.signatureExpired,
+          clientAt: clientSignedAt,
+        ),
+        driver,
+      );
+
+      expect(view.subtitle, 'O prazo para a sua assinatura terminou.');
+      expect(view.lines.last.label, 'Você não assinou no prazo');
+      expect(
+        view.nextStep,
+        'Maria também foi avisado. Se ainda quiser o transporte, pede um novo '
+        'orçamento e você manda uma nova proposta.',
+      );
+      expect(view.nextStepMark, ContractCancelledNextMark.info);
+    });
+
+    test('the driver reads that the client missed theirs', () {
+      final view = viewOf(
+        cancelled(ContractCancelReason.signatureExpired),
+        driver,
+      );
+
+      expect(view.subtitle, 'Maria não assinou dentro do prazo.');
+      expect(linesOf(view), [
+        ('Aceite da proposta', done, '01/12 às 10:12'),
+        ('Maria não assinou no prazo', failed, null),
+        ('Sua assinatura', notReached, null),
+      ]);
+      expect(
+        view.nextStep,
+        'A vaga de Pedro na sua van continua livre. Se Maria ainda quiser o '
+        'transporte, pede um novo orçamento.',
+      );
+      expect(view.nextStepMark, ContractCancelledNextMark.seat);
+    });
+  });
+
+  group('the seat was taken', () {
+    Contract slotTaken() => cancelled(
+      ContractCancelReason.slotTaken,
+      clientAt: clientSignedAt,
+      driverAt: driverSignedAt,
+    );
+
+    test('the client sees the other contract in Vans', () {
+      final view = viewOf(slotTaken(), client);
+
+      expect(
+        view.subtitle,
+        'Pedro já tem outro contrato assinado para os mesmos dias e trechos.',
+      );
+      expect(linesOf(view), [
+        ('Aceite da proposta', done, '01/12 às 10:12'),
+        ('Sua assinatura', done, '03/12 às 15:10'),
+        ('Assinatura do motorista', done, '04/12 às 08:42'),
+        ('Cancelado: vaga já preenchida', failed, null),
+      ]);
+      expect(view.lines.last.isEmphasized, isTrue);
+      expect(
+        view.nextStep,
+        'O outro contrato de Pedro foi concluído antes deste e é o que vale. '
+        'Ele aparece na aba Vans.',
+      );
+      expect(view.nextStepMark, ContractCancelledNextMark.vans);
+      expect(view.actions, [
+        ContractCancelledAction.seeVans,
+        ContractCancelledAction.talkToVanep,
+      ]);
+    });
+
+    test('the driver keeps the seat free', () {
+      final view = viewOf(slotTaken(), driver);
+
+      expect(view.lines[1].label, 'Assinatura do responsável');
+      expect(view.lines[2].label, 'Sua assinatura');
+      expect(
+        view.nextStep,
+        'Outro contrato de Pedro foi concluído antes deste. A vaga na sua van '
+        'continua livre.',
+      );
+      expect(view.nextStepMark, ContractCancelledNextMark.seat);
+    });
+  });
+
+  group('the Vanep team cancelled', () {
+    test('before the driver signed, read by the client', () {
+      final view = viewOf(
+        cancelled(
+          ContractCancelReason.adminCancelled,
+          clientAt: clientSignedAt,
+        ),
+        client,
+      );
+
+      expect(
+        view.subtitle,
+        'A equipe Vanep cancelou este contrato antes da assinatura do '
+        'motorista.',
+      );
+      expect(linesOf(view), [
+        ('Aceite da proposta', done, '01/12 às 10:12'),
+        ('Sua assinatura', done, '03/12 às 15:10'),
+        ('Assinatura do motorista', notReached, null),
+        ('Cancelado pela equipe Vanep', failed, null),
+      ]);
+      expect(
+        view.nextStep,
+        'Tem dúvida sobre o cancelamento? A equipe Vanep explica o motivo e '
+        'ajuda a encontrar outro motorista.',
+      );
+      expect(view.nextStepMark, ContractCancelledNextMark.support);
+      expect(view.actions, [
+        ContractCancelledAction.searchDriver,
+        ContractCancelledAction.talkToVanep,
+      ]);
+      expect(view.signedPdfVersion, isNull);
+    });
+
+    test('before the driver signed, read by the driver', () {
+      final view = viewOf(
+        cancelled(
+          ContractCancelReason.adminCancelled,
+          clientAt: clientSignedAt,
+        ),
+        driver,
+      );
+
+      expect(
+        view.subtitle,
+        'A equipe Vanep cancelou este contrato antes da sua assinatura.',
+      );
+      expect(
+        view.nextStep,
+        'Tem dúvida sobre o cancelamento? A equipe Vanep explica o motivo. A '
+        'vaga de Pedro na sua van continua livre.',
+      );
+    });
+
+    test('before the client signed, read by the driver', () {
+      final view = viewOf(
+        cancelled(ContractCancelReason.adminCancelled),
+        driver,
+      );
+
+      expect(
+        view.subtitle,
+        'A equipe Vanep cancelou este contrato antes da assinatura do '
+        'responsável.',
+      );
+    });
+
+    test('after both signed: generic text and the signed PDF', () {
+      final view = viewOf(
+        cancelled(
+          ContractCancelReason.adminCancelled,
+          clientAt: clientSignedAt,
+          driverAt: driverSignedAt,
+          signedPdf: 'sha-signed',
+        ),
+        client,
+      );
+
+      expect(view.subtitle, 'A equipe Vanep cancelou este contrato.');
+      expect(
+        view.validityMessage,
+        'Ele não vale mais para nenhuma das partes.',
+      );
+      expect(linesOf(view), [
+        ('Aceite da proposta', done, '01/12 às 10:12'),
+        ('Sua assinatura', done, '03/12 às 15:10'),
+        ('Assinatura do motorista', done, '04/12 às 08:42'),
+        ('Cancelado pela equipe Vanep', failed, null),
+      ]);
+      expect(view.signedPdfVersion, 'sha-signed');
+      expect(view.actions, [
+        ContractCancelledAction.searchDriver,
+        ContractCancelledAction.talkToVanep,
+      ]);
+    });
+  });
+
+  test('an unknown reason is a plain cancellation, with the team actions', () {
+    final view = viewOf(cancelled(null, clientAt: clientSignedAt), client);
+
+    expect(view.cancelledCase, ContractCancelledCase.unknown);
+    expect(view.subtitle, 'Este contrato foi cancelado.');
+    expect(linesOf(view), [
+      ('Aceite da proposta', done, '01/12 às 10:12'),
+      ('Sua assinatura', done, '03/12 às 15:10'),
+      ('Assinatura do motorista', notReached, null),
+    ]);
+    expect(view.nextStepMark, ContractCancelledNextMark.support);
+    expect(view.actions, [
+      ContractCancelledAction.searchDriver,
+      ContractCancelledAction.talkToVanep,
+    ]);
+  });
+
+  test('only the case cancelled after signing has the PDF and its text', () {
+    for (final contract in [
+      cancelled(
+        ContractCancelReason.slotTaken,
+        clientAt: clientSignedAt,
+        driverAt: driverSignedAt,
+        signedPdf: 'sha',
+      ),
+      cancelled(ContractCancelReason.driverRefused, clientAt: clientSignedAt),
+      cancelled(ContractCancelReason.signatureExpired),
+    ]) {
+      final view = viewOf(contract, client);
+      expect(view.signedPdfVersion, isNull);
+      expect(
+        view.validityMessage,
+        'A assinatura eletrônica foi encerrada e nenhuma das partes pode mais '
+        'assinar.',
+      );
+    }
+  });
+
+  group('the summary', () {
+    test('the client sees the driver by full name and the van', () {
+      final view = viewOf(
+        cancelled(ContractCancelReason.signatureExpired),
+        client,
+      );
+
+      expect(view.partyName, 'João Pedro Lima');
+      expect(view.partyCaption, 'Master · QJK2D87');
+      expect(view.summaryRows, const [
+        ContractDetailRow(label: 'Valor', values: ['R\$ 300/mês · 12x']),
+        ContractDetailRow(
+          label: 'Aluno',
+          values: ['Pedro Oliveira · Colégio Delta'],
+        ),
+        ContractDetailRow(label: 'Período', values: ['1 fev a 17 dez 2027']),
+      ]);
+    });
+
+    test('the driver sees the client by full name', () {
+      final view = viewOf(
+        cancelled(
+          ContractCancelReason.signatureExpired,
+          items: const [pedro, ana],
+        ),
+        driver,
+      );
+
+      expect(view.partyName, 'Maria Oliveira');
+      expect(view.partyCaption, 'Responsável');
+      expect(view.summaryRows[1].label, 'Alunos');
+      expect(view.summaryRows[1].values, hasLength(2));
+    });
+  });
+
+  test('no line has the time of the cancellation', () {
+    final view = viewOf(
+      cancelled(ContractCancelReason.adminCancelled, clientAt: clientSignedAt),
+      driver,
+    );
+
+    expect(view.lines.last.detail, isNull);
+    expect(view.lines.where((line) => line.detail != null), hasLength(2));
+  });
+}
