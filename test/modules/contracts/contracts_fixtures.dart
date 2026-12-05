@@ -7,6 +7,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cla
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_send_failure_code.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 
 class TestContractItem implements ContractItem {
@@ -107,6 +108,7 @@ class TestContract implements Contract {
 class TestContractSignature implements ContractSignature {
   const TestContractSignature({
     this.status = SignatureStatus.awaitingClient,
+    this.sendFailureCode,
     this.sentAt,
     this.clientSignedAt,
     this.driverSignedAt,
@@ -118,6 +120,8 @@ class TestContractSignature implements ContractSignature {
 
   @override
   final SignatureStatus? status;
+  @override
+  final SignatureSendFailureCode? sendFailureCode;
   @override
   final DateTime? sentAt;
   @override

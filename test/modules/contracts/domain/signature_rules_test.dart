@@ -32,6 +32,7 @@ void main() {
     test('no one has the turn outside the two awaiting states', () {
       for (final status in [
         SignatureStatus.notSent,
+        SignatureStatus.sendFailed,
         SignatureStatus.finishing,
         SignatureStatus.signed,
         SignatureStatus.cancelled,
@@ -48,6 +49,22 @@ void main() {
     );
     expect(isViewerTurn(awaitingClient, ContractViewer.client), isTrue);
     expect(isViewerTurn(awaitingClient, ContractViewer.driver), isFalse);
+  });
+
+  test('hasSignatureSendFailed is true only for sendFailed', () {
+    expect(
+      hasSignatureSendFailed(
+        const TestContractSignature(status: SignatureStatus.sendFailed),
+      ),
+      isTrue,
+    );
+    expect(
+      hasSignatureSendFailed(
+        const TestContractSignature(status: SignatureStatus.notSent),
+      ),
+      isFalse,
+    );
+    expect(hasSignatureSendFailed(null), isFalse);
   });
 
   test('hasViewerSigned reads the signing time of the viewer', () {
@@ -74,6 +91,7 @@ void main() {
     test('before signing, in any open state, both parties refuse', () {
       for (final status in [
         SignatureStatus.notSent,
+        SignatureStatus.sendFailed,
         SignatureStatus.awaitingClient,
       ]) {
         for (final viewer in ContractViewer.values) {
@@ -88,6 +106,7 @@ void main() {
     test('whoever signed never refuses, whatever the open state', () {
       for (final status in [
         SignatureStatus.notSent,
+        SignatureStatus.sendFailed,
         SignatureStatus.awaitingClient,
         SignatureStatus.awaitingDriver,
       ]) {

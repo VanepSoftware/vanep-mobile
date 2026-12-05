@@ -14,6 +14,9 @@ ContractViewer? signatureTurnOf(ContractSignature signature) {
 bool isViewerTurn(ContractSignature signature, ContractViewer viewer) =>
     signatureTurnOf(signature) == viewer;
 
+bool hasSignatureSendFailed(ContractSignature? signature) =>
+    signature?.status == SignatureStatus.sendFailed;
+
 bool hasViewerSigned(ContractSignature signature, ContractViewer viewer) {
   return switch (viewer) {
     ContractViewer.client => signature.clientSignedAt != null,
@@ -26,6 +29,7 @@ bool hasViewerSigned(ContractSignature signature, ContractViewer viewer) {
 bool canViewerRefuse(ContractSignature signature, ContractViewer viewer) {
   final isOpen = switch (signature.status) {
     SignatureStatus.notSent ||
+    SignatureStatus.sendFailed ||
     SignatureStatus.awaitingClient ||
     SignatureStatus.awaitingDriver => true,
     _ => false,

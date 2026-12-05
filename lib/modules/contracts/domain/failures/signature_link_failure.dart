@@ -1,5 +1,6 @@
 enum SignatureLinkFailure {
   notSent,
+  sendFailed,
   disabled,
   notYourTurn,
   alreadySigned,

@@ -5,6 +5,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_ref
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_link.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_send_failure_code.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 
 void main() {
@@ -12,6 +13,7 @@ void main() {
     expect(
       [
         'NOT_SENT',
+        'SEND_FAILED',
         'AWAITING_CLIENT',
         'AWAITING_DRIVER',
         'FINISHING',
@@ -25,6 +27,33 @@ void main() {
   test('an unknown or missing signature status is not read', () {
     expect(SignatureStatus.fromApi('ON_HOLD'), isNull);
     expect(SignatureStatus.fromApi(null), isNull);
+  });
+
+  group('SignatureSendFailureCode', () {
+    test('reads INVALID_SIGNER_EMAIL', () {
+      expect(
+        SignatureSendFailureCode.fromApi('INVALID_SIGNER_EMAIL'),
+        SignatureSendFailureCode.invalidSignerEmail,
+      );
+      expect(
+        SignatureSendFailureCode.fromApi(' invalid_signer_email '),
+        SignatureSendFailureCode.invalidSignerEmail,
+      );
+    });
+
+    test('an unknown non-empty code falls back to unknown', () {
+      expect(
+        SignatureSendFailureCode.fromApi('PROVIDER_TIMEOUT'),
+        SignatureSendFailureCode.unknown,
+      );
+    });
+
+    test('null, empty or non-string is read as absent', () {
+      expect(SignatureSendFailureCode.fromApi(null), isNull);
+      expect(SignatureSendFailureCode.fromApi(''), isNull);
+      expect(SignatureSendFailureCode.fromApi('   '), isNull);
+      expect(SignatureSendFailureCode.fromApi(42), isNull);
+    });
   });
 
   test('reads each cancel reason of the back', () {
