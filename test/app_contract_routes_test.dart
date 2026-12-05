@@ -158,6 +158,24 @@ void main() {
   });
 
   testWidgets('refusing opens the sheet of the client', (tester) async {
+    whenListen(
+      cubit,
+      const Stream<ContractDetailState>.empty(),
+      initialState: ContractDetailState(
+        status: ContractDetailStatus.ready,
+        contract: TestContract(
+          token: 'c1',
+          status: ContractStatus.awaitingSignatures,
+          items: const [TestContractItem()],
+          document: const TestContractDocumentInfo(),
+          signature: TestContractSignature(
+            status: SignatureStatus.awaitingClient,
+            deadlineAt: DateTime.now().add(const Duration(hours: 30)),
+          ),
+        ),
+        summary: TestContractSummary(),
+      ),
+    );
     getIt.registerFactoryParam<ContractRefusalCubit, String, void>(
       (token, _) => ContractRefusalCubit(
         contractToken: token,
@@ -171,6 +189,67 @@ void main() {
 
     expect(find.byType(ContractRefusalSheet), findsOneWidget);
     expect(find.text('Encontrei outro transporte'), findsOneWidget);
+    expect(
+      find.textContaining('Carlos Alberto Silva recebe o aviso'),
+      findsOneWidget,
+    );
+
+    await tester.drag(
+      find.text('Encontrei outro transporte'),
+      const Offset(0, 600),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ContractRefusalSheet), findsOneWidget);
+  });
+
+  testWidgets('the driver refuses telling the client', (tester) async {
+    whenListen(
+      cubit,
+      const Stream<ContractDetailState>.empty(),
+      initialState: ContractDetailState(
+        status: ContractDetailStatus.ready,
+        contract: TestContract(
+          token: 'c1',
+          status: ContractStatus.awaitingSignatures,
+          items: const [TestContractItem()],
+          document: const TestContractDocumentInfo(),
+          signature: TestContractSignature(
+            status: SignatureStatus.awaitingClient,
+            deadlineAt: DateTime.now().add(const Duration(hours: 30)),
+          ),
+        ),
+        summary: TestContractSummary(),
+      ),
+    );
+    getIt.registerFactoryParam<ContractRefusalCubit, String, void>(
+      (token, _) => ContractRefusalCubit(
+        contractToken: token,
+        refuseContract: MockRefuseContract(),
+      ),
+    );
+    tester.view.physicalSize = const Size(430, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      negotiationRouteHarness(
+        UserType.driver,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () =>
+                openContract(context, 'c1', viewer: ContractViewer.driver),
+            child: const Text('Abrir'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Recusar contrato'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Não tenho mais vaga'), findsOneWidget);
+    expect(find.textContaining('Fernanda Dias recebe o aviso'), findsOneWidget);
   });
 
   group('"Proposta aceita" follows the contract PDF', () {

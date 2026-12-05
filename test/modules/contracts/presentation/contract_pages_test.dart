@@ -154,11 +154,11 @@ void main() {
     await tester.tap(find.text('Cláusulas em destaque'));
     await tester.tap(find.text('Contrato em PDF'));
     await tester.tap(find.text('Revisar e assinar'));
-    await tester.ensureVisible(find.text('Recusar contrato'));
-    await tester.tap(find.text('Recusar contrato'));
     await tester.pump();
 
-    expect(calls, ['clauses', 'pdf c1', 'review c1', 'refuse']);
+    expect(calls, ['clauses', 'pdf c1', 'review c1']);
+    // Without a signature, the contract is never refused in the app.
+    expect(find.text('Recusar contrato'), findsNothing);
   });
 
   testWidgets('a contract without its summary opens without the clauses', (

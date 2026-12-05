@@ -189,11 +189,8 @@ class ContractDetailPage extends StatelessWidget {
               signatureFooter != null &&
               (signatureFooter.primary != null ||
                   signatureFooter.secondary != null);
-          final showsRefusal = view == null
-              ? false
-              : hasSignatureView
-              ? view.showsRefusal
-              : summary != null && view.showsSignActions;
+          // A contract without a signature is never refused in the app.
+          final showsRefusal = view?.showsRefusal ?? false;
           return ContractDocumentLifecycle(
             child: Scaffold(
               backgroundColor: context.palette.surface,

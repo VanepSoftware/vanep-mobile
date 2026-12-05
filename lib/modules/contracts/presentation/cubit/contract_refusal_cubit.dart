@@ -10,7 +10,6 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_ref
 
 enum ContractRefusalStatus { choosing, sending, refused, failed }
 
-// How the sheet closes, for the detail to follow (D3).
 enum ContractRefusalExit { refused, alreadySigned, notAwaiting, disabled }
 
 class ContractRefusalOutcome extends Equatable {

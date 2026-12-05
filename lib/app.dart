@@ -723,7 +723,7 @@ ContractDetailActions contractDetailActions(
 }
 
 // No drag to close: a drag would close the sheet while the refusal is on its
-// way, and its answer would be lost (D11).
+// way, and its answer would be lost.
 Future<ContractRefusalOutcome?> openContractRefusal(
   BuildContext context,
   Contract contract, {

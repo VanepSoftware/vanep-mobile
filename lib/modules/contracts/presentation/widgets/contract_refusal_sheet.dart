@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/core/formatters/utf16_length_input_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
@@ -15,8 +16,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_vie
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_refusal_labels.dart';
 
-// The sheet is the confirmation itself: no second dialog (D11). It closes
-// with a ContractRefusalOutcome the detail follows (D3).
+// The sheet is the confirmation itself, with no second dialog.
 class ContractRefusalSheet extends StatefulWidget {
   const ContractRefusalSheet({
     required this.viewer,
@@ -52,8 +52,7 @@ class ContractRefusalSheetState extends State<ContractRefusalSheet> {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<ContractRefusalCubit>();
     return BlocConsumer<ContractRefusalCubit, ContractRefusalState>(
-      listenWhen: (previous, current) =>
-          refusalOutcomeOf(current) != null && previous != current,
+      listenWhen: (_, current) => refusalOutcomeOf(current) != null,
       listener: onStateChanged,
       builder: (context, state) {
         final serviceError = refusalErrorOf(l10n, state.failure);
@@ -116,7 +115,9 @@ class ContractRefusalSheetState extends State<ContractRefusalSheet> {
                       controller: note,
                       enabled: !state.isSending,
                       isRequired: true,
-                      maxLength: contractRefusalNoteMaxLength,
+                      inputFormatters: const [
+                        Utf16LengthInputFormatter(contractRefusalNoteMaxLength),
+                      ],
                       minLines: 3,
                       maxLines: 5,
                       supportText: l10n.contractRefusalNoteCounter(
@@ -161,7 +162,7 @@ class ContractRefusalSheetState extends State<ContractRefusalSheet> {
   }
 }
 
-// The errors that stay in the sheet, with the choice kept (D3).
+// The errors that keep the sheet open, with the choice kept.
 String? refusalErrorOf(AppLocalizations l10n, ContractRefusalFailure? failure) {
   return switch (failure) {
     ContractRefusalFailure.providerUnavailable =>

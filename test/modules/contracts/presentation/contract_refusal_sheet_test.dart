@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_sheet.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
@@ -134,6 +135,60 @@ void main() {
 
     expect(find.text('280/280'), findsOneWidget);
     expect(refuseButton(tester).onPressed, isNotNull);
+  });
+
+  testWidgets('an emoji counts as two, as the back counts it', (tester) async {
+    await openSheet(tester);
+    await tester.tap(find.text('Outro'));
+    await tester.pump();
+
+    await tester.enterText(find.byType(TextField), '${'a' * 270}😀😀😀😀😀😀');
+    await tester.pump();
+
+    expect(find.text('280/280'), findsOneWidget);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text.length, 280);
+    expect(refuseButton(tester).onPressed, isNotNull);
+  });
+
+  testWidgets('"Tentar de novo" sends again, with the note kept', (
+    tester,
+  ) async {
+    final answers = [
+      Completer<Result<ContractRefusalFailure, Contract>>(),
+      Completer<Result<ContractRefusalFailure, Contract>>(),
+    ];
+    var calls = 0;
+    when(() => refuse('c1', any())).thenAnswer((_) => answers[calls++].future);
+    await openSheet(tester);
+    await tester.tap(find.text('Outro'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'Mudei de cidade');
+    await tester.pump();
+    await tester.tap(find.byType(VanepPrimaryButton));
+    await tester.pump();
+    answers[0].complete(const Err(ContractRefusalFailure.unexpected));
+    await tester.pumpAndSettle();
+    expect(find.text('Tentar de novo'), findsOneWidget);
+    expect(find.text('Mudei de cidade'), findsOneWidget);
+
+    await tester.tap(find.text('Tentar de novo'));
+    await tester.pump();
+
+    expect(refuseButton(tester).isLoading, isTrue);
+    expect(find.byType(VanepNoticeBanner), findsNothing);
+    verify(
+      () => refuse(
+        'c1',
+        const ContractRefusal(
+          ContractRefusalReason.other,
+          note: 'Mudei de cidade',
+        ),
+      ),
+    ).called(2);
+    answers[1].complete(Ok(TestContract(token: 'c1')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ContractRefusalSheet), findsNothing);
   });
 
   testWidgets('refusing closes with the contract of the back, no dialog', (

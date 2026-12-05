@@ -53,4 +53,24 @@ void main() {
       VanepPalette.light.action.withValues(alpha: 0.45),
     );
   });
+
+  testWidgets('a destructive button is red, and faded red when disabled', (
+    tester,
+  ) async {
+    await pumpButton(
+      tester,
+      VanepPrimaryButton(
+        label: 'Recusar contrato',
+        onPressed: () {},
+        isDestructive: true,
+      ),
+    );
+
+    final style = styleOf(tester);
+    expect(style.backgroundColor?.resolve({}), VanepPalette.light.danger);
+    expect(
+      style.backgroundColor?.resolve({WidgetState.disabled}),
+      VanepPalette.light.danger.withValues(alpha: 0.45),
+    );
+  });
 }

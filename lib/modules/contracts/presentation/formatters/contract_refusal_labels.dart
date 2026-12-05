@@ -1,7 +1,7 @@
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
 
-// The reason as the person who refuses says it (D16).
+// The reason as the person who refuses says it.
 String refusalReasonLabelOf(
   AppLocalizations l10n,
   ContractRefusalReason reason,
