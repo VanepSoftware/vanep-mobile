@@ -160,8 +160,8 @@ Notas sobre as regras:
 
 ## 7. Fase 7 — Lado do motorista (`feat/VAN-32-m7-driver-signing`)
 
-- [ ] 7.1 Criar a branch a partir da `feat/VAN-32-m6-contract-refusal`
-- [ ] 7.2 Testes de widget primeiro para o detalhe do motorista:
+- [x] 7.1 Criar a branch a partir da `feat/VAN-32-m6-contract-refusal`
+- [x] 7.2 Testes de widget primeiro para o detalhe do motorista:
   - "Aguardando {nome}", com e sem prazo, e "Recusar contrato" com a nota;
   - "Sua vez de assinar", com prazo, chip, "Revisar e assinar" e "Recusar contrato";
   - o indisponível no topo;
@@ -171,8 +171,8 @@ Notas sobre as regras:
   - "Assinaturas" no lugar de "Partes".
 
   Depois implementar, com os textos no ARB
-- [ ] 7.3 Testes primeiro: "Revisar e assinar" do motorista abre a mesma revisão do responsável, com a caixa; o 409 `already_signed` mostra "Você já assinou…" e o detalhe vira finalizando. Depois ligar no `app.dart`
-- [ ] 7.4 Testes primeiro: "Ver alunos da van" abre os alunos da van do `vehicleToken`, ou as vans do motorista quando a van não está na lista. Depois ligar no `app.dart`
+- [x] 7.3 Testes primeiro: "Revisar e assinar" do motorista abre a mesma revisão do responsável, com a caixa; o 409 `already_signed` mostra "Você já assinou…" e o detalhe vira finalizando. Depois ligar no `app.dart`
+- [x] 7.4 Testes primeiro: "Ver alunos da van" abre os alunos da van do `vehicleToken`, ou as vans do motorista quando a van não está na lista. Depois ligar no `app.dart`
 - [ ] 7.5 Rodar `make lint` e `make test`; no aparelho, contra o back local, a pilha inteira:
   - o responsável assina;
   - o motorista recebe o push "Contrato aguardando sua assinatura" e assina;

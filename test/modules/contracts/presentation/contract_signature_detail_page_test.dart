@@ -524,4 +524,151 @@ void main() {
       });
     }
   });
+
+  group('the driver', () {
+    Future<void> pumpDriver(
+      WidgetTester tester,
+      Contract contract, {
+      ContractSigningPhase phase = ContractSigningPhase.none,
+    }) => pumpDetail(
+      tester,
+      contract,
+      phase: phase,
+      viewer: ContractViewer.driver,
+    );
+
+    testWidgets('waits for the client, and may refuse with the note', (
+      tester,
+    ) async {
+      await pumpDriver(
+        tester,
+        contractOf(SignatureStatus.awaitingClient, deadlineAt: deadline),
+      );
+
+      expect(find.text('Aguardando Maria'), findsOneWidget);
+      expect(find.textContaining('. Depois é a sua vez.'), findsOneWidget);
+      expect(find.text('Assina depois de Maria'), findsOneWidget);
+      expect(
+        find.text(
+          'Não tem mais vaga? Recuse agora: Maria recebe o aviso e não assina '
+          'à toa.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Recusar contrato'), findsOneWidget);
+      expect(find.byType(ContractSignatureFooter), findsNothing);
+    });
+
+    testWidgets('before the back sends, the client signs first', (
+      tester,
+    ) async {
+      await pumpDriver(tester, contractOf(SignatureStatus.notSent));
+
+      expect(
+        find.text('Maria assina primeiro. Depois é a sua vez.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('its turn: deadline, chip, review and refuse', (tester) async {
+      await pumpDriver(
+        tester,
+        contractOf(
+          SignatureStatus.awaitingDriver,
+          deadlineAt: deadline,
+          clientSigned: clientSignedAt,
+        ),
+      );
+
+      expect(find.text('Sua vez de assinar'), findsOneWidget);
+      expect(
+        find.textContaining('para confirmar a vaga de Pedro.'),
+        findsOneWidget,
+      );
+      expect(find.text('47 h'), findsOneWidget);
+      expect(find.text('Maria Oliveira assinou'), findsOneWidget);
+      expect(find.text('Recusar contrato'), findsOneWidget);
+      expect(find.text('Assinaturas'), findsOneWidget);
+      expect(find.text('Partes'), findsNothing);
+
+      await tester.tap(find.text('Revisar e assinar'));
+      expect(calls, ['review']);
+    });
+
+    testWidgets('unavailable on top, with nothing to do', (tester) async {
+      await pumpDriver(
+        tester,
+        contractOf(SignatureStatus.notSent),
+        phase: ContractSigningPhase.signingUnavailable,
+      );
+
+      expect(find.text('Assinatura pelo app indisponível'), findsOneWidget);
+      expect(
+        find.text(
+          'A equipe Vanep vai combinar a assinatura deste contrato com as '
+          'duas partes.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(ContractSignatureFooter), findsNothing);
+      expect(find.text('Recusar contrato'), findsNothing);
+    });
+
+    testWidgets('confirming its signature', (tester) async {
+      await pumpDriver(
+        tester,
+        contractOf(
+          SignatureStatus.awaitingDriver,
+          deadlineAt: deadline,
+          clientSigned: clientSignedAt,
+        ),
+        phase: ContractSigningPhase.confirming,
+      );
+
+      expect(find.text('Confirmando sua assinatura'), findsOneWidget);
+      expect(find.text('Abrir a assinatura de novo'), findsOneWidget);
+    });
+
+    testWidgets('finishing, with the note of the route', (tester) async {
+      await pumpDriver(
+        tester,
+        contractOf(
+          SignatureStatus.finishing,
+          clientSigned: clientSignedAt,
+          driverSigned: driverSignedAt,
+        ),
+      );
+
+      expect(find.text('Assinaturas concluídas'), findsOneWidget);
+      expect(
+        find.textContaining('Pedro entra na sua rota quando o contrato'),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.airport_shuttle_outlined), findsOneWidget);
+      expect(find.byType(ContractSignatureFooter), findsNothing);
+    });
+
+    testWidgets('signed, with the students of the van', (tester) async {
+      await pumpDriver(
+        tester,
+        contractOf(
+          SignatureStatus.signed,
+          contractStatus: ContractStatus.signed,
+          clientSigned: clientSignedAt,
+          driverSigned: driverSignedAt,
+          signedPdfSha256: 'sha-signed',
+        ),
+      );
+
+      expect(find.text('Contrato assinado'), findsOneWidget);
+      expect(
+        find.text('Pedro entra na sua rota em 1º de fevereiro de 2027.'),
+        findsOneWidget,
+      );
+      expect(find.text('Você assinou'), findsOneWidget);
+
+      await tester.tap(find.text('Ver alunos da van'));
+      expect(calls, ['van']);
+    });
+  });
 }

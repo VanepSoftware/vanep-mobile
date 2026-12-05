@@ -8,6 +8,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/app.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/core/share/text_sharer.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_accepted_page.dart';
 import 'package:vanep_mobile/modules/contracts/contracts_container.dart';
@@ -33,6 +34,13 @@ import 'package:vanep_mobile/modules/conversations/presentation/cubit/chat_state
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/negotiation_timeline_cubit.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/negotiation_timeline_state.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/pages/chat_page.dart';
+import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_cubit.dart';
+import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_state.dart';
+import 'package:vanep_mobile/modules/driver_van_students/presentation/pages/van_students_page.dart';
+import 'package:vanep_mobile/modules/driver_vans/domain/usecases/list_my_vans.dart';
+import 'package:vanep_mobile/modules/driver_vans/presentation/cubit/driver_vans_cubit.dart';
+import 'package:vanep_mobile/modules/driver_vans/presentation/cubit/driver_vans_state.dart';
+import 'package:vanep_mobile/modules/driver_vans/presentation/pages/driver_vans_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 
@@ -42,6 +50,9 @@ import 'modules/contracts/contracts_fixtures.dart';
 import 'modules/contracts/contracts_mocks.dart';
 import 'modules/conversations/conversations_fixtures.dart';
 import 'modules/conversations/conversations_mocks.dart';
+import 'modules/driver_van_students/driver_van_students_mocks.dart';
+import 'modules/driver_vans/driver_vans_fixtures.dart';
+import 'modules/driver_vans/driver_vans_mocks.dart';
 import 'modules/negotiations/negotiations_fixtures.dart';
 
 void main() {
@@ -715,7 +726,6 @@ void main() {
     expect(detailCanRequestLink, [false]);
     expect(signingCanRequestLink, [false]);
   });
-
   testWidgets(
     'opening a contract as assistant disables signature link requests',
     (tester) async {
@@ -738,4 +748,181 @@ void main() {
       expect(signingCanRequestLink, [false]);
     },
   );
+
+  group('the driver', () {
+    late StreamController<ContractSigningState> signingChanges;
+
+    ContractDetailState signedFor({String? vehicleToken}) =>
+        ContractDetailState(
+          status: ContractDetailStatus.ready,
+          contract: TestContract(
+            token: 'c1',
+            status: ContractStatus.signed,
+            vehicleToken: vehicleToken,
+            items: const [TestContractItem()],
+            signature: TestContractSignature(
+              status: SignatureStatus.signed,
+              clientSignedAt: DateTime(2026, 12, 3, 15, 10),
+              driverSignedAt: DateTime(2026, 12, 4, 8, 42),
+              signedPdfSha256: 'sha-signed',
+            ),
+          ),
+          summary: TestContractSummary(),
+        );
+
+    setUp(() {
+      signingChanges = StreamController<ContractSigningState>.broadcast();
+      getIt
+        ..unregister<ContractSigningCubit>()
+        ..registerFactoryParam<ContractSigningCubit, String, bool?>((
+          _,
+          canRequestLink,
+        ) {
+          signingCanRequestLink.add(canRequestLink);
+          final signing = MockContractSigningCubit();
+          whenListen(
+            signing,
+            signingChanges.stream,
+            initialState: const ContractSigningState(),
+          );
+          when(() => signing.isClosed).thenReturn(false);
+          return signing;
+        });
+    });
+
+    tearDown(() => signingChanges.close());
+
+    Future<void> pumpDriverContract(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(430, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        negotiationRouteHarness(
+          UserType.driver,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  openContract(context, 'c1', viewer: ContractViewer.driver),
+              child: const Text('Abrir'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('signs in the same review, and already signed is said', (
+      tester,
+    ) async {
+      whenListen(
+        cubit,
+        const Stream<ContractDetailState>.empty(),
+        initialState: ContractDetailState(
+          status: ContractDetailStatus.ready,
+          contract: TestContract(
+            token: 'c1',
+            status: ContractStatus.awaitingSignatures,
+            items: const [TestContractItem()],
+            signature: TestContractSignature(
+              status: SignatureStatus.awaitingDriver,
+              clientSignedAt: DateTime(2026, 12, 3, 15, 10),
+              deadlineAt: DateTime.now().add(const Duration(hours: 40)),
+            ),
+          ),
+          summary: TestContractSummary(),
+        ),
+      );
+      registerDocument([]);
+      await pumpDriverContract(tester);
+
+      await tester.tap(find.text('Revisar e assinar'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ContractReviewPage), findsOneWidget);
+      expect(find.byType(Checkbox), findsOneWidget);
+
+      signingChanges.add(
+        const ContractSigningState(
+          status: ContractSigningStatus.failed,
+          issue: ContractSigningIssue.alreadySigned,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ContractReviewPage), findsNothing);
+      verify(cubit.refresh).called(1);
+      expect(
+        find.text(
+          'Você já assinou este contrato. Estamos finalizando; a tela se '
+          'atualiza sozinha.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('"Ver alunos da van" opens the students of the van', (
+      tester,
+    ) async {
+      whenListen(
+        cubit,
+        const Stream<ContractDetailState>.empty(),
+        initialState: signedFor(vehicleToken: testVan.token),
+      );
+      final vans = MockListMyVans();
+      when(vans.call).thenAnswer((_) async => const Ok([testVan]));
+      final students = MockVanStudentsCubit();
+      whenListen(
+        students,
+        const Stream<VanStudentsState>.empty(),
+        initialState: VanStudentsState(),
+      );
+      when(students.load).thenAnswer((_) async {});
+      final opened = <String>[];
+      getIt
+        ..registerFactory<ListMyVans>(() => vans)
+        ..registerFactory<TextSharer>(MockTextSharer.new)
+        ..registerFactoryParam<VanStudentsCubit, String, void>((token, _) {
+          opened.add(token);
+          return students;
+        });
+      await pumpDriverContract(tester);
+
+      await tester.tap(find.text('Ver alunos da van'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.byType(VanStudentsPage), findsOneWidget);
+      expect(opened, [testVan.token]);
+    });
+
+    testWidgets('a van not in the list opens the vans', (tester) async {
+      whenListen(
+        cubit,
+        const Stream<ContractDetailState>.empty(),
+        initialState: signedFor(vehicleToken: 'van-other'),
+      );
+      final vans = MockListMyVans();
+      when(vans.call).thenAnswer((_) async => const Ok([testVan]));
+      final driverVans = MockDriverVansCubit();
+      whenListen(
+        driverVans,
+        const Stream<DriverVansState>.empty(),
+        initialState: const DriverVansState(status: DriverVansStatus.loaded),
+      );
+      when(driverVans.loadVans).thenAnswer((_) async {});
+      getIt
+        ..registerFactory<ListMyVans>(() => vans)
+        ..registerFactory<DriverVansCubit>(() => driverVans);
+      await pumpDriverContract(tester);
+
+      await tester.tap(find.text('Ver alunos da van'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.byType(DriverVansPage), findsOneWidget);
+    });
+  });
 }
+
+class MockVanStudentsCubit extends MockCubit<VanStudentsState>
+    implements VanStudentsCubit {}

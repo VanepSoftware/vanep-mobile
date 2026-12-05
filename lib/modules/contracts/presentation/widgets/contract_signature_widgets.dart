@@ -197,7 +197,7 @@ class ContractSignatureNote extends StatelessWidget {
         ContractSignatureNoteMark.info => Icons.info_outline,
         ContractSignatureNoteMark.help => Icons.help_outline,
         ContractSignatureNoteMark.notifications => Icons.notifications_none,
-        ContractSignatureNoteMark.route => Icons.route_outlined,
+        ContractSignatureNoteMark.route => Icons.airport_shuttle_outlined,
       },
     );
   }
@@ -270,6 +270,6 @@ IconData? iconOfSignatureAction(ContractSignatureAction action) {
     ContractSignatureAction.reopenSigning => Icons.open_in_new,
     ContractSignatureAction.refresh => Icons.refresh,
     ContractSignatureAction.talkToDriver => Icons.chat_bubble_outline,
-    ContractSignatureAction.seeVanStudents => Icons.groups_outlined,
+    ContractSignatureAction.seeVanStudents => Icons.airport_shuttle_outlined,
   };
 }
