@@ -139,6 +139,7 @@ const signatureNotAwaitingCode = 'contract.signature.not_awaiting';
 
 const signatureLinkFailureByCode = {
   'contract.signature.not_sent': SignatureLinkFailure.notSent,
+  'contract.signature.send_failed': SignatureLinkFailure.sendFailed,
   signatureDisabledCode: SignatureLinkFailure.disabled,
   'contract.signature.not_your_turn': SignatureLinkFailure.notYourTurn,
   'contract.signature.already_signed': SignatureLinkFailure.alreadySigned,

@@ -12,6 +12,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_doc
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_send_failure_code.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 
 import '../contracts_json_fixtures.dart';
@@ -149,6 +150,7 @@ void main() {
       final signature = ContractDto.fromJson(contractJson()).signature!;
 
       expect(signature.status, SignatureStatus.awaitingClient);
+      expect(signature.sendFailureCode, isNull);
       expect(signature.sentAt, DateTime.utc(2026, 12, 3, 13, 10, 2, 418));
       expect(signature.clientSignedAt, isNull);
       expect(signature.driverSignedAt, isNull);
@@ -195,6 +197,7 @@ void main() {
     test('reads every status of the back', () {
       const statuses = {
         'NOT_SENT': SignatureStatus.notSent,
+        'SEND_FAILED': SignatureStatus.sendFailed,
         'AWAITING_CLIENT': SignatureStatus.awaitingClient,
         'AWAITING_DRIVER': SignatureStatus.awaitingDriver,
         'FINISHING': SignatureStatus.finishing,
@@ -209,6 +212,37 @@ void main() {
         ).signature!;
         expect(signature.status, value, reason: key);
       }
+    });
+
+    test('reads send failed with INVALID_SIGNER_EMAIL and null deadline', () {
+      final signature = ContractDto.fromJson(
+        contractJson(signature: sendFailedInvalidEmailSignatureJson),
+      ).signature!;
+
+      expect(signature.status, SignatureStatus.sendFailed);
+      expect(
+        signature.sendFailureCode,
+        SignatureSendFailureCode.invalidSignerEmail,
+      );
+      expect(signature.deadlineAt, isNull);
+    });
+
+    test('reads send failed with null or unknown sendFailureCode', () {
+      final generic = ContractDto.fromJson(
+        contractJson(signature: sendFailedGenericSignatureJson),
+      ).signature!;
+      final unknown = ContractDto.fromJson(
+        contractJson(
+          signature: {
+            ...sendFailedGenericSignatureJson,
+            'sendFailureCode': 'NEW_PROVIDER_ERROR',
+          },
+        ),
+      ).signature!;
+
+      expect(generic.status, SignatureStatus.sendFailed);
+      expect(generic.sendFailureCode, isNull);
+      expect(unknown.sendFailureCode, SignatureSendFailureCode.unknown);
     });
 
     test('reads the reasons of a refused contract', () {

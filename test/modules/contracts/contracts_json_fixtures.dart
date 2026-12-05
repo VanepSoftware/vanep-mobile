@@ -75,6 +75,7 @@ Map<String, Object?> contractJson({
 // Shaped like ContractSignatureResponseDTO of the back (VAN-32/7).
 const awaitingClientSignatureJson = <String, Object?>{
   'status': 'AWAITING_CLIENT',
+  'sendFailureCode': null,
   'sentAt': '2026-12-03T13:10:02.418Z',
   'clientSignedAt': null,
   'driverSignedAt': null,
@@ -87,12 +88,39 @@ const awaitingClientSignatureJson = <String, Object?>{
 
 const signedSignatureJson = <String, Object?>{
   'status': 'SIGNED',
+  'sendFailureCode': null,
   'sentAt': '2026-12-03T13:10:02.418Z',
   'clientSignedAt': '2026-12-03T18:10:44.120Z',
   'driverSignedAt': '2026-12-04T11:42:09.731Z',
   'deadlineAt': null,
   'signedPdfSha256':
       '5f1d3c0e9b8a4b7f2c6d1e0a9f8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b',
+  'cancelReason': null,
+  'refusalReason': null,
+  'refusalNote': null,
+};
+
+const sendFailedInvalidEmailSignatureJson = <String, Object?>{
+  'status': 'SEND_FAILED',
+  'sendFailureCode': 'INVALID_SIGNER_EMAIL',
+  'sentAt': null,
+  'clientSignedAt': null,
+  'driverSignedAt': null,
+  'deadlineAt': null,
+  'signedPdfSha256': null,
+  'cancelReason': null,
+  'refusalReason': null,
+  'refusalNote': null,
+};
+
+const sendFailedGenericSignatureJson = <String, Object?>{
+  'status': 'SEND_FAILED',
+  'sendFailureCode': null,
+  'sentAt': null,
+  'clientSignedAt': null,
+  'driverSignedAt': null,
+  'deadlineAt': null,
+  'signedPdfSha256': null,
   'cancelReason': null,
   'refusalReason': null,
   'refusalNote': null,

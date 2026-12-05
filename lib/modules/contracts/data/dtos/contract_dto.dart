@@ -8,6 +8,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_can
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_send_failure_code.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 
 part 'contract_dto.freezed.dart';
@@ -58,6 +59,8 @@ abstract class ContractSignatureDto
     implements ContractSignature {
   const factory ContractSignatureDto({
     @JsonKey(fromJson: readSignatureStatus) SignatureStatus? status,
+    @JsonKey(fromJson: readSendFailureCode)
+    SignatureSendFailureCode? sendFailureCode,
     @JsonKey(fromJson: readOptionalInstant) DateTime? sentAt,
     @JsonKey(fromJson: readOptionalInstant) DateTime? clientSignedAt,
     @JsonKey(fromJson: readOptionalInstant) DateTime? driverSignedAt,

@@ -5,6 +5,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cla
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_send_failure_code.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 
 export 'package:vanep_mobile/core/data/json_readers.dart';
@@ -13,6 +14,9 @@ ContractStatus? readContractStatus(Object? raw) => ContractStatus.fromApi(raw);
 
 SignatureStatus? readSignatureStatus(Object? raw) =>
     SignatureStatus.fromApi(raw);
+
+SignatureSendFailureCode? readSendFailureCode(Object? raw) =>
+    SignatureSendFailureCode.fromApi(raw);
 
 ContractCancelReason? readCancelReason(Object? raw) =>
     ContractCancelReason.fromApi(raw);

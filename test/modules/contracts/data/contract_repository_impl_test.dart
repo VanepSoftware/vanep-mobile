@@ -125,6 +125,11 @@ void main() {
       ),
       (
         409,
+        {'code': 'contract.signature.send_failed'},
+        SignatureLinkFailure.sendFailed,
+      ),
+      (
+        409,
         {'code': 'contract.signature.disabled'},
         SignatureLinkFailure.disabled,
       ),
