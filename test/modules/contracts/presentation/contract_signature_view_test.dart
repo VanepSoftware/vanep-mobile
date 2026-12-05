@@ -5,6 +5,7 @@ import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_send_failure_code.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
@@ -38,6 +39,7 @@ void main() {
 
   TestContract contractOf(
     SignatureStatus? status, {
+    SignatureSendFailureCode? sendFailureCode,
     DateTime? deadlineAt,
     DateTime? clientSigned,
     DateTime? driverSigned,
@@ -63,6 +65,7 @@ void main() {
       signature: hasSignature
           ? TestContractSignature(
               status: status,
+              sendFailureCode: sendFailureCode,
               deadlineAt: deadlineAt,
               clientSignedAt: clientSigned,
               driverSignedAt: driverSigned,
@@ -73,6 +76,15 @@ void main() {
   }
 
   final notSent = contractOf(SignatureStatus.notSent);
+  final sendFailedInvalidEmail = contractOf(
+    SignatureStatus.sendFailed,
+    sendFailureCode: SignatureSendFailureCode.invalidSignerEmail,
+  );
+  final sendFailedGeneric = contractOf(SignatureStatus.sendFailed);
+  final sendFailedUnknown = contractOf(
+    SignatureStatus.sendFailed,
+    sendFailureCode: SignatureSendFailureCode.unknown,
+  );
   final awaitingClient = contractOf(
     SignatureStatus.awaitingClient,
     deadlineAt: deadline,
@@ -172,6 +184,27 @@ void main() {
         driver,
         ContractSigningPhase.signingUnavailable,
         ContractSignatureView.signingUnavailable,
+      ),
+      (
+        'client send failed',
+        sendFailedInvalidEmail,
+        client,
+        ContractSigningPhase.none,
+        ContractSignatureView.sendFailed,
+      ),
+      (
+        'driver send failed',
+        sendFailedGeneric,
+        driver,
+        ContractSigningPhase.none,
+        ContractSignatureView.sendFailed,
+      ),
+      (
+        'send failed overrides stale confirming',
+        sendFailedGeneric,
+        client,
+        ContractSigningPhase.confirming,
+        ContractSignatureView.sendFailed,
       ),
       (
         'client turn',
@@ -328,6 +361,64 @@ void main() {
       expect(view.signatureFooter.primary, ContractSignatureAction.review);
       expect(view.showsRefusal, isFalse);
     });
+
+    test('send failed with invalid email: guidance, no sign button, refusal on', () {
+      final view = viewOf(sendFailedInvalidEmail, client);
+
+      expect(
+        view.signatureCard,
+        const ContractSignatureCardView(
+          tone: ContractSignatureCardTone.attention,
+          mark: ContractSignatureMark.sendFailed,
+          title: 'Não foi possível enviar para assinatura',
+          message:
+              'Um dos e-mails cadastrados não é aceito pelo serviço de '
+              'assinatura digital (evite e-mails com "+"). Atualize o e-mail '
+              'no perfil e fale com o suporte para reenviar o contrato.',
+        ),
+      );
+      expect(view.signatureFooter, const ContractSignatureFooterView());
+      expect(view.showsSignActions, isFalse);
+      expect(view.showsRefusal, isTrue);
+      expect(view.showsAmendmentNote, isFalse);
+      expect(view.signatureLines, [
+        const ContractSignatureLineView(
+          avatarName: 'Maria Oliveira',
+          title: 'Você',
+          mark: ContractSignatureMark.waiting,
+        ),
+        const ContractSignatureLineView(
+          avatarName: 'João Pedro Lima',
+          title: 'João Pedro Lima',
+          mark: ContractSignatureMark.waiting,
+          detail: 'Assina depois de você',
+        ),
+      ]);
+    });
+
+    for (final (label, contract) in [
+      ('null code', sendFailedGeneric),
+      ('unknown code', sendFailedUnknown),
+    ]) {
+      test('send failed ($label): generic notice, no sign button, refusal on', () {
+        final view = viewOf(contract, client);
+
+        expect(
+          view.signatureCard,
+          const ContractSignatureCardView(
+            tone: ContractSignatureCardTone.attention,
+            mark: ContractSignatureMark.sendFailed,
+            title: 'Não foi possível enviar para assinatura',
+            message:
+                'Não foi possível enviar o contrato para assinatura no momento. '
+                'A equipe Vanep já foi avisada e vai resolver o envio.',
+          ),
+        );
+        expect(view.signatureFooter, const ContractSignatureFooterView());
+        expect(view.showsSignActions, isFalse);
+        expect(view.showsRefusal, isTrue);
+      });
+    }
 
     test('confirming: reopen as secondary, the note and no refuse', () {
       final view = viewOf(
@@ -591,6 +682,31 @@ void main() {
       );
       expect(view.showsRefusal, isFalse);
       expect(view.signatureFooter, const ContractSignatureFooterView());
+    });
+
+    test('send failed: attention card, no sign button, refusal on', () {
+      final view = viewOf(sendFailedInvalidEmail, driver);
+
+      expect(view.signatureCard!.tone, ContractSignatureCardTone.attention);
+      expect(view.signatureCard!.mark, ContractSignatureMark.sendFailed);
+      expect(view.signatureCard!.title, 'Não foi possível enviar para assinatura');
+      expect(view.signatureCard!.message, contains('evite e-mails com "+"'));
+      expect(view.signatureFooter, const ContractSignatureFooterView());
+      expect(view.showsSignActions, isFalse);
+      expect(view.showsRefusal, isTrue);
+      expect(view.signatureLines, [
+        const ContractSignatureLineView(
+          avatarName: 'Maria Oliveira',
+          title: 'Maria Oliveira',
+          mark: ContractSignatureMark.waiting,
+        ),
+        const ContractSignatureLineView(
+          avatarName: 'João Pedro Lima',
+          title: 'Você',
+          mark: ContractSignatureMark.waiting,
+          detail: 'Assina depois de Maria',
+        ),
+      ]);
     });
 
     test('your turn: the seat of the students and the hours left', () {

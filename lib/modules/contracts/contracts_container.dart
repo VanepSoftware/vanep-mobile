@@ -50,12 +50,13 @@ void registerContractsDependencies(GetIt getIt) {
     ..registerFactory<DownloadSignedContractDocument>(
       () => DownloadSignedContractDocument(getIt<ContractRepository>()),
     )
-    ..registerFactoryParam<ContractDetailCubit, String, void>(
-      (contractToken, _) => ContractDetailCubit(
+    ..registerFactoryParam<ContractDetailCubit, String, bool?>(
+      (contractToken, canRequestSignatureLink) => ContractDetailCubit(
         contractToken: contractToken,
         findContract: getIt<FindContract>(),
         findContractSummary: getIt<FindContractSummary>(),
         findSignatureLink: getIt<FindSignatureLink>(),
+        canRequestSignatureLink: canRequestSignatureLink ?? true,
       ),
     )
     ..registerFactoryParam<ContractDocumentCubit, String, String>(

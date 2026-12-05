@@ -8,6 +8,7 @@ import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/signature_link_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_link.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_send_failure_code.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
@@ -35,6 +36,7 @@ void main() {
 
   TestContract contractWith(
     SignatureStatus? status, {
+    SignatureSendFailureCode? sendFailureCode,
     DateTime? deadlineAt,
     DateTime? clientSignedAt,
   }) {
@@ -42,6 +44,7 @@ void main() {
       token: 'c1',
       signature: TestContractSignature(
         status: status,
+        sendFailureCode: sendFailureCode,
         deadlineAt: deadlineAt,
         clientSignedAt: clientSignedAt,
       ),
@@ -49,6 +52,11 @@ void main() {
   }
 
   final notSent = contractWith(SignatureStatus.notSent);
+  final sendFailedInvalidEmail = contractWith(
+    SignatureStatus.sendFailed,
+    sendFailureCode: SignatureSendFailureCode.invalidSignerEmail,
+  );
+  final sendFailedGeneric = contractWith(SignatureStatus.sendFailed);
   final awaitingClient = contractWith(
     SignatureStatus.awaitingClient,
     deadlineAt: deadline,
@@ -70,13 +78,17 @@ void main() {
         .thenAnswer((_) async => const Err(SignatureLinkFailure.notSent));
   });
 
-  ContractDetailCubit build({DateTime? at}) => ContractDetailCubit(
+  ContractDetailCubit build({
+    DateTime? at,
+    bool canRequestSignatureLink = true,
+  }) => ContractDetailCubit(
     contractToken: 'c1',
     findContract: findContract,
     findContractSummary: findSummary,
     findSignatureLink: findLink,
     schedules: schedules,
     clock: () => at ?? now,
+    canRequestSignatureLink: canRequestSignatureLink,
   );
 
   void answer(Contract contract) {
@@ -156,6 +168,7 @@ void main() {
     for (final (name, result)
         in <(String, Result<SignatureLinkFailure, SignatureLink>)>[
           ('a link', Ok(SignatureLink(url: Uri.parse('https://x.example/a')))),
+          ('send_failed', const Err(SignatureLinkFailure.sendFailed)),
           ('not_your_turn', const Err(SignatureLinkFailure.notYourTurn)),
           ('not_awaiting', const Err(SignatureLinkFailure.notAwaiting)),
           ('already_signed', const Err(SignatureLinkFailure.alreadySigned)),
@@ -207,6 +220,83 @@ void main() {
         expect(cubit.state.signingPhase, ContractSigningPhase.none);
         async.elapse(const Duration(minutes: 1));
         verify(() => findContract('c1')).called(2);
+        cubit.close();
+      });
+    });
+
+    test('preparing polling stops when sending fails', () {
+      answerInTurn([Ok(notSent), Ok(sendFailedInvalidEmail)]);
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.flushMicrotasks();
+        expect(cubit.state.signingPhase, ContractSigningPhase.preparing);
+
+        async.elapse(second);
+
+        expect(cubit.state.contract, sendFailedInvalidEmail);
+        expect(cubit.state.signingPhase, ContractSigningPhase.none);
+        async.elapse(const Duration(minutes: 2));
+        verify(() => findContract('c1')).called(2);
+        verify(() => findLink('c1')).called(1);
+        cubit.close();
+      });
+    });
+
+    test('send_failed on link probe reloads and stops polling', () {
+      answerInTurn([Ok(notSent), Ok(sendFailedGeneric)]);
+      when(() => findLink('c1'))
+          .thenAnswer((_) async => const Err(SignatureLinkFailure.sendFailed));
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.elapse(const Duration(minutes: 1));
+
+        expect(cubit.state.contract, sendFailedGeneric);
+        expect(cubit.state.signingPhase, ContractSigningPhase.none);
+        verify(() => findContract('c1')).called(2);
+        verify(() => findLink('c1')).called(1);
+        cubit.close();
+      });
+    });
+
+    test('loading send_failed neither asks for the link nor polls', () {
+      answer(sendFailedInvalidEmail);
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.elapse(const Duration(minutes: 2));
+        cubit
+          ..pause()
+          ..resume();
+        async.elapse(const Duration(minutes: 1));
+
+        expect(cubit.state.contract, sendFailedInvalidEmail);
+        expect(cubit.state.signingPhase, ContractSigningPhase.none);
+        verify(() => findContract('c1')).called(1);
+        verifyNever(() => findLink('c1'));
+        cubit.close();
+      });
+    });
+
+    test('never asks for the link as admin even when not sent', () {
+      answer(notSent);
+      fakeAsync((async) {
+        final cubit = build(canRequestSignatureLink: false)..load();
+        async.elapse(const Duration(minutes: 1));
+        cubit.refresh();
+        async.flushMicrotasks();
+
+        expect(cubit.state.signingPhase, ContractSigningPhase.none);
+        verifyNever(() => findLink('c1'));
+        cubit.close();
+      });
+    });
+
+    test('never asks for the link when the contract has no signature', () {
+      answer(TestContract(token: 'c1'));
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.elapse(const Duration(minutes: 1));
+
+        verifyNever(() => findLink('c1'));
         cubit.close();
       });
     });
@@ -303,6 +393,22 @@ void main() {
       cubit.close();
     });
   });
+
+  for (final terminal in [SignatureStatus.signed, SignatureStatus.cancelled]) {
+    test('finishing keeps polling until ${terminal.name} and stops', () {
+      final resolved = contractWith(terminal);
+      answerInTurn([Ok(finishing), Ok(finishing), Ok(resolved)]);
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.elapse(const Duration(seconds: 2));
+
+        expect(cubit.state.contract, resolved);
+        async.elapse(const Duration(minutes: 2));
+        verify(() => findContract('c1')).called(3);
+        cubit.close();
+      });
+    });
+  }
 
   test('the real waits of finishing read at 30 s, 1 min, 1 min 30 s and 2 min 30 s', () {
     answer(finishing);

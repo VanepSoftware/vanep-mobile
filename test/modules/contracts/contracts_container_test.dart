@@ -39,7 +39,16 @@ void main() {
       getIt<DownloadSignedContractDocument>(),
       isA<DownloadSignedContractDocument>(),
     );
-    expect(getIt<ContractDetailCubit>(param1: 'c1').contractToken, 'c1');
+    final detail = getIt<ContractDetailCubit>(param1: 'c1');
+    expect(detail.contractToken, 'c1');
+    expect(detail.canRequestSignatureLink, isTrue);
+    expect(
+      getIt<ContractDetailCubit>(
+        param1: 'c1',
+        param2: false,
+      ).canRequestSignatureLink,
+      isFalse,
+    );
     expect(
       getIt<ContractDocumentCubit>(param1: 'c1', param2: 'abc').version,
       'abc',

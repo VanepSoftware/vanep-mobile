@@ -103,6 +103,7 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
     required this.findSignatureLink,
     this.schedules = const ContractPollingSchedules(),
     DateTime Function()? clock,
+    this.canRequestSignatureLink = true,
   }) : clock = clock ?? DateTime.now,
        super(const ContractDetailState());
 
@@ -117,6 +118,8 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
   final ContractPollingSchedules schedules;
 
   final DateTime Function() clock;
+
+  final bool canRequestSignatureLink;
 
   ContractPollReason? pollReason;
 
@@ -270,7 +273,11 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
     final isNotSent =
         signature?.status == SignatureStatus.notSent &&
         contract?.document?.availability == ContractDocumentAvailability.ready;
-    if (!isNotSent || (hasAskedForLink && !asksForLinkAgain)) return;
+    if (!canRequestSignatureLink ||
+        !isNotSent ||
+        (hasAskedForLink && !asksForLinkAgain)) {
+      return;
+    }
     hasAskedForLink = true;
     asksForLinkAgain = false;
     final failure = (await findSignatureLink(contractToken)).errorOrNull;
