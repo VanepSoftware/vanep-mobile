@@ -65,6 +65,16 @@ void main() {
     );
   });
 
+  testWidgets('a warning outcome is amber', (tester) async {
+    await pumpHeader(tester, VanepOutcomeTone.warning);
+
+    expect(badgeOf(tester).color, VanepPalette.light.warningSurface);
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.block)).color,
+      VanepPalette.light.warningText,
+    );
+  });
+
   testWidgets('the dark theme uses the dark palette', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

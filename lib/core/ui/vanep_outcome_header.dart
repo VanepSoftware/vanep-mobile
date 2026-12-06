@@ -8,7 +8,7 @@ const outcomeIconSize = 36.0;
 
 const outcomeTextMaxWidth = 300.0;
 
-enum VanepOutcomeTone { success, danger }
+enum VanepOutcomeTone { success, warning, danger }
 
 class VanepOutcomeHeader extends StatelessWidget {
   const VanepOutcomeHeader({
@@ -29,6 +29,7 @@ class VanepOutcomeHeader extends StatelessWidget {
     final palette = context.palette;
     final (surface, ink) = switch (tone) {
       VanepOutcomeTone.success => (palette.successSurface, palette.success),
+      VanepOutcomeTone.warning => (palette.warningSurface, palette.warningText),
       VanepOutcomeTone.danger => (palette.dangerSurface, palette.danger),
     };
     return Column(
