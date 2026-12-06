@@ -146,6 +146,32 @@ void main() {
         }
       }
     });
+
+    test('returns null outside sendFailed even with a failure code', () {
+      for (final status in [
+        SignatureStatus.notSent,
+        SignatureStatus.awaitingClient,
+        SignatureStatus.awaitingDriver,
+        SignatureStatus.finishing,
+        SignatureStatus.signed,
+        SignatureStatus.cancelled,
+        null,
+      ]) {
+        for (final viewer in ContractViewer.values) {
+          expect(
+            signatureSendFailureScopeOf(
+              TestContractSignature(
+                status: status,
+                sendFailureCode: SignatureSendFailureCode.invalidClientEmail,
+              ),
+              viewer,
+            ),
+            isNull,
+            reason: '$status $viewer',
+          );
+        }
+      }
+    });
   });
 
   test('hasViewerSigned reads the signing time of the viewer', () {
@@ -160,7 +186,7 @@ void main() {
         TestContractSignature(
           status: SignatureStatus.finishing,
           clientSignedAt: clientSignedAt,
-          driverSignedAt: clientSignedAt,
+          driverSignedAt: driverSignedAt,
         ),
         ContractViewer.driver,
       ),
@@ -184,17 +210,25 @@ void main() {
       }
     });
 
-    test('whoever signed never refuses, whatever the open state', () {
+    test('only the client signed: client cannot refuse, driver still can', () {
+      final signature = TestContractSignature(
+        status: SignatureStatus.awaitingDriver,
+        clientSignedAt: clientSignedAt,
+      );
+      expect(canViewerRefuse(signature, ContractViewer.client), isFalse);
+      expect(canViewerRefuse(signature, ContractViewer.driver), isTrue);
+    });
+
+    test('once both signed, neither party can refuse', () {
       for (final status in [
-        SignatureStatus.notSent,
-        SignatureStatus.sendFailed,
-        SignatureStatus.awaitingClient,
         SignatureStatus.awaitingDriver,
+        SignatureStatus.finishing,
+        SignatureStatus.signed,
       ]) {
         final signature = TestContractSignature(
           status: status,
           clientSignedAt: clientSignedAt,
-          driverSignedAt: clientSignedAt,
+          driverSignedAt: driverSignedAt,
         );
         for (final viewer in ContractViewer.values) {
           expect(
@@ -267,6 +301,21 @@ void main() {
           const TestContractSignature(
             status: SignatureStatus.cancelled,
             cancelReason: ContractCancelReason.adminCancelled,
+          ),
+        ),
+        isNull,
+      );
+      expect(
+        missedDeadlineParty(
+          const TestContractSignature(status: SignatureStatus.awaitingClient),
+        ),
+        isNull,
+      );
+      expect(
+        missedDeadlineParty(
+          TestContractSignature(
+            status: SignatureStatus.awaitingDriver,
+            clientSignedAt: clientSignedAt,
           ),
         ),
         isNull,

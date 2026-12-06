@@ -3,8 +3,11 @@ enum ContractRefusalFailure {
   notAwaiting,
   providerUnavailable,
   disabled,
+  reasonNotAllowed,
   noteRequired,
   noteTooLong,
+  notFound,
+  forbidden,
   network,
   unexpected,
 }

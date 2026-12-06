@@ -20,10 +20,11 @@ bool isViewerTurn(ContractSignature signature, ContractViewer viewer) =>
 bool hasSignatureSendFailed(ContractSignature? signature) =>
     signature?.status == SignatureStatus.sendFailed;
 
-SignatureSendFailureScope signatureSendFailureScopeOf(
+SignatureSendFailureScope? signatureSendFailureScopeOf(
   ContractSignature signature,
   ContractViewer viewer,
 ) {
+  if (signature.status != SignatureStatus.sendFailed) return null;
   return switch (signature.sendFailureCode) {
     SignatureSendFailureCode.invalidClientEmail =>
       viewer == ContractViewer.client
