@@ -221,7 +221,7 @@ Notas sobre as regras:
 
 ## 10. Fase 10 — Tela própria do contrato assinado (`feat/VAN-32-m10-contract-signed-screen`)
 
-- [ ] 10.1 Criar a branch a partir da `feat/VAN-32-m9-contract-blocked-screens`
-- [ ] 10.2 Testes primeiro para o mapeador `ContractSignedView` (início, outra parte de cada lado, assinaturas em ordem, resumo curto, assinado sem os horários e sem o PDF assinado, `null` fora do `signed`) e para a página (X, "Ver contrato completo", PDF e a ação de cada lado). Depois implementar a tela própria (D12c), tirando do detalhe o card verde, "Ver alunos da van" do rodapé da assinatura e a nota de aditivo no assinado
-- [ ] 10.3 Rodar `make lint` e `make test`; testar no aparelho/emulador o contrato assinado nos dois perfis; parar para revisão (R27a)
+- [x] 10.1 Criar a branch a partir da `feat/VAN-32-m9-contract-blocked-screens`
+- [x] 10.2 Testes primeiro para o mapeador `ContractSignedView` (início, outra parte de cada lado, assinaturas em ordem, resumo curto, assinado sem os horários e sem o PDF assinado, `null` fora do `signed`) e para a página (X, "Ver contrato completo", PDF e a ação de cada lado). Depois implementar a tela própria (D12c), tirando do detalhe o card verde, "Ver alunos da van" do rodapé da assinatura e a nota de aditivo no assinado
+- [x] 10.3 Rodar `make lint` e `make test`; testar no aparelho/emulador o contrato assinado nos dois perfis; parar para revisão (R27a)
 - [ ] 10.4 Abrir o PR (só depois de aprovação explícita)
