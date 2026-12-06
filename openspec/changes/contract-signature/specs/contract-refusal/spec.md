@@ -58,7 +58,7 @@ Ao tocar em "Recusar contrato", a folha SHALL mostrar um spinner no botão e nã
 #### Scenario: Recusa aceita
 
 - **WHEN** o responsável recusa com "Encontrei outro transporte" e o back responde 200 com o contrato `CANCELLED`
-- **THEN** a folha fecha e a tela mostra "Contrato cancelado" com "Você recusou o contrato. Motivo: Encontrei outro transporte."
+- **THEN** a folha fecha e a tela mostra "Contrato cancelado" com o card do motivo: "Você recusou o contrato" e "Encontrei outro transporte"
 
 ### Requirement: Serviço fora ou sem conexão
 

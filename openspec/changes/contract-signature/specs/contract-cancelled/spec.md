@@ -42,7 +42,7 @@ Só o caso "cancelado depois de assinado" tem, entre o resumo e o card azul, a l
 O card do motivo SHALL dizer quem cancelou e por quê, como informação principal da tela, com o sinal, o título e a caixinha da tabela do design D12:
 
 - a outra parte recusou: o avatar da outra parte e "{primeiro nome} recusou o contrato" (para o responsável, com "Seu motorista" embaixo), e a caixinha com o motivo como quem recusou escolheu;
-- você recusou: sem sinal, "Você recusou o contrato" e a caixinha com o seu motivo;
+- você recusou: o seu avatar, "Você recusou o contrato" e a caixinha com o seu motivo;
 - prazo: `timer_off` e "Você não assinou no prazo" ou "{primeiro nome} não assinou no prazo", sem caixinha;
 - vaga já preenchida: `event_seat`, "A vaga de {alunos} já foi preenchida" e a caixinha "{alunos} já tem outro contrato assinado para os mesmos dias e trechos.";
 - equipe Vanep: a marca da Vanep e "A equipe Vanep cancelou o contrato", sem caixinha;
@@ -58,7 +58,7 @@ Na recusa com `OTHER`, o card SHALL NOT ter caixinha: o texto do "Outro" só a V
 #### Scenario: A própria recusa
 
 - **WHEN** o responsável abre um contrato com `clientRefused` e `foundAnotherTransport`
-- **THEN** o card do motivo mostra "Você recusou o contrato" e "Encontrei outro transporte", sem avatar
+- **THEN** o card do motivo mostra o avatar de "Maria Oliveira", "Você recusou o contrato" e "Encontrei outro transporte"
 
 #### Scenario: Recusa por outro motivo
 

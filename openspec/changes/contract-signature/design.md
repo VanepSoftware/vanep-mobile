@@ -348,8 +348,8 @@ Decisão do dono (04/12/2026): o layout da `resp-estudo-as-14` vale para todo co
 
   | Caso | Sinal | Título | Caixinha |
   |---|---|---|---|
-  | A outra parte recusou | avatar com as iniciais do nome completo | "{primeiro nome} recusou o contrato"; para o responsável, "Seu motorista" embaixo | o motivo como quem recusou escolheu na folha (D16, "Recusa, motivos"); em `OTHER`, sem caixinha |
-  | Você recusou | nenhum | "Você recusou o contrato" | o seu motivo, como na folha; em `OTHER`, sem caixinha |
+  | A outra parte recusou | avatar com as iniciais do nome completo da outra parte | "{primeiro nome} recusou o contrato"; para o responsável, "Seu motorista" embaixo | o motivo como quem recusou escolheu na folha (D16, "Recusa, motivos"); em `OTHER`, sem caixinha |
+  | Você recusou | avatar com as iniciais do seu nome completo, como o da outra parte | "Você recusou o contrato" | o seu motivo, como na folha; em `OTHER`, sem caixinha |
   | O seu prazo terminou | `timer_off` | "Você não assinou no prazo" | nenhuma |
   | O prazo da outra parte terminou | `timer_off` | "{primeiro nome} não assinou no prazo" | nenhuma |
   | Vaga já preenchida | `event_seat` | "A vaga de {alunos} já foi preenchida" (plural: "As vagas de {alunos} já foram preenchidas") | "{alunos} já tem outro contrato assinado para os mesmos dias e trechos." |
