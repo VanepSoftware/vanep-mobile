@@ -214,17 +214,26 @@ void main() {
       }
     });
 
-    test('reads send failed with INVALID_SIGNER_EMAIL and null deadline', () {
-      final signature = ContractDto.fromJson(
-        contractJson(signature: sendFailedInvalidEmailSignatureJson),
-      ).signature!;
+    test('reads send failed with each email failure code and null deadline', () {
+      const codes = {
+        'INVALID_CLIENT_EMAIL': SignatureSendFailureCode.invalidClientEmail,
+        'INVALID_DRIVER_EMAIL': SignatureSendFailureCode.invalidDriverEmail,
+        'INVALID_SIGNER_EMAIL': SignatureSendFailureCode.invalidSignerEmail,
+      };
+      for (final MapEntry(:key, :value) in codes.entries) {
+        final signature = ContractDto.fromJson(
+          contractJson(
+            signature: {
+              ...sendFailedInvalidEmailSignatureJson,
+              'sendFailureCode': key,
+            },
+          ),
+        ).signature!;
 
-      expect(signature.status, SignatureStatus.sendFailed);
-      expect(
-        signature.sendFailureCode,
-        SignatureSendFailureCode.invalidSignerEmail,
-      );
-      expect(signature.deadlineAt, isNull);
+        expect(signature.status, SignatureStatus.sendFailed, reason: key);
+        expect(signature.sendFailureCode, value, reason: key);
+        expect(signature.deadlineAt, isNull, reason: key);
+      }
     });
 
     test('reads send failed with null or unknown sendFailureCode', () {
