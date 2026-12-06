@@ -211,12 +211,12 @@ Notas sobre as regras:
 
 ## 9. Fase 9 — Telas exclusivas de falha e bloqueio (`feat/VAN-32-m9-contract-blocked-screens`)
 
-- [ ] 9.1 Criar a branch a partir da `feat/VAN-32-m8-contract-cancelled`
-- [ ] 9.2 Testes primeiro para o mapeador `ContractBlockedView` cobrindo os 5 casos (`yourEmailInvalid`, `otherPartyPending`, `sendFailedTechnical`, `documentFailed`, `signingUnavailable`) nos dois papéis, e-mail literal da sessão e fallback sem e-mail. Depois implementar
-- [ ] 9.3 Testes de widget primeiro para `ContractBlockedBody`, `ContractBlockedFooter`, `ContractDetailPage` (incluindo "Ver contrato" somente leitura, "Ver dados pessoais", "Suporte Vanep", "Atualizar status" e "Recusar contrato"). Depois implementar com `VanepOutcomeHeader(tone: warning)`, `VanepNoticeBanner`, `VanepTimeline`, `VanepMenuCard`, `VanepBottomBar` e textos pt/en no ARB
-- [ ] 9.4 Testes primeiro no `app.dart` ligando `onOpenPersonalData`, `onTalkToVanep`, `onOpenReadOnlyContract` e `viewerEmail` vindo do `AuthCubit`
-- [ ] 9.5 Bloquear e-mails com `+` na entrada (cadastro, troca de e-mail em Dados pessoais e cadastro de assistente) e manter copy genérica em `yourEmailInvalid`, com testes unitários e de cubit/widget
-- [ ] 9.6 Rodar `make lint` e `make test`; testar no aparelho/emulador os 5 estados de bloqueio nos dois perfis; parar para revisão (R27a)
+- [x] 9.1 Criar a branch a partir da `feat/VAN-32-m8-contract-cancelled`
+- [x] 9.2 Testes primeiro para o mapeador `ContractBlockedView` cobrindo os 5 casos (`yourEmailInvalid`, `otherPartyPending`, `sendFailedTechnical`, `documentFailed`, `signingUnavailable`) nos dois papéis, e-mail literal da sessão e fallback sem e-mail. Depois implementar
+- [x] 9.3 Testes de widget primeiro para `ContractBlockedBody`, `ContractBlockedFooter`, `ContractDetailPage` (incluindo "Ver contrato" somente leitura, "Ver dados pessoais", "Suporte Vanep", "Atualizar status" e "Recusar contrato"). Depois implementar com `VanepOutcomeHeader(tone: warning)`, `VanepNoticeBanner`, `VanepTimeline`, `VanepMenuCard`, `VanepBottomBar` e textos pt/en no ARB
+- [x] 9.4 Testes primeiro no `app.dart` ligando `onOpenPersonalData`, `onTalkToVanep`, `onOpenReadOnlyContract` e `viewerEmail` vindo do `AuthCubit`
+- [x] 9.5 Bloquear e-mails com `+` na entrada (cadastro, troca de e-mail em Dados pessoais e cadastro de assistente) e manter copy genérica em `yourEmailInvalid`, com testes unitários e de cubit/widget
+- [x] 9.6 Rodar `make lint` e `make test`; testar no aparelho/emulador os 5 estados de bloqueio nos dois perfis; parar para revisão (R27a)
 - [ ] 9.7 Abrir o PR (só depois de aprovação explícita)
 
 ## 10. Fase 10 — Tela própria do contrato assinado (`feat/VAN-32-m10-contract-signed-screen`)
