@@ -15,14 +15,14 @@ class VanepOutcomeHeader extends StatelessWidget {
     required this.icon,
     required this.tone,
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     super.key,
   });
 
   final IconData icon;
   final VanepOutcomeTone tone;
   final String title;
-  final String subtitle;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -49,15 +49,17 @@ class VanepOutcomeHeader extends StatelessWidget {
             style: context.typography.heading,
           ),
         ),
-        const SizedBox(height: 10),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: outcomeTextMaxWidth),
-          child: Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: context.typography.cardSubtitle.copyWith(fontSize: 14),
+        if (subtitle case final subtitle?) ...[
+          const SizedBox(height: 10),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: outcomeTextMaxWidth),
+            child: Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: context.typography.cardSubtitle.copyWith(fontSize: 14),
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

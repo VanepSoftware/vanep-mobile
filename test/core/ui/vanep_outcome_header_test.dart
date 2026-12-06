@@ -45,6 +45,23 @@ void main() {
     );
   });
 
+  testWidgets('the subtitle is optional', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: VanepOutcomeHeader(
+            icon: Icons.task_alt,
+            tone: VanepOutcomeTone.success,
+            title: 'Contrato assinado!',
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Contrato assinado!'), findsOneWidget);
+    expect(find.byType(Text), findsOneWidget);
+  });
+
   testWidgets('a danger outcome is red', (tester) async {
     await pumpHeader(tester, VanepOutcomeTone.danger);
 

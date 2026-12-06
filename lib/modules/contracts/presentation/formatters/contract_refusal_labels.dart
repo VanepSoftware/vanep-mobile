@@ -21,28 +21,3 @@ String refusalReasonLabelOf(
     ContractRefusalReason.other => l10n.contractRefusalReasonOther,
   };
 }
-
-// The reason as the other party reads it ("encontrou outro transporte"), the
-// same words the back's notice uses. "Other" has none.
-String? refusalReasonVoiceOf(
-  AppLocalizations l10n,
-  ContractRefusalReason reason,
-) {
-  return switch (reason) {
-    ContractRefusalReason.foundAnotherTransport =>
-      l10n.contractRefusalVoiceFoundAnotherTransport,
-    ContractRefusalReason.noLongerNeeded =>
-      l10n.contractRefusalVoiceNoLongerNeeded,
-    ContractRefusalReason.disagreeWithTerms =>
-      l10n.contractRefusalVoiceDisagreeWithTerms,
-    ContractRefusalReason.noSeats => l10n.contractRefusalVoiceNoSeats,
-    ContractRefusalReason.cannotServeRoute =>
-      l10n.contractRefusalVoiceCannotServeRoute,
-    ContractRefusalReason.wrongContractData =>
-      l10n.contractRefusalVoiceWrongContractData,
-    ContractRefusalReason.other => null,
-  };
-}
-
-String capitalizedFirst(String text) =>
-    text.isEmpty ? text : '${text[0].toUpperCase()}${text.substring(1)}';

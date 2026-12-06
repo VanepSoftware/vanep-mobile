@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
-import 'package:vanep_mobile/core/ui/vanep_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_info_row.dart';
 import 'package:vanep_mobile/core/ui/vanep_initial_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_menu_card.dart';
@@ -39,15 +38,9 @@ class ContractCancelledBody extends StatelessWidget {
           icon: Icons.block,
           tone: VanepOutcomeTone.danger,
           title: l10n.contractCancelledTitle,
-          subtitle: view.subtitle,
         ),
         const SizedBox(height: 22),
-        VanepNoticeBanner(
-          tone: VanepNoticeTone.danger,
-          icon: Icons.gpp_bad_outlined,
-          title: l10n.contractCancelledInvalidTitle,
-          message: view.validityMessage,
-        ),
+        ContractCancelledReasonCard(reason: view.reason),
         const SizedBox(height: cancelledSectionSpacing),
         VanepSection(
           title: l10n.contractSignaturesTitle,
@@ -97,12 +90,6 @@ class ContractCancelledBody extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    VanepChip(
-                      label: l10n.contractStatusCancelled,
-                      background: palette.dangerSurface,
-                      foreground: palette.danger,
-                    ),
                   ],
                 ),
                 Divider(height: 24, color: palette.divider),
@@ -132,6 +119,162 @@ class ContractCancelledBody extends StatelessWidget {
           message: view.nextStep,
         ),
       ],
+    );
+  }
+}
+
+const double reasonMarkSize = 44;
+
+class ContractCancelledReasonCard extends StatelessWidget {
+  const ContractCancelledReasonCard({required this.reason, super.key});
+
+  final ContractCancelledReasonView reason;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final typography = context.typography;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: palette.dangerSurface,
+        border: Border.all(color: palette.dangerBorder),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              ExcludeSemantics(
+                child: ContractCancelledReasonSign(
+                  mark: reason.mark,
+                  personName: reason.personName,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      reason.title,
+                      style: typography.cardTitle.copyWith(fontSize: 16),
+                    ),
+                    if (reason.caption case final caption?)
+                      Text(caption, style: typography.cardSubtitle),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (reason.reason case final text?) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: palette.card,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                text,
+                style: typography.body.copyWith(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  height: 1.5,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Divider(height: 1, color: palette.dangerBorder),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Icon(Icons.gpp_bad_outlined, size: 18, color: palette.danger),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  reason.validity,
+                  style: typography.cardSubtitle.copyWith(
+                    color: palette.dangerText,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ContractCancelledReasonSign extends StatelessWidget {
+  const ContractCancelledReasonSign({
+    required this.mark,
+    this.personName,
+    super.key,
+  });
+
+  final ContractCancelledReasonMark mark;
+  final String? personName;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return switch (mark) {
+      ContractCancelledReasonMark.person => VanepInitialAvatar(
+        name: personName ?? '',
+        seed: personName ?? '',
+        size: reasonMarkSize,
+      ),
+      ContractCancelledReasonMark.vanep => Container(
+        width: reasonMarkSize,
+        height: reasonMarkSize,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: palette.action,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          'V',
+          style: context.typography.cardTitle.copyWith(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: palette.onAction,
+          ),
+        ),
+      ),
+      ContractCancelledReasonMark.deadline => const ContractCancelledReasonIcon(
+        icon: Icons.timer_off_outlined,
+      ),
+      ContractCancelledReasonMark.seat => const ContractCancelledReasonIcon(
+        icon: Icons.event_seat_outlined,
+      ),
+      ContractCancelledReasonMark.unknown => const ContractCancelledReasonIcon(
+        icon: Icons.block,
+      ),
+    };
+  }
+}
+
+class ContractCancelledReasonIcon extends StatelessWidget {
+  const ContractCancelledReasonIcon({required this.icon, super.key});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Container(
+      width: reasonMarkSize,
+      height: reasonMarkSize,
+      decoration: BoxDecoration(
+        color: palette.card,
+        shape: BoxShape.circle,
+        border: Border.all(color: palette.dangerBorder),
+      ),
+      child: Icon(icon, size: 22, color: palette.danger),
     );
   }
 }

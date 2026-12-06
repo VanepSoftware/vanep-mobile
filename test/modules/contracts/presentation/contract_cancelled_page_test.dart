@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:vanep_mobile/core/ui/vanep_chip.dart';
+import 'package:vanep_mobile/core/ui/vanep_initial_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'package:vanep_mobile/core/ui/vanep_outcome_header.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
@@ -19,6 +19,7 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detai
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_cancelled_widgets.dart';
 
 import '../../../core/ui/localized_harness.dart';
 import '../contracts_fixtures.dart';
@@ -145,15 +146,28 @@ void main() {
     expect(header.icon, Icons.block);
     expect(header.tone, VanepOutcomeTone.danger);
     expect(header.title, 'Contrato cancelado');
+    expect(header.subtitle, isNull);
+    final card = find.byType(ContractCancelledReasonCard);
     expect(
-      header.subtitle,
-      'João recusou o contrato. Motivo: não há mais vaga na van.',
+      find.descendant(of: card, matching: find.byType(VanepInitialAvatar)),
+      findsOneWidget,
     );
-    expect(find.text('Este contrato não tem validade'), findsOneWidget);
     expect(
-      find.text(
-        'A assinatura eletrônica foi encerrada e nenhuma das partes pode mais '
-        'assinar.',
+      find.descendant(of: card, matching: find.text('João recusou o contrato')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.text('Seu motorista')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.text('Não tenho mais vaga')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.text('Este contrato não vale para nenhuma das partes.'),
       ),
       findsOneWidget,
     );
@@ -162,14 +176,14 @@ void main() {
     expect(timelineLabels(tester), [
       'Aceite da proposta',
       'Sua assinatura',
-      'João recusou · Não há mais vaga na van',
+      'João recusou',
     ]);
     expect(find.text('01/12 às 10:12'), findsOneWidget);
     expect(find.text('03/12 às 15:10'), findsOneWidget);
     expect(find.text('Resumo do contrato'), findsOneWidget);
     expect(find.text('João Pedro Lima'), findsOneWidget);
     expect(find.text('Master · QJK2D87'), findsOneWidget);
-    expect(find.widgetWithText(VanepChip, 'Cancelado'), findsOneWidget);
+    expect(find.text('Cancelado'), findsNothing);
     expect(find.text('Valor'), findsOneWidget);
     expect(find.text('Aluno'), findsOneWidget);
     expect(find.text('Pedro Oliveira · Colégio Delta'), findsOneWidget);
@@ -192,7 +206,7 @@ void main() {
       findsOneWidget,
     );
     final top = tester.getTopLeft(find.byType(VanepOutcomeHeader)).dy;
-    final red = tester.getTopLeft(find.text('Este contrato não tem validade'));
+    final red = tester.getTopLeft(card);
     final signatures = tester.getTopLeft(find.text('Assinaturas'));
     final summary = tester.getTopLeft(find.text('Resumo do contrato'));
     final next = tester.getTopLeft(find.byType(VanepNoticeBanner).last);
@@ -230,7 +244,9 @@ void main() {
 
     expect(find.text('Maria Oliveira'), findsOneWidget);
     expect(find.text('Responsável'), findsOneWidget);
-    expect(find.widgetWithText(VanepChip, 'Cancelado'), findsOneWidget);
+    expect(find.text('Maria recusou o contrato'), findsOneWidget);
+    expect(find.text('Seu motorista'), findsNothing);
+    expect(find.text('Encontrei outro transporte'), findsOneWidget);
     expect(
       find.text('A vaga de Pedro na sua van continua livre.'),
       findsOneWidget,
@@ -246,7 +262,7 @@ void main() {
     );
   });
 
-  testWidgets('cancelled after signing: own text and the signed PDF', (
+  testWidgets('cancelled after signing: no longer valid, and the signed PDF', (
     tester,
   ) async {
     await pumpCancelled(
@@ -259,9 +275,10 @@ void main() {
       ),
     );
 
-    expect(find.text('A equipe Vanep cancelou este contrato.'), findsOneWidget);
+    expect(find.text('A equipe Vanep cancelou o contrato'), findsOneWidget);
+    expect(find.text('V'), findsOneWidget);
     expect(
-      find.text('Ele não vale mais para nenhuma das partes.'),
+      find.text('Este contrato não vale mais para nenhuma das partes.'),
       findsOneWidget,
     );
     expect(timelineLabels(tester).last, 'Cancelado pela equipe Vanep');
@@ -279,6 +296,40 @@ void main() {
     await tester.pump();
 
     expect(calls, ['pdf sha-signed']);
+  });
+
+  testWidgets('your own refusal shows your avatar, and "Outro" no reason box', (
+    tester,
+  ) async {
+    await pumpCancelled(
+      tester,
+      cancelled(
+        ContractCancelReason.clientRefused,
+        refusal: ContractRefusalReason.other,
+      ),
+    );
+
+    final card = find.byType(ContractCancelledReasonCard);
+    expect(
+      find.descendant(of: card, matching: find.byType(Text)),
+      findsNWidgets(3),
+    );
+    expect(find.text('Você recusou o contrato'), findsOneWidget);
+    expect(
+      find.descendant(of: card, matching: find.byType(VanepInitialAvatar)),
+      findsOneWidget,
+    );
+    expect(find.descendant(of: card, matching: find.text('M')), findsOneWidget);
+  });
+
+  testWidgets('a deadline shows its icon, with no reason box', (tester) async {
+    await pumpCancelled(
+      tester,
+      cancelled(ContractCancelReason.signatureExpired),
+    );
+
+    expect(find.text('Você não assinou no prazo'), findsNWidgets(2));
+    expect(find.byIcon(Icons.timer_off_outlined), findsOneWidget);
   });
 
   testWidgets('each button hands its action to the app', (tester) async {

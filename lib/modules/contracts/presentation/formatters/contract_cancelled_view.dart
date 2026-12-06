@@ -28,6 +28,11 @@ enum ContractCancelledCase {
   unknown,
 }
 
+// What stands beside the title of the reason card: the avatar of whoever
+// refused, you included, an icon for a deadline, a seat or an unknown reason,
+// or the Vanep mark.
+enum ContractCancelledReasonMark { person, deadline, seat, vanep, unknown }
+
 enum ContractCancelledLineMark { done, failed, notReached }
 
 enum ContractCancelledNextMark { search, info, quote, vans, seat, support }
@@ -61,11 +66,48 @@ class ContractCancelledLineView extends Equatable {
   List<Object?> get props => [label, mark, detail, isEmphasized];
 }
 
+// The main information of the page: who cancelled and why, and that the
+// contract no longer binds anyone.
+class ContractCancelledReasonView extends Equatable {
+  const ContractCancelledReasonView({
+    required this.title,
+    required this.validity,
+    required this.mark,
+    this.personName,
+    this.caption,
+    this.reason,
+  });
+
+  final ContractCancelledReasonMark mark;
+
+  // Whoever refused, for the avatar of the person mark.
+  final String? personName;
+
+  final String title;
+
+  final String? caption;
+
+  // The reason as the person who refused picked it, or the taken seat. The
+  // text of "Outro" only the Vanep team reads, so it has none.
+  final String? reason;
+
+  final String validity;
+
+  @override
+  List<Object?> get props => [
+    mark,
+    personName,
+    title,
+    caption,
+    reason,
+    validity,
+  ];
+}
+
 class ContractCancelledView extends Equatable {
   const ContractCancelledView({
     required this.cancelledCase,
-    required this.subtitle,
-    required this.validityMessage,
+    required this.reason,
     required this.lines,
     required this.partyName,
     required this.partyCaption,
@@ -78,9 +120,7 @@ class ContractCancelledView extends Equatable {
 
   final ContractCancelledCase cancelledCase;
 
-  final String subtitle;
-
-  final String validityMessage;
+  final ContractCancelledReasonView reason;
 
   final List<ContractCancelledLineView> lines;
 
@@ -102,8 +142,7 @@ class ContractCancelledView extends Equatable {
   @override
   List<Object?> get props => [
     cancelledCase,
-    subtitle,
-    validityMessage,
+    reason,
     lines,
     partyName,
     partyCaption,
@@ -159,16 +198,13 @@ ContractCancelledView? contractCancelledViewOf(
   final vehicle = summary?.vehicle;
   return ContractCancelledView(
     cancelledCase: cancelledCase,
-    subtitle: cancelledSubtitleOf(
+    reason: cancelledReasonOf(
       l10n,
       cancelledCase: cancelledCase,
       contract: contract,
       signature: signature,
       viewer: viewer,
     ),
-    validityMessage: afterSigning
-        ? l10n.contractCancelledAfterSigningMessage
-        : l10n.contractCancelledInvalidMessage,
     lines: cancelledLinesOf(
       l10n,
       contract: contract,
@@ -194,53 +230,67 @@ ContractCancelledView? contractCancelledViewOf(
   );
 }
 
-String cancelledSubtitleOf(
+ContractCancelledReasonView cancelledReasonOf(
   AppLocalizations l10n, {
   required ContractCancelledCase cancelledCase,
   required Contract contract,
   required ContractSignature signature,
   required ContractViewer viewer,
 }) {
-  final other = otherPartyOf(viewer);
-  final otherFirstName = firstNameOf(partyNameOf(contract, other));
-  final reason = signature.refusalReason;
-  return switch (cancelledCase) {
-    ContractCancelledCase.otherRefused => switch (reason == null
-        ? null
-        : refusalReasonVoiceOf(l10n, reason)) {
-      final voice? => l10n.contractCancelledOtherRefused(otherFirstName, voice),
-      null => l10n.contractCancelledOtherRefusedNoReason(otherFirstName),
-    },
-    ContractCancelledCase.youRefused =>
-      reason == null || reason == ContractRefusalReason.other
-          ? l10n.contractCancelledYouRefusedNoReason
-          : l10n.contractCancelledYouRefused(
-              refusalReasonLabelOf(l10n, reason),
-            ),
-    ContractCancelledCase.yourDeadline => l10n.contractCancelledYourDeadline,
-    ContractCancelledCase.otherDeadline => l10n.contractCancelledOtherDeadline(
-      otherFirstName,
-    ),
-    ContractCancelledCase.slotTaken => l10n.contractCancelledSlotTaken(
-      contract.items.length,
-      contractStudentsOf(l10n, contract),
-    ),
-    ContractCancelledCase.byVanep => switch (turnAtCancellationOf(signature)) {
-      null => l10n.contractCancelledByVanep,
-      final party when party == viewer =>
-        l10n.contractCancelledByVanepBeforeYou,
-      ContractViewer.driver => l10n.contractCancelledByVanepBeforeDriver,
-      ContractViewer.client => l10n.contractCancelledByVanepBeforeClient,
-    },
-    ContractCancelledCase.unknown => l10n.contractCancelledUnknown,
+  final otherName = partyNameOf(contract, otherPartyOf(viewer));
+  final otherFirstName = firstNameOf(otherName);
+  final refusal = switch (signature.refusalReason) {
+    null || ContractRefusalReason.other => null,
+    final reason => refusalReasonLabelOf(l10n, reason),
   };
-}
-
-// Who was to sign when the contract fell: the client signs first.
-ContractViewer? turnAtCancellationOf(ContractSignature signature) {
-  if (signature.clientSignedAt == null) return ContractViewer.client;
-  if (signature.driverSignedAt == null) return ContractViewer.driver;
-  return null;
+  final validity = wasCancelledAfterSigning(signature)
+      ? l10n.contractCancelledNoLongerValid
+      : l10n.contractCancelledNotValid;
+  final count = contract.items.length;
+  final students = contractStudentsOf(l10n, contract);
+  return switch (cancelledCase) {
+    ContractCancelledCase.otherRefused => ContractCancelledReasonView(
+      mark: ContractCancelledReasonMark.person,
+      personName: otherName,
+      title: l10n.contractCancelledReasonPartyRefused(otherFirstName),
+      caption: viewer == ContractViewer.client ? l10n.contractYourDriver : null,
+      reason: refusal,
+      validity: validity,
+    ),
+    ContractCancelledCase.youRefused => ContractCancelledReasonView(
+      mark: ContractCancelledReasonMark.person,
+      personName: partyNameOf(contract, viewer),
+      title: l10n.contractCancelledReasonYouRefused,
+      reason: refusal,
+      validity: validity,
+    ),
+    ContractCancelledCase.yourDeadline => ContractCancelledReasonView(
+      mark: ContractCancelledReasonMark.deadline,
+      title: l10n.contractCancelledStepYouMissed,
+      validity: validity,
+    ),
+    ContractCancelledCase.otherDeadline => ContractCancelledReasonView(
+      mark: ContractCancelledReasonMark.deadline,
+      title: l10n.contractCancelledStepPartyMissed(otherFirstName),
+      validity: validity,
+    ),
+    ContractCancelledCase.slotTaken => ContractCancelledReasonView(
+      mark: ContractCancelledReasonMark.seat,
+      title: l10n.contractCancelledReasonSeatTaken(count, students),
+      reason: l10n.contractCancelledSlotTaken(count, students),
+      validity: validity,
+    ),
+    ContractCancelledCase.byVanep => ContractCancelledReasonView(
+      mark: ContractCancelledReasonMark.vanep,
+      title: l10n.contractCancelledReasonByVanep,
+      validity: validity,
+    ),
+    ContractCancelledCase.unknown => ContractCancelledReasonView(
+      mark: ContractCancelledReasonMark.unknown,
+      title: l10n.contractCancelledUnknown,
+      validity: validity,
+    ),
+  };
 }
 
 ContractViewer otherPartyOf(ContractViewer viewer) =>
@@ -309,23 +359,12 @@ ContractCancelledLineView cancelledPartyLineOf(
       detail: formatDayAndTime(l10n, signedAt),
     );
   }
+  // The reason is on the reason card, not repeated here.
   if (refusingParty(signature) == party) {
-    final step = isViewer
-        ? l10n.contractCancelledStepYouRefused
-        : l10n.contractCancelledStepPartyRefused(firstName);
-    final reason = signature.refusalReason;
-    final reasonText = switch (reason) {
-      null || ContractRefusalReason.other => null,
-      _ when isViewer => refusalReasonLabelOf(l10n, reason),
-      _ => switch (refusalReasonVoiceOf(l10n, reason)) {
-        final voice? => capitalizedFirst(voice),
-        null => null,
-      },
-    };
     return ContractCancelledLineView(
-      label: reasonText == null
-          ? step
-          : l10n.contractCancelledStepWithReason(step, reasonText),
+      label: isViewer
+          ? l10n.contractCancelledStepYouRefused
+          : l10n.contractCancelledStepPartyRefused(firstName),
       mark: ContractCancelledLineMark.failed,
     );
   }

@@ -82,6 +82,8 @@ void main() {
     ContractCancelledView view,
   ) => [for (final line in view.lines) (line.label, line.mark, line.detail)];
 
+  const notValid = 'Este contrato não vale para nenhuma das partes.';
+
   const done = ContractCancelledLineMark.done;
   const failed = ContractCancelledLineMark.failed;
   const notReached = ContractCancelledLineMark.notReached;
@@ -112,7 +114,7 @@ void main() {
   });
 
   group('the other party refused', () {
-    test('the client reads the driver, in their voice', () {
+    test('the client reads the driver and the reason they picked', () {
       final view = viewOf(
         cancelled(
           ContractCancelReason.driverRefused,
@@ -124,13 +126,20 @@ void main() {
 
       expect(view.cancelledCase, ContractCancelledCase.otherRefused);
       expect(
-        view.subtitle,
-        'João recusou o contrato. Motivo: não há mais vaga na van.',
+        view.reason,
+        const ContractCancelledReasonView(
+          mark: ContractCancelledReasonMark.person,
+          personName: 'João Pedro Lima',
+          title: 'João recusou o contrato',
+          caption: 'Seu motorista',
+          reason: 'Não tenho mais vaga',
+          validity: notValid,
+        ),
       );
       expect(linesOf(view), [
         ('Aceite da proposta', done, '01/12 às 10:12'),
         ('Sua assinatura', done, '03/12 às 15:10'),
-        ('João recusou · Não há mais vaga na van', failed, null),
+        ('João recusou', failed, null),
       ]);
       expect(
         view.nextStep,
@@ -144,7 +153,7 @@ void main() {
       ]);
     });
 
-    test('the driver reads the client, in their voice', () {
+    test('the driver reads the client and the reason they picked', () {
       final view = viewOf(
         cancelled(
           ContractCancelReason.clientRefused,
@@ -154,12 +163,18 @@ void main() {
       );
 
       expect(
-        view.subtitle,
-        'Maria recusou o contrato. Motivo: encontrou outro transporte.',
+        view.reason,
+        const ContractCancelledReasonView(
+          mark: ContractCancelledReasonMark.person,
+          personName: 'Maria Oliveira',
+          title: 'Maria recusou o contrato',
+          reason: 'Encontrei outro transporte',
+          validity: notValid,
+        ),
       );
       expect(linesOf(view), [
         ('Aceite da proposta', done, '01/12 às 10:12'),
-        ('Maria recusou · Encontrou outro transporte', failed, null),
+        ('Maria recusou', failed, null),
         ('Sua assinatura', notReached, null),
       ]);
       expect(view.nextStep, 'A vaga de Pedro na sua van continua livre.');
@@ -179,7 +194,8 @@ void main() {
         driver,
       );
 
-      expect(view.subtitle, 'Maria recusou o contrato.');
+      expect(view.reason.title, 'Maria recusou o contrato');
+      expect(view.reason.reason, isNull);
       expect(view.lines[1].label, 'Maria recusou');
     });
 
@@ -213,12 +229,18 @@ void main() {
 
       expect(view.cancelledCase, ContractCancelledCase.youRefused);
       expect(
-        view.subtitle,
-        'Você recusou o contrato. Motivo: Encontrei outro transporte.',
+        view.reason,
+        const ContractCancelledReasonView(
+          mark: ContractCancelledReasonMark.person,
+          personName: 'Maria Oliveira',
+          title: 'Você recusou o contrato',
+          reason: 'Encontrei outro transporte',
+          validity: notValid,
+        ),
       );
       expect(linesOf(view), [
         ('Aceite da proposta', done, '01/12 às 10:12'),
-        ('Você recusou · Encontrei outro transporte', failed, null),
+        ('Você recusou', failed, null),
         ('Assinatura do motorista', notReached, null),
       ]);
       expect(
@@ -243,14 +265,14 @@ void main() {
         driver,
       );
 
-      expect(
-        view.subtitle,
-        'Você recusou o contrato. Motivo: Não tenho mais vaga.',
-      );
+      expect(view.reason.mark, ContractCancelledReasonMark.person);
+      expect(view.reason.personName, 'João Pedro Lima');
+      expect(view.reason.title, 'Você recusou o contrato');
+      expect(view.reason.reason, 'Não tenho mais vaga');
       expect(linesOf(view), [
         ('Aceite da proposta', done, '01/12 às 10:12'),
         ('Assinatura do responsável', done, '03/12 às 15:10'),
-        ('Você recusou · Não tenho mais vaga', failed, null),
+        ('Você recusou', failed, null),
       ]);
       expect(
         view.nextStep,
@@ -271,7 +293,8 @@ void main() {
         client,
       );
 
-      expect(view.subtitle, 'Você recusou o contrato.');
+      expect(view.reason.title, 'Você recusou o contrato');
+      expect(view.reason.reason, isNull);
       expect(view.lines[1].label, 'Você recusou');
     });
   });
@@ -284,7 +307,14 @@ void main() {
       );
 
       expect(view.cancelledCase, ContractCancelledCase.yourDeadline);
-      expect(view.subtitle, 'O prazo para a sua assinatura terminou.');
+      expect(
+        view.reason,
+        const ContractCancelledReasonView(
+          mark: ContractCancelledReasonMark.deadline,
+          title: 'Você não assinou no prazo',
+          validity: notValid,
+        ),
+      );
       expect(linesOf(view), [
         ('Aceite da proposta', done, '01/12 às 10:12'),
         ('Você não assinou no prazo', failed, null),
@@ -312,7 +342,14 @@ void main() {
       );
 
       expect(view.cancelledCase, ContractCancelledCase.otherDeadline);
-      expect(view.subtitle, 'João não assinou dentro do prazo.');
+      expect(
+        view.reason,
+        const ContractCancelledReasonView(
+          mark: ContractCancelledReasonMark.deadline,
+          title: 'João não assinou no prazo',
+          validity: notValid,
+        ),
+      );
       expect(linesOf(view), [
         ('Aceite da proposta', done, '01/12 às 10:12'),
         ('Sua assinatura', done, '03/12 às 15:10'),
@@ -339,7 +376,7 @@ void main() {
         driver,
       );
 
-      expect(view.subtitle, 'O prazo para a sua assinatura terminou.');
+      expect(view.reason.title, 'Você não assinou no prazo');
       expect(view.lines.last.label, 'Você não assinou no prazo');
       expect(
         view.nextStep,
@@ -355,7 +392,7 @@ void main() {
         driver,
       );
 
-      expect(view.subtitle, 'Maria não assinou dentro do prazo.');
+      expect(view.reason.title, 'Maria não assinou no prazo');
       expect(linesOf(view), [
         ('Aceite da proposta', done, '01/12 às 10:12'),
         ('Maria não assinou no prazo', failed, null),
@@ -381,8 +418,15 @@ void main() {
       final view = viewOf(slotTaken(), client);
 
       expect(
-        view.subtitle,
-        'Pedro já tem outro contrato assinado para os mesmos dias e trechos.',
+        view.reason,
+        const ContractCancelledReasonView(
+          mark: ContractCancelledReasonMark.seat,
+          title: 'A vaga de Pedro já foi preenchida',
+          reason:
+              'Pedro já tem outro contrato assinado para os mesmos dias e '
+              'trechos.',
+          validity: notValid,
+        ),
       );
       expect(linesOf(view), [
         ('Aceite da proposta', done, '01/12 às 10:12'),
@@ -428,9 +472,12 @@ void main() {
       );
 
       expect(
-        view.subtitle,
-        'A equipe Vanep cancelou este contrato antes da assinatura do '
-        'motorista.',
+        view.reason,
+        const ContractCancelledReasonView(
+          mark: ContractCancelledReasonMark.vanep,
+          title: 'A equipe Vanep cancelou o contrato',
+          validity: notValid,
+        ),
       );
       expect(linesOf(view), [
         ('Aceite da proposta', done, '01/12 às 10:12'),
@@ -460,10 +507,7 @@ void main() {
         driver,
       );
 
-      expect(
-        view.subtitle,
-        'A equipe Vanep cancelou este contrato antes da sua assinatura.',
-      );
+      expect(view.reason.title, 'A equipe Vanep cancelou o contrato');
       expect(
         view.nextStep,
         'Tem dúvida sobre o cancelamento? A equipe Vanep explica o motivo. A '
@@ -471,20 +515,7 @@ void main() {
       );
     });
 
-    test('before the client signed, read by the driver', () {
-      final view = viewOf(
-        cancelled(ContractCancelReason.adminCancelled),
-        driver,
-      );
-
-      expect(
-        view.subtitle,
-        'A equipe Vanep cancelou este contrato antes da assinatura do '
-        'responsável.',
-      );
-    });
-
-    test('after both signed: generic text and the signed PDF', () {
+    test('after both signed: no longer valid, and the signed PDF', () {
       final view = viewOf(
         cancelled(
           ContractCancelReason.adminCancelled,
@@ -495,10 +526,13 @@ void main() {
         client,
       );
 
-      expect(view.subtitle, 'A equipe Vanep cancelou este contrato.');
       expect(
-        view.validityMessage,
-        'Ele não vale mais para nenhuma das partes.',
+        view.reason,
+        const ContractCancelledReasonView(
+          mark: ContractCancelledReasonMark.vanep,
+          title: 'A equipe Vanep cancelou o contrato',
+          validity: 'Este contrato não vale mais para nenhuma das partes.',
+        ),
       );
       expect(linesOf(view), [
         ('Aceite da proposta', done, '01/12 às 10:12'),
@@ -518,7 +552,14 @@ void main() {
     final view = viewOf(cancelled(null, clientAt: clientSignedAt), client);
 
     expect(view.cancelledCase, ContractCancelledCase.unknown);
-    expect(view.subtitle, 'Este contrato foi cancelado.');
+    expect(
+      view.reason,
+      const ContractCancelledReasonView(
+        mark: ContractCancelledReasonMark.unknown,
+        title: 'Este contrato foi cancelado',
+        validity: notValid,
+      ),
+    );
     expect(linesOf(view), [
       ('Aceite da proposta', done, '01/12 às 10:12'),
       ('Sua assinatura', done, '03/12 às 15:10'),
@@ -544,11 +585,7 @@ void main() {
     ]) {
       final view = viewOf(contract, client);
       expect(view.signedPdfVersion, isNull);
-      expect(
-        view.validityMessage,
-        'A assinatura eletrônica foi encerrada e nenhuma das partes pode mais '
-        'assinar.',
-      );
+      expect(view.reason.validity, notValid);
     }
   });
 
@@ -577,7 +614,8 @@ void main() {
   test('a refusal without its reason is read without one', () {
     final view = viewOf(cancelled(ContractCancelReason.driverRefused), client);
 
-    expect(view.subtitle, 'João recusou o contrato.');
+    expect(view.reason.title, 'João recusou o contrato');
+    expect(view.reason.reason, isNull);
     expect(view.lines[2].label, 'João recusou');
   });
 
@@ -637,8 +675,9 @@ void main() {
         client,
       );
 
+      expect(view.reason.title, 'As vagas de Pedro e Ana já foram preenchidas');
       expect(
-        view.subtitle,
+        view.reason.reason,
         'Pedro e Ana já têm outro contrato assinado para os mesmos dias e '
         'trechos.',
       );
@@ -700,14 +739,38 @@ void main() {
       );
 
       expect(
-        view.subtitle,
-        'João refused the contract. Reason: no seats left in the van.',
+        view.reason,
+        const ContractCancelledReasonView(
+          mark: ContractCancelledReasonMark.person,
+          personName: 'João Pedro Lima',
+          title: 'João refused the contract',
+          caption: 'Your driver',
+          reason: 'I have no seats left',
+          validity: "This contract isn't valid for either party.",
+        ),
       );
-      expect(view.lines.last.label, 'João refused · No seats left in the van');
+      expect(view.lines.last.label, 'João refused');
       expect(
         view.nextStep,
         'Pedro and Ana are free for another driver. Search again and ask for '
         'a quote.',
+      );
+    });
+
+    test('the seats of two students were taken', () {
+      final view = englishOf(
+        cancelled(
+          ContractCancelReason.slotTaken,
+          clientAt: clientSignedAt,
+          driverAt: driverSignedAt,
+          items: const [pedro, ana],
+        ),
+        driver,
+      );
+
+      expect(
+        view.reason.title,
+        'The seats for Pedro and Ana have already been taken',
       );
     });
 
@@ -720,10 +783,7 @@ void main() {
         driver,
       );
 
-      expect(
-        view.subtitle,
-        'The Vanep team cancelled this contract before your signature.',
-      );
+      expect(view.reason.title, 'The Vanep team cancelled the contract');
       expect(view.lines.last.label, 'Cancelled by the Vanep team');
       expect(
         view.nextStep,

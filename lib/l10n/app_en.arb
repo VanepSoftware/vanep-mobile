@@ -4591,46 +4591,30 @@
     }
   },
   "contractCancelledTitle": "Contract cancelled",
-  "contractCancelledInvalidTitle": "This contract is no longer valid",
-  "contractCancelledInvalidMessage": "The e-signature was closed, and neither party can sign anymore.",
-  "contractCancelledAfterSigningMessage": "It no longer applies to either party.",
-  "contractCancelledOtherRefused": "{name} refused the contract. Reason: {reason}.",
-  "@contractCancelledOtherRefused": {
+  "contractCancelledReasonPartyRefused": "{name} refused the contract",
+  "@contractCancelledReasonPartyRefused": {
     "placeholders": {
       "name": {
         "type": "String"
+      }
+    }
+  },
+  "contractCancelledReasonYouRefused": "You refused the contract",
+  "contractCancelledReasonSeatTaken": "{count, plural, =1{The seat for {students} has already been taken} other{The seats for {students} have already been taken}}",
+  "@contractCancelledReasonSeatTaken": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       },
-      "reason": {
+      "students": {
         "type": "String"
       }
     }
   },
-  "contractCancelledOtherRefusedNoReason": "{name} refused the contract.",
-  "@contractCancelledOtherRefusedNoReason": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "contractCancelledYouRefused": "You refused the contract. Reason: {reason}.",
-  "@contractCancelledYouRefused": {
-    "placeholders": {
-      "reason": {
-        "type": "String"
-      }
-    }
-  },
-  "contractCancelledYouRefusedNoReason": "You refused the contract.",
-  "contractCancelledYourDeadline": "The deadline for your signature has passed.",
-  "contractCancelledOtherDeadline": "{name} didn't sign within the deadline.",
-  "@contractCancelledOtherDeadline": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
+  "contractCancelledReasonByVanep": "The Vanep team cancelled the contract",
+  "contractCancelledNotValid": "This contract isn't valid for either party.",
+  "contractCancelledNoLongerValid": "This contract is no longer valid for either party.",
+  "contractYourDriver": "Your driver",
   "contractCancelledSlotTaken": "{count, plural, =1{{students} already has another signed contract for the same days and legs.} other{{students} already have another signed contract for the same days and legs.}}",
   "@contractCancelledSlotTaken": {
     "placeholders": {
@@ -4642,17 +4626,7 @@
       }
     }
   },
-  "contractCancelledByVanep": "The Vanep team cancelled this contract.",
-  "contractCancelledByVanepBeforeYou": "The Vanep team cancelled this contract before your signature.",
-  "contractCancelledByVanepBeforeDriver": "The Vanep team cancelled this contract before the driver's signature.",
-  "contractCancelledByVanepBeforeClient": "The Vanep team cancelled this contract before the guardian's signature.",
-  "contractCancelledUnknown": "This contract was cancelled.",
-  "contractRefusalVoiceFoundAnotherTransport": "found another transport",
-  "contractRefusalVoiceNoLongerNeeded": "no longer needs the transport",
-  "contractRefusalVoiceDisagreeWithTerms": "disagrees with the terms",
-  "contractRefusalVoiceWrongContractData": "the contract has wrong data",
-  "contractRefusalVoiceNoSeats": "no seats left in the van",
-  "contractRefusalVoiceCannotServeRoute": "cannot serve this route",
+  "contractCancelledUnknown": "This contract was cancelled",
   "contractCancelledStepAccepted": "Proposal accepted",
   "contractCancelledStepYourSignature": "Your signature",
   "contractCancelledStepDriverSignature": "Driver's signature",
@@ -4662,17 +4636,6 @@
   "@contractCancelledStepPartyRefused": {
     "placeholders": {
       "name": {
-        "type": "String"
-      }
-    }
-  },
-  "contractCancelledStepWithReason": "{step} · {reason}",
-  "@contractCancelledStepWithReason": {
-    "placeholders": {
-      "step": {
-        "type": "String"
-      },
-      "reason": {
         "type": "String"
       }
     }
