@@ -30,14 +30,22 @@ void main() {
   });
 
   group('SignatureSendFailureCode', () {
-    test('reads INVALID_SIGNER_EMAIL', () {
+    test('reads each email failure code of the back', () {
+      expect(
+        SignatureSendFailureCode.fromApi('INVALID_CLIENT_EMAIL'),
+        SignatureSendFailureCode.invalidClientEmail,
+      );
+      expect(
+        SignatureSendFailureCode.fromApi('INVALID_DRIVER_EMAIL'),
+        SignatureSendFailureCode.invalidDriverEmail,
+      );
       expect(
         SignatureSendFailureCode.fromApi('INVALID_SIGNER_EMAIL'),
         SignatureSendFailureCode.invalidSignerEmail,
       );
       expect(
-        SignatureSendFailureCode.fromApi(' invalid_signer_email '),
-        SignatureSendFailureCode.invalidSignerEmail,
+        SignatureSendFailureCode.fromApi(' invalid_client_email '),
+        SignatureSendFailureCode.invalidClientEmail,
       );
     });
 

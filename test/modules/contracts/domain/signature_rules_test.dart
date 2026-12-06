@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/modules/contracts/domain/signature_rules.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_send_failure_code.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 
 import '../contracts_fixtures.dart';
@@ -65,6 +66,86 @@ void main() {
       isFalse,
     );
     expect(hasSignatureSendFailed(null), isFalse);
+  });
+
+  group('signatureSendFailureScopeOf', () {
+    test('identifies when the viewer email failed', () {
+      expect(
+        signatureSendFailureScopeOf(
+          const TestContractSignature(
+            status: SignatureStatus.sendFailed,
+            sendFailureCode: SignatureSendFailureCode.invalidClientEmail,
+          ),
+          ContractViewer.client,
+        ),
+        SignatureSendFailureScope.viewerEmail,
+      );
+      expect(
+        signatureSendFailureScopeOf(
+          const TestContractSignature(
+            status: SignatureStatus.sendFailed,
+            sendFailureCode: SignatureSendFailureCode.invalidDriverEmail,
+          ),
+          ContractViewer.driver,
+        ),
+        SignatureSendFailureScope.viewerEmail,
+      );
+    });
+
+    test('identifies when the other party email failed', () {
+      expect(
+        signatureSendFailureScopeOf(
+          const TestContractSignature(
+            status: SignatureStatus.sendFailed,
+            sendFailureCode: SignatureSendFailureCode.invalidClientEmail,
+          ),
+          ContractViewer.driver,
+        ),
+        SignatureSendFailureScope.otherParty,
+      );
+      expect(
+        signatureSendFailureScopeOf(
+          const TestContractSignature(
+            status: SignatureStatus.sendFailed,
+            sendFailureCode: SignatureSendFailureCode.invalidDriverEmail,
+          ),
+          ContractViewer.client,
+        ),
+        SignatureSendFailureScope.otherParty,
+      );
+    });
+
+    test('treats both-emails failure as viewerEmail for both parties', () {
+      const signature = TestContractSignature(
+        status: SignatureStatus.sendFailed,
+        sendFailureCode: SignatureSendFailureCode.invalidSignerEmail,
+      );
+      expect(
+        signatureSendFailureScopeOf(signature, ContractViewer.client),
+        SignatureSendFailureScope.viewerEmail,
+      );
+      expect(
+        signatureSendFailureScopeOf(signature, ContractViewer.driver),
+        SignatureSendFailureScope.viewerEmail,
+      );
+    });
+
+    test('treats unknown or absent code as technical', () {
+      for (final code in [SignatureSendFailureCode.unknown, null]) {
+        for (final viewer in ContractViewer.values) {
+          expect(
+            signatureSendFailureScopeOf(
+              TestContractSignature(
+                status: SignatureStatus.sendFailed,
+                sendFailureCode: code,
+              ),
+              viewer,
+            ),
+            SignatureSendFailureScope.technical,
+          );
+        }
+      }
+    });
   });
 
   test('hasViewerSigned reads the signing time of the viewer', () {

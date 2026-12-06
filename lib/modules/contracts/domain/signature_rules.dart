@@ -1,7 +1,10 @@
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_signature.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_send_failure_code.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
+
+enum SignatureSendFailureScope { viewerEmail, otherParty, technical }
 
 ContractViewer? signatureTurnOf(ContractSignature signature) {
   return switch (signature.status) {
@@ -16,6 +19,26 @@ bool isViewerTurn(ContractSignature signature, ContractViewer viewer) =>
 
 bool hasSignatureSendFailed(ContractSignature? signature) =>
     signature?.status == SignatureStatus.sendFailed;
+
+SignatureSendFailureScope signatureSendFailureScopeOf(
+  ContractSignature signature,
+  ContractViewer viewer,
+) {
+  return switch (signature.sendFailureCode) {
+    SignatureSendFailureCode.invalidClientEmail =>
+      viewer == ContractViewer.client
+          ? SignatureSendFailureScope.viewerEmail
+          : SignatureSendFailureScope.otherParty,
+    SignatureSendFailureCode.invalidDriverEmail =>
+      viewer == ContractViewer.driver
+          ? SignatureSendFailureScope.viewerEmail
+          : SignatureSendFailureScope.otherParty,
+    SignatureSendFailureCode.invalidSignerEmail =>
+      SignatureSendFailureScope.viewerEmail,
+    SignatureSendFailureCode.unknown ||
+    null => SignatureSendFailureScope.technical,
+  };
+}
 
 bool hasViewerSigned(ContractSignature signature, ContractViewer viewer) {
   return switch (viewer) {
