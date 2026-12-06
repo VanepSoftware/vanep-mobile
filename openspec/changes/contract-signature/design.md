@@ -278,7 +278,7 @@ Com o documento fora de `ready`, vale o que a VAN-31 já mostra. Com `signature:
 | `confirming`, `confirmMissing` | D6 | D6 |
 | `waitingOther` | "Aguardando o motorista" · "{primeiro nome do motorista} tem até {prazo} para assinar." · chip | nenhum; nota "Se o prazo passar sem a assinatura do motorista, o contrato é cancelado e você pode pedir um novo orçamento." (`as-4`) |
 | `finishing` | "Assinaturas concluídas" · "Estamos finalizando o contrato. Isso costuma levar cerca de um minuto." | "Falar com o motorista"; nota "Você não precisa fazer nada. Avisamos por aqui e por e-mail quando o contrato estiver assinado." (`as-9`) |
-| `signed` | verde, "Contrato assinado" · "O transporte de {alunos} começa em {data por extenso}." | "Falar com o motorista" (`as-6`) |
+| `signed` | tela própria (D12c) | tela própria (D12c) |
 | `deadlinePassed` | "O prazo para assinar terminou." · "O contrato vai ser cancelado em instantes." | nenhum |
 
 **Motorista:**
@@ -290,7 +290,7 @@ Com o documento fora de `ready`, vale o que a VAN-31 já mostra. Com `signature:
 | `signingUnavailable` | card âmbar (D5) | nenhum |
 | `confirming`, `confirmMissing` | como o responsável (D6) | D6 |
 | `finishing` | como o responsável | nenhum; nota "{alunos} entra(m) na sua rota quando o contrato for finalizado. Avisamos por aqui e por e-mail." (`moto-as-6`) |
-| `signed` | verde, "Contrato assinado" · "{alunos} entra(m) na sua rota em {data por extenso}." | "Ver alunos da van" (`moto-as-4`) |
+| `signed` | tela própria (D12c) | tela própria (D12c) |
 | `deadlinePassed` | como o responsável | nenhum |
 
 **Seção "Assinaturas":** com `signature`, ela fica no lugar de "Partes" (R06a: o nome das partes aparece uma vez só). Uma linha por parte, na ordem da assinatura, com avatar de iniciais:
@@ -397,6 +397,19 @@ Decisão do dono (05/12/2026): os estados de bloqueio/falha antes da assinatura 
 
 Todas as 5 telas têm cabeçalho sobre `surface` (`CloseButton` + botão `refresh`), `VanepOutcomeHeader(tone: VanepOutcomeTone.warning)` e `VanepMenuCard` com a linha única **"Ver contrato"** (abre o `ContractDetailBody` em modo consulta). **Ver dados pessoais** existe apenas em `yourEmailInvalid`.
 
+### D12c. Contrato assinado em tela própria
+
+Decisão do dono (05/12/2026): o contrato `SIGNED` deixa o detalhe e ganha uma tela própria, irmã do cancelado e das telas de bloqueio. Canvas: `resp-estudo-as-6b` e `moto-estudo-as-4b` ("Contrato assinado (tela própria)"). Ela aparece onde o detalhe mostrava o card verde, isto é, com `ContractSignatureView.signed`: assinatura `SIGNED` e contrato `SIGNED`. `ACTIVE` e os status seguintes continuam no detalhe com a linha de situação da VAN-31.
+
+- **Cabeçalho:** sobre `surface`, só o `CloseButton`. O X fecha o contrato e volta para onde a pessoa o abriu.
+- **Topo:** `VanepOutcomeHeader(tone: success)` com `task_alt` e "Contrato assinado!", sem subtítulo.
+- **Início do transporte:** card com o mês abreviado sobre o dia ("FEV" / "1") e "Início do transporte" · "{dia da semana}, {dia} de {mês}" ("Segunda, 1º de fevereiro").
+- **A outra parte:** o responsável vê "Seu motorista", com o nome e "{modelo} · {placa}" do resumo; o motorista vê "Responsável", com o nome e "Responsável por {alunos}". O app não sabe o gênero, então o texto evita "pelo/pela".
+- **"Assinaturas":** linha do tempo só com etapas concluídas: "Aceite da proposta", depois cada parte na ordem da assinatura ("Você assinou" ou "{nome completo} assinou"), com "{dd/MM} às {HH:mm}". Um contrato assinado antes da assinatura eletrônica, sem os horários, fica só com o aceite.
+- **"Contrato":** a linha do PDF (D10: "Contrato assinado (PDF)" com o arquivo assinado, ou "Contrato completo em PDF" com o original) e, no mesmo card, "Valor", "Aluno(s)" e "Período", no formato do cancelado.
+- **Rodapé:** "Falar com o motorista" (responsável) ou "Ver alunos da van" (motorista), e o link "Ver contrato completo", que abre o contrato em modo consulta (o mesmo do D12b).
+- **Sai do detalhe:** o card verde, "Ver alunos da van" no rodapé da assinatura e a nota de aditivo no assinado.
+
 ### D13. Ações e entradas, montadas no `app.dart`
 
 O `contracts` não importa outros módulos (R02). Cada ação chega por callback em `ContractDetailActions`, e cada callback é montado no `app.dart`:
@@ -412,9 +425,12 @@ O `contracts` não importa outros módulos (R02). Cada ação chega por callback
 | "Ver negociações" | a aba Propostas do motorista |
 | "Falar com o motorista" | `ListMyConversations`, a conversa com o `driverToken` do contrato e `openConversationChat`. Sem conversa: aviso "Não encontramos a conversa com o motorista." |
 | "Ver alunos da van" | as vans do motorista, a do `vehicleToken` e `openDriverVanStudents`. Sem a van: `openDriverVans` |
+| "Ver contrato completo" (D12c) | o contrato em modo consulta, com o `ContractDetailCubit` da tela (`BlocProvider.value`) |
 | "Falar com a equipe Vanep" | `VanepComingSoonPage` (decisão do dono) |
 
 "Proposta aceita" recebe, além do `AcceptedDocumentStep`, o `signatureHoursLeft` (`String?`), calculado no `app.dart` pelo mesmo formatador (D8). A etapa "Sua assinatura" mostra "Faltam {n} h" quando ele vem preenchido, e o `client_proposals` continua sem importar o `contracts`.
+
+"Ver contrato", na "Proposta aceita", troca a página pelo detalhe do contrato (`pushReplacement`), como o aceite já troca o detalhe da proposta por ela. Voltar do contrato leva para onde a família começou (Início, Propostas ou o chat), nunca de novo para a "Proposta aceita". A rota do contrato é montada com o contexto do `Navigator`, que dura mais que a página trocada.
 
 ### D14. Pushes
 
@@ -446,7 +462,7 @@ O `contracts` não importa outros módulos (R02). Cada ação chega por callback
 | Prazo | "Assine até {dia} às {hora}" · "{h} h" · "< 1 h" · "Faltam {h} h" | "Sign by {day} at {time}" · "{h} h" · "< 1 h" · "{h} h left" |
 | Prazo vencido | "O prazo para assinar terminou." · "O contrato vai ser cancelado em instantes." | "The signing deadline has passed." · "The contract will be cancelled shortly." |
 | Finalizando | "Assinaturas concluídas" · "Estamos finalizando o contrato. Isso costuma levar cerca de um minuto." | "Signatures complete" · "We're finishing the contract. It usually takes about a minute." |
-| Assinado | "Contrato assinado" · "Contrato assinado (PDF)" · "Com as duas assinaturas e o registro de autenticidade" | "Contract signed" · "Signed contract (PDF)" · "With both signatures and the authenticity record" |
+| Assinado | "Contrato assinado!" · "Início do transporte" · "Seu motorista" · "Responsável por {alunos}" · "Contrato assinado (PDF)" · "Com as duas assinaturas e o registro de autenticidade" · "Ver contrato completo" | "Contract signed!" · "Transport starts" · "Your driver" · "Guardian of {students}" · "Signed contract (PDF)" · "With both signatures and the authenticity record" · "See the full contract" |
 | Recusa, motivos do responsável | "Encontrei outro transporte", "Não preciso mais do transporte", "Discordo de algum termo do contrato", "Há dados errados no contrato", "Outro" | "I found another transport", "I no longer need the transport", "I disagree with a term of the contract", "The contract has wrong data", "Other" |
 | Recusa, motivos do motorista | "Não tenho mais vaga", "Não consigo atender o trajeto ou os horários", "Há dados errados no contrato", "Outro" | "I have no seats left", "I can't serve the route or the times", "The contract has wrong data", "Other" |
 | Motivo na voz da outra parte | "encontrou outro transporte", "não precisa mais do transporte", "não concorda com os termos", "os dados do contrato estão errados", "não há mais vaga na van", "não consegue atender o trajeto" (os mesmos textos do push do back) | "found another transport", "no longer needs the transport", "disagrees with the terms", "the contract has wrong data", "no seats left in the van", "cannot serve this route" |

@@ -1,12 +1,12 @@
 ## Purpose
 
-Mostra no detalhe do contrato, para o responsável e para o motorista, onde a assinatura está: de quem é a vez, até quando, quem já assinou, o "Finalizando", o assinado com o PDF assinado e a consulta automática enquanto algo está andando (design D7 a D10 e D13). Os textos de cada estado estão nas tabelas do design D9. Canvas: Responsável · Assinatura 3, 4, 6 e 9 e Contrato · 3; Motorista · Assinatura 1, 2, 4 e 6; Propostas · 8.
+Mostra no detalhe do contrato, para o responsável e para o motorista, onde a assinatura está: de quem é a vez, até quando, quem já assinou, o "Finalizando", o PDF assinado e a consulta automática enquanto algo está andando (design D7 a D10 e D13). O contrato assinado tem tela própria (`contract-signed`, design D12c). Os textos de cada estado estão nas tabelas do design D9. Canvas: Responsável · Assinatura 3, 4, 6 e 9 e Contrato · 3; Motorista · Assinatura 1, 2, 4 e 6; Propostas · 8.
 
 ## ADDED Requirements
 
 ### Requirement: Estado da assinatura decidido pelo mapeador
 
-Com `signature` e o documento `ready`, o mapeador SHALL derivar um `ContractSignatureView` do contrato, de quem lê e do estado do cubit. As opções no detalhe normal são `preparing`, `preparingSlow`, `yourTurn`, `waitingOther`, `confirming`, `confirmMissing`, `finishing`, `signed` e `deadlinePassed`. Os estados `cancelled`, `sendFailed`, `signingUnavailable` e documento `failed` têm telas exclusivas (`contract-cancelled` e `contract-blocked`), retornando `none` no mapeador de assinatura. A página SHALL ler só esses valores. Sem `signature`, o detalhe SHALL ficar como na VAN-31.
+Com `signature` e o documento `ready`, o mapeador SHALL derivar um `ContractSignatureView` do contrato, de quem lê e do estado do cubit. As opções no detalhe normal são `preparing`, `preparingSlow`, `yourTurn`, `waitingOther`, `confirming`, `confirmMissing`, `finishing`, `signed` e `deadlinePassed`. Os estados `cancelled`, `sendFailed`, `signingUnavailable` e documento `failed` têm telas exclusivas (`contract-cancelled` e `contract-blocked`), retornando `none` no mapeador de assinatura. `signed` continua no mapeador, e é com ele que a página abre a tela própria do contrato assinado (`contract-signed`). A página SHALL ler só esses valores. Sem `signature`, o detalhe SHALL ficar como na VAN-31.
 
 #### Scenario: Contrato do admin
 
@@ -15,7 +15,7 @@ Com `signature` e o documento `ready`, o mapeador SHALL derivar um `ContractSign
 
 ### Requirement: Card do topo
 
-Cada `ContractSignatureView` SHALL ter o card do topo da tabela do design D9, para o lado de quem lê. Os estados com prazo levam o chip das horas que faltam. `signed` só tem o card verde enquanto o contrato está `SIGNED`. `ACTIVE` e os status seguintes mantêm a linha de situação da VAN-31.
+Cada `ContractSignatureView` SHALL ter o card do topo da tabela do design D9, para o lado de quem lê. Os estados com prazo levam o chip das horas que faltam. `signed` não tem card: enquanto o contrato está `SIGNED`, a tela própria (`contract-signed`) entra no lugar do detalhe. `ACTIVE` e os status seguintes mantêm a linha de situação da VAN-31.
 
 #### Scenario: Responsável espera o motorista
 
@@ -42,8 +42,8 @@ Dentro de uma frase (card do topo, notas, textos do cancelado), a outra parte SH
 
 #### Scenario: Dois alunos
 
-- **WHEN** o motorista lê um contrato assinado de Ana e Pedro que começa em 1º de fevereiro de 2027
-- **THEN** o card diz "Ana e Pedro entram na sua rota em 1º de fevereiro de 2027."
+- **WHEN** o motorista lê um contrato `finishing` de Ana e Pedro
+- **THEN** a nota diz "Ana e Pedro entram na sua rota quando o contrato for finalizado. Avisamos por aqui e por e-mail."
 
 ### Requirement: Prazo da vez
 
@@ -84,8 +84,8 @@ O rodapé e a nota de cada `ContractSignatureView` SHALL seguir as tabelas do de
 - quem está na vez tem "Revisar e assinar" e "Recusar contrato";
 - o motorista esperando o responsável tem só "Recusar contrato";
 - o responsável esperando o motorista não tem botão;
-- `finishing` e `signed` têm "Falar com o motorista" no lado do responsável;
-- `signed` tem "Ver alunos da van" no lado do motorista.
+- `finishing` tem "Falar com o motorista" no lado do responsável;
+- `signed` não tem rodapé aqui: as ações dele estão na tela própria (`contract-signed`).
 
 #### Scenario: Motorista antes da vez
 
@@ -135,7 +135,7 @@ O `ContractDetailCubit` SHALL consultar o contrato sozinho por um motivo de cada
 #### Scenario: Finalizando vira assinado
 
 - **WHEN** o detalhe está em `finishing` e a leitura de 1 min 30 s devolve `SIGNED`
-- **THEN** o detalhe mostra "Contrato assinado" e para de consultar
+- **THEN** a tela própria "Contrato assinado!" entra no lugar do detalhe e a consulta para
 
 ### Requirement: Regras da consulta
 
@@ -154,6 +154,15 @@ Na "Proposta aceita", com o documento `ready` e `signature.status == awaitingCli
 
 - **WHEN** "Proposta aceita" lê um contrato `awaitingClient` com 47 h e meia até o prazo
 - **THEN** a etapa "Sua assinatura" mostra "Faltam 47 h"
+
+### Requirement: O contrato toma o lugar da "Proposta aceita"
+
+"Ver contrato", na "Proposta aceita", SHALL trocar a página pelo detalhe do contrato, e voltar do contrato SHALL levar para onde a família começou o aceite (Início, Propostas ou o chat), nunca de novo para a "Proposta aceita" (design D13).
+
+#### Scenario: Voltar do contrato depois do aceite
+
+- **WHEN** o responsável aceita uma proposta, toca em "Ver contrato" e depois volta
+- **THEN** a tela que aparece é a de onde ele abriu a proposta, sem passar pela "Proposta aceita"
 
 ### Requirement: Pushes da assinatura não navegam
 
