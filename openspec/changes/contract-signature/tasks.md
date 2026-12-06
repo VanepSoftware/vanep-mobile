@@ -6,7 +6,7 @@
 - **Referência de design:** canvas "Vanep — Telas Mobile", seção "Estudo · Assinatura do contrato (VAN-32)" das páginas Responsável e Motorista (versão `1796426371-77c9`).
 
 ```
-main ─ spec ─ m1 ─ m2 ─ m3 ─ m4 ─ m5 ─ m6 ─ m7 ─ m8 ─ m9
+main ─ spec ─ m1 ─ m2 ─ m3 ─ m4 ─ m5 ─ m6 ─ m7 ─ m8 ─ m9 ─ m10
 ```
 
 > [!IMPORTANT]
@@ -25,7 +25,8 @@ main ─ spec ─ m1 ─ m2 ─ m3 ─ m4 ─ m5 ─ m6 ─ m7 ─ m8 ─ m9
 | 6 | Recusa, nos dois lados: `ContractRefusalCubit`, folha, respostas do back | Fase 5 | — |
 | 7 | Lado do motorista: card do topo, "Assinaturas", revisar e assinar, já assinou (409), finalizando, assinado com "Ver alunos da van" | Fase 6 | — |
 | 8 | Contrato cancelado, nos dois lados: `ContractCancelledView`, a página e as ações (buscar, novo orçamento, vans, negociações, "Em breve") | Fase 7 | — |
-| 9 | Telas exclusivas de falha e bloqueio (`ContractBlockedView`, `ContractBlockedBody`, `ContractBlockedFooter`): `yourEmailInvalid`, `otherPartyPending`, `sendFailedTechnical`, `documentFailed` e `signingUnavailable`, nos dois lados, com "Ver contrato", "Ver dados pessoais" (só em `yourEmailInvalid`), "Suporte Vanep", "Atualizar status" e "Recusar contrato"; e a tela própria do contrato assinado (`ContractSignedView`, D12c) | Fase 8 | — |
+| 9 | Telas exclusivas de falha e bloqueio (`ContractBlockedView`, `ContractBlockedBody`, `ContractBlockedFooter`): `yourEmailInvalid`, `otherPartyPending`, `sendFailedTechnical`, `documentFailed` e `signingUnavailable`, nos dois lados, com "Ver contrato", "Ver dados pessoais" (só em `yourEmailInvalid`), "Suporte Vanep", "Atualizar status" e "Recusar contrato"; e bloqueio de `+` no e-mail no cadastro e na troca de e-mail | Fase 8 | — |
+| 10 | Tela própria do contrato assinado (`ContractSignedView`, `ContractSignedBody`, `ContractSignedFooter`, D12c): início do transporte, outra parte, assinaturas, resumo curto com PDF assinado, "Ver contrato completo" e ação principal por papel | Fase 9 | — |
 
 Notas sobre as regras:
 
@@ -213,7 +214,14 @@ Notas sobre as regras:
 - [ ] 9.1 Criar a branch a partir da `feat/VAN-32-m8-contract-cancelled`
 - [ ] 9.2 Testes primeiro para o mapeador `ContractBlockedView` cobrindo os 5 casos (`yourEmailInvalid`, `otherPartyPending`, `sendFailedTechnical`, `documentFailed`, `signingUnavailable`) nos dois papéis, e-mail literal da sessão e fallback sem e-mail. Depois implementar
 - [ ] 9.3 Testes de widget primeiro para `ContractBlockedBody`, `ContractBlockedFooter`, `ContractDetailPage` (incluindo "Ver contrato" somente leitura, "Ver dados pessoais", "Suporte Vanep", "Atualizar status" e "Recusar contrato"). Depois implementar com `VanepOutcomeHeader(tone: warning)`, `VanepNoticeBanner`, `VanepTimeline`, `VanepMenuCard`, `VanepBottomBar` e textos pt/en no ARB
-- [ ] 9.4 Testes primeiro no `app.dart` ligando `onOpenPersonalData`, `onTalkToVanep` e `viewerEmail` vindo do `AuthCubit`
-- [ ] 9.5 Testes primeiro para o mapeador `ContractSignedView` (início, outra parte de cada lado, assinaturas em ordem, resumo curto, assinado sem os horários e sem o PDF assinado, `null` fora do `signed`) e para a página (X, "Ver contrato completo", PDF e a ação de cada lado). Depois implementar a tela própria (D12c), tirando do detalhe o card verde, "Ver alunos da van" do rodapé da assinatura e a nota de aditivo no assinado
-- [ ] 9.6 Rodar `make lint` e `make test`; testar no aparelho/emulador os 5 estados de bloqueio e o assinado nos dois perfis; parar para revisão (R27a)
+- [ ] 9.4 Testes primeiro no `app.dart` ligando `onOpenPersonalData`, `onTalkToVanep`, `onOpenReadOnlyContract` e `viewerEmail` vindo do `AuthCubit`
+- [ ] 9.5 Bloquear e-mails com `+` na entrada (cadastro, troca de e-mail em Dados pessoais e cadastro de assistente) e manter copy genérica em `yourEmailInvalid`, com testes unitários e de cubit/widget
+- [ ] 9.6 Rodar `make lint` e `make test`; testar no aparelho/emulador os 5 estados de bloqueio nos dois perfis; parar para revisão (R27a)
 - [ ] 9.7 Abrir o PR (só depois de aprovação explícita)
+
+## 10. Fase 10 — Tela própria do contrato assinado (`feat/VAN-32-m10-contract-signed-screen`)
+
+- [ ] 10.1 Criar a branch a partir da `feat/VAN-32-m9-contract-blocked-screens`
+- [ ] 10.2 Testes primeiro para o mapeador `ContractSignedView` (início, outra parte de cada lado, assinaturas em ordem, resumo curto, assinado sem os horários e sem o PDF assinado, `null` fora do `signed`) e para a página (X, "Ver contrato completo", PDF e a ação de cada lado). Depois implementar a tela própria (D12c), tirando do detalhe o card verde, "Ver alunos da van" do rodapé da assinatura e a nota de aditivo no assinado
+- [ ] 10.3 Rodar `make lint` e `make test`; testar no aparelho/emulador o contrato assinado nos dois perfis; parar para revisão (R27a)
+- [ ] 10.4 Abrir o PR (só depois de aprovação explícita)
