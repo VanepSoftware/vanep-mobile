@@ -4477,6 +4477,7 @@
   "contractReopenSigningNote": "Closed the page before signing? Open it again below. The link stays the same until the deadline.",
   "contractFinishingTitle": "Signatures complete",
   "contractFinishingMessage": "We're finishing the contract. It usually takes about a minute.",
+  "contractFinishingSlowMessage": "Finalization is taking longer than usual. Pull down to refresh.",
   "contractFinishingClientNote": "You don't need to do anything. We'll let you know here and by email when the contract is signed.",
   "contractFinishingDriverNote": "{count, plural, =1{{students} joins your route when the contract is finished. We'll let you know here and by email.} other{{students} join your route when the contract is finished. We'll let you know here and by email.}}",
   "@contractFinishingDriverNote": {

@@ -7,6 +7,7 @@ import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/signature_link_failure.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_link.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_send_failure_code.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
@@ -36,12 +37,14 @@ void main() {
 
   TestContract contractWith(
     SignatureStatus? status, {
+    ContractStatus contractStatus = ContractStatus.awaitingSignatures,
     SignatureSendFailureCode? sendFailureCode,
     DateTime? deadlineAt,
     DateTime? clientSignedAt,
   }) {
     return TestContract(
       token: 'c1',
+      status: contractStatus,
       signature: TestContractSignature(
         status: status,
         sendFailureCode: sendFailureCode,
@@ -290,6 +293,31 @@ void main() {
       });
     });
 
+    test(
+      'never asks for the link when a signed contract arrives as notSent',
+      () {
+        answer(
+          contractWith(
+            SignatureStatus.notSent,
+            contractStatus: ContractStatus.signed,
+          ),
+        );
+        fakeAsync((async) {
+          final cubit = build()..load();
+          async.elapse(const Duration(minutes: 2));
+          cubit
+            ..pause()
+            ..resume();
+          async.elapse(const Duration(minutes: 1));
+
+          expect(cubit.state.signingPhase, ContractSigningPhase.none);
+          verify(() => findContract('c1')).called(1);
+          verifyNever(() => findLink('c1'));
+          cubit.close();
+        });
+      },
+    );
+
     test('never asks for the link when the contract has no signature', () {
       answer(TestContract(token: 'c1'));
       fakeAsync((async) {
@@ -380,9 +408,32 @@ void main() {
         cubit.close();
       });
     });
+    test(
+      'coming back from background in confirmMissing restarts confirming',
+      () {
+        answer(awaitingClient);
+        fakeAsync((async) {
+          final cubit = build()..load();
+          async.flushMicrotasks();
+          cubit.startConfirming();
+          async.elapse(const Duration(minutes: 1));
+          expect(cubit.state.signingPhase, ContractSigningPhase.confirmMissing);
+          cubit.pause();
+          clearInteractions(findContract);
+
+          cubit.resume();
+          expect(cubit.state.signingPhase, ContractSigningPhase.confirming);
+          async.elapse(const Duration(minutes: 1));
+
+          verify(() => findContract('c1')).called(4);
+          expect(cubit.state.signingPhase, ContractSigningPhase.confirmMissing);
+          cubit.close();
+        });
+      },
+    );
   });
 
-  test('finishing is read four times and stays', () {
+  test('finishing is read four times and enters finishingSlow', () {
     answer(finishing);
     fakeAsync((async) {
       final cubit = build()..load();
@@ -390,6 +441,13 @@ void main() {
 
       verify(() => findContract('c1')).called(5);
       expect(cubit.state.contract, finishing);
+      expect(cubit.state.signingPhase, ContractSigningPhase.finishingSlow);
+
+      final signed = contractWith(SignatureStatus.signed);
+      answer(signed);
+      cubit.refresh();
+      async.flushMicrotasks();
+      expect(cubit.state.signingPhase, ContractSigningPhase.none);
       cubit.close();
     });
   });
@@ -551,6 +609,9 @@ void main() {
       Duration(seconds: 30),
       Duration(seconds: 30),
       Duration(seconds: 30),
+      Duration(seconds: 45),
+      Duration(seconds: 45),
+      Duration(seconds: 60),
     ]);
   });
 

@@ -10,6 +10,7 @@ import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract.dar
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_signature_link.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 
@@ -24,7 +25,7 @@ const contractDocumentPollDelays = [
   Duration(seconds: 13),
 ];
 
-// About 3 min: on iOS the signing page opens over the app, which keeps
+// About 5 min: on iOS the signing page opens over the app, which keeps
 // reading while the person signs (D6).
 const contractConfirmingPollDelays = [
   Duration(seconds: 2),
@@ -39,6 +40,9 @@ const contractConfirmingPollDelays = [
   Duration(seconds: 30),
   Duration(seconds: 30),
   Duration(seconds: 30),
+  Duration(seconds: 45),
+  Duration(seconds: 45),
+  Duration(seconds: 60),
 ];
 
 // The back finishes alone about a minute after the last signature and sweeps
@@ -271,6 +275,7 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
     final contract = state.contract;
     final signature = contract?.signature;
     final isNotSent =
+        contract?.status == ContractStatus.awaitingSignatures &&
         signature?.status == SignatureStatus.notSent &&
         contract?.document?.availability == ContractDocumentAvailability.ready;
     if (!canRequestSignatureLink ||
@@ -362,9 +367,9 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
         follow();
       case ContractPollReason.preparing:
         emit(state.copyWith(signingPhase: ContractSigningPhase.preparingSlow));
-      case ContractPollReason.document ||
-          ContractPollReason.finishing ||
-          ContractPollReason.deadlinePassed:
+      case ContractPollReason.finishing:
+        emit(state.copyWith(signingPhase: ContractSigningPhase.finishingSlow));
+      case ContractPollReason.document || ContractPollReason.deadlinePassed:
         break;
     }
   }
@@ -381,7 +386,13 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
   void resume() {
     if (!isPaused) return;
     isPaused = false;
-    if (pollReason == ContractPollReason.confirming) pollsDone = 0;
+    if (state.signingPhase == ContractSigningPhase.confirmMissing) {
+      emit(state.copyWith(signingPhase: ContractSigningPhase.confirming));
+      pollReason = ContractPollReason.confirming;
+      pollsDone = 0;
+    } else if (pollReason == ContractPollReason.confirming) {
+      pollsDone = 0;
+    }
     if (pollReason != null || hasSomethingToWaitFor(state.contract)) {
       refresh();
     }
@@ -400,13 +411,16 @@ ContractPollReason? pollReasonOf(ContractDetailState state, DateTime now) {
     return null;
   }
   final signature = contract.signature;
+  final isAwaiting = contract.status == ContractStatus.awaitingSignatures;
   return switch (state.signingPhase) {
     _
         when contract.document?.availability ==
             ContractDocumentAvailability.pending =>
       ContractPollReason.document,
+    _ when !isAwaiting => null,
     ContractSigningPhase.confirming => ContractPollReason.confirming,
     ContractSigningPhase.preparing => ContractPollReason.preparing,
+    ContractSigningPhase.finishingSlow => null,
     _ when signature?.status == SignatureStatus.finishing =>
       ContractPollReason.finishing,
     _ when signature != null && hasTurnDeadlinePassed(signature, now) =>
@@ -432,6 +446,9 @@ ContractSigningPhase signingPhaseAfter(
     ContractSigningPhase.signingUnavailable
         when status != SignatureStatus.notSent =>
       ContractSigningPhase.none,
+    ContractSigningPhase.finishingSlow
+        when status != SignatureStatus.finishing =>
+      ContractSigningPhase.none,
     _ => phase,
   };
 }
@@ -443,14 +460,15 @@ bool hasDocumentToWaitFor(Contract? contract) {
 }
 
 bool hasSomethingToWaitFor(Contract? contract) {
-  return hasDocumentToWaitFor(contract) ||
-      switch (contract?.signature?.status) {
-        SignatureStatus.notSent ||
-        SignatureStatus.awaitingClient ||
-        SignatureStatus.awaitingDriver ||
-        SignatureStatus.finishing => true,
-        _ => false,
-      };
+  if (hasDocumentToWaitFor(contract)) return true;
+  if (contract?.status != ContractStatus.awaitingSignatures) return false;
+  return switch (contract?.signature?.status) {
+    SignatureStatus.notSent ||
+    SignatureStatus.awaitingClient ||
+    SignatureStatus.awaitingDriver ||
+    SignatureStatus.finishing => true,
+    _ => false,
+  };
 }
 
 ContractDetailStatus statusOfFailure(ContractFailure? failure) {

@@ -15,6 +15,7 @@ enum ContractSigningPhase {
   signingUnavailable,
   confirming,
   confirmMissing,
+  finishingSlow,
 }
 
 class ContractDetailState extends Equatable {

@@ -349,11 +349,7 @@ void main() {
 
     test('unavailable and send failed defer to the dedicated blocked view', () {
       for (final view in [
-        viewOf(
-          notSent,
-          client,
-          phase: ContractSigningPhase.signingUnavailable,
-        ),
+        viewOf(notSent, client, phase: ContractSigningPhase.signingUnavailable),
         viewOf(sendFailedInvalidEmail, client),
         viewOf(sendFailedGeneric, client),
       ]) {
@@ -469,6 +465,47 @@ void main() {
       expect(view.signedPdfVersion, isNull);
       expect(view.signatureLines.last.title, 'João Pedro Lima assinou');
       expect(view.signatureLines.last.detail, '04/12 às 08:42');
+    });
+
+    test('finishingSlow: stops spinner and tells to pull down to refresh', () {
+      final view = viewOf(
+        finishing,
+        client,
+        phase: ContractSigningPhase.finishingSlow,
+      );
+
+      expect(view.signatureView, ContractSignatureView.finishingSlow);
+      expect(
+        view.signatureCard,
+        const ContractSignatureCardView(
+          tone: ContractSignatureCardTone.info,
+          mark: ContractSignatureMark.pending,
+          title: 'Assinaturas concluídas',
+          message:
+              'A finalização está levando mais tempo que o normal. Puxe a tela '
+              'para baixo para atualizar.',
+        ),
+      );
+      expect(
+        view.signatureFooter.secondary,
+        ContractSignatureAction.talkToDriver,
+      );
+      expect(view.showsRefusal, isFalse);
+      expect(view.pdfHint, 'Ainda sem as assinaturas.');
+    });
+
+    test('signed contract arriving with notSent still resolves as signed', () {
+      final view = viewOf(
+        contractOf(
+          SignatureStatus.notSent,
+          contractStatus: ContractStatus.signed,
+        ),
+        client,
+      );
+
+      expect(view.signatureView, ContractSignatureView.signed);
+      expect(view.showsRefusal, isFalse);
+      expect(view.signedPdfVersion, isNull);
     });
 
     test('signed: green card, the signed PDF and talk to the driver', () {
@@ -608,11 +645,7 @@ void main() {
 
     test('unavailable and send failed defer to the dedicated blocked view', () {
       for (final view in [
-        viewOf(
-          notSent,
-          driver,
-          phase: ContractSigningPhase.signingUnavailable,
-        ),
+        viewOf(notSent, driver, phase: ContractSigningPhase.signingUnavailable),
         viewOf(sendFailedInvalidEmail, driver),
       ]) {
         expect(view.signatureView, ContractSignatureView.none);

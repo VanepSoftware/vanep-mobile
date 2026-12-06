@@ -386,8 +386,7 @@ ContractDetailView buildContractDetailView(
     hasTriedSigning: hasTriedSigning,
   );
   // The signed PDF stays once the contract is in force (D10).
-  final signedPdfVersion =
-      contract.signature?.status == SignatureStatus.signed
+  final signedPdfVersion = contract.signature?.status == SignatureStatus.signed
       ? contract.signature?.signedPdfSha256
       : null;
   final originalPdfLabel = isClient
@@ -448,7 +447,8 @@ ContractDetailView buildContractDetailView(
         : originalPdfLabel,
     pdfHint: switch (signatureView) {
       _ when signedPdfVersion != null => l10n.contractSignedPdfRowHint,
-      ContractSignatureView.finishing => l10n.contractPdfUnsignedHint,
+      ContractSignatureView.finishing ||
+      ContractSignatureView.finishingSlow => l10n.contractPdfUnsignedHint,
       _ => originalPdfHint,
     },
     signatureView: signatureView,

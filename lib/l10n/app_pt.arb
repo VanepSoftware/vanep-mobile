@@ -2291,6 +2291,7 @@
   "contractReopenSigningNote": "Fechou a página antes de assinar? Abra de novo pelo botão abaixo. O link é o mesmo até o fim do prazo.",
   "contractFinishingTitle": "Assinaturas concluídas",
   "contractFinishingMessage": "Estamos finalizando o contrato. Isso costuma levar cerca de um minuto.",
+  "contractFinishingSlowMessage": "A finalização está levando mais tempo que o normal. Puxe a tela para baixo para atualizar.",
   "contractFinishingClientNote": "Você não precisa fazer nada. Avisamos por aqui e por e-mail quando o contrato estiver assinado.",
   "contractFinishingDriverNote": "{count, plural, =1{{students} entra na sua rota quando o contrato for finalizado. Avisamos por aqui e por e-mail.} other{{students} entram na sua rota quando o contrato for finalizado. Avisamos por aqui e por e-mail.}}",
   "contractSignedTitle": "Contrato assinado",

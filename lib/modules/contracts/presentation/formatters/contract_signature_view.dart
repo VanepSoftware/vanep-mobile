@@ -23,6 +23,7 @@ enum ContractSignatureView {
   confirming,
   confirmMissing,
   finishing,
+  finishingSlow,
   signed,
   deadlinePassed,
   cancelled,
@@ -147,16 +148,22 @@ ContractSignatureView contractSignatureViewOf({
   final isDocumentReady =
       contract.document?.availability == ContractDocumentAvailability.ready;
   if (!isDocumentReady) return ContractSignatureView.none;
+  if (contract.status == ContractStatus.signed) {
+    return ContractSignatureView.signed;
+  }
+  if (contract.status != ContractStatus.awaitingSignatures) {
+    return ContractSignatureView.none;
+  }
   final isClient = viewer == ContractViewer.client;
   return switch (signature.status) {
     // Blocked signatures (sendFailed, signingUnavailable) have a dedicated page.
     null ||
     SignatureStatus.cancelled ||
     SignatureStatus.sendFailed => ContractSignatureView.none,
-    SignatureStatus.finishing => ContractSignatureView.finishing,
-    // Once the contract is in force, the VAN-31 status line takes over.
-    SignatureStatus.signed when contract.status == ContractStatus.signed =>
-      ContractSignatureView.signed,
+    SignatureStatus.finishing =>
+      phase == ContractSigningPhase.finishingSlow
+          ? ContractSignatureView.finishingSlow
+          : ContractSignatureView.finishing,
     SignatureStatus.signed => ContractSignatureView.none,
     _ when phase == ContractSigningPhase.confirming =>
       ContractSignatureView.confirming,
@@ -280,6 +287,12 @@ ContractSignatureCardView? contractSignatureCardOf(
       mark: ContractSignatureMark.working,
       title: l10n.contractFinishingTitle,
       message: l10n.contractFinishingMessage,
+    ),
+    ContractSignatureView.finishingSlow => ContractSignatureCardView(
+      tone: ContractSignatureCardTone.info,
+      mark: ContractSignatureMark.pending,
+      title: l10n.contractFinishingTitle,
+      message: l10n.contractFinishingSlowMessage,
     ),
     ContractSignatureView.signed => ContractSignatureCardView(
       tone: ContractSignatureCardTone.success,
@@ -425,7 +438,7 @@ ContractSignatureFooterView contractSignatureFooterOf({
       primary: ContractSignatureAction.reopenSigning,
       secondary: ContractSignatureAction.refresh,
     ),
-    ContractSignatureView.finishing =>
+    ContractSignatureView.finishing || ContractSignatureView.finishingSlow =>
       isClient
           ? const ContractSignatureFooterView(
               secondary: ContractSignatureAction.talkToDriver,
@@ -455,7 +468,11 @@ bool showsSignatureRefusal({
   required bool hasTriedSigning,
 }) {
   final signature = contract.signature;
-  if (signature == null || hasTriedSigning) return false;
+  if (signature == null ||
+      hasTriedSigning ||
+      contract.status != ContractStatus.awaitingSignatures) {
+    return false;
+  }
   final isOfferedHere = switch (view) {
     ContractSignatureView.yourTurn ||
     ContractSignatureView.preparing ||
@@ -489,7 +506,7 @@ ContractSignatureNoteView? contractSignatureNoteOf(
         text: l10n.contractRefuseEarlyNote(firstNameOf(contract.clientName)),
         mark: ContractSignatureNoteMark.info,
       ),
-    ContractSignatureView.finishing =>
+    ContractSignatureView.finishing || ContractSignatureView.finishingSlow =>
       isClient
           ? ContractSignatureNoteView(
               text: l10n.contractFinishingClientNote,
