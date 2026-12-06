@@ -6,7 +6,7 @@
 - **Referência de design:** canvas "Vanep — Telas Mobile", seção "Estudo · Assinatura do contrato (VAN-32)" das páginas Responsável e Motorista (versão `1796426371-77c9`).
 
 ```
-main ─ spec ─ m1 ─ m2 ─ m3 ─ m4 ─ m5 ─ m6 ─ m7 ─ m8
+main ─ spec ─ m1 ─ m2 ─ m3 ─ m4 ─ m5 ─ m6 ─ m7 ─ m8 ─ m9
 ```
 
 > [!IMPORTANT]
@@ -25,6 +25,7 @@ main ─ spec ─ m1 ─ m2 ─ m3 ─ m4 ─ m5 ─ m6 ─ m7 ─ m8
 | 6 | Recusa, nos dois lados: `ContractRefusalCubit`, folha, respostas do back | Fase 5 | — |
 | 7 | Lado do motorista: card do topo, "Assinaturas", revisar e assinar, já assinou (409), finalizando, assinado com "Ver alunos da van" | Fase 6 | — |
 | 8 | Contrato cancelado, nos dois lados: `ContractCancelledView`, a página e as ações (buscar, novo orçamento, vans, negociações, "Em breve") | Fase 7 | — |
+| 9 | Telas exclusivas de falha e bloqueio (`ContractBlockedView`, `ContractBlockedBody`, `ContractBlockedFooter`): `yourEmailInvalid`, `otherPartyPending`, `sendFailedTechnical`, `documentFailed` e `signingUnavailable`, nos dois lados, com "Ver contrato", "Ver dados pessoais" (só em `yourEmailInvalid`), "Suporte Vanep", "Atualizar status" e "Recusar contrato" | Fase 8 | — |
 
 Notas sobre as regras:
 
@@ -207,3 +208,12 @@ Notas sobre as regras:
   Parar para revisão (R27a)
 - [ ] 8.6 Abrir o PR (só depois de aprovação explícita)
 - [ ] 8.7 Avisar o back: com a pilha do app aprovada no aparelho, marcar o 7.10 (QA no sandbox) e o 7.11 (mobile) da change `contract-signature` do vanep-api-java
+
+## 9. Fase 9 — Telas exclusivas de falha e bloqueio (`feat/VAN-32-m9-contract-blocked-screens`)
+
+- [ ] 9.1 Criar a branch a partir da `feat/VAN-32-m8-contract-cancelled`
+- [ ] 9.2 Testes primeiro para o mapeador `ContractBlockedView` cobrindo os 5 casos (`yourEmailInvalid`, `otherPartyPending`, `sendFailedTechnical`, `documentFailed`, `signingUnavailable`) nos dois papéis, e-mail literal da sessão e fallback sem e-mail. Depois implementar
+- [ ] 9.3 Testes de widget primeiro para `ContractBlockedBody`, `ContractBlockedFooter`, `ContractDetailPage` (incluindo "Ver contrato" somente leitura, "Ver dados pessoais", "Suporte Vanep", "Atualizar status" e "Recusar contrato"). Depois implementar com `VanepOutcomeHeader(tone: warning)`, `VanepNoticeBanner`, `VanepTimeline`, `VanepMenuCard`, `VanepBottomBar` e textos pt/en no ARB
+- [ ] 9.4 Testes primeiro no `app.dart` ligando `onOpenPersonalData`, `onTalkToVanep` e `viewerEmail` vindo do `AuthCubit`
+- [ ] 9.5 Rodar `make lint` e `make test`; testar no aparelho/emulador os 5 estados nos dois perfis; parar para revisão (R27a)
+- [ ] 9.6 Abrir o PR (só depois de aprovação explícita)

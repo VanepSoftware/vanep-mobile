@@ -9,6 +9,7 @@ Lê o estado da assinatura que o back manda com o contrato e fala com as três r
 `Contract` SHALL expor `signature` (`ContractSignature?`), `driverToken` e `createdAt`. `ContractSignature` SHALL ter:
 
 - `status` (`SignatureStatus`);
+- `sendFailureCode` (`SignatureSendFailureCode?`);
 - `sentAt`, `clientSignedAt`, `driverSignedAt` e `deadlineAt`;
 - `signedPdfSha256`;
 - `cancelReason` (`ContractCancelReason`);
@@ -28,7 +29,7 @@ Lê o estado da assinatura que o back manda com o contrato e fala com as três r
 
 ### Requirement: Enums da assinatura tolerantes a valores novos
 
-`SignatureStatus` (os 6 status do back), `ContractCancelReason` (os 5 motivos) e `ContractRefusalReason` (os 7 motivos) SHALL ler o `apiName` do back. Um valor desconhecido SHALL virar `null`, sem quebrar a leitura do contrato.
+`SignatureStatus` (os 7 status do back, incluindo `SEND_FAILED`), `SignatureSendFailureCode` (`INVALID_CLIENT_EMAIL`, `INVALID_DRIVER_EMAIL`, `INVALID_SIGNER_EMAIL`; desconhecido → `unknown`), `ContractCancelReason` (os 5 motivos) e `ContractRefusalReason` (os 7 motivos) SHALL ler o `apiName` do back. Um valor desconhecido em `SignatureStatus`, `ContractCancelReason` ou `ContractRefusalReason` SHALL virar `null`, sem quebrar a leitura do contrato.
 
 #### Scenario: Status novo do back
 
@@ -66,7 +67,7 @@ Nenhuma página e nenhum widget SHALL comparar o status da assinatura.
 
 ### Requirement: Quem pode recusar
 
-`canViewerRefuse` SHALL ser verdadeiro quando o status é `notSent`, `awaitingClient` ou `awaitingDriver` e quem lê não assinou. O motorista pode recusar antes da vez dele.
+`canViewerRefuse` SHALL ser verdadeiro quando o status é `notSent`, `sendFailed`, `awaitingClient` ou `awaitingDriver` e quem lê não assinou. O motorista pode recusar antes da vez dele.
 
 #### Scenario: O motorista recusa antes da vez
 
@@ -77,6 +78,19 @@ Nenhuma página e nenhum widget SHALL comparar o status da assinatura.
 
 - **WHEN** o status é `awaitingDriver` e quem lê é o responsável
 - **THEN** `canViewerRefuse` é falso
+
+### Requirement: Escopo da falha de envio por papel
+
+O domínio SHALL expor `signatureSendFailureScopeOf(signature, viewer)` devolvendo `SignatureSendFailureScope`:
+
+- `viewerEmail`: `invalidClientEmail` para o responsável, `invalidDriverEmail` para o motorista ou `invalidSignerEmail` para ambos;
+- `otherParty`: `invalidClientEmail` para o motorista ou `invalidDriverEmail` para o responsável;
+- `technical`: `unknown` ou `null`.
+
+#### Scenario: E-mail inválido do motorista lido pelo responsável
+
+- **WHEN** o responsável lê uma assinatura com `invalidDriverEmail`
+- **THEN** `signatureSendFailureScopeOf` devolve `otherParty`
 
 ### Requirement: Quem perdeu o prazo
 
@@ -114,7 +128,7 @@ Nenhuma página e nenhum widget SHALL comparar o status da assinatura.
 
 Cada resposta do link SHALL virar uma `SignatureLinkFailure` própria:
 
-- os 409 pelo `code`: `not_sent` → `notSent`, `disabled` → `disabled`, `not_your_turn` → `notYourTurn`, `already_signed` → `alreadySigned`, `not_awaiting` → `notAwaiting`;
+- os 409 pelo `code`: `not_sent` → `notSent`, `send_failed` → `sendFailed`, `disabled` → `disabled`, `not_your_turn` → `notYourTurn`, `already_signed` → `alreadySigned`, `not_awaiting` → `notAwaiting`;
 - 403 → `forbidden`; 404 → `notFound`;
 - sem resposta → `network`;
 - o resto → `unexpected`.

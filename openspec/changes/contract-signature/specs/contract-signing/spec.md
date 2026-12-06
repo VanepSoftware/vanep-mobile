@@ -41,10 +41,10 @@ Tocar em "Assinar" SHALL pedir o link, mostrando um spinner no botão, e abrir o
 Quando o pedido do link feito na revisão muda o que o detalhe deve mostrar, a revisão SHALL fechar sozinha e devolver um `ContractReviewExit` ao detalhe, que decide o que fazer:
 
 - navegador aberto → `signingOpened`: o detalhe entra em "Confirmando";
-- 409 `not_your_turn`, 409 `not_awaiting`, 403 ou 404 → `contractChanged`: o detalhe recarrega, sem mensagem;
+- 409 `not_your_turn`, 409 `not_awaiting`, 409 `send_failed`, 409 `disabled`, 403 ou 404 → `contractChanged`: o detalhe recarrega (ou aprende `disabled`) e exibe a tela correspondente;
 - 409 `already_signed` → `alreadySigned`: o detalhe recarrega e mostra o aviso "Você já assinou…".
 
-Sem conexão, navegador que não abre, erro genérico, preparando e indisponível SHALL manter a revisão aberta.
+Sem conexão, navegador que não abre, erro genérico e preparando SHALL manter a revisão aberta.
 
 #### Scenario: O contrato foi cancelado enquanto a pessoa lia
 
@@ -107,18 +107,14 @@ Quando a consulta do preparando acaba sem mudança, o card SHALL virar "Está de
 - **WHEN** as consultas acabam e o status continua `notSent`
 - **THEN** a revisão mostra "Está demorando mais que o normal" e "Atualizar"
 
-### Requirement: Assinatura pelo app indisponível
+### Requirement: Assinatura indisponível no momento
 
-Em "indisponível":
-
-- a revisão SHALL mostrar o card âmbar "Assinatura pelo app indisponível", com o texto do lado de quem lê, e "Assinar" desabilitado;
-- o detalhe SHALL NOT mostrar "Recusar contrato" e SHALL NOT consultar o contrato sozinho por esse motivo;
-- o motorista SHALL ver o card âmbar no topo do detalhe.
+Em `signingUnavailable`, o contrato SHALL ser exibido pela tela exclusiva do spec `contract-blocked`, sem "Recusar contrato" e sem consulta automática.
 
 #### Scenario: Ambiente com a assinatura desligada
 
-- **WHEN** o responsável abre um contrato `notSent` e o link responde 409 `contract.signature.disabled`
-- **THEN** a revisão mostra "Assinatura pelo app indisponível", "Assinar" fica desabilitado e o detalhe não tem "Recusar contrato"
+- **WHEN** uma parte abre um contrato `notSent` e o link responde 409 `contract.signature.disabled`
+- **THEN** o detalhe exibe a tela exclusiva "Assinatura indisponível no momento", sem "Recusar contrato" e sem polling
 
 ### Requirement: Confirmando sua assinatura
 

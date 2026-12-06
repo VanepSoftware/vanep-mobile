@@ -6,7 +6,7 @@ Mostra no detalhe do contrato, para o responsável e para o motorista, onde a as
 
 ### Requirement: Estado da assinatura decidido pelo mapeador
 
-Com `signature` e o documento `ready`, o mapeador SHALL derivar um `ContractSignatureView` do contrato, de quem lê e do estado do cubit. As opções são `preparing`, `preparingSlow`, `signingUnavailable`, `yourTurn`, `waitingOther`, `confirming`, `confirmMissing`, `finishing`, `signed`, `deadlinePassed` e `cancelled`. A página SHALL ler só esse valor. Sem `signature`, ou com o documento fora de `ready`, o detalhe SHALL ficar como na VAN-31.
+Com `signature` e o documento `ready`, o mapeador SHALL derivar um `ContractSignatureView` do contrato, de quem lê e do estado do cubit. As opções no detalhe normal são `preparing`, `preparingSlow`, `yourTurn`, `waitingOther`, `confirming`, `confirmMissing`, `finishing`, `signed` e `deadlinePassed`. Os estados `cancelled`, `sendFailed`, `signingUnavailable` e documento `failed` têm telas exclusivas (`contract-cancelled` e `contract-blocked`), retornando `none` no mapeador de assinatura. A página SHALL ler só esses valores. Sem `signature`, o detalhe SHALL ficar como na VAN-31.
 
 #### Scenario: Contrato do admin
 
