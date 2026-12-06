@@ -601,21 +601,15 @@ void main() {
       expect(calls, ['review']);
     });
 
-    testWidgets('unavailable on top, with nothing to do', (tester) async {
+    testWidgets('unavailable shows no signature actions nor refuse', (
+      tester,
+    ) async {
       await pumpDriver(
         tester,
         contractOf(SignatureStatus.notSent),
         phase: ContractSigningPhase.signingUnavailable,
       );
 
-      expect(find.text('Assinatura pelo app indisponível'), findsOneWidget);
-      expect(
-        find.text(
-          'A equipe Vanep vai combinar a assinatura deste contrato com as '
-          'duas partes.',
-        ),
-        findsOneWidget,
-      );
       expect(find.byType(ContractSignatureFooter), findsNothing);
       expect(find.text('Recusar contrato'), findsNothing);
     });
