@@ -591,7 +591,7 @@ Future<void> openProposalAccepted(
           return ProposalAcceptedPage(
             request: request,
             proposal: proposal,
-            onOpenContract: (token) => openContract(pageContext, token),
+            onOpenContract: (token) => replaceWithContract(pageContext, token),
           );
         }
         // The page follows the contract with the same automatic reads as its
@@ -612,8 +612,7 @@ Future<void> openProposalAccepted(
                   state.contract,
                   DateTime.now(),
                 ),
-                onOpenContract: (token) =>
-                    openContractFromAccepted(context, token),
+                onOpenContract: (token) => replaceWithContract(context, token),
               ),
             ),
           ),
@@ -623,15 +622,14 @@ Future<void> openProposalAccepted(
   );
 }
 
-// While the contract detail is on top it does its own reads, so the page
-// below waits, and reads the contract again when it comes back.
-Future<void> openContractFromAccepted(
-  BuildContext context,
-  String contractToken,
-) async {
-  final cubit = context.read<ContractDetailCubit>()..pause();
-  await openContract(context, contractToken);
-  if (!cubit.isClosed) cubit.resume();
+// The acceptance is a step of the way, not a place to come back to: the
+// contract takes its place, and going back leads to where the family started.
+// The route is built from the navigator, which outlives the page it replaces.
+Future<void> replaceWithContract(BuildContext context, String contractToken) {
+  final navigator = Navigator.of(context);
+  return navigator.pushReplacement(
+    contractDetailRoute(navigator.context, contractToken),
+  );
 }
 
 // A contract that could not be read is shown as late: the family is told when
@@ -660,31 +658,38 @@ Future<void> openContract(
   String contractToken, {
   ContractViewer viewer = ContractViewer.client,
 }) {
+  return Navigator.of(context)
+      .push(contractDetailRoute(context, contractToken, viewer: viewer));
+}
+
+Route<void> contractDetailRoute(
+  BuildContext context,
+  String contractToken, {
+  ContractViewer viewer = ContractViewer.client,
+}) {
   final canRequestLink = canRequestContractSignatureLink(context);
-  return Navigator.of(context).push(
-    rolePageRoute<void>(
-      context: context,
-      settings: const RouteSettings(name: '/contracts/detail'),
-      builder: (_) => MultiBlocProvider(
-        providers: [
-          BlocProvider<ContractDetailCubit>(
-            create: (_) => getIt<ContractDetailCubit>(
-              param1: contractToken,
-              param2: canRequestLink,
-            )..load(),
+  return rolePageRoute<void>(
+    context: context,
+    settings: const RouteSettings(name: '/contracts/detail'),
+    builder: (_) => MultiBlocProvider(
+      providers: [
+        BlocProvider<ContractDetailCubit>(
+          create: (_) => getIt<ContractDetailCubit>(
+            param1: contractToken,
+            param2: canRequestLink,
+          )..load(),
+        ),
+        BlocProvider<ContractSigningCubit>(
+          create: (_) => getIt<ContractSigningCubit>(
+            param1: contractToken,
+            param2: canRequestLink,
           ),
-          BlocProvider<ContractSigningCubit>(
-            create: (_) => getIt<ContractSigningCubit>(
-              param1: contractToken,
-              param2: canRequestLink,
-            ),
-          ),
-        ],
-        child: Builder(
-          builder: (pageContext) => ContractDetailPage(
-            viewer: viewer,
-            actions: contractDetailActions(pageContext, viewer: viewer),
-          ),
+        ),
+      ],
+      child: Builder(
+        builder: (pageContext) => ContractDetailPage(
+          viewer: viewer,
+          actions: contractDetailActions(pageContext, viewer: viewer),
         ),
       ),
     ),

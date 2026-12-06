@@ -215,14 +215,23 @@ void main() {
         negotiationRouteHarness(
           UserType.client,
           Builder(
+            // The acceptance replaces the proposal, which sits on top of
+            // where the family started.
             builder: (context) => TextButton(
-              onPressed: () => openProposalAccepted(
-                context,
-                testProposalForSiblings,
-                TestProposal(
-                  status: ProposalStatus.accepted,
-                  items: testVersion2.items,
-                  contractToken: 'c1',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (proposalContext) => TextButton(
+                    onPressed: () => openProposalAccepted(
+                      proposalContext,
+                      testProposalForSiblings,
+                      TestProposal(
+                        status: ProposalStatus.accepted,
+                        items: testVersion2.items,
+                        contractToken: 'c1',
+                      ),
+                    ),
+                    child: const Text('Aceitar'),
+                  ),
                 ),
               ),
               child: const Text('Abrir'),
@@ -231,6 +240,8 @@ void main() {
         ),
       );
       await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Aceitar'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
     }
@@ -260,24 +271,27 @@ void main() {
       expect(find.text('Gerando'), findsOneWidget);
     });
 
-    testWidgets('the page waits while the contract detail is on top', (
+    testWidgets('the contract takes the place of the acceptance', (
       tester,
     ) async {
-      final accepted = cubitWith(pending);
-      cubits.addAll([accepted, cubitWith(pending)]);
+      cubits.addAll([cubitWith(pending), cubitWith(pending)]);
       await pumpAccepted(tester);
 
       await tester.tap(find.text('Ver contrato'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      verify(accepted.pause).called(1);
-      verifyNever(accepted.resume);
+      expect(openedTokens, ['c1', 'c1']);
+      expect(find.byType(ContractDetailPage), findsOneWidget);
+      expect(
+        find.byType(ProposalAcceptedPage, skipOffstage: false),
+        findsNothing,
+      );
 
       tester.state<NavigatorState>(find.byType(Navigator).first).pop();
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      verify(accepted.resume).called(1);
-      expect(find.byType(ProposalAcceptedPage), findsOneWidget);
+      expect(find.byType(ProposalAcceptedPage), findsNothing);
+      expect(find.text('Abrir'), findsOneWidget);
     });
 
     test('each state of the contract is a step of the page', () {
