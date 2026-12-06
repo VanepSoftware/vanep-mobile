@@ -111,7 +111,9 @@ Map<AccountField, AccountFieldIssue> credentialIssuesOf(SignupForm form) {
     if (email.isEmpty)
       AccountField.email: AccountFieldIssue.required
     else if (!isValidEmail(email))
-      AccountField.email: AccountFieldIssue.invalid,
+      AccountField.email: AccountFieldIssue.invalid
+    else if (hasUnsupportedEmailPlus(email))
+      AccountField.email: AccountFieldIssue.emailPlusNotAllowed,
     AccountField.password: ?passwordIssueOf(form.password),
     AccountField.passwordConfirmation: ?passwordConfirmationIssueOf(
       password: form.password,
@@ -145,3 +147,5 @@ String extractDigits(String raw) => raw.replaceAll(RegExp(r'\D'), '');
 final RegExp emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
 bool isValidEmail(String email) => emailPattern.hasMatch(email.trim());
+
+bool hasUnsupportedEmailPlus(String email) => email.contains('+');

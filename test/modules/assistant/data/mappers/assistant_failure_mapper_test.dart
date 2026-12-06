@@ -69,6 +69,12 @@ void main() {
       ),
       AssistantFailure.invalidPersonalData,
     );
+    expect(
+      mapAssistantFailure(
+        _error(400, {'code': ApiErrorCodes.userEmailPlusNotAllowed}),
+      ),
+      AssistantFailure.invalidPersonalData,
+    );
   });
 
   test('does not infer failures from free text or status without code', () {

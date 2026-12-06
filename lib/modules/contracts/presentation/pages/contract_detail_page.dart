@@ -24,9 +24,11 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detai
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_blocked_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_blocked_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_cancelled_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_schedule_table.dart';
@@ -43,6 +45,9 @@ class ContractDetailActions {
     required this.onTalkToDriver,
     required this.onSeeVanStudents,
     required this.onCancelledAction,
+    required this.onOpenReadOnlyContract,
+    required this.onOpenPersonalData,
+    required this.onTalkToVanep,
   });
 
   final void Function(ContractSummary summary) onOpenClauses;
@@ -54,17 +59,22 @@ class ContractDetailActions {
   final void Function(Contract contract) onSeeVanStudents;
   final void Function(Contract contract, ContractCancelledAction action)
   onCancelledAction;
+  final VoidCallback onOpenReadOnlyContract;
+  final VoidCallback onOpenPersonalData;
+  final VoidCallback onTalkToVanep;
 }
 
 class ContractDetailPage extends StatelessWidget {
   const ContractDetailPage({
     required this.viewer,
     required this.actions,
+    this.viewerEmail,
     super.key,
   });
 
   final ContractViewer viewer;
   final ContractDetailActions actions;
+  final String? viewerEmail;
 
   void onStateChanged(BuildContext context, ContractDetailState state) {
     if (state.status != ContractDetailStatus.unavailable) return;
@@ -167,6 +177,17 @@ class ContractDetailPage extends StatelessWidget {
     }
   }
 
+  void onBlockedAction(BuildContext context, ContractBlockedAction action) {
+    switch (action) {
+      case ContractBlockedAction.openPersonalData:
+        actions.onOpenPersonalData();
+      case ContractBlockedAction.talkToVanep:
+        actions.onTalkToVanep();
+      case ContractBlockedAction.refresh:
+        context.read<ContractDetailCubit>().refresh();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -216,6 +237,52 @@ class ContractDetailPage extends StatelessWidget {
                   signingPhase: state.signingPhase,
                   hasTriedSigning: state.hasTriedSigning,
                 );
+          final blocked =
+              contract == null ||
+                  view == null ||
+                  state.status != ContractDetailStatus.ready
+              ? null
+              : contractBlockedViewOf(
+                  l10n,
+                  contract: contract,
+                  viewer: viewer,
+                  signingPhase: state.signingPhase,
+                  viewerEmail: viewerEmail,
+                );
+          if (contract != null && view != null && blocked != null) {
+            return ContractDocumentLifecycle(
+              child: Scaffold(
+                backgroundColor: context.palette.surface,
+                appBar: VanepAppBar(
+                  leading: const CloseButton(),
+                  backgroundColor: context.palette.surface,
+                  actions: [
+                    IconButton(
+                      icon: const Icon(Icons.refresh),
+                      tooltip: l10n.contractDocumentRefresh,
+                      onPressed: state.isRefreshing ? null : cubit.refresh,
+                    ),
+                  ],
+                ),
+                body: RefreshIndicator(
+                  color: context.palette.action,
+                  onRefresh: cubit.refresh,
+                  child: ContractBlockedBody(
+                    view: blocked,
+                    onViewContract: actions.onOpenReadOnlyContract,
+                    onRefuse: blocked.showsRefuse
+                        ? () => refuse(context, contract)
+                        : null,
+                  ),
+                ),
+                bottomNavigationBar: ContractBlockedFooter(
+                  actions: blocked.actions,
+                  isRefreshing: state.isRefreshing,
+                  onAction: (action) => onBlockedAction(context, action),
+                ),
+              ),
+            );
+          }
           final documentFooter = view?.documentFooter;
           final hasSignatureView =
               view != null && view.signatureView != ContractSignatureView.none;
@@ -309,6 +376,7 @@ class ContractDetailBody extends StatelessWidget {
     required this.onOpenClauses,
     required this.onOpenPdf,
     this.onRefuse,
+    this.showStatus = true,
     super.key,
   });
 
@@ -316,6 +384,7 @@ class ContractDetailBody extends StatelessWidget {
   final VoidCallback? onOpenClauses;
   final VoidCallback onOpenPdf;
   final VoidCallback? onRefuse;
+  final bool showStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -325,20 +394,22 @@ class ContractDetailBody extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
-        if (view.documentNotice case final notice?) ...[
-          ContractDocumentNotice(document: view.documentView, notice: notice),
-          const SizedBox(height: contractSectionSpacing),
-        ],
-        if (view.signatureCard case final card?) ...[
-          ContractSignatureCard(card: card),
-          const SizedBox(height: contractSectionSpacing),
-        ] else if (view.showsStatusLine) ...[
-          ContractStatusCard(view: view),
-          const SizedBox(height: contractSectionSpacing),
-        ],
-        if (view.signatureLines.isNotEmpty) ...[
-          ContractSignatureLines(lines: view.signatureLines),
-          const SizedBox(height: contractSectionSpacing),
+        if (showStatus) ...[
+          if (view.documentNotice case final notice?) ...[
+            ContractDocumentNotice(document: view.documentView, notice: notice),
+            const SizedBox(height: contractSectionSpacing),
+          ],
+          if (view.signatureCard case final card?) ...[
+            ContractSignatureCard(card: card),
+            const SizedBox(height: contractSectionSpacing),
+          ] else if (view.showsStatusLine) ...[
+            ContractStatusCard(view: view),
+            const SizedBox(height: contractSectionSpacing),
+          ],
+          if (view.signatureLines.isNotEmpty) ...[
+            ContractSignatureLines(lines: view.signatureLines),
+            const SizedBox(height: contractSectionSpacing),
+          ],
         ],
         VanepSection(
           title: l10n.contractSummaryTitle,
@@ -392,30 +463,32 @@ class ContractDetailBody extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: contractSectionSpacing),
-        VanepMenuCard(
-          items: [
-            if (onOpenClauses case final onOpenClauses?)
-              VanepMenuItem(
-                label: l10n.contractClausesRow,
-                icon: Icons.format_list_bulleted,
-                onTap: onOpenClauses,
-              ),
-            if (view.hasDocument)
-              VanepMenuItem(
-                label: view.pdfLabel,
-                icon: Icons.picture_as_pdf_outlined,
-                enabled: view.opensPdf,
-                subtitle: view.pdfStateHint ?? view.pdfHint,
-                onTap: view.opensPdf ? onOpenPdf : null,
-              ),
-          ],
-        ),
+        if (onOpenClauses != null || view.hasDocument) ...[
+          const SizedBox(height: contractSectionSpacing),
+          VanepMenuCard(
+            items: [
+              if (onOpenClauses case final onOpenClauses?)
+                VanepMenuItem(
+                  label: l10n.contractClausesRow,
+                  icon: Icons.format_list_bulleted,
+                  onTap: onOpenClauses,
+                ),
+              if (view.hasDocument)
+                VanepMenuItem(
+                  label: view.pdfLabel,
+                  icon: Icons.picture_as_pdf_outlined,
+                  enabled: view.opensPdf,
+                  subtitle: view.pdfStateHint ?? view.pdfHint,
+                  onTap: view.opensPdf ? onOpenPdf : null,
+                ),
+            ],
+          ),
+        ],
         if (view.signatureNote case final note?) ...[
           const SizedBox(height: contractSectionSpacing),
           ContractSignatureNote(note: note),
         ],
-        if (view.showsAmendmentNote) ...[
+        if (showStatus && view.showsAmendmentNote) ...[
           const SizedBox(height: contractSectionSpacing),
           VanepInlineNote(
             text: l10n.contractAmendmentNote,
@@ -539,6 +612,66 @@ class ContractPartyRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class ContractReadOnlyPage extends StatelessWidget {
+  const ContractReadOnlyPage({
+    required this.viewer,
+    required this.onOpenClauses,
+    required this.onOpenPdf,
+    super.key,
+  });
+
+  final ContractViewer viewer;
+  final void Function(ContractSummary summary) onOpenClauses;
+  final void Function(Contract contract, String? signedVersion) onOpenPdf;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return BlocConsumer<ContractDetailCubit, ContractDetailState>(
+      listenWhen: (previous, current) => previous.status != current.status,
+      listener: (context, state) {
+        if (state.status == ContractDetailStatus.unavailable) {
+          Navigator.of(context).pop();
+        }
+      },
+      builder: (context, state) {
+        final contract = state.contract;
+        final summary = state.summary;
+        final view = contract == null
+            ? null
+            : buildContractDetailView(
+                l10n,
+                contract: contract,
+                summary: summary,
+                viewer: viewer,
+                now: DateTime.now(),
+                isDocumentSlow: state.isDocumentSlow,
+                signingPhase: state.signingPhase,
+                hasTriedSigning: state.hasTriedSigning,
+              );
+        return Scaffold(
+          backgroundColor: context.palette.surface,
+          appBar: VanepAppBar(title: l10n.contractDetailTitle),
+          body: contract == null || view == null
+              ? Center(
+                  child: CircularProgressIndicator(
+                    color: context.palette.action,
+                  ),
+                )
+              : ContractDetailBody(
+                  view: view,
+                  showStatus: false,
+                  onOpenClauses: summary == null
+                      ? null
+                      : () => onOpenClauses(summary),
+                  onOpenPdf: () => onOpenPdf(contract, view.signedPdfVersion),
+                ),
+        );
+      },
     );
   }
 }

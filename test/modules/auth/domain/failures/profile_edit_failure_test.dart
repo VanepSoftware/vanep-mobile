@@ -40,6 +40,10 @@ void main() {
       ProfileErrorCode.emailInvalid,
     );
     expect(
+      ProfileErrorCode.fromApi('user.email.plus_not_allowed'),
+      ProfileErrorCode.emailPlusNotAllowed,
+    );
+    expect(
       ProfileErrorCode.fromApi('user.profile.email.required'),
       ProfileErrorCode.emailRequired,
     );

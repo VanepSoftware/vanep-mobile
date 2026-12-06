@@ -114,6 +114,9 @@ void main() {
               onSeeVanStudents: (_) => calls.add('van'),
               onCancelledAction: (contract, action) =>
                   calls.add('${action.name} ${contract.driverToken}'),
+              onOpenReadOnlyContract: () => calls.add('read_only'),
+              onOpenPersonalData: () => calls.add('personal_data'),
+              onTalkToVanep: () => calls.add('support'),
             ),
           ),
         ),

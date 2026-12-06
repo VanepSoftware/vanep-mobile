@@ -26,6 +26,7 @@ class ContractDetailState extends Equatable {
     this.isDocumentSlow = false,
     this.signingPhase = ContractSigningPhase.none,
     this.hasTriedSigning = false,
+    this.isRefreshing = false,
   });
 
   final ContractDetailStatus status;
@@ -43,6 +44,8 @@ class ContractDetailState extends Equatable {
   // come back to the contract (D6).
   final bool hasTriedSigning;
 
+  final bool isRefreshing;
+
   ContractDetailState copyWith({
     ContractDetailStatus? status,
     Contract? contract,
@@ -50,6 +53,7 @@ class ContractDetailState extends Equatable {
     bool? isDocumentSlow,
     ContractSigningPhase? signingPhase,
     bool? hasTriedSigning,
+    bool? isRefreshing,
   }) {
     return ContractDetailState(
       status: status ?? this.status,
@@ -58,6 +62,7 @@ class ContractDetailState extends Equatable {
       isDocumentSlow: isDocumentSlow ?? this.isDocumentSlow,
       signingPhase: signingPhase ?? this.signingPhase,
       hasTriedSigning: hasTriedSigning ?? this.hasTriedSigning,
+      isRefreshing: isRefreshing ?? this.isRefreshing,
     );
   }
 
@@ -69,5 +74,6 @@ class ContractDetailState extends Equatable {
     isDocumentSlow,
     signingPhase,
     hasTriedSigning,
+    isRefreshing,
   ];
 }

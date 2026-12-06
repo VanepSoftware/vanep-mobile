@@ -213,7 +213,8 @@ class TestContractDocumentInfo implements ContractDocumentInfo {
     this.availability = ContractDocumentAvailability.ready,
     this.templateVersion = 1,
     this.pdfSha256 = 'abc',
-  });
+    DateTime? generatedAt,
+  }) : customGeneratedAt = generatedAt;
 
   const TestContractDocumentInfo.pending()
     : this(availability: ContractDocumentAvailability.pending, pdfSha256: null);
@@ -227,6 +228,8 @@ class TestContractDocumentInfo implements ContractDocumentInfo {
   final int templateVersion;
   @override
   final String? pdfSha256;
+  final DateTime? customGeneratedAt;
+
   @override
-  DateTime get generatedAt => DateTime.utc(2026, 11, 28);
+  DateTime get generatedAt => customGeneratedAt ?? DateTime.utc(2026, 11, 28);
 }

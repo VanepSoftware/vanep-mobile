@@ -90,6 +90,30 @@ void main() {
     );
   });
 
+  test('maps user.email.plus_not_allowed to emailPlusNotAllowed', () {
+    final error = accountApiError(
+      400,
+      problemDetail(
+        400,
+        'validation.failed',
+        errors: const [
+          {
+            'field': 'email',
+            'code': 'user.email.plus_not_allowed',
+            'message': 'E-mails com "+" não são aceitos.',
+          },
+        ],
+      ),
+    );
+
+    expect(
+      mapAccountFailure(error),
+      const AccountValidationFailure({
+        AccountField.email: AccountFieldIssue.emailPlusNotAllowed,
+      }),
+    );
+  });
+
   test('duplicates mark the e-mail or the document', () {
     expect(
       mapAccountFailure(

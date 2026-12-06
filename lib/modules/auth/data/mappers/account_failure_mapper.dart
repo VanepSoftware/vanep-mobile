@@ -58,7 +58,10 @@ Map<AccountField, AccountFieldIssue> rejectedFieldsOf(
 }) {
   final mapped = {
     for (final error in errors)
-      ?AccountField.fromApi(error.field): AccountFieldIssue.rejected,
+      ?AccountField.fromApi(error.field):
+          error.code == ApiErrorCodes.userEmailPlusNotAllowed
+          ? AccountFieldIssue.emailPlusNotAllowed
+          : AccountFieldIssue.rejected,
   };
   if (mapped.isEmpty && fallbackField != null) {
     final parsed = AccountField.fromApi(fallbackField);

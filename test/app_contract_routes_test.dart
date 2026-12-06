@@ -13,6 +13,9 @@ import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/core/share/text_sharer.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
+import 'package:vanep_mobile/modules/auth/presentation/cubit/personal_data_cubit.dart';
+import 'package:vanep_mobile/modules/auth/presentation/cubit/personal_data_state.dart';
+import 'package:vanep_mobile/modules/auth/presentation/pages/personal_data_page.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_accepted_page.dart';
@@ -22,6 +25,7 @@ import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_send_failure_code.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
@@ -1099,7 +1103,80 @@ void main() {
       expect(find.byType(VanepComingSoonPage), findsOneWidget);
     });
   });
+
+  group('blocked contract routes', () {
+    testWidgets('shows session email and opens PersonalDataPage and Suporte Vanep', (
+      tester,
+    ) async {
+      final personalData = MockPersonalDataCubit();
+      whenListen(
+        personalData,
+        const Stream<PersonalDataState>.empty(),
+        initialState: const PersonalDataState(status: PersonalDataStatus.loading),
+      );
+      when(personalData.load).thenAnswer((_) async {});
+      getIt.registerFactoryParam<PersonalDataCubit, SyncProfile, void>(
+        (_, _) => personalData,
+      );
+
+      whenListen(
+        cubit,
+        const Stream<ContractDetailState>.empty(),
+        initialState: ContractDetailState(
+          status: ContractDetailStatus.ready,
+          contract: TestContract(
+            token: 'c1',
+            status: ContractStatus.awaitingSignatures,
+            items: const [TestContractItem()],
+            signature: const TestContractSignature(
+              status: SignatureStatus.sendFailed,
+              sendFailureCode: SignatureSendFailureCode.invalidClientEmail,
+            ),
+          ),
+          summary: TestContractSummary(),
+        ),
+      );
+      await pumpClientContract(tester);
+
+      expect(find.text('Não foi possível enviar para assinatura'), findsOneWidget);
+      expect(find.textContaining('ana@vanep.com.br'), findsOneWidget);
+      expect(find.text('Ver dados pessoais'), findsOneWidget);
+
+      await tester.tap(find.text('Ver contrato'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ContractReadOnlyPage), findsOneWidget);
+      expect(find.text('Resumo do contrato'), findsOneWidget);
+      expect(find.text('Cláusulas em destaque'), findsOneWidget);
+      expect(find.text('Revisar e assinar'), findsNothing);
+      expect(
+        find.text(
+          'Alterações de escola, endereço ou dias exigem aditivo aceito pelas '
+          'duas partes.',
+        ),
+        findsNothing,
+      );
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Suporte Vanep'));
+      await tester.pumpAndSettle();
+      expect(find.byType(VanepComingSoonPage), findsOneWidget);
+      expect(find.text('Suporte Vanep'), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Ver dados pessoais'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(PersonalDataPage), findsOneWidget);
+    });
+  });
 }
+
+class MockPersonalDataCubit extends MockCubit<PersonalDataState>
+    implements PersonalDataCubit {}
 
 class MockDriverSearchCubit extends MockCubit<DriverSearchState>
     implements DriverSearchCubit {}

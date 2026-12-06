@@ -18,6 +18,7 @@ const Map<String, AssistantFailure> _failuresByCode = {
   ApiErrorCodes.requestParameterInvalid: AssistantFailure.invalidPersonalData,
   ApiErrorCodes.assistantInviteEmailInvalid:
       AssistantFailure.invalidPersonalData,
+  ApiErrorCodes.userEmailPlusNotAllowed: AssistantFailure.invalidPersonalData,
   ApiErrorCodes.assistantInviteEmailRequired:
       AssistantFailure.invalidPersonalData,
   ApiErrorCodes.assistantInviteWrongUserType:

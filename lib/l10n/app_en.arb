@@ -145,6 +145,7 @@
   "passwordResetDone": "Password reset! Sign in with your new password.",
   "accountIssueRequired": "Fill in this field.",
   "accountIssueEmailInvalid": "Invalid email.",
+  "accountIssueEmailPlusNotAllowed": "Emails containing \"+\" aren't accepted.",
   "accountIssueDocumentInvalid": "Invalid CPF. Check the numbers entered.",
   "accountIssueNumberInvalid": "Enter a valid number.",
   "accountIssuePasswordTooShort": "The password must be at least {min} characters long.",
@@ -4780,5 +4781,46 @@
   "contractCancelledRequestQuote": "Ask for a new quote",
   "contractCancelledSeeVans": "See my vans",
   "contractCancelledSeeNegotiations": "See negotiations",
-  "contractCancelledTalkToVanep": "Talk to the Vanep team"
+  "contractCancelledTalkToVanep": "Talk to the Vanep team",
+  "contractBlockedSendFailedTitle": "Couldn't send for signing",
+  "contractBlockedYourEmailSubtitle": "We need an update to your registered email to release the contract.",
+  "contractBlockedOtherPartyTitle": "Sending for signing paused",
+  "contractBlockedOtherPartySubtitle": "We're waiting for the other party to update their details so we can release the contract.",
+  "contractBlockedTechnicalSubtitle": "We ran into a temporary issue while preparing to send this contract.",
+  "contractBlockedDocumentFailedTitle": "Couldn't generate the contract",
+  "contractBlockedDocumentFailedSubtitle": "We ran into a technical issue while preparing this contract document.",
+  "contractBlockedUnavailableTitle": "Signing unavailable right now",
+  "contractBlockedUnavailableSubtitle": "We're undergoing temporary maintenance. Please try again soon.",
+  "contractBlockedYourEmailBannerTitle": "Update your account email",
+  "contractBlockedYourEmailBannerMessage": "The email {email} isn't accepted for signing contracts on Vanep. Update it in Personal data and contact support to resend.",
+  "@contractBlockedYourEmailBannerMessage": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "contractBlockedYourEmailBannerFallbackMessage": "Your registered email isn't accepted for signing contracts on Vanep. Update it in Personal data and contact support to resend.",
+  "contractBlockedOtherPartyBannerTitle": "Wait for signing to be released",
+  "contractBlockedOtherPartyBannerMessage": "As soon as the issue is resolved, we'll send the contract and let you know.",
+  "contractBlockedTechnicalBannerTitle": "The Vanep team has been notified",
+  "contractBlockedTechnicalBannerMessage": "We're already working on it. We'll let you know when signing is available.",
+  "contractBlockedDocumentFailedBannerTitle": "The Vanep team is already working on it",
+  "contractBlockedDocumentFailedBannerMessage": "We'll let you know as soon as the contract is ready to sign.",
+  "contractBlockedHowToResolveTitle": "How to resolve",
+  "contractBlockedProgressTitle": "Progress",
+  "contractBlockedStepUpdateEmail": "Update email in Personal data",
+  "contractBlockedStepContactSupport": "Contact Vanep support",
+  "contractBlockedStepSignContract": "Contract signing",
+  "contractBlockedStepOtherPartyFix": "Other party details update",
+  "contractBlockedStepReleaseSigning": "Releasing signature",
+  "contractBlockedStepPrepareContract": "Contract preparation",
+  "contractBlockedStepContractPrepared": "Contract prepared",
+  "contractBlockedStepAwaitingRelease": "Waiting for signing to be released",
+  "contractBlockedStepCurrentSemantics": "In progress",
+  "contractBlockedStepFailedSemantics": "Failed",
+  "contractBlockedViewContract": "View contract",
+  "contractBlockedViewPersonalData": "View personal data",
+  "contractBlockedSupport": "Vanep support",
+  "contractBlockedRefreshStatus": "Refresh status"
 }

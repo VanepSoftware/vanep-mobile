@@ -689,9 +689,12 @@ Route<void> contractDetailRoute(
           ),
         ),
       ],
-      child: Builder(
-        builder: (pageContext) => ContractDetailPage(
+      child: BlocSelector<AuthCubit, AuthState, String?>(
+        selector: (auth) =>
+            auth is AuthAuthenticated ? auth.session.profile.email : null,
+        builder: (pageContext, viewerEmail) => ContractDetailPage(
           viewer: viewer,
+          viewerEmail: viewerEmail,
           actions: contractDetailActions(pageContext, viewer: viewer),
         ),
       ),
@@ -719,6 +722,49 @@ ContractDetailActions contractDetailActions(
         openContractRefusal(context, contract, viewer: viewer),
     onCancelledAction: (contract, action) =>
         openContractCancelledAction(context, contract, action),
+    onOpenReadOnlyContract: () => openContractReadOnly(context, viewer: viewer),
+    onOpenPersonalData: () =>
+        openPersonalDataPage(context, const PersonalDataPage()),
+    onTalkToVanep: () => openVanepSupport(
+      context,
+      title: AppLocalizations.of(context)!.contractBlockedSupport,
+    ),
+  );
+}
+
+Future<void> openContractReadOnly(
+  BuildContext context, {
+  required ContractViewer viewer,
+}) {
+  final detail = context.read<ContractDetailCubit>();
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/contracts/read-only'),
+      builder: (_) => BlocProvider<ContractDetailCubit>.value(
+        value: detail,
+        child: Builder(
+          builder: (pageContext) => ContractReadOnlyPage(
+            viewer: viewer,
+            onOpenClauses: (summary) =>
+                openContractClauses(pageContext, summary),
+            onOpenPdf: (contract, signedVersion) => openContractPdf(
+              pageContext,
+              contract,
+              signedVersion: signedVersion,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> openVanepSupport(BuildContext context, {required String title}) {
+  return openComingSoonPage(
+    context,
+    title: title,
+    message: AppLocalizations.of(context)!.comingSoon,
   );
 }
 
@@ -741,11 +787,9 @@ void openContractCancelledAction(
         const ContractPushTarget(),
       );
     case ContractCancelledAction.talkToVanep:
-      final l10n = AppLocalizations.of(context)!;
-      openComingSoonPage(
+      openVanepSupport(
         context,
-        title: l10n.contractCancelledTalkToVanep,
-        message: l10n.comingSoon,
+        title: AppLocalizations.of(context)!.contractCancelledTalkToVanep,
       );
   }
 }

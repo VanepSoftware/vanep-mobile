@@ -93,7 +93,10 @@ class _AssistantLeanSignupPageState extends State<AssistantLeanSignupPage> {
         issue == AssistantSignupFieldError.underage
             ? l10n.assistantSignupErrorBirthDateUnderage
             : l10n.assistantSignupErrorBirthDateRequired,
-      AssistantSignupField.email => l10n.assistantSignupErrorEmailInvalid,
+      AssistantSignupField.email =>
+        issue == AssistantSignupFieldError.emailPlusNotAllowed
+            ? l10n.accountIssueEmailPlusNotAllowed
+            : l10n.assistantSignupErrorEmailInvalid,
       AssistantSignupField.cpf => l10n.assistantSignupErrorCpfInvalid,
       AssistantSignupField.password =>
         l10n.assistantSignupErrorPasswordRequired,

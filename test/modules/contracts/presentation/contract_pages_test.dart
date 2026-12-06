@@ -97,6 +97,9 @@ void main() {
                   calls.add('van ${contract.token}'),
               onCancelledAction: (contract, action) =>
                   calls.add('${action.name} ${contract.token}'),
+              onOpenReadOnlyContract: () => calls.add('read_only'),
+              onOpenPersonalData: () => calls.add('personal_data'),
+              onTalkToVanep: () => calls.add('support'),
             ),
           ),
         ),
@@ -438,6 +441,9 @@ void main() {
                         onTalkToDriver: (_) {},
                         onSeeVanStudents: (_) {},
                         onCancelledAction: (_, _) {},
+                        onOpenReadOnlyContract: () {},
+                        onOpenPersonalData: () {},
+                        onTalkToVanep: () {},
                       ),
                     ),
                   ),
@@ -514,6 +520,9 @@ void main() {
       onTalkToDriver: (_) {},
       onSeeVanStudents: (_) {},
       onCancelledAction: (_, _) {},
+      onOpenReadOnlyContract: () {},
+      onOpenPersonalData: () {},
+      onTalkToVanep: () {},
     );
 
     actions.onOpenClauses(summary);

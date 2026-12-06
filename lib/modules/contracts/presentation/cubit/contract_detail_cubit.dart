@@ -142,6 +142,7 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
 
   bool hasReloadedAfterLink = false;
   int readsStarted = 0;
+  int activeRefreshes = 0;
 
   // The back builds the summary from the contract document, so a contract
   // without one (old or created by the admin) has no summary to ask for.
@@ -155,6 +156,7 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
     asksForLinkAgain = false;
     hasReloadedAfterLink = false;
     readsStarted++;
+    activeRefreshes = 0;
     emit(const ContractDetailState(status: ContractDetailStatus.loading));
     final contractResult = await findContract(contractToken);
     if (isClosed) return;
@@ -198,25 +200,48 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
     follow();
   }
 
-  // Reads the contract again in place (pull to refresh, "Atualizar" and the
-  // automatic reads), keeping the summary, which does not change with it.
-  Future<void> refresh() async {
+  // Reads the contract again in place (pull to refresh and "Atualizar"),
+  // keeping the summary, which does not change with it.
+  Future<void> refresh() => readContract(showRefreshing: true);
+
+  Future<void> readContract({required bool showRefreshing}) async {
     if (state.status != ContractDetailStatus.ready) return;
+    final wasUnavailable =
+        state.signingPhase == ContractSigningPhase.signingUnavailable;
     final read = ++readsStarted;
-    final result = await findContract(contractToken);
-    if (isClosed || state.status != ContractDetailStatus.ready) return;
-    // Reads overlap (timer, resume, pull to refresh): only the latest counts,
-    // so an older answer never takes the screen back.
-    if (read != readsStarted) return;
-    final failure = result.errorOrNull;
-    if (statusOfFailure(failure) == ContractDetailStatus.unavailable) {
-      becomeUnavailable();
-      return;
+    if (showRefreshing) {
+      activeRefreshes++;
+      if (!state.isRefreshing) {
+        emit(state.copyWith(isRefreshing: true));
+      }
     }
-    final contract = result.valueOrNull;
-    if (contract != null) showRead(contract);
-    await askForLinkIfNotSent();
-    follow();
+    try {
+      final result = await findContract(contractToken);
+      if (isClosed || state.status != ContractDetailStatus.ready) return;
+      // Reads overlap (timer, resume, pull to refresh): only the latest counts,
+      // so an older answer never takes the screen back.
+      if (read != readsStarted) return;
+      final failure = result.errorOrNull;
+      if (statusOfFailure(failure) == ContractDetailStatus.unavailable) {
+        becomeUnavailable();
+        return;
+      }
+      final contract = result.valueOrNull;
+      if (contract != null) showRead(contract);
+      if (wasUnavailable) asksForLinkAgain = true;
+      await askForLinkIfNotSent();
+      follow();
+    } finally {
+      if (showRefreshing && activeRefreshes > 0) {
+        activeRefreshes--;
+        if (activeRefreshes == 0 &&
+            !isClosed &&
+            state.status == ContractDetailStatus.ready &&
+            state.isRefreshing) {
+          emit(state.copyWith(isRefreshing: false));
+        }
+      }
+    }
   }
 
   // The contract an answer of the back already brought (the refusal), shown
@@ -378,7 +403,7 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
     pollTimer = Timer(delays[pollsDone], () {
       pollsDone++;
       pollTimer = null;
-      refresh();
+      readContract(showRefreshing: false);
     });
   }
 
@@ -416,7 +441,7 @@ class ContractDetailCubit extends Cubit<ContractDetailState> {
       pollsDone = 0;
     }
     if (pollReason != null || hasSomethingToWaitFor(state.contract)) {
-      refresh();
+      readContract(showRefreshing: false);
     }
   }
 

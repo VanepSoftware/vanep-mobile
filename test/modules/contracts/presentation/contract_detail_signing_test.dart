@@ -758,24 +758,61 @@ void main() {
       });
     });
 
-    test('disabled is unavailable, and the link is not asked again', () {
-      answer(notSent);
-      fakeAsync((async) {
-        final cubit = build()..load();
-        async.flushMicrotasks();
-        clearInteractions(findLink);
+    test(
+      'disabled stops polling, and a manual refresh re-checks the link',
+      () {
+        answer(notSent);
+        var linkCalls = 0;
+        when(() => findLink('c1')).thenAnswer((_) async {
+          linkCalls++;
+          return Err(
+            linkCalls == 1
+                ? SignatureLinkFailure.disabled
+                : SignatureLinkFailure.notSent,
+          );
+        });
+        fakeAsync((async) {
+          final cubit = build()..load();
+          async.flushMicrotasks();
+          expect(
+            cubit.state.signingPhase,
+            ContractSigningPhase.signingUnavailable,
+          );
 
-        cubit.learnFromSigning(ContractSigningIssue.disabled);
-        cubit.refresh();
-        async.flushMicrotasks();
+          async.elapse(const Duration(minutes: 1));
+          verify(() => findLink('c1')).called(1);
 
-        expect(
-          cubit.state.signingPhase,
-          ContractSigningPhase.signingUnavailable,
-        );
-        verifyNever(() => findLink('c1'));
-        cubit.close();
+          cubit.refresh();
+          async.flushMicrotasks();
+
+          verify(() => findLink('c1')).called(1);
+          expect(cubit.state.signingPhase, ContractSigningPhase.preparing);
+          expect(cubit.state.isRefreshing, isFalse);
+          cubit.close();
+        });
+      },
+    );
+
+    test('refresh toggles isRefreshing while the read is in flight', () async {
+      final pending = Completer<Result<ContractFailure, Contract>>();
+      var calls = 0;
+      when(() => findContract('c1')).thenAnswer((_) {
+        calls++;
+        return calls == 1
+            ? Future.value(Ok(sendFailedGeneric))
+            : pending.future;
       });
+      final cubit = build();
+      await cubit.load();
+      expect(cubit.state.isRefreshing, isFalse);
+
+      final refreshing = cubit.refresh();
+      expect(cubit.state.isRefreshing, isTrue);
+
+      pending.complete(Ok(sendFailedGeneric));
+      await refreshing;
+      expect(cubit.state.isRefreshing, isFalse);
+      await cubit.close();
     });
 
     test('other issues change nothing', () {
