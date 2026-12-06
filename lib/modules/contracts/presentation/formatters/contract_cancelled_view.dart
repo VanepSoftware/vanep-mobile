@@ -1,8 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/deadline_formatter.dart';
-import 'package:vanep_mobile/core/formatters/installments_formatter.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
@@ -190,7 +188,7 @@ ContractCancelledView? contractCancelledViewOf(
               ? null
               : l10n.contractVanLine(vehicle.model, vehicle.plate))
         : l10n.contractPartyClient,
-    summaryRows: cancelledSummaryRowsOf(l10n, contract),
+    summaryRows: contractOverviewRowsOf(l10n, contract),
     nextStep: cancelledNextStepOf(
       l10n,
       cancelledCase: cancelledCase,
@@ -343,37 +341,6 @@ ContractTimelineLineView cancelledPartyLineOf(
     label: signatureLabel,
     state: ContractTimelineStepState.skipped,
   );
-}
-
-List<ContractDetailRow> cancelledSummaryRowsOf(
-  AppLocalizations l10n,
-  Contract contract,
-) {
-  return [
-    ContractDetailRow(
-      label: l10n.contractRowAmount,
-      values: [
-        formatInstallments(
-          l10n,
-          contract.installments,
-          contract.installmentAmountCents,
-        ),
-      ],
-    ),
-    ContractDetailRow(
-      label: contract.items.length == 1
-          ? l10n.contractRowStudent
-          : l10n.contractRowStudents,
-      values: [
-        for (final item in contract.items)
-          l10n.contractStudentLine(item.dependentName, item.schoolName),
-      ],
-    ),
-    ContractDetailRow(
-      label: l10n.contractRowPeriod,
-      values: [formatCalendarRange(l10n, contract.startsOn, contract.endsOn)],
-    ),
-  ];
 }
 
 String cancelledNextStepOf(

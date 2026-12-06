@@ -1,0 +1,186 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signed_view.dart';
+
+import '../contracts_fixtures.dart';
+
+const pedro = TestContractItem(
+  dependentName: 'Pedro Oliveira',
+  schoolName: 'Colégio Delta',
+);
+
+const ana = TestContractItem(
+  dependentToken: 'dep-test-02',
+  dependentName: 'Ana Oliveira',
+  schoolName: 'Colégio Delta',
+);
+
+// Local times, so the texts do not depend on the time zone of the machine.
+final acceptedAt = DateTime(2026, 12, 1, 10, 12);
+final clientSignedAt = DateTime(2026, 12, 3, 15, 10);
+final driverSignedAt = DateTime(2026, 12, 4, 8, 42);
+
+void main() {
+  late AppLocalizations l10n;
+
+  setUpAll(() async {
+    await initializeDateFormatting('pt');
+    l10n = await AppLocalizations.delegate.load(const Locale('pt'));
+  });
+
+  TestContract signedContract({
+    List<TestContractItem> items = const [pedro],
+    String? signedPdfSha256 = 'sha-signed',
+    bool bothSigned = true,
+  }) {
+    return TestContract(
+      status: ContractStatus.signed,
+      clientName: 'Maria Oliveira',
+      driverName: 'João Pedro Lima',
+      startsOn: DateTime(2027, 2),
+      endsOn: DateTime(2027, 12, 17),
+      installments: 12,
+      installmentAmountCents: 30000,
+      createdAt: acceptedAt,
+      items: items,
+      signature: TestContractSignature(
+        status: SignatureStatus.signed,
+        clientSignedAt: bothSigned ? clientSignedAt : null,
+        driverSignedAt: bothSigned ? driverSignedAt : null,
+        signedPdfSha256: signedPdfSha256,
+      ),
+    );
+  }
+
+  ContractSignedView? viewOf(
+    TestContract contract,
+    ContractViewer viewer, {
+    ContractSignatureView signatureView = ContractSignatureView.signed,
+    TestContractSummary? summary,
+  }) {
+    return contractSignedViewOf(
+      l10n,
+      signatureView: signatureView,
+      contract: contract,
+      summary: summary ?? TestContractSummary(),
+      viewer: viewer,
+    );
+  }
+
+  test('the client sees the start, the driver and the van', () {
+    final view = viewOf(signedContract(), ContractViewer.client)!;
+
+    expect(view.startMonth, 'fev');
+    expect(view.startDay, '1');
+    expect(view.startDate, 'Segunda, 1º de fevereiro');
+    expect(view.partyTitle, 'Seu motorista');
+    expect(view.partyName, 'João Pedro Lima');
+    expect(view.partyCaption, 'Master · QJK2D87');
+    expect(view.primaryAction, ContractSignedAction.talkToDriver);
+    expect(view.signedPdfVersion, 'sha-signed');
+  });
+
+  test('the steps: the acceptance, then each party in signing order', () {
+    expect(viewOf(signedContract(), ContractViewer.client)!.steps, const [
+      ContractSignedStepView(
+        label: 'Aceite da proposta',
+        detail: '01/12 às 10:12',
+      ),
+      ContractSignedStepView(label: 'Você assinou', detail: '03/12 às 15:10'),
+      ContractSignedStepView(
+        label: 'João Pedro Lima assinou',
+        detail: '04/12 às 08:42',
+      ),
+    ]);
+    expect(viewOf(signedContract(), ContractViewer.driver)!.steps, const [
+      ContractSignedStepView(
+        label: 'Aceite da proposta',
+        detail: '01/12 às 10:12',
+      ),
+      ContractSignedStepView(
+        label: 'Maria Oliveira assinou',
+        detail: '03/12 às 15:10',
+      ),
+      ContractSignedStepView(label: 'Você assinou', detail: '04/12 às 08:42'),
+    ]);
+  });
+
+  test('the driver sees the client of the students and the van students', () {
+    final view = viewOf(
+      signedContract(items: const [pedro, ana]),
+      ContractViewer.driver,
+    )!;
+
+    expect(view.partyTitle, 'Responsável');
+    expect(view.partyName, 'Maria Oliveira');
+    expect(view.partyCaption, 'Responsável por Pedro e Ana');
+    expect(view.primaryAction, ContractSignedAction.seeVanStudents);
+  });
+
+  test('amount, students and period, as on the cancelled page', () {
+    expect(viewOf(signedContract(), ContractViewer.client)!.overviewRows, [
+      const ContractDetailRow(label: 'Valor', values: ['R\$ 300/mês · 12x']),
+      const ContractDetailRow(
+        label: 'Aluno',
+        values: ['Pedro Oliveira · Colégio Delta'],
+      ),
+      const ContractDetailRow(
+        label: 'Período',
+        values: ['1 fev a 17 dez 2027'],
+      ),
+    ]);
+  });
+
+  test('without the summary, no van under the driver', () {
+    final view = contractSignedViewOf(
+      l10n,
+      signatureView: ContractSignatureView.signed,
+      contract: signedContract(),
+      summary: null,
+      viewer: ContractViewer.client,
+    )!;
+
+    expect(view.partyCaption, isNull);
+  });
+
+  test(
+    'signed before the electronic signature: no signatures, original PDF',
+    () {
+      final view = viewOf(
+        signedContract(signedPdfSha256: null, bothSigned: false),
+        ContractViewer.client,
+      )!;
+
+      expect(view.steps, const [
+        ContractSignedStepView(
+          label: 'Aceite da proposta',
+          detail: '01/12 às 10:12',
+        ),
+      ]);
+      expect(view.signedPdfVersion, isNull);
+    },
+  );
+
+  test('only the signed state has this page', () {
+    for (final signatureView in ContractSignatureView.values.where(
+      (view) => view != ContractSignatureView.signed,
+    )) {
+      expect(
+        viewOf(
+          signedContract(),
+          ContractViewer.client,
+          signatureView: signatureView,
+        ),
+        isNull,
+        reason: '$signatureView',
+      );
+    }
+  });
+}

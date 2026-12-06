@@ -16,6 +16,7 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refus
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_signature_widgets.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_signed_widgets.dart';
 
 import '../../../core/ui/localized_harness.dart';
 import '../contracts_fixtures.dart';
@@ -247,7 +248,9 @@ void main() {
     expect(calls, ['pdf original', 'chat']);
   });
 
-  testWidgets('signed: the green card and the signed PDF', (tester) async {
+  testWidgets('signed: a page of its own, with the driver and the signed PDF', (
+    tester,
+  ) async {
     await pumpDetail(
       tester,
       contractOf(
@@ -259,15 +262,48 @@ void main() {
       ),
     );
 
-    expect(find.text('Contrato assinado'), findsOneWidget);
-    expect(find.byIcon(Icons.task_alt), findsOneWidget);
+    expect(find.byType(ContractSignedBody), findsOneWidget);
+    expect(find.byType(CloseButton), findsOneWidget);
+    expect(find.text('Contrato assinado!'), findsOneWidget);
+    expect(find.text('Início do transporte'), findsOneWidget);
+    expect(find.text('Segunda, 1º de fevereiro'), findsOneWidget);
+    expect(find.text('FEV'), findsOneWidget);
+    expect(find.text('Seu motorista'), findsOneWidget);
+    expect(find.text('João Pedro Lima'), findsOneWidget);
+    expect(find.text('Master · QJK2D87'), findsOneWidget);
+    expect(find.text('Aceite da proposta'), findsOneWidget);
+    expect(find.text('Você assinou'), findsOneWidget);
+    expect(find.text('João Pedro Lima assinou'), findsOneWidget);
     expect(
       find.text('Com as duas assinaturas e o registro de autenticidade'),
       findsOneWidget,
     );
+    expect(find.text('Período'), findsOneWidget);
+    expect(find.byType(ContractSignatureCard), findsNothing);
+    expect(find.text('Revisar e assinar'), findsNothing);
+    expect(find.text('Recusar contrato'), findsNothing);
 
     await tester.tap(find.text('Contrato assinado (PDF)'));
-    expect(calls, ['pdf sha-signed']);
+    await tester.tap(find.text('Falar com o motorista'));
+    await tester.tap(find.text('Ver contrato completo'));
+    expect(calls, ['pdf sha-signed', 'chat', 'read_only']);
+  });
+
+  testWidgets('signed before the electronic signature: the original PDF', (
+    tester,
+  ) async {
+    await pumpDetail(
+      tester,
+      contractOf(SignatureStatus.signed, contractStatus: ContractStatus.signed),
+    );
+
+    expect(find.text('Contrato assinado!'), findsOneWidget);
+    expect(find.text('Aceite da proposta'), findsOneWidget);
+    expect(find.text('Você assinou'), findsNothing);
+    expect(find.text('Contrato assinado (PDF)'), findsNothing);
+
+    await tester.tap(find.text('Contrato completo em PDF'));
+    expect(calls, ['pdf original']);
   });
 
   testWidgets('deadline passed: nothing to do', (tester) async {
@@ -669,17 +705,19 @@ void main() {
         ),
       );
 
-      expect(find.text('Contrato assinado'), findsOneWidget);
-      expect(
-        find.text('Pedro entra na sua rota em 1º de fevereiro de 2027.'),
-        findsOneWidget,
-      );
+      expect(find.text('Contrato assinado!'), findsOneWidget);
+      expect(find.text('Responsável'), findsOneWidget);
+      expect(find.text('Maria Oliveira'), findsOneWidget);
+      expect(find.text('Responsável por Pedro'), findsOneWidget);
+      expect(find.text('Maria Oliveira assinou'), findsOneWidget);
       expect(find.text('Você assinou'), findsOneWidget);
       expect(find.text('Recusar contrato'), findsNothing);
       expect(find.text('Revisar e assinar'), findsNothing);
+      expect(find.text('Falar com o motorista'), findsNothing);
 
       await tester.tap(find.text('Ver alunos da van'));
-      expect(calls, ['van']);
+      await tester.tap(find.text('Ver contrato completo'));
+      expect(calls, ['van', 'read_only']);
     });
   });
 }

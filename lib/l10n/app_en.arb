@@ -4366,6 +4366,20 @@
       }
     }
   },
+  "calendarWeekdayDayAndMonth": "{weekday}, {month} {day}",
+  "@calendarWeekdayDayAndMonth": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
   "contractSignaturesTitle": "Signatures",
   "contractSignatureYou": "You",
   "contractSignatureYouSigned": "You signed",
@@ -4475,32 +4489,17 @@
       }
     }
   },
-  "contractSignedTitle": "Contract signed",
-  "contractSignedClientMessage": "Transport for {students} starts on {date}.",
-  "@contractSignedClientMessage": {
+  "contractSignedTitle": "Contract signed!",
+  "contractSignedStartTitle": "Transport starts",
+  "contractSignedClientCaption": "Guardian of {students}",
+  "@contractSignedClientCaption": {
     "placeholders": {
       "students": {
-        "type": "String"
-      },
-      "date": {
         "type": "String"
       }
     }
   },
-  "contractSignedDriverMessage": "{count, plural, =1{{students} joins your route on {date}.} other{{students} join your route on {date}.}}",
-  "@contractSignedDriverMessage": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "students": {
-        "type": "String"
-      },
-      "date": {
-        "type": "String"
-      }
-    }
-  },
+  "contractSignedViewFullContract": "See the full contract",
   "contractDeadlinePassedTitle": "The signing deadline has passed.",
   "contractDeadlinePassedMessage": "The contract will be cancelled shortly.",
   "contractWaitingDriverNote": "If the deadline passes without the driver's signature, the contract is cancelled and you can ask for a new quote.",

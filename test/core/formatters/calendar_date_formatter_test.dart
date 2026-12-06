@@ -31,6 +31,28 @@ void main() {
     expect(formatLongCalendarDate(en, DateTime(2027, 2)), 'February 1, 2027');
   });
 
+  test('writes the weekday, the day and the month, without the year', () async {
+    await initializeDateFormatting('en');
+    final en = await AppLocalizations.delegate.load(const Locale('en'));
+
+    expect(
+      formatWeekdayDayAndMonth(l10n, DateTime(2027, 2)),
+      'Segunda, 1º de fevereiro',
+    );
+    expect(
+      formatWeekdayDayAndMonth(l10n, DateTime(2027, 2, 17)),
+      'Quarta, 17 de fevereiro',
+    );
+    expect(
+      formatWeekdayDayAndMonth(en, DateTime(2027, 2)),
+      'Monday, February 1',
+    );
+  });
+
+  test('shows the short month without the abbreviation dot', () {
+    expect(formatShortMonth(l10n, DateTime(2027, 2)), 'fev');
+  });
+
   test('shows a calendar date in numbers for a date field', () {
     expect(formatNumericDate(l10n, DateTime(2027, 2, 1)), '01/02/2027');
   });

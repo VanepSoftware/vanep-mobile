@@ -41,17 +41,14 @@ class ContractSignatureCard extends StatelessWidget {
         title: card.title,
         message: card.message,
       ),
-      ContractSignatureCardTone.neutral ||
-      ContractSignatureCardTone.success => VanepCard(
+      ContractSignatureCardTone.neutral => VanepCard(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
             Icon(
               iconOfSignatureMark(card.mark),
               size: 22,
-              color: card.tone == ContractSignatureCardTone.success
-                  ? palette.success
-                  : palette.warningText,
+              color: palette.warningText,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -78,7 +75,6 @@ IconData iconOfSignatureMark(ContractSignatureMark mark) {
     ContractSignatureMark.hourglass => Icons.hourglass_top,
     ContractSignatureMark.working => Icons.sync,
     ContractSignatureMark.pending => Icons.schedule,
-    ContractSignatureMark.taskDone => Icons.task_alt,
     ContractSignatureMark.signed => Icons.check,
     ContractSignatureMark.waiting => Icons.schedule,
     ContractSignatureMark.expired => Icons.timer_off_outlined,
@@ -159,10 +155,7 @@ class ContractSignatureLineMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final (surface, ink) = switch (mark) {
-      ContractSignatureMark.signed || ContractSignatureMark.taskDone => (
-        palette.successSurface,
-        palette.success,
-      ),
+      ContractSignatureMark.signed => (palette.successSurface, palette.success),
       ContractSignatureMark.waiting => (
         palette.avatarGraySurface,
         palette.avatarGrayText,
@@ -260,7 +253,6 @@ String labelOfSignatureAction(
     ContractSignatureAction.reopenSigning => l10n.contractReopenSigning,
     ContractSignatureAction.refresh => l10n.contractDocumentRefresh,
     ContractSignatureAction.talkToDriver => l10n.contractTalkToDriver,
-    ContractSignatureAction.seeVanStudents => l10n.contractSeeVanStudents,
   };
 }
 
@@ -270,6 +262,5 @@ IconData? iconOfSignatureAction(ContractSignatureAction action) {
     ContractSignatureAction.reopenSigning => Icons.open_in_new,
     ContractSignatureAction.refresh => Icons.refresh,
     ContractSignatureAction.talkToDriver => Icons.chat_bubble_outline,
-    ContractSignatureAction.seeVanStudents => Icons.airport_shuttle_outlined,
   };
 }

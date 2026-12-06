@@ -505,30 +505,24 @@ void main() {
       expect(view.signedPdfVersion, isNull);
     });
 
-    test('signed: green card, the signed PDF and talk to the driver', () {
-      final view = viewOf(signed, client);
+    test('signed: no card or footer here, it has a page of its own', () {
+      for (final viewer in [client, driver]) {
+        final view = viewOf(signed, viewer);
 
-      expect(
-        view.signatureCard,
-        const ContractSignatureCardView(
-          tone: ContractSignatureCardTone.success,
-          mark: ContractSignatureMark.taskDone,
-          title: 'Contrato assinado',
-          message: 'O transporte de Pedro começa em 1º de fevereiro de 2027.',
-        ),
-      );
-      expect(view.pdfLabel, 'Contrato assinado (PDF)');
-      expect(
-        view.pdfHint,
-        'Com as duas assinaturas e o registro de autenticidade',
-      );
-      expect(view.signedPdfVersion, 'abc');
-      expect(
-        view.signatureFooter.secondary,
-        ContractSignatureAction.talkToDriver,
-      );
-      expect(view.showsAmendmentNote, isTrue);
-      expect(view.showsRefusal, isFalse);
+        expect(view.signatureView, ContractSignatureView.signed);
+        expect(view.signatureCard, isNull);
+        expect(view.signatureFooter, const ContractSignatureFooterView());
+        expect(view.signatureNote, isNull);
+        expect(view.showsAmendmentNote, isFalse);
+        expect(view.showsRefusal, isFalse);
+        // The full contract, opened from that page, keeps the signed PDF.
+        expect(view.pdfLabel, 'Contrato assinado (PDF)');
+        expect(
+          view.pdfHint,
+          'Com as duas assinaturas e o registro de autenticidade',
+        );
+        expect(view.signedPdfVersion, 'abc');
+      }
     });
 
     test('cancelled does not show refusal', () {
@@ -693,22 +687,6 @@ void main() {
       expect(view.signatureFooter, const ContractSignatureFooterView());
       expect(view.showsRefusal, isFalse);
     });
-
-    test('signed: the date the students enter and see the van students', () {
-      final view = viewOf(signed, driver);
-
-      expect(
-        view.signatureCard!.message,
-        'Pedro entra na sua rota em 1º de fevereiro de 2027.',
-      );
-      expect(
-        view.signatureFooter.secondary,
-        ContractSignatureAction.seeVanStudents,
-      );
-      expect(view.showsRefusal, isFalse);
-      expect(view.signatureLines.last.title, 'Você assinou');
-    });
-
     test('cancelled does not show refusal', () {
       expect(
         viewOf(contractOf(SignatureStatus.cancelled), driver).showsRefusal,

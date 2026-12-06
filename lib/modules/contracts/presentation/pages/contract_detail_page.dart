@@ -28,11 +28,13 @@ import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signed_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_blocked_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_cancelled_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_schedule_table.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_signature_widgets.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_signed_widgets.dart';
 
 const double contractSectionSpacing = 20;
 
@@ -170,7 +172,14 @@ class ContractDetailPage extends StatelessWidget {
         context.read<ContractDetailCubit>().refresh();
       case ContractSignatureAction.talkToDriver:
         actions.onTalkToDriver(contract);
-      case ContractSignatureAction.seeVanStudents:
+    }
+  }
+
+  void onSignedAction(Contract contract, ContractSignedAction action) {
+    switch (action) {
+      case ContractSignedAction.talkToDriver:
+        actions.onTalkToDriver(contract);
+      case ContractSignedAction.seeVanStudents:
         actions.onSeeVanStudents(contract);
     }
   }
@@ -277,6 +286,37 @@ class ContractDetailPage extends StatelessWidget {
                   isRefreshing: state.isRefreshing,
                   onAction: (action) => onBlockedAction(context, action),
                 ),
+              ),
+            );
+          }
+          final signed =
+              contract == null ||
+                  view == null ||
+                  state.status != ContractDetailStatus.ready
+              ? null
+              : contractSignedViewOf(
+                  l10n,
+                  signatureView: view.signatureView,
+                  contract: contract,
+                  summary: summary,
+                  viewer: viewer,
+                );
+          if (contract != null && signed != null) {
+            return Scaffold(
+              backgroundColor: context.palette.surface,
+              appBar: VanepAppBar(
+                leading: const CloseButton(),
+                backgroundColor: context.palette.surface,
+              ),
+              body: ContractSignedBody(
+                view: signed,
+                onOpenPdf: () =>
+                    actions.onOpenPdf(contract, signed.signedPdfVersion),
+              ),
+              bottomNavigationBar: ContractSignedFooter(
+                primaryAction: signed.primaryAction,
+                onAction: (action) => onSignedAction(contract, action),
+                onViewFullContract: actions.onOpenReadOnlyContract,
               ),
             );
           }

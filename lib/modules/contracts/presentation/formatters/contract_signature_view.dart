@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/deadline_formatter.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -28,26 +27,19 @@ enum ContractSignatureView {
   deadlinePassed,
 }
 
-enum ContractSignatureCardTone { neutral, info, attention, success }
+enum ContractSignatureCardTone { neutral, info, attention }
 
 enum ContractSignatureMark {
   draw,
   hourglass,
   working,
   pending,
-  taskDone,
   signed,
   waiting,
   expired,
 }
 
-enum ContractSignatureAction {
-  review,
-  reopenSigning,
-  refresh,
-  talkToDriver,
-  seeVanStudents,
-}
+enum ContractSignatureAction { review, reopenSigning, refresh, talkToDriver }
 
 enum ContractSignatureNoteMark { info, help, notifications, route }
 
@@ -203,7 +195,8 @@ ContractSignatureCardView? contractSignatureCardOf(
     message: l10n.contractStatusAwaitingYourSignatureHint,
   );
   return switch (view) {
-    ContractSignatureView.none => null,
+    // A signed contract has a page of its own (contract_signed_view).
+    ContractSignatureView.none || ContractSignatureView.signed => null,
     ContractSignatureView.preparing ||
     ContractSignatureView.preparingSlow => awaitingYourSignature,
     ContractSignatureView.yourTurn =>
@@ -280,21 +273,6 @@ ContractSignatureCardView? contractSignatureCardOf(
       mark: ContractSignatureMark.pending,
       title: l10n.contractFinishingTitle,
       message: l10n.contractFinishingSlowMessage,
-    ),
-    ContractSignatureView.signed => ContractSignatureCardView(
-      tone: ContractSignatureCardTone.success,
-      mark: ContractSignatureMark.taskDone,
-      title: l10n.contractSignedTitle,
-      message: isClient
-          ? l10n.contractSignedClientMessage(
-              students,
-              formatLongCalendarDate(l10n, contract.startsOn),
-            )
-          : l10n.contractSignedDriverMessage(
-              contract.items.length,
-              students,
-              formatLongCalendarDate(l10n, contract.startsOn),
-            ),
     ),
     ContractSignatureView.deadlinePassed => ContractSignatureCardView(
       tone: ContractSignatureCardTone.attention,
@@ -424,15 +402,8 @@ ContractSignatureFooterView contractSignatureFooterOf({
               secondary: ContractSignatureAction.talkToDriver,
             )
           : const ContractSignatureFooterView(),
-    ContractSignatureView.signed =>
-      isClient
-          ? const ContractSignatureFooterView(
-              secondary: ContractSignatureAction.talkToDriver,
-            )
-          : const ContractSignatureFooterView(
-              secondary: ContractSignatureAction.seeVanStudents,
-            ),
     ContractSignatureView.none ||
+    ContractSignatureView.signed ||
     ContractSignatureView.waitingOther ||
     ContractSignatureView.deadlinePassed => const ContractSignatureFooterView(),
   };
@@ -502,13 +473,10 @@ ContractSignatureNoteView? contractSignatureNoteOf(
   };
 }
 
-// The amendment note stays where the contract is in force or about to be
-// signed (D9).
+// The amendment note stays where the contract is about to be signed (D9).
 bool showsAmendmentNoteOf(ContractSignatureView view) {
   return switch (view) {
-    ContractSignatureView.none ||
-    ContractSignatureView.yourTurn ||
-    ContractSignatureView.signed => true,
+    ContractSignatureView.none || ContractSignatureView.yourTurn => true,
     _ => false,
   };
 }

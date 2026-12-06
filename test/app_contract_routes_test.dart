@@ -880,6 +880,33 @@ void main() {
       );
     });
 
+    testWidgets('the signed page opens the full contract and closes', (
+      tester,
+    ) async {
+      whenListen(
+        cubit,
+        const Stream<ContractDetailState>.empty(),
+        initialState: signedFor(),
+      );
+      await pumpDriverContract(tester);
+
+      expect(find.text('Contrato assinado!'), findsOneWidget);
+
+      await tester.tap(find.text('Ver contrato completo'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ContractReadOnlyPage), findsOneWidget);
+      expect(find.text('Resumo do contrato'), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Contrato assinado!'), findsOneWidget);
+
+      await tester.tap(find.byType(CloseButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(ContractDetailPage), findsNothing);
+      expect(find.text('Abrir'), findsOneWidget);
+    });
+
     testWidgets('"Ver alunos da van" opens the students of the van', (
       tester,
     ) async {
