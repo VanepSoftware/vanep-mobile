@@ -421,7 +421,10 @@ ContractDetailView buildContractDetailView(
     ],
     showsSignActions: hasSignatureView
         ? signatureFooter.primary == ContractSignatureAction.review
-        : isClient && isAwaiting && document == ContractDocumentView.ready,
+        : contract.signature == null &&
+              isClient &&
+              isAwaiting &&
+              document == ContractDocumentView.ready,
     hasClauses: summary != null,
     hasDocument: contract.document != null,
     showsWaitingIcon: !isClient && isAwaiting,

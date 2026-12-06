@@ -78,13 +78,9 @@ void main() {
   final notSent = contractOf(SignatureStatus.notSent);
   final sendFailedInvalidEmail = contractOf(
     SignatureStatus.sendFailed,
-    sendFailureCode: SignatureSendFailureCode.invalidSignerEmail,
+    sendFailureCode: SignatureSendFailureCode.invalidClientEmail,
   );
   final sendFailedGeneric = contractOf(SignatureStatus.sendFailed);
-  final sendFailedUnknown = contractOf(
-    SignatureStatus.sendFailed,
-    sendFailureCode: SignatureSendFailureCode.unknown,
-  );
   final awaitingClient = contractOf(
     SignatureStatus.awaitingClient,
     deadlineAt: deadline,
@@ -172,39 +168,39 @@ void main() {
         ContractSignatureView.waitingOther,
       ),
       (
-        'client unavailable',
+        'client unavailable (dedicated blocked page)',
         notSent,
         client,
         ContractSigningPhase.signingUnavailable,
-        ContractSignatureView.signingUnavailable,
+        ContractSignatureView.none,
       ),
       (
-        'driver unavailable',
+        'driver unavailable (dedicated blocked page)',
         notSent,
         driver,
         ContractSigningPhase.signingUnavailable,
-        ContractSignatureView.signingUnavailable,
+        ContractSignatureView.none,
       ),
       (
-        'client send failed',
+        'client send failed (dedicated blocked page)',
         sendFailedInvalidEmail,
         client,
         ContractSigningPhase.none,
-        ContractSignatureView.sendFailed,
+        ContractSignatureView.none,
       ),
       (
-        'driver send failed',
+        'driver send failed (dedicated blocked page)',
         sendFailedGeneric,
         driver,
         ContractSigningPhase.none,
-        ContractSignatureView.sendFailed,
+        ContractSignatureView.none,
       ),
       (
         'send failed overrides stale confirming',
         sendFailedGeneric,
         client,
         ContractSigningPhase.confirming,
-        ContractSignatureView.sendFailed,
+        ContractSignatureView.none,
       ),
       (
         'client turn',
@@ -351,74 +347,22 @@ void main() {
       expect(view.showsRefusal, isTrue);
     });
 
-    test('unavailable: review without refuse', () {
-      final view = viewOf(
-        notSent,
-        client,
-        phase: ContractSigningPhase.signingUnavailable,
-      );
-
-      expect(view.signatureFooter.primary, ContractSignatureAction.review);
-      expect(view.showsRefusal, isFalse);
-    });
-
-    test('send failed with invalid email: guidance, no sign button, refusal on', () {
-      final view = viewOf(sendFailedInvalidEmail, client);
-
-      expect(
-        view.signatureCard,
-        const ContractSignatureCardView(
-          tone: ContractSignatureCardTone.attention,
-          mark: ContractSignatureMark.sendFailed,
-          title: 'Não foi possível enviar para assinatura',
-          message:
-              'Um dos e-mails cadastrados não é aceito pelo serviço de '
-              'assinatura digital (evite e-mails com "+"). Atualize o e-mail '
-              'no perfil e fale com o suporte para reenviar o contrato.',
+    test('unavailable and send failed defer to the dedicated blocked view', () {
+      for (final view in [
+        viewOf(
+          notSent,
+          client,
+          phase: ContractSigningPhase.signingUnavailable,
         ),
-      );
-      expect(view.signatureFooter, const ContractSignatureFooterView());
-      expect(view.showsSignActions, isFalse);
-      expect(view.showsRefusal, isTrue);
-      expect(view.showsAmendmentNote, isFalse);
-      expect(view.signatureLines, [
-        const ContractSignatureLineView(
-          avatarName: 'Maria Oliveira',
-          title: 'Você',
-          mark: ContractSignatureMark.waiting,
-        ),
-        const ContractSignatureLineView(
-          avatarName: 'João Pedro Lima',
-          title: 'João Pedro Lima',
-          mark: ContractSignatureMark.waiting,
-          detail: 'Assina depois de você',
-        ),
-      ]);
-    });
-
-    for (final (label, contract) in [
-      ('null code', sendFailedGeneric),
-      ('unknown code', sendFailedUnknown),
-    ]) {
-      test('send failed ($label): generic notice, no sign button, refusal on', () {
-        final view = viewOf(contract, client);
-
-        expect(
-          view.signatureCard,
-          const ContractSignatureCardView(
-            tone: ContractSignatureCardTone.attention,
-            mark: ContractSignatureMark.sendFailed,
-            title: 'Não foi possível enviar para assinatura',
-            message:
-                'Não foi possível enviar o contrato para assinatura no momento. '
-                'A equipe Vanep já foi avisada e vai resolver o envio.',
-          ),
-        );
-        expect(view.signatureFooter, const ContractSignatureFooterView());
+        viewOf(sendFailedInvalidEmail, client),
+        viewOf(sendFailedGeneric, client),
+      ]) {
+        expect(view.signatureView, ContractSignatureView.none);
+        expect(view.signatureCard, isNull);
         expect(view.showsSignActions, isFalse);
-        expect(view.showsRefusal, isTrue);
-      });
-    }
+        expect(view.showsRefusal, isFalse);
+      }
+    });
 
     test('confirming: reopen as secondary, the note and no refuse', () {
       final view = viewOf(
@@ -662,51 +606,20 @@ void main() {
       expect(view.showsRefusal, isTrue);
     });
 
-    test('unavailable: the amber card and nothing to do', () {
-      final view = viewOf(
-        notSent,
-        driver,
-        phase: ContractSigningPhase.signingUnavailable,
-      );
-
-      expect(
-        view.signatureCard,
-        const ContractSignatureCardView(
-          tone: ContractSignatureCardTone.attention,
-          mark: ContractSignatureMark.pending,
-          title: 'Assinatura pelo app indisponível',
-          message:
-              'A equipe Vanep vai combinar a assinatura deste contrato com as '
-              'duas partes.',
+    test('unavailable and send failed defer to the dedicated blocked view', () {
+      for (final view in [
+        viewOf(
+          notSent,
+          driver,
+          phase: ContractSigningPhase.signingUnavailable,
         ),
-      );
-      expect(view.showsRefusal, isFalse);
-      expect(view.signatureFooter, const ContractSignatureFooterView());
-    });
-
-    test('send failed: attention card, no sign button, refusal on', () {
-      final view = viewOf(sendFailedInvalidEmail, driver);
-
-      expect(view.signatureCard!.tone, ContractSignatureCardTone.attention);
-      expect(view.signatureCard!.mark, ContractSignatureMark.sendFailed);
-      expect(view.signatureCard!.title, 'Não foi possível enviar para assinatura');
-      expect(view.signatureCard!.message, contains('evite e-mails com "+"'));
-      expect(view.signatureFooter, const ContractSignatureFooterView());
-      expect(view.showsSignActions, isFalse);
-      expect(view.showsRefusal, isTrue);
-      expect(view.signatureLines, [
-        const ContractSignatureLineView(
-          avatarName: 'Maria Oliveira',
-          title: 'Maria Oliveira',
-          mark: ContractSignatureMark.waiting,
-        ),
-        const ContractSignatureLineView(
-          avatarName: 'João Pedro Lima',
-          title: 'Você',
-          mark: ContractSignatureMark.waiting,
-          detail: 'Assina depois de Maria',
-        ),
-      ]);
+        viewOf(sendFailedInvalidEmail, driver),
+      ]) {
+        expect(view.signatureView, ContractSignatureView.none);
+        expect(view.signatureCard, isNull);
+        expect(view.showsSignActions, isFalse);
+        expect(view.showsRefusal, isFalse);
+      }
     });
 
     test('your turn: the seat of the students and the hours left', () {

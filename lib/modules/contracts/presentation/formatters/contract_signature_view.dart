@@ -10,7 +10,6 @@ import 'package:vanep_mobile/modules/contracts/domain/signature_rules.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
-import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_send_failure_code.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 
@@ -19,8 +18,6 @@ enum ContractSignatureView {
   none,
   preparing,
   preparingSlow,
-  signingUnavailable,
-  sendFailed,
   yourTurn,
   waitingOther,
   confirming,
@@ -42,7 +39,6 @@ enum ContractSignatureMark {
   signed,
   waiting,
   expired,
-  sendFailed,
 }
 
 enum ContractSignatureAction {
@@ -153,8 +149,10 @@ ContractSignatureView contractSignatureViewOf({
   if (!isDocumentReady) return ContractSignatureView.none;
   final isClient = viewer == ContractViewer.client;
   return switch (signature.status) {
-    null || SignatureStatus.cancelled => ContractSignatureView.none,
-    SignatureStatus.sendFailed => ContractSignatureView.sendFailed,
+    // Blocked signatures (sendFailed, signingUnavailable) have a dedicated page.
+    null ||
+    SignatureStatus.cancelled ||
+    SignatureStatus.sendFailed => ContractSignatureView.none,
     SignatureStatus.finishing => ContractSignatureView.finishing,
     // Once the contract is in force, the VAN-31 status line takes over.
     SignatureStatus.signed when contract.status == ContractStatus.signed =>
@@ -165,8 +163,7 @@ ContractSignatureView contractSignatureViewOf({
     _ when phase == ContractSigningPhase.confirmMissing =>
       ContractSignatureView.confirmMissing,
     SignatureStatus.notSent => switch (phase) {
-      ContractSigningPhase.signingUnavailable =>
-        ContractSignatureView.signingUnavailable,
+      ContractSigningPhase.signingUnavailable => ContractSignatureView.none,
       _ when !isClient => ContractSignatureView.waitingOther,
       ContractSigningPhase.preparingSlow => ContractSignatureView.preparingSlow,
       _ => ContractSignatureView.preparing,
@@ -175,18 +172,6 @@ ContractSignatureView contractSignatureViewOf({
       ContractSignatureView.deadlinePassed,
     _ when isViewerTurn(signature, viewer) => ContractSignatureView.yourTurn,
     _ => ContractSignatureView.waitingOther,
-  };
-}
-
-String sendFailedMessageOf(
-  AppLocalizations l10n,
-  SignatureSendFailureCode? code,
-) {
-  return switch (code) {
-    SignatureSendFailureCode.invalidSignerEmail =>
-      l10n.contractSendFailedInvalidEmailMessage,
-    SignatureSendFailureCode.unknown ||
-    null => l10n.contractSendFailedGenericMessage,
   };
 }
 
@@ -227,21 +212,6 @@ ContractSignatureCardView? contractSignatureCardOf(
     ContractSignatureView.none || ContractSignatureView.cancelled => null,
     ContractSignatureView.preparing ||
     ContractSignatureView.preparingSlow => awaitingYourSignature,
-    ContractSignatureView.signingUnavailable =>
-      isClient
-          ? awaitingYourSignature
-          : ContractSignatureCardView(
-              tone: ContractSignatureCardTone.attention,
-              mark: ContractSignatureMark.pending,
-              title: l10n.contractSigningUnavailableTitle,
-              message: l10n.contractSigningUnavailableDriverMessage,
-            ),
-    ContractSignatureView.sendFailed => ContractSignatureCardView(
-      tone: ContractSignatureCardTone.attention,
-      mark: ContractSignatureMark.sendFailed,
-      title: l10n.contractSendFailedTitle,
-      message: sendFailedMessageOf(l10n, signature.sendFailureCode),
-    ),
     ContractSignatureView.yourTurn =>
       isClient
           ? ContractSignatureCardView(
@@ -402,8 +372,7 @@ ContractSignatureLineView contractSignatureLineOf(
   }
   final hasTurn =
       signatureTurnOf(signature) == party ||
-      ((signature.status == SignatureStatus.notSent ||
-              signature.status == SignatureStatus.sendFailed) &&
+      (signature.status == SignatureStatus.notSent &&
           party == ContractViewer.client);
   if (!hasTurn) {
     return ContractSignatureLineView(
@@ -413,13 +382,6 @@ ContractSignatureLineView contractSignatureLineOf(
       detail: viewer == ContractViewer.client
           ? l10n.contractSignatureSignsAfterYou
           : l10n.contractSignatureSignsAfter(firstNameOf(contract.clientName)),
-    );
-  }
-  if (view == ContractSignatureView.sendFailed) {
-    return ContractSignatureLineView(
-      avatarName: fullName,
-      title: name,
-      mark: ContractSignatureMark.waiting,
     );
   }
   if (view == ContractSignatureView.deadlinePassed) {
@@ -456,12 +418,6 @@ ContractSignatureFooterView contractSignatureFooterOf({
     ContractSignatureView.preparingSlow => const ContractSignatureFooterView(
       primary: ContractSignatureAction.review,
     ),
-    ContractSignatureView.signingUnavailable =>
-      isClient
-          ? const ContractSignatureFooterView(
-              primary: ContractSignatureAction.review,
-            )
-          : const ContractSignatureFooterView(),
     ContractSignatureView.confirming => const ContractSignatureFooterView(
       secondary: ContractSignatureAction.reopenSigning,
     ),
@@ -484,7 +440,6 @@ ContractSignatureFooterView contractSignatureFooterOf({
               secondary: ContractSignatureAction.seeVanStudents,
             ),
     ContractSignatureView.none ||
-    ContractSignatureView.sendFailed ||
     ContractSignatureView.waitingOther ||
     ContractSignatureView.deadlinePassed ||
     ContractSignatureView.cancelled => const ContractSignatureFooterView(),
@@ -505,7 +460,6 @@ bool showsSignatureRefusal({
     ContractSignatureView.yourTurn ||
     ContractSignatureView.preparing ||
     ContractSignatureView.preparingSlow ||
-    ContractSignatureView.sendFailed ||
     ContractSignatureView.waitingOther => true,
     _ => false,
   };
