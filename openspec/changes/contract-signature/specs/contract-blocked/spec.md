@@ -12,7 +12,7 @@ Com o contrato em `AWAITING_SIGNATURES` e fora de cancelado, o mapeador `contrac
 2. `signature.status == sendFailed` com `signatureSendFailureScopeOf` igual a `viewerEmail` → `yourEmailInvalid`;
 3. `signature.status == sendFailed` com `signatureSendFailureScopeOf` igual a `otherParty` → `otherPartyPending`;
 4. `signature.status == sendFailed` com `signatureSendFailureScopeOf` igual a `technical` → `sendFailedTechnical`;
-5. `signature.status == notSent` com `signingPhase == signingUnavailable` → `signingUnavailable`.
+5. assinatura ainda pendente (`notSent`, `awaitingClient` ou `awaitingDriver`) com `signingPhase == signingUnavailable` → `signingUnavailable`.
 
 Nos demais estados, `contractBlockedViewOf` SHALL devolver `null`.
 
@@ -57,10 +57,10 @@ A tela SHALL NOT exibir card de resumo do contrato, card de prazo nem citar prov
 
 ### Requirement: Ações da tela exclusiva
 
-- "Ver contrato" SHALL abrir a visualização completa somente leitura do contrato (reaproveitando `ContractDetailBody`), permitindo voltar à tela de bloqueio;
+- "Ver contrato" SHALL abrir a visualização completa somente leitura do contrato (`ContractReadOnlyPage`, reaproveitando `ContractDetailBody` sem cards de status e sem nota de aditivo), permitindo voltar à tela de bloqueio;
 - "Ver dados pessoais" SHALL abrir `PersonalDataPage`, disponível apenas em `yourEmailInvalid`;
 - "Suporte Vanep" SHALL abrir o destino de atendimento da Vanep (`VanepComingSoonPage`);
-- "Atualizar status" SHALL chamar `ContractDetailCubit.refresh()`;
+- "Atualizar status" SHALL chamar `ContractDetailCubit.refresh()` (indicando carregamento no botão e reconsultando a disponibilidade da assinatura quando em `signingUnavailable`);
 - "Recusar contrato" SHALL abrir a mesma folha de recusa do detalhe.
 
 #### Scenario: Abrir detalhes do contrato a partir da tela bloqueada
