@@ -30,7 +30,7 @@ Estado atual do app que molda o desenho, depois da VAN-31 (change `contract-gene
 Fatos do back em que o desenho se apoia (vanep-api-java, pilha `VAN-32/*`, commit `[7/7]`):
 
 - **`ContractResponseDTO.signature`:**
-  - campos: `status`, `sentAt`, `clientSignedAt`, `driverSignedAt`, `deadlineAt`, `signedPdfSha256`, `cancelReason`, `refusalReason` e `refusalNote` (este sempre `null` para as partes);
+  - campos: `status`, `sendFailureCode`, `sentAt`, `clientSignedAt`, `driverSignedAt`, `deadlineAt`, `signedPdfSha256` (sempre `null` em `CANCELLED`), `cancelReason`, `refusalReason` e `refusalNote` (este sempre `null` para as partes);
   - contrato do admin: `signature: null`;
   - ordem fixa das assinaturas: responsável, depois motorista. `AWAITING_DRIVER` só existe com `clientSignedAt`; `FINISHING` só com as duas assinaturas;
   - `deadlineAt` é o prazo da vez: o do responsável em `AWAITING_CLIENT`, o do motorista em `AWAITING_DRIVER`, e `null` em `NOT_SENT`, `FINISHING`, `SIGNED` e `CANCELLED`;
@@ -45,7 +45,7 @@ Fatos do back em que o desenho se apoia (vanep-api-java, pilha `VAN-32/*`, commi
 - **`GET …/signature-link`** (só as partes; o admin leva 403), conferido nesta ordem:
   1. 404 `contract.not_found`;
   2. 409 `contract.signature.not_awaiting`;
-  3. 409 `contract.signature.not_sent`, ou `contract.signature.disabled` com a assinatura desligada;
+  3. 409 `contract.signature.not_sent`, `contract.signature.send_failed`, ou `contract.signature.disabled` com a assinatura desligada;
   4. 409 `contract.signature.already_signed` em `FINISHING`;
   5. 409 `contract.signature.not_your_turn`;
   6. 200 `{url, deadlineAt}`.
@@ -106,8 +106,8 @@ Fatos do back em que o desenho se apoia (vanep-api-java, pilha `VAN-32/*`, commi
   - `SignatureLink` (`Uri url`, `DateTime? deadlineAt`);
   - `ContractRefusal` (motivo + texto, com a validação do D11).
 - **Falhas:**
-  - `SignatureLinkFailure`: `notSent`, `disabled`, `notYourTurn`, `alreadySigned`, `notAwaiting`, `network`, `notFound`, `forbidden`, `unexpected`;
-  - `ContractRefusalFailure`: `alreadySigned`, `notAwaiting`, `providerUnavailable`, `disabled`, `noteRequired`, `noteTooLong`, `network`, `unexpected`;
+  - `SignatureLinkFailure`: `notSent`, `sendFailed`, `disabled`, `notYourTurn`, `alreadySigned`, `notAwaiting`, `network`, `notFound`, `forbidden`, `unexpected`;
+  - `ContractRefusalFailure`: `alreadySigned`, `notAwaiting`, `providerUnavailable`, `disabled`, `reasonNotAllowed`, `noteRequired`, `noteTooLong`, `notFound`, `forbidden`, `network`, `unexpected`;
   - `ContractFailure` ganha `signedDocumentNotReady` (o 409 `not_signed`).
 - **Repositório:** `ContractRepository` ganha:
   - `findSignatureLink(token)`;
@@ -115,7 +115,7 @@ Fatos do back em que o desenho se apoia (vanep-api-java, pilha `VAN-32/*`, commi
   - `downloadSignedDocument(token, version)`.
 
   Use cases: `FindSignatureLink`, `RefuseContract`, `DownloadSignedContractDocument`.
-- **Cache do PDF assinado:** fica no mesmo cache, com a chave token + `signedPdfSha256` e um prefixo próprio, para nunca servir o original no lugar do assinado.
+- **Cache do PDF assinado:** fica no mesmo cache, em subpastas separadas por variante (`original/<safeToken>/<safeVersion>` e `signed/<safeToken>/<safeVersion>`), para nunca colidir nem servir o original no lugar do assinado.
 
 *Alternativa rejeitada:* um módulo `contract_signature`. A assinatura não vive sem o contrato, e o detalhe precisa dos dois juntos. Dois módulos obrigariam o detalhe a juntar duas fontes do mesmo contrato (R06a).
 
@@ -128,7 +128,9 @@ São funções puras sobre `ContractSignature` e `ContractViewer`, em `contracts
 | `signatureTurnOf(signature)` | `AWAITING_CLIENT` → responsável; `AWAITING_DRIVER` → motorista; o resto → ninguém |
 | `isViewerTurn(signature, viewer)` | a vez é de quem lê |
 | `hasViewerSigned(signature, viewer)` | `clientSignedAt` ou `driverSignedAt` de quem lê |
-| `canViewerRefuse(signature, viewer)` | status `NOT_SENT`, `AWAITING_CLIENT` ou `AWAITING_DRIVER`, e quem lê não assinou (o motorista recusa mesmo antes da vez dele) |
+| `canViewerRefuse(signature, viewer)` | status `NOT_SENT`, `SEND_FAILED`, `AWAITING_CLIENT` ou `AWAITING_DRIVER`, e quem lê não assinou (o motorista recusa mesmo antes da vez dele) |
+| `hasSignatureSendFailed(signature)` | verdadeiro quando `status == SEND_FAILED` |
+| `signatureSendFailureScopeOf(signature, viewer)` | `null` fora de `SEND_FAILED`; em `SEND_FAILED`, classifica em `viewerEmail`, `otherParty` ou `technical` conforme `sendFailureCode` e papel |
 | `missedDeadlineParty(signature)` | no `SIGNATURE_EXPIRED`: o responsável, se `clientSignedAt` é nulo; senão o motorista |
 | `wasCancelledAfterSigning(signature)` | `ADMIN_CANCELLED` com `clientSignedAt` e `driverSignedAt`. O back só deixa o admin cancelar com as duas assinaturas depois de o contrato estar `SIGNED` (no `FINISHING` ele responde 409), então esse par só existe num contrato que já valia (D12) |
 
@@ -142,11 +144,12 @@ O mapeador e os cubits leem essas funções. Nenhum widget compara status. O bac
 |---|---|
 | 200 | abre o `url` no navegador do app (D4) e o detalhe entra em "Confirmando" (D6) |
 | 409 `not_sent` | detalhe em "Preparando a assinatura" (D5) |
+| 409 `send_failed` | detalhe na tela exclusiva de falha de envio (D12b) |
 | 409 `disabled` | detalhe em "Assinatura pelo app indisponível" (D5) |
 | 409 `already_signed` | aviso "Você já assinou este contrato. Estamos finalizando; a tela se atualiza sozinha." e recarrega (vira "Finalizando") |
 | 409 `not_your_turn`, `not_awaiting` | recarrega, sem mensagem: a tela passa a mostrar o estado novo |
 | 403, 404 | recarrega; a leitura também volta 403/404, e o detalhe mostra o mesmo que a VAN-31 mostra para um contrato que não abre (`ContractDetailStatus.unavailable`). Para isso, o `refresh` passa a tratar 403/404 como o `load` já trata |
-| sem resposta | aviso "Sem conexão. Confira a internet e toque em Assinar de novo." com "Tentar", sem sair da tela (`as-13`) |
+| sem resposta | aviso "Sem conexão. Confira a internet e toque em Assinar de novo." com "Tentar de novo", sem sair da tela (`as-13`) |
 | outro | aviso genérico de erro, sem sair da tela |
 
 **Da revisão de volta ao detalhe.** A revisão fica empilhada em cima do detalhe, e quem mostra o estado da assinatura é o detalhe. Por isso, quando o pedido feito na revisão muda o que o detalhe deve mostrar, a revisão fecha sozinha e devolve um `ContractReviewExit` ao detalhe, como o visualizador do PDF já faz com o `ContractDocumentExit` (VAN-31):
@@ -154,7 +157,7 @@ O mapeador e os cubits leem essas funções. Nenhum widget compara status. O bac
 | Na revisão | A revisão | O detalhe, ao receber |
 |---|---|---|
 | 200 e o navegador abriu | fecha com `signingOpened` | `startConfirming()` (D6) |
-| 409 `not_your_turn`, `not_awaiting`, 403, 404 | fecha com `contractChanged` | `refresh()`, sem mensagem (403/404 como na linha acima) |
+| 409 `not_your_turn`, `not_awaiting`, `send_failed`, 403, 404 | fecha com `contractChanged` | `refresh()`, sem mensagem (403/404 como na linha acima) |
 | 409 `already_signed` | fecha com `alreadySigned` | `refresh()` e o aviso "Você já assinou…" |
 | sem resposta, navegador não abriu, outro erro | continua aberta, com o aviso embaixo | nada |
 | preparando, indisponível | continua aberta, com o card (D5) | nada |
@@ -166,12 +169,14 @@ No detalhe ("Abrir a assinatura de novo"), as mesmas respostas valem sem fechar 
 | Resposta | O app |
 |---|---|
 | 200 | fecha a folha e entrega o contrato devolvido ao `ContractDetailCubit` (`showContract`), sem um `GET` a mais; a tela vira o cancelado "você recusou" |
-| 503 `provider_unavailable`, sem resposta | erro dentro da folha, com o motivo mantido e "Tentar de novo" (`as-12`). Sem resposta, o texto é o de conexão |
+| 503 `provider_unavailable`, sem resposta | erro dentro da folha, com o motivo mantido e "Tentar de novo" (`as-12`). Só o 503 garante "Nada mudou no contrato"; sem resposta ou erro inesperado orientam atualizar o contrato para conferir o estado |
 | 409 `already_signed` | fecha a folha, recarrega o contrato e avisa "Você já assinou este contrato, então ele não pode mais ser recusado." |
-| 409 `not_awaiting` | fecha a folha e recarrega, sem mensagem |
+| 409 `not_awaiting` | fecha a folha, recarrega e avisa "Este contrato não aguarda mais assinatura. Atualizamos a tela." |
 | 409 `disabled` | fecha a folha, recarrega e avisa "A recusa pelo app não está disponível para este contrato." (o botão não aparece nesse estado; é defesa) |
+| 403, 404 | fecha a folha e recarrega o detalhe (que vai para `ContractDetailStatus.unavailable`) |
 | 422 `note_required`, 400 do `note` | erro no campo de texto |
-| 422 `reason_not_allowed`, outro | erro genérico dentro da folha |
+| 422 `reason_not_allowed` | erro específico dentro da folha pedindo para escolher outro motivo, sem oferecer "Tentar de novo" até trocar a escolha |
+| outro | erro genérico dentro da folha (sem afirmar que nada mudou) |
 
 **PDF assinado:**
 
@@ -219,7 +224,7 @@ O back não redireciona de volta ao app, e o responsável não recebe push da pr
   - a linha de quem lê volta a "Assina até …" com as horas que faltam;
   - rodapé "Abrir a assinatura de novo" (primário) e "Atualizar".
 - **Puxar para atualizar** e "Atualizar" recarregam a qualquer momento. Se a assinatura chegou, a tela segue o status novo. "Recusar contrato" volta a aparecer só quando a pessoa sai e entra de novo no contrato, porque quem acabou de tentar assinar não deve recusar no impulso.
-- **iOS:** o `SFSafariViewController` abre por cima do app sem tirá-lo do primeiro plano, então a consulta corre enquanto a pessoa assina. Por isso a sequência do "Confirmando" é longa (cerca de 3 min, D7). No Android, o Custom Tabs põe o app em segundo plano: a consulta pausa e, ao voltar, recomeça do início, porque a volta é o momento que importa.
+- **iOS:** o `SFSafariViewController` abre por cima do app sem tirá-lo do primeiro plano, então a consulta corre enquanto a pessoa assina. Por isso a sequência do "Confirmando" vai a cerca de 5 min (D7), e se a pessoa sair para o app de e-mail e voltar (`resume`) já em `confirmMissing`, o cubit reinicia o `confirming` com uma leitura imediata. No Android, o Custom Tabs põe o app em segundo plano: a consulta pausa e, ao voltar, recomeça do início, porque a volta é o momento que importa.
 
 ### D7. Um dono para a consulta automática, com uma sequência por motivo
 
@@ -228,9 +233,9 @@ O `ContractDetailCubit` (D17 da VAN-31) passa a consultar por cinco motivos, nun
 | Motivo | Quando | Esperas (contadas da resposta anterior) | Sequência acabou |
 |---|---|---|---|
 | Documento gerando | documento `PENDING` | 1, 2, 3, 5, 8, 13 s (~32 s), como hoje | "demorando" (VAN-31) |
-| Confirmando | `confirming` (D6) | 2, 3, 5, 5, 10, 10, 15, 15, 15, 30, 30, 30 s (~3 min) | `confirmMissing` |
+| Confirmando | `confirming` (D6) | 2, 3, 5, 5, 10, 10, 15, 15, 15, 30, 30, 30, 45, 45, 60 s (~5 min) | `confirmMissing` |
 | Preparando | `preparing` (D5) | 1, 2, 3, 5, 8, 13 s (~32 s) | "demorando" do preparando |
-| Finalizando | `FINISHING` | 30, 30, 30, 60 s (leituras aos 30 s, 1 min, 1 min 30 s e 2 min 30 s) | fica "Finalizando", sem mudar o texto; o push `CONTRACT_SIGNED` e o puxar para atualizar cobrem o resto |
+| Finalizando | `FINISHING` | 30, 30, 30, 60 s (leituras aos 30 s, 1 min, 1 min 30 s e 2 min 30 s) | `finishingSlow`: para o spinner, mostra ícone de relógio e orienta a puxar a tela para baixo para atualizar (sem botão no card) |
 | Prazo vencido | `deadlinePassed` (D8) | 30, 30, 60 s (leituras aos 30 s, 1 min e 2 min) | fica no "prazo terminou", sem mudar o texto; o puxar para atualizar cobre o resto |
 
 - **Igual à VAN-31:** recarrega só o `GET` do contrato, em silêncio; falha de rede conta como tentativa; `pause` cancela a espera; `resume` recarrega uma vez e continua a sequência (o confirmando recomeça do início); `refresh` não reinicia; `close` para tudo.
@@ -251,7 +256,7 @@ O `ContractDetailCubit` (D17 da VAN-31) passa a consultar por cinco motivos, nun
   - a tela vira o cancelado quando uma leitura trouxer o `CANCELLED`.
 
   O app não assina fora do prazo, mesmo que o serviço ainda aceitasse.
-- **Fuso:** o push do back usa o horário de São Paulo, e o app usa o do aparelho. Para quem está no Brasil, é o mesmo; diferença de fuso é aceita.
+- **Fuso:** o push do back usa o horário de São Paulo, e o app usa o fuso local do aparelho (melhor experiência para o usuário em qualquer fuso do Brasil, inclusive UTC-4/UTC-5); diferença de fuso com o push é aceita.
 - **Chip das horas:** `VanepExpiryChip`, urgente (âmbar) abaixo de 12 h.
 
 ### D9. O detalhe por estado da assinatura
@@ -262,7 +267,7 @@ O mapeador ganha um `ContractSignatureView`, derivado do contrato, do viewer e d
 - `preparing`, `preparingSlow` e `signingUnavailable`;
 - `yourTurn` e `waitingOther`;
 - `confirming` e `confirmMissing`;
-- `finishing` e `signed`;
+- `finishing`, `finishingSlow` e `signed`;
 - `deadlinePassed`;
 - `cancelled` (D12).
 
@@ -278,6 +283,7 @@ Com o documento fora de `ready`, vale o que a VAN-31 já mostra. Com `signature:
 | `confirming`, `confirmMissing` | D6 | D6 |
 | `waitingOther` | "Aguardando o motorista" · "{primeiro nome do motorista} tem até {prazo} para assinar." · chip | nenhum; nota "Se o prazo passar sem a assinatura do motorista, o contrato é cancelado e você pode pedir um novo orçamento." (`as-4`) |
 | `finishing` | "Assinaturas concluídas" · "Estamos finalizando o contrato. Isso costuma levar cerca de um minuto." | "Falar com o motorista"; nota "Você não precisa fazer nada. Avisamos por aqui e por e-mail quando o contrato estiver assinado." (`as-9`) |
+| `finishingSlow` | "Assinaturas concluídas" · "A finalização está levando mais tempo que o normal. Puxe a tela para baixo para atualizar." (ícone de relógio, sem spinner e sem botão no card) | mesmo rodapé e nota do `finishing` |
 | `signed` | tela própria (D12c) | tela própria (D12c) |
 | `deadlinePassed` | "O prazo para assinar terminou." · "O contrato vai ser cancelado em instantes." | nenhum |
 
@@ -290,6 +296,7 @@ Com o documento fora de `ready`, vale o que a VAN-31 já mostra. Com `signature:
 | `signingUnavailable` | card âmbar (D5) | nenhum |
 | `confirming`, `confirmMissing` | como o responsável (D6) | D6 |
 | `finishing` | como o responsável | nenhum; nota "{alunos} entra(m) na sua rota quando o contrato for finalizado. Avisamos por aqui e por e-mail." (`moto-as-6`) |
+| `finishingSlow` | como o responsável | mesmo rodapé e nota do `finishing` |
 | `signed` | tela própria (D12c) | tela própria (D12c) |
 | `deadlinePassed` | como o responsável | nenhum |
 
@@ -320,14 +327,14 @@ O canvas usa "João Pedro" nas frases porque o motorista de exemplo tem nome com
 - **Com `signedPdfSha256`:** a linha do PDF vira "Contrato assinado (PDF)", com "Com as duas assinaturas e o registro de autenticidade". Ela abre o visualizador da VAN-31 com `DownloadSignedContractDocument(token, version: signedPdfSha256)`, e o compartilhar e o baixar valem igual.
 - **Em `finishing`:** a linha continua "Contrato em PDF" (o original), com "Ainda sem as assinaturas."
 - **`SIGNED` sem `signedPdfSha256`** (contrato assinado pelo admin antes da assinatura ligada): a linha do original, como hoje.
-- **No cancelado:** só o caso "cancelado depois de assinado" (D12) tem a linha "Contrato assinado (PDF)", porque o PDF assinado é o registro de um contrato que valeu. Os outros casos não têm linha do PDF.
+- **No cancelado:** o back devolve `signedPdfSha256: null` para todo contrato `CANCELLED`, então a tela de cancelado não tem linha do PDF.
 - **O `ContractDocumentCubit`** ganha a origem (`original` ou `signed`), para o visualizador não ter duas implementações. O `ContractDocumentExit.notReady` também cobre o 409 `not_signed`.
 
 ### D11. Recusa
 
 - **Entrada:** "Recusar contrato", no detalhe, só quando `canViewerRefuse` (D2), o documento é `ready` e a tela não está em `signingUnavailable`, `confirming`, `confirmMissing` nem `deadlinePassed`.
 - **Folha** (`VanepSheet`, `as-5` e `moto-as-3`):
-  - título "Recusar contrato" e subtítulo "O contrato é cancelado, e {nome completo da outra parte} recebe o aviso com o motivo." (D9, nomes). O canvas usa "é avisado/avisada"; o app não sabe o gênero, então o texto evita;
+  - título "Recusar contrato" e subtítulo "O contrato é cancelado, e {nome completo da outra parte} recebe o aviso com o motivo." (D9, nomes). Quando o motivo escolhido é "Outro", o subtítulo muda para "O contrato é cancelado e {nome completo da outra parte} recebe o aviso. O relato fica restrito à equipe Vanep." O canvas usa "é avisado/avisada"; o app não sabe o gênero, então o texto evita;
   - os motivos do papel (D16), um rádio por linha. "Outro" abre o campo "Conte o motivo", obrigatório, com contador e no máximo 280 caracteres (o back conta igual);
   - botões "Recusar contrato" (destrutivo, só com um motivo escolhido e, em "Outro", texto não vazio) e "Voltar".
 - **Confirmação:** a própria folha é a confirmação. Não há segundo diálogo.
@@ -377,14 +384,14 @@ Decisão do dono (04/12/2026): o layout da `resp-estudo-as-14` vale para todo co
   - para o responsável: o nome completo do motorista e a van;
   - para o motorista: o nome completo do responsável com "Responsável";
   - depois, as linhas Valor, Aluno e Período. Sem selo "Cancelado", que repetia o título.
-- **Linha do PDF:** só no caso "cancelado depois de assinado", "Contrato assinado (PDF)" logo depois do resumo (D10).
+- **Linha do PDF:** nenhum caso do cancelado exibe linha do PDF (o back devolve `signedPdfSha256: null` para todo `CANCELLED`).
 - **Card azul:** o próximo passo do caso.
 - **Rodapé:** dois botões no máximo.
 
 | Caso | Card azul | Ações do responsável | Ações do motorista |
 |---|---|---|---|
 | A outra parte recusou | resp.: "{alunos} está livre para outro motorista. Busque de novo e peça um orçamento." · mot.: "A vaga de {alunos} na sua van continua livre." | "Buscar outro motorista", "Falar com a equipe Vanep" | "Ver negociações", "Falar com a equipe Vanep" |
-| Você recusou | resp.: "{motorista} recebeu o aviso. Se mudar de ideia, peça um novo orçamento: ele monta uma nova proposta." · mot.: "{responsável} recebeu o aviso com o motivo e pode procurar outro motorista." | "Buscar outro motorista", "Pedir novo orçamento" | "Ver negociações", "Falar com a equipe Vanep" |
+| Você recusou | resp.: "{motorista} recebeu o aviso. Se mudar de ideia, peça um novo orçamento: ele monta uma nova proposta." · mot.: "{responsável} recebeu o aviso com o motivo e pode procurar outro motorista." (em `OTHER`, sem "com o motivo": "{responsável} recebeu o aviso e pode procurar outro motorista.") | "Buscar outro motorista", "Pedir novo orçamento" | "Ver negociações", "Falar com a equipe Vanep" |
 | O seu prazo terminou | resp.: "Ainda quer o transporte com {motorista}? Peça um novo orçamento: ele monta uma nova proposta, e o contrato sai de novo depois do aceite." · mot.: "{responsável} também recebeu o aviso. Se ainda quiser o transporte, pede um novo orçamento e você manda uma nova proposta." | "Pedir novo orçamento", "Buscar outros motoristas" | "Ver negociações", "Falar com a equipe Vanep" |
 | O prazo da outra parte terminou | resp.: "{alunos} está livre para outro motorista. Se ainda quiser {motorista}, peça um novo orçamento." · mot.: "A vaga de {alunos} na sua van continua livre. Se {responsável} ainda quiser o transporte, pede um novo orçamento." | "Buscar outro motorista", "Pedir novo orçamento" | "Ver negociações", "Falar com a equipe Vanep" |
 | Vaga já preenchida (`SLOT_TAKEN`) | resp.: "O outro contrato de {alunos} foi concluído antes deste e é o que vale. Ele aparece na aba Vans." · mot.: "Outro contrato de {alunos} foi concluído antes deste. A vaga na sua van continua livre." | "Ver minhas vans", "Falar com a equipe Vanep" | "Ver negociações", "Falar com a equipe Vanep" |
@@ -393,7 +400,7 @@ Decisão do dono (04/12/2026): o layout da `resp-estudo-as-14` vale para todo co
 
 - **Quem recusou:** sai de `cancelReason` e do viewer: `CLIENT_REFUSED` lido pelo responsável é "você recusou"; lido pelo motorista, é "a outra parte recusou".
 - **Prazo:** quem perdeu o prazo sai do `missedDeadlineParty` (D2).
-- **Cancelado depois de assinado:** sai do `wasCancelledAfterSigning` (D2). É o contrato que já valia (`SIGNED` ou adiante) e a equipe Vanep cancelou. Usa o mesmo layout, com o card do motivo da equipe Vanep e "não vale mais", as duas assinaturas com horário, a linha final "Cancelado pela equipe Vanep" e a linha do PDF assinado. Canvas: `resp-estudo-as-19`.
+- **Cancelado depois de assinado:** sai do `wasCancelledAfterSigning` (D2). É o contrato que já valia (`SIGNED` ou adiante) e a equipe Vanep cancelou. Usa o mesmo layout, com o card do motivo da equipe Vanep e "não vale mais", as duas assinaturas com horário e a linha final "Cancelado pela equipe Vanep". Canvas: `resp-estudo-as-19`.
 - **Nomes:** seguem a regra do D9 (primeiro nome nas frases, nome completo no resumo), sem artigo ("Maria recusou", "Pedro já tem…"), porque o app não sabe o gênero. Pelo mesmo motivo, o aviso é "recebeu o aviso", e não "foi avisado".
 - **`cancelReason` desconhecido ou nulo**, num `CANCELLED` com `signature`: o card do motivo "Este contrato foi cancelado", sem linha final, com as ações da equipe Vanep.
 - **Contrato do admin sem `signature`:** o detalhe de hoje, com a linha "Cancelado".
@@ -404,7 +411,7 @@ Decisão do dono (05/12/2026): os estados de bloqueio/falha antes da assinatura 
 
 | Caso | Gatilho | Banner | Timeline | Ações do rodapé | Recusar |
 |---|---|---|---|---|---|
-| `yourEmailInvalid` | `SEND_FAILED` + `INVALID_CLIENT_EMAIL` (resp.), `INVALID_DRIVER_EMAIL` (mot.) ou `INVALID_SIGNER_EMAIL` (ambos) | Âmbar: "Atualize seu e-mail no cadastro" (com e-mail literal da sessão) | Aceite da proposta → Atualizar e-mail em Dados pessoais → Falar com o suporte Vanep → Assinatura do contrato | **Ver dados pessoais** + **Suporte Vanep** | Sim |
+| `yourEmailInvalid` | `SEND_FAILED` + `INVALID_CLIENT_EMAIL` (resp.), `INVALID_DRIVER_EMAIL` (mot.) ou `INVALID_SIGNER_EMAIL` (ambos) | Âmbar: "Atualize seu e-mail no cadastro" (mensagem genérica sem citar o e-mail atual da sessão, pois o usuário pode já tê-lo alterado) | Aceite da proposta → Atualizar e-mail em Dados pessoais → Falar com o suporte Vanep → Assinatura do contrato | **Ver dados pessoais** + **Suporte Vanep** | Sim |
 | `otherPartyPending` | `SEND_FAILED` + e-mail inválido da outra parte (tela idêntica para os dois lados, sem expor a outra parte) | Azul: "Aguarde a liberação da assinatura" | Aceite da proposta → Ajuste cadastral da outra parte → Assinatura do contrato | **Atualizar status** + **Suporte Vanep** | Sim |
 | `sendFailedTechnical` | `SEND_FAILED` + `sendFailureCode` nulo/`unknown` | Azul: "A equipe Vanep já foi avisada" | Aceite da proposta → Liberação da assinatura → Sua assinatura / outra parte | **Atualizar status** + **Suporte Vanep** | Sim |
 | `documentFailed` | `AWAITING_SIGNATURES` + documento `FAILED`/`unknown` | Âmbar: "A equipe Vanep já está resolvendo" | Aceite da proposta → Preparação do contrato → Assinatura do contrato | **Atualizar status** + **Suporte Vanep** | Não |
@@ -468,7 +475,7 @@ O `contracts` não importa outros módulos (R02). Cada ação chega por callback
 | Preparando | "Preparando a assinatura" · "O contrato acabou de ser gerado. A assinatura será liberada em instantes, nesta mesma tela." · botão "Preparando a assinatura…" | "Preparing the signature" · "The contract was just generated. Signing will be available in a moment, on this same screen." · "Preparing the signature…" |
 | Preparando, demorando | "Está demorando mais que o normal" · "Quando a assinatura for liberada, você também recebe o link por e-mail." · "Atualizar" | "This is taking longer than usual" · "When signing is available, you'll also get the link by e-mail." · "Refresh" |
 | Indisponível (resp. / mot.) | "Assinatura indisponível no momento" · "Estamos passando por uma manutenção temporária. Tente novamente em breve." | "Signing unavailable right now" · "We're undergoing temporary maintenance. Please try again soon." |
-| Sem conexão | "Sem conexão. Confira a internet e toque em Assinar de novo." · "Tentar" | "No connection. Check your internet and tap Sign again." · "Retry" |
+| Sem conexão | "Sem conexão. Confira a internet e toque em Assinar de novo." · "Tentar de novo" | "No connection. Check your internet and tap Sign again." · "Retry" |
 | Não abriu | "Não deu para abrir a assinatura. Tente de novo." | "We couldn't open the signing page. Try again." |
 | Já assinou (link) | "Você já assinou este contrato. Estamos finalizando; a tela se atualiza sozinha." | "You've already signed this contract. We're finishing it; the screen updates by itself." |
 | Confirmando | "Confirmando sua assinatura" · "Leva alguns segundos. Se sair desta tela, a confirmação aparece quando você voltar ao contrato." | "Confirming your signature" · "It takes a few seconds. If you leave this screen, the confirmation shows when you come back to the contract." |
@@ -476,7 +483,7 @@ O `contracts` não importa outros módulos (R02). Cada ação chega por callback
 | Reabrir | "Abrir a assinatura de novo" · nota "Fechou a página antes de assinar? Abra de novo pelo botão abaixo. O link é o mesmo até o fim do prazo." | "Open the signing page again" · "Closed the page before signing? Open it again below. The link stays the same until the deadline." |
 | Prazo | "Assine até {dia} às {hora}" · "{h} h" · "< 1 h" · "Faltam {h} h" | "Sign by {day} at {time}" · "{h} h" · "< 1 h" · "{h} h left" |
 | Prazo vencido | "O prazo para assinar terminou." · "O contrato vai ser cancelado em instantes." | "The signing deadline has passed." · "The contract will be cancelled shortly." |
-| Finalizando | "Assinaturas concluídas" · "Estamos finalizando o contrato. Isso costuma levar cerca de um minuto." | "Signatures complete" · "We're finishing the contract. It usually takes about a minute." |
+| Finalizando | "Assinaturas concluídas" · "Estamos finalizando o contrato. Isso costuma levar cerca de um minuto." · demorando: "A finalização está levando mais tempo que o normal. Puxe a tela para baixo para atualizar." | "Signatures complete" · "We're finishing the contract. It usually takes about a minute." · slow: "Finalization is taking longer than usual. Pull down to refresh." |
 | Assinado | "Contrato assinado!" · "Início do transporte" · "Seu motorista" · "Responsável por {alunos}" · "Contrato assinado (PDF)" · "Com as duas assinaturas e o registro de autenticidade" · "Ver contrato completo" | "Contract signed!" · "Transport starts" · "Your driver" · "Guardian of {students}" · "Signed contract (PDF)" · "With both signatures and the authenticity record" · "See the full contract" |
 | Recusa, motivos do responsável | "Encontrei outro transporte", "Não preciso mais do transporte", "Discordo de algum termo do contrato", "Há dados errados no contrato", "Outro" | "I found another transport", "I no longer need the transport", "I disagree with a term of the contract", "The contract has wrong data", "Other" |
 | Recusa, motivos do motorista | "Não tenho mais vaga", "Não consigo atender o trajeto ou os horários", "Há dados errados no contrato", "Outro" | "I have no seats left", "I can't serve the route or the times", "The contract has wrong data", "Other" |

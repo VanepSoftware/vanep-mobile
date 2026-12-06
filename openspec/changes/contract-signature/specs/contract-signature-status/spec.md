@@ -6,7 +6,7 @@ Mostra no detalhe do contrato, para o responsável e para o motorista, onde a as
 
 ### Requirement: Estado da assinatura decidido pelo mapeador
 
-Com `signature` e o documento `ready`, o mapeador SHALL derivar um `ContractSignatureView` do contrato, de quem lê e do estado do cubit. As opções no detalhe normal são `preparing`, `preparingSlow`, `yourTurn`, `waitingOther`, `confirming`, `confirmMissing`, `finishing`, `signed` e `deadlinePassed`. Os estados `cancelled`, `sendFailed`, `signingUnavailable` e documento `failed` têm telas exclusivas (`contract-cancelled` e `contract-blocked`), retornando `none` no mapeador de assinatura. `signed` continua no mapeador, e é com ele que a página abre a tela própria do contrato assinado (`contract-signed`). A página SHALL ler só esses valores. Sem `signature`, o detalhe SHALL ficar como na VAN-31.
+Com `signature` e o documento `ready`, o mapeador SHALL derivar um `ContractSignatureView` do contrato, de quem lê e do estado do cubit. As opções no detalhe normal são `preparing`, `preparingSlow`, `yourTurn`, `waitingOther`, `confirming`, `confirmMissing`, `finishing`, `finishingSlow`, `signed` e `deadlinePassed`. Os estados `cancelled`, `sendFailed`, `signingUnavailable` e documento `failed` têm telas exclusivas (`contract-cancelled` e `contract-blocked`), retornando `none` no mapeador de assinatura. `signed` continua no mapeador (para qualquer contrato `SIGNED` com `signature` e documento `ready`), e é com ele que a página abre a tela própria do contrato assinado (`contract-signed`). A página SHALL ler só esses valores. Sem `signature`, o detalhe SHALL ficar como na VAN-31.
 
 #### Scenario: Contrato do admin
 
@@ -139,7 +139,7 @@ O `ContractDetailCubit` SHALL consultar o contrato sozinho por um motivo de cada
 
 ### Requirement: Regras da consulta
 
-A consulta SHALL recarregar só o contrato, sem voltar a "carregando", e contar a falha de rede como tentativa. Ela SHALL parar em segundo plano e, ao voltar, recarregar uma vez e continuar; o confirmando recomeça da primeira espera. Ela SHALL recomeçar do zero quando o motivo muda e parar no `close`. Puxar para atualizar e "Atualizar" SHALL recarregar a qualquer momento, sem reiniciar a sequência.
+A consulta SHALL recarregar só o contrato, sem voltar a "carregando", e contar a falha de rede como tentativa. Ela SHALL parar em segundo plano e, ao voltar, recarregar uma vez e continuar; tanto `confirming` quanto `confirmMissing` recomeçam `confirming` da primeira espera. Ela SHALL recomeçar do zero quando o motivo muda e parar no `close`. Puxar para atualizar e "Atualizar" SHALL recarregar a qualquer momento, sem reiniciar a sequência.
 
 #### Scenario: Volta do navegador no Android
 

@@ -48,7 +48,7 @@ Notas sobre as regras:
 - [ ] 1.1 Criar a branch a partir da `feat/VAN-32-spec-contract-signature`
 - [ ] 1.2 Ler a `constitution.md` inteira e o `proposal.md`, o `design.md` e os specs desta change
 - [ ] 1.3 Testes primeiro para os value objects, depois implementá-los em `contracts/domain/value_objects/`:
-  - `SignatureStatus.fromApi` (os 6 status; desconhecido → `null`);
+  - `SignatureStatus.fromApi` (os 7 status; desconhecido → `null`);
   - `ContractCancelReason.fromApi` (os 5);
   - `ContractRefusalReason` (`fromApi`, `apiName`, `isAllowedFor` com uma linha por motivo e papel, e `reasonsFor` na ordem da folha);
   - `ContractRefusal`: "Outro" sem texto ou com mais de 280 caracteres é recusado; o texto é cortado nas pontas; com outro motivo, o texto não é levado.

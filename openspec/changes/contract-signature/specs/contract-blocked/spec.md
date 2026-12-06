@@ -40,10 +40,10 @@ A tela exclusiva SHALL mostrar:
 
 A tela SHALL NOT exibir card de resumo do contrato, card de prazo nem citar provedor ou serviço externo de assinatura.
 
-#### Scenario: Seu e-mail inválido exibe o e-mail da conta e atalho para Dados pessoais
+#### Scenario: Seu e-mail inválido exibe mensagem genérica e atalho para Dados pessoais
 
-- **WHEN** a pessoa vê `yourEmailInvalid` com e-mail `maria@exemplo.invalido` na sessão
-- **THEN** o banner âmbar cita `maria@exemplo.invalido` (mensagem genérica sem citar `+`, pois `+` é bloqueado no cadastro e na troca de e-mail), o rodapé tem "Ver dados pessoais" (primário) e "Suporte Vanep" (secundário), e o menu tem "Ver contrato"
+- **WHEN** a pessoa vê `yourEmailInvalid`
+- **THEN** o banner âmbar usa mensagem genérica honesta sem citar o e-mail atual da sessão (pois a pessoa pode já ter alterado o e-mail em Dados pessoais), o rodapé tem "Ver dados pessoais" (primário) e "Suporte Vanep" (secundário), e o menu tem "Ver contrato"
 
 #### Scenario: Pendência na outra parte é igual para os dois lados
 

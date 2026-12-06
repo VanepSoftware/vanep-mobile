@@ -5,12 +5,12 @@ A change do back `contract-signature` (vanep-api-java, VAN-32, fase 4 do spike d
 O que o app passa a usar:
 
 - **`GET /api/contracts/{token}`** ganha o bloco `signature`:
-  - `status`: `NOT_SENT`, `AWAITING_CLIENT`, `AWAITING_DRIVER`, `FINISHING`, `SIGNED`, `CANCELLED`;
+  - `status`: `NOT_SENT`, `SEND_FAILED`, `AWAITING_CLIENT`, `AWAITING_DRIVER`, `FINISHING`, `SIGNED`, `CANCELLED`;
   - os horários `sentAt`, `clientSignedAt` e `driverSignedAt`, e o `deadlineAt` da parte da vez;
-  - `signedPdfSha256`, mais `cancelReason` e `refusalReason` quando o contrato caiu.
+  - `signedPdfSha256` (nulo em `CANCELLED`), `sendFailureCode`, mais `cancelReason` e `refusalReason` quando o contrato caiu.
 
   Contrato criado pelo admin vem com `signature: null`. O `refusalNote` nunca vem para as partes.
-- **`GET /api/contracts/{token}/signature-link`** devolve `{url, deadlineAt}` só para quem está na vez. Fora disso responde 409 com um `code`: `not_sent`, `disabled`, `not_your_turn`, `already_signed` ou `not_awaiting`. O app abre o `url` no navegador do sistema, nunca em WebView.
+- **`GET /api/contracts/{token}/signature-link`** devolve `{url, deadlineAt}` só para quem está na vez. Fora disso responde 409 com um `code`: `not_sent`, `send_failed`, `disabled`, `not_your_turn`, `already_signed` ou `not_awaiting`. O app abre o `url` no navegador do sistema, nunca em WebView.
 - **`POST /api/contracts/{token}/refuse`** recebe `{reason, note}`, com os motivos de cada papel. Responde com o contrato atualizado, ou com 409, 422 ou 503 tipados.
 - **`GET /api/contracts/{token}/document/signed[?v=]`** devolve o PDF com as duas assinaturas e o registro de autenticidade.
 - **Pushes novos**, com o `contractToken` nos dados:
@@ -48,7 +48,7 @@ Onde o canvas e o back discordam, valem o back e o `design.md`.
 - **Consulta automática** pelo mesmo `ContractDetailCubit` da VAN-31, com uma sequência por motivo: documento gerando, preparando a assinatura, confirmando e finalizando. Para em segundo plano e recomeça ao voltar.
 - **Recusar (os dois lados):** uma folha com os motivos do papel e "Outro" com texto obrigatório (até 280 caracteres). Se o serviço está fora, o erro aparece dentro da folha e o motivo fica escolhido. "Já assinou" e "contrato mudou" fecham a folha e atualizam o contrato.
 - **Contrato cancelado (os dois lados):**
-  - **Layout:** um só, o da `resp-estudo-as-14`, para todos os motivos: recusa da outra parte, a própria recusa, o seu prazo, o prazo da outra parte, vaga já preenchida, equipe Vanep e equipe Vanep depois de o contrato já estar assinado (este com o PDF assinado). Cada motivo tem seu texto, linha do tempo, card azul e botões.
+  - **Layout:** um só, o da `resp-estudo-as-14`, para todos os motivos: recusa da outra parte, a própria recusa, o seu prazo, o prazo da outra parte, vaga já preenchida, equipe Vanep e equipe Vanep depois de o contrato já estar assinado. Cada motivo tem seu texto, linha do tempo, card azul e botões.
   - **Nomes:** primeiro nome dentro das frases, nome completo onde a pessoa é identificada.
   - **Sem data e hora** do cancelamento nem do prazo vencido: o back não as manda (decisão do dono em 04/12/2026).
   - **Ações:** "Buscar outro motorista", "Pedir novo orçamento", "Ver minhas vans", "Ver negociações" e "Falar com a equipe Vanep". A última abre "Em breve".

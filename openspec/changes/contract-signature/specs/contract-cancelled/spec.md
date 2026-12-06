@@ -25,7 +25,7 @@ A tela de cancelado SHALL ter, de cima para baixo:
 6. o card azul do caso;
 7. no máximo dois botões.
 
-Só o caso "cancelado depois de assinado" tem, entre o resumo e o card azul, a linha "Contrato assinado (PDF)".
+A tela de cancelado SHALL NOT exibir linha do PDF (o back devolve `signedPdfSha256: null` para todo `CANCELLED`).
 
 #### Scenario: Motorista vê o responsável no resumo
 
@@ -103,15 +103,14 @@ Num contrato em que `wasCancelledAfterSigning` é verdadeiro, a tela de cancelad
 
 - o card do motivo "A equipe Vanep cancelou o contrato", terminando com "Este contrato não vale mais para nenhuma das partes.";
 - as duas assinaturas com horário e a linha final "Cancelado pela equipe Vanep";
-- a linha "Contrato assinado (PDF)" depois do resumo, quando há `signedPdfSha256`, abrindo o PDF assinado;
 - o card azul e os botões do caso da equipe Vanep.
 
-Nos outros casos, a tela de cancelado SHALL NOT ter linha do PDF.
+A tela de cancelado SHALL NOT ter linha do PDF em nenhum caso.
 
 #### Scenario: A equipe cancelou um contrato assinado
 
-- **WHEN** o responsável abre um contrato `CANCELLED` com `adminCancelled`, as duas assinaturas e `signedPdfSha256`
-- **THEN** o card do motivo mostra "A equipe Vanep cancelou o contrato" e "Este contrato não vale mais para nenhuma das partes.", "Assinaturas" mostra as duas assinaturas com horário e "Cancelado pela equipe Vanep", e a linha "Contrato assinado (PDF)" abre o PDF assinado
+- **WHEN** o responsável abre um contrato `CANCELLED` com `adminCancelled` e as duas assinaturas
+- **THEN** o card do motivo mostra "A equipe Vanep cancelou o contrato" e "Este contrato não vale mais para nenhuma das partes.", "Assinaturas" mostra as duas assinaturas com horário e "Cancelado pela equipe Vanep", sem linha do PDF
 
 ### Requirement: Ações por caso
 

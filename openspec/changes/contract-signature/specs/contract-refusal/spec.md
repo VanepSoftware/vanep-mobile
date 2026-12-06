@@ -26,7 +26,7 @@ Deixa cada parte recusar o contrato pelo app antes de assinar, com um motivo da 
 
 "Recusar contrato" SHALL abrir uma folha com:
 
-- o título "Recusar contrato" e o subtítulo "O contrato é cancelado, e {nome completo da outra parte} recebe o aviso com o motivo.";
+- o título "Recusar contrato" e o subtítulo "O contrato é cancelado, e {nome completo da outra parte} recebe o aviso com o motivo." (ou "O contrato é cancelado e {nome completo da outra parte} recebe o aviso. O relato fica restrito à equipe Vanep." quando o motivo escolhido é "Outro");
 - os motivos do papel, um por linha, com rádio, na ordem de `reasonsFor`, com os rótulos do design D16;
 - "Recusar contrato" (destrutivo) e "Voltar".
 
@@ -62,7 +62,7 @@ Ao tocar em "Recusar contrato", a folha SHALL mostrar um spinner no botão e nã
 
 ### Requirement: Serviço fora ou sem conexão
 
-Com `providerUnavailable` ou `network`, a folha SHALL continuar aberta, com o motivo e o texto mantidos, e mostrar o erro dentro dela, com "Tentar de novo".
+Com `providerUnavailable`, `network` ou `unexpected`, a folha SHALL continuar aberta, com o motivo e o texto mantidos, e mostrar o erro dentro dela, com "Tentar de novo". Apenas `providerUnavailable` (503) afirma "Nada mudou no contrato"; `network` e `unexpected` orientam atualizar o contrato para conferir o estado. Com `reasonNotAllowed`, a folha SHALL continuar aberta pedindo para escolher outro motivo, sem oferecer "Tentar de novo" até a escolha mudar.
 
 #### Scenario: Serviço fora
 
@@ -74,8 +74,9 @@ Com `providerUnavailable` ou `network`, a folha SHALL continuar aberta, com o mo
 Em cada caso, a folha SHALL fechar e o contrato SHALL ser recarregado:
 
 - `alreadySigned` avisa "Você já assinou este contrato, então ele não pode mais ser recusado.";
-- `notAwaiting` não mostra mensagem;
-- `disabled` avisa "A recusa pelo app não está disponível para este contrato."
+- `notAwaiting` avisa "Este contrato não aguarda mais assinatura. Atualizamos a tela.";
+- `disabled` avisa "A recusa pelo app não está disponível para este contrato.";
+- `notFound` e `forbidden` fecham a folha e recarregam o detalhe (que vai para indisponível).
 
 #### Scenario: Assinou pelo e-mail antes de recusar
 

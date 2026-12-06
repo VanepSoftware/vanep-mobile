@@ -6,7 +6,7 @@ Mostra o contrato assinado numa tela própria, para o responsável e para o moto
 
 ### Requirement: Quando a tela aparece
 
-Com `ContractSignatureView.signed` (assinatura `SIGNED` e contrato `SIGNED`), o detalhe SHALL dar lugar à tela própria do contrato assinado, montada por `contractSignedViewOf`. Nos outros estados, `contractSignedViewOf` SHALL devolver `null`. `ACTIVE` e os status seguintes SHALL continuar no detalhe, com a linha de situação da VAN-31.
+Com `ContractSignatureView.signed` (contrato `SIGNED` com `signature` e documento `ready`, inclusive se `signature.status` vier `NOT_SENT`), o detalhe SHALL dar lugar à tela própria do contrato assinado, montada por `contractSignedViewOf`. Nos outros estados, `contractSignedViewOf` SHALL devolver `null`. `ACTIVE` e os status seguintes SHALL continuar no detalhe, com a linha de situação da VAN-31.
 
 #### Scenario: Finalizando vira assinado
 

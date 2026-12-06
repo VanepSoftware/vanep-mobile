@@ -81,7 +81,7 @@ Nenhuma página e nenhum widget SHALL comparar o status da assinatura.
 
 ### Requirement: Escopo da falha de envio por papel
 
-O domínio SHALL expor `signatureSendFailureScopeOf(signature, viewer)` devolvendo `SignatureSendFailureScope`:
+O domínio SHALL expor `signatureSendFailureScopeOf(signature, viewer)` devolvendo `SignatureSendFailureScope?` (`null` fora de `sendFailed`), e em `sendFailed`:
 
 - `viewerEmail`: `invalidClientEmail` para o responsável, `invalidDriverEmail` para o motorista ou `invalidSignerEmail` para ambos;
 - `otherParty`: `invalidClientEmail` para o motorista ou `invalidDriverEmail` para o responsável;
@@ -160,8 +160,10 @@ Cada resposta da recusa SHALL virar uma `ContractRefusalFailure` própria:
 - 409 `contract.refusal.already_signed` → `alreadySigned`;
 - 409 `contract.signature.not_awaiting` → `notAwaiting`;
 - 409 `contract.signature.disabled` → `disabled`;
+- 422 `contract.refusal.reason_not_allowed` → `reasonNotAllowed`;
 - 422 `note_required` → `noteRequired`;
 - 400 no campo `note` → `noteTooLong`;
+- 403 → `forbidden`; 404 → `notFound`;
 - sem resposta → `network`;
 - o resto → `unexpected`.
 
