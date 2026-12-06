@@ -16,22 +16,18 @@ void main() {
   });
 
   group('formatDayAndTime', () {
-    test('shows the day and the time of the device', () {
+    test('shows the day and the time of the device in each locale format', () {
       final deadline = DateTime(2026, 12, 5, 15, 10);
 
       expect(formatDayAndTime(pt, deadline), '05/12 às 15:10');
-      expect(formatDayAndTime(en, deadline), '05/12 at 15:10');
+      expect(formatDayAndTime(en, deadline), '12/5 at 15:10');
     });
 
-    test('an instant of the back is shown in the time zone of the device', () {
-      final instant = DateTime.utc(2026, 12, 5, 18, 10);
-      final local = instant.toLocal();
-      final day = local.day.toString().padLeft(2, '0');
-      final month = local.month.toString().padLeft(2, '0');
-      final hour = local.hour.toString().padLeft(2, '0');
-      final minute = local.minute.toString().padLeft(2, '0');
+    test('an instant of the back is converted to the device time zone', () {
+      final utcInstant = DateTime(2026, 12, 5, 15, 10).toUtc();
 
-      expect(formatDayAndTime(pt, instant), '$day/$month às $hour:$minute');
+      expect(formatDayAndTime(pt, utcInstant), '05/12 às 15:10');
+      expect(formatDayAndTime(en, utcInstant), '12/5 at 15:10');
     });
 
     test(
@@ -106,11 +102,16 @@ void main() {
     });
   });
 
-  test('under 12 hours left is urgent', () {
+  test('under 12 hours left or already passed is urgent', () {
     final now = DateTime.utc(2026, 12, 3, 15, 10);
 
     expect(
       isDeadlineUrgent(now, now.add(const Duration(hours: 11, minutes: 59))),
+      isTrue,
+    );
+    expect(isDeadlineUrgent(now, now), isTrue);
+    expect(
+      isDeadlineUrgent(now, now.subtract(const Duration(minutes: 1))),
       isTrue,
     );
     expect(isDeadlineUrgent(now, now.add(const Duration(hours: 12))), isFalse);

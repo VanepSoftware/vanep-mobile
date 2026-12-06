@@ -7,8 +7,8 @@ const deadlineUrgentHours = 12;
 String formatDayAndTime(AppLocalizations l10n, DateTime instant) {
   final local = instant.toLocal();
   return l10n.deadlineDayAtTime(
-    DateFormat('dd/MM', l10n.localeName).format(local),
-    DateFormat('HH:mm', l10n.localeName).format(local),
+    DateFormat.Md(l10n.localeName).format(local),
+    DateFormat.Hm(l10n.localeName).format(local),
   );
 }
 
@@ -30,6 +30,5 @@ String? formatHoursLeft(
 }
 
 bool isDeadlineUrgent(DateTime now, DateTime deadline) {
-  final hours = wholeHoursLeft(now, deadline);
-  return hours != null && hours < deadlineUrgentHours;
+  return deadline.difference(now) < const Duration(hours: deadlineUrgentHours);
 }
