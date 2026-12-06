@@ -214,27 +214,30 @@ void main() {
       }
     });
 
-    test('reads send failed with each email failure code and null deadline', () {
-      const codes = {
-        'INVALID_CLIENT_EMAIL': SignatureSendFailureCode.invalidClientEmail,
-        'INVALID_DRIVER_EMAIL': SignatureSendFailureCode.invalidDriverEmail,
-        'INVALID_SIGNER_EMAIL': SignatureSendFailureCode.invalidSignerEmail,
-      };
-      for (final MapEntry(:key, :value) in codes.entries) {
-        final signature = ContractDto.fromJson(
-          contractJson(
-            signature: {
-              ...sendFailedInvalidEmailSignatureJson,
-              'sendFailureCode': key,
-            },
-          ),
-        ).signature!;
+    test(
+      'reads send failed with each email failure code and null deadline',
+      () {
+        const codes = {
+          'INVALID_CLIENT_EMAIL': SignatureSendFailureCode.invalidClientEmail,
+          'INVALID_DRIVER_EMAIL': SignatureSendFailureCode.invalidDriverEmail,
+          'INVALID_SIGNER_EMAIL': SignatureSendFailureCode.invalidSignerEmail,
+        };
+        for (final MapEntry(:key, :value) in codes.entries) {
+          final signature = ContractDto.fromJson(
+            contractJson(
+              signature: {
+                ...sendFailedInvalidEmailSignatureJson,
+                'sendFailureCode': key,
+              },
+            ),
+          ).signature!;
 
-        expect(signature.status, SignatureStatus.sendFailed, reason: key);
-        expect(signature.sendFailureCode, value, reason: key);
-        expect(signature.deadlineAt, isNull, reason: key);
-      }
-    });
+          expect(signature.status, SignatureStatus.sendFailed, reason: key);
+          expect(signature.sendFailureCode, value, reason: key);
+          expect(signature.deadlineAt, isNull, reason: key);
+        }
+      },
+    );
 
     test('reads send failed with null or unknown sendFailureCode', () {
       final generic = ContractDto.fromJson(

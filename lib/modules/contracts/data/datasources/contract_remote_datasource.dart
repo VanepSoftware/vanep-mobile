@@ -57,7 +57,8 @@ class ContractRemoteDataSource {
   }) {
     return downloadPdfVersion(
       url: environment.contractDocumentEndpoint(token),
-      cacheKey: token,
+      token: token,
+      variant: ContractDocumentVariant.original,
       version: version,
       fallbackFileName: '$token.pdf',
     );
@@ -69,7 +70,8 @@ class ContractRemoteDataSource {
   }) {
     return downloadPdfVersion(
       url: environment.contractSignedDocumentEndpoint(token),
-      cacheKey: signedDocumentCacheKeyOf(token),
+      token: token,
+      variant: ContractDocumentVariant.signed,
       version: version,
       fallbackFileName: '$token-signed.pdf',
     );
@@ -77,11 +79,16 @@ class ContractRemoteDataSource {
 
   Future<ContractPdf> downloadPdfVersion({
     required String url,
-    required String cacheKey,
+    required String token,
+    required ContractDocumentVariant variant,
     required String version,
     required String fallbackFileName,
   }) async {
-    final cached = await documentCache.find(cacheKey, version: version);
+    final cached = await documentCache.find(
+      token,
+      version: version,
+      variant: variant,
+    );
     if (cached != null) return cached;
     final response = await dio.get<List<int>>(
       url,
@@ -93,8 +100,9 @@ class ContractRemoteDataSource {
       throw const FormatException('Empty contract document.');
     }
     return documentCache.save(
-      cacheKey,
+      token,
       version: version,
+      variant: variant,
       fileName: fileNameOfDisposition(
         response.headers.value('content-disposition'),
         fallback: fallbackFileName,
@@ -129,11 +137,13 @@ Map<String, Object?> requireContractJson(Object? payload) {
 
 // The back reads the note only with OTHER, so no other reason sends one.
 Map<String, Object?> refusalBodyOf(ContractRefusal refusal) {
-  final note = refusal.note;
+  final trimmed = refusal.note?.trim();
   return {
     'reason': refusal.reason.apiName,
-    if (refusal.reason == ContractRefusalReason.other && note != null)
-      'note': note,
+    if (refusal.reason == ContractRefusalReason.other &&
+        trimmed != null &&
+        trimmed.isNotEmpty)
+      'note': trimmed,
   };
 }
 

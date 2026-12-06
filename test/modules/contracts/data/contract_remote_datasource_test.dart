@@ -30,7 +30,10 @@ void main() {
   late MockContractDocumentCache cache;
   late ContractRemoteDataSource remote;
 
-  setUpAll(() => registerFallbackValue(Uint8List(0)));
+  setUpAll(() {
+    registerFallbackValue(Uint8List(0));
+    registerFallbackValue(ContractDocumentVariant.original);
+  });
 
   setUp(() {
     dio = MockDio();
@@ -246,14 +249,25 @@ void main() {
 
       expect(sentBody(), {'reason': 'NO_SEATS'});
     });
+    test('never sends a blank note even if constructed directly', () async {
+      await remote.refuse(
+        'c1',
+        const ContractRefusal(ContractRefusalReason.other, note: '   '),
+      );
+
+      expect(sentBody(), {'reason': 'OTHER'});
+    });
   });
 
   group('the signed PDF', () {
-    final signedKey = signedDocumentCacheKeyOf('c1');
-
     test('a cached version opens without a request', () async {
-      when(() => cache.find(signedKey, version: 'def'))
-          .thenAnswer((_) async => cachedPdf);
+      when(
+        () => cache.find(
+          'c1',
+          version: 'def',
+          variant: ContractDocumentVariant.signed,
+        ),
+      ).thenAnswer((_) async => cachedPdf);
 
       expect(
         await remote.downloadSignedDocument('c1', version: 'def'),
@@ -262,9 +276,14 @@ void main() {
       verifyZeroInteractions(dio);
     });
 
-    test('downloads the version with ?v= under its own key', () async {
-      when(() => cache.find(signedKey, version: 'def'))
-          .thenAnswer((_) async => null);
+    test('downloads the version with ?v= under the signed variant', () async {
+      when(
+        () => cache.find(
+          'c1',
+          version: 'def',
+          variant: ContractDocumentVariant.signed,
+        ),
+      ).thenAnswer((_) async => null);
       when(
         () => dio.get<List<int>>(
           environment.contractSignedDocumentEndpoint('c1'),
@@ -283,8 +302,9 @@ void main() {
       );
       when(
         () => cache.save(
-          signedKey,
+          'c1',
           version: 'def',
+          variant: ContractDocumentVariant.signed,
           fileName: 'contrato-assinado.pdf',
           bytes: any(named: 'bytes'),
         ),
@@ -305,8 +325,13 @@ void main() {
     });
 
     test('a signed file the back does not have yet is not cached', () async {
-      when(() => cache.find(signedKey, version: 'def'))
-          .thenAnswer((_) async => null);
+      when(
+        () => cache.find(
+          'c1',
+          version: 'def',
+          variant: ContractDocumentVariant.signed,
+        ),
+      ).thenAnswer((_) async => null);
       when(
         () => dio.get<List<int>>(
           environment.contractSignedDocumentEndpoint('c1'),
@@ -325,6 +350,7 @@ void main() {
         () => cache.save(
           any(),
           version: any(named: 'version'),
+          variant: any(named: 'variant'),
           fileName: any(named: 'fileName'),
           bytes: any(named: 'bytes'),
         ),

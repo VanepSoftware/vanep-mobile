@@ -172,6 +172,8 @@ ContractRefusalFailure contractRefusalFailureOf(ApiProblem problem) {
       problem.errors.any((error) => error.field == noteFieldName);
   return switch (problem.status) {
     null => ContractRefusalFailure.network,
+    403 => ContractRefusalFailure.forbidden,
+    404 => ContractRefusalFailure.notFound,
     503 when problem.hasCode('contract.signature.provider_unavailable') =>
       ContractRefusalFailure.providerUnavailable,
     409 =>
@@ -179,6 +181,8 @@ ContractRefusalFailure contractRefusalFailureOf(ApiProblem problem) {
           ContractRefusalFailure.unexpected,
     422 when problem.hasCode('contract.refusal.note_required') =>
       ContractRefusalFailure.noteRequired,
+    422 when problem.hasCode('contract.refusal.reason_not_allowed') =>
+      ContractRefusalFailure.reasonNotAllowed,
     400 when isNoteInvalid => ContractRefusalFailure.noteTooLong,
     _ => ContractRefusalFailure.unexpected,
   };

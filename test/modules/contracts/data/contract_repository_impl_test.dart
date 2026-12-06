@@ -218,7 +218,7 @@ void main() {
           (
             422,
             {'code': 'contract.refusal.reason_not_allowed'},
-            ContractRefusalFailure.unexpected,
+            ContractRefusalFailure.reasonNotAllowed,
           ),
           (
             400,
@@ -226,7 +226,8 @@ void main() {
             ContractRefusalFailure.unexpected,
           ),
           (null, null, ContractRefusalFailure.network),
-          (403, null, ContractRefusalFailure.unexpected),
+          (403, null, ContractRefusalFailure.forbidden),
+          (404, null, ContractRefusalFailure.notFound),
           (500, null, ContractRefusalFailure.unexpected),
         ]) {
       test('$status $body is $failure', () async {

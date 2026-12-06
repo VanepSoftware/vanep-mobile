@@ -59,39 +59,74 @@ void main() {
     expect(await cache.find('c2', version: 'abc'), isA<ContractPdf>());
   });
 
-  test('the signed file has its own key and keeps the original', () async {
-    final original = await cache.save(
-      'c1',
-      version: 'abc',
-      fileName: 'contrato.pdf',
-      bytes: Uint8List.fromList([1]),
-    );
+  test(
+    'the signed file lives in its own folder and keeps the original',
+    () async {
+      final original = await cache.save(
+        'c1',
+        version: 'abc',
+        fileName: 'contrato.pdf',
+        bytes: Uint8List.fromList([1]),
+      );
 
-    final signed = await cache.save(
-      signedDocumentCacheKeyOf('c1'),
-      version: 'def',
-      fileName: 'contrato-assinado.pdf',
-      bytes: Uint8List.fromList([2]),
-    );
+      final signed = await cache.save(
+        'c1',
+        version: 'def',
+        variant: ContractDocumentVariant.signed,
+        fileName: 'contrato-assinado.pdf',
+        bytes: Uint8List.fromList([2]),
+      );
 
-    expect(await cache.find('c1', version: 'abc'), original);
-    expect(
-      await cache.find(signedDocumentCacheKeyOf('c1'), version: 'def'),
-      signed,
-    );
+      expect(await cache.find('c1', version: 'abc'), original);
+      expect(
+        await cache.find(
+          'c1',
+          version: 'def',
+          variant: ContractDocumentVariant.signed,
+        ),
+        signed,
+      );
 
-    await cache.save(
-      'c1',
-      version: 'xyz',
-      fileName: 'contrato.pdf',
-      bytes: Uint8List.fromList([3]),
-    );
+      await cache.save(
+        'c1',
+        version: 'xyz',
+        fileName: 'contrato.pdf',
+        bytes: Uint8List.fromList([3]),
+      );
 
-    expect(
-      await cache.find(signedDocumentCacheKeyOf('c1'), version: 'def'),
-      signed,
-    );
-  });
+      expect(
+        await cache.find(
+          'c1',
+          version: 'def',
+          variant: ContractDocumentVariant.signed,
+        ),
+        signed,
+      );
+    },
+  );
+
+  test(
+    'tokens with sanitized characters still replace older versions',
+    () async {
+      final old = await cache.save(
+        'c1:a/b',
+        version: 'v1',
+        fileName: 'contrato.pdf',
+        bytes: Uint8List.fromList([1]),
+      );
+
+      await cache.save(
+        'c1:a/b',
+        version: 'v2',
+        fileName: 'contrato.pdf',
+        bytes: Uint8List.fromList([2]),
+      );
+
+      expect(await cache.find('c1:a/b', version: 'v1'), isNull);
+      expect(File(old.path).existsSync(), isFalse);
+      expect(await cache.find('c1:a/b', version: 'v2'), isA<ContractPdf>());
+    },
+  );
 
   test('a file name with a path keeps only its last part', () async {
     final saved = await cache.save(
@@ -106,7 +141,7 @@ void main() {
   });
 
   test('a write cut in the middle is never found as the PDF', () async {
-    final folder = Directory('${base.path}/vanep_contracts/c1-abc')
+    final folder = Directory('${base.path}/vanep_contracts/original/c1/abc')
       ..createSync(recursive: true);
     File('${folder.path}/contrato.pdf.part').writeAsBytesSync([1]);
 
