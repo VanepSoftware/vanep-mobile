@@ -42,8 +42,8 @@ A tela SHALL NOT exibir card de resumo do contrato, card de prazo nem citar prov
 
 #### Scenario: Seu e-mail inválido exibe o e-mail da conta e atalho para Dados pessoais
 
-- **WHEN** a pessoa vê `yourEmailInvalid` com e-mail `maria+vanep@gmail.com` na sessão
-- **THEN** o banner âmbar cita `maria+vanep@gmail.com`, o rodapé tem "Ver dados pessoais" (primário) e "Suporte Vanep" (secundário), e o menu tem "Ver contrato"
+- **WHEN** a pessoa vê `yourEmailInvalid` com e-mail `maria@exemplo.invalido` na sessão
+- **THEN** o banner âmbar cita `maria@exemplo.invalido` (mensagem genérica sem citar `+`, pois `+` é bloqueado no cadastro e na troca de e-mail), o rodapé tem "Ver dados pessoais" (primário) e "Suporte Vanep" (secundário), e o menu tem "Ver contrato"
 
 #### Scenario: Pendência na outra parte é igual para os dois lados
 
