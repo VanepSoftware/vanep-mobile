@@ -304,7 +304,7 @@ Sem `signature`, "Partes" fica como hoje.
 
 **Nomes das partes** (uma regra para o detalhe, a folha de recusa e o cancelado):
 
-- **Dentro de uma frase** (card do topo, notas, subtítulo e card azul do cancelado, "{nome} recusou", "{nome} não assinou no prazo", "Assina depois de {nome}"): o primeiro nome, pelo `firstNameOf` que já existe (`core/formatters/names_formatter.dart`). "João Pedro Lima" vira "João". O app não tenta adivinhar nome composto.
+- **Dentro de uma frase** (card do topo, notas, card do motivo e card azul do cancelado, "{nome} recusou", "{nome} não assinou no prazo", "Assina depois de {nome}"): o primeiro nome, pelo `firstNameOf` que já existe (`core/formatters/names_formatter.dart`). "João Pedro Lima" vira "João". O app não tenta adivinhar nome composto.
 - **Onde a pessoa é identificada** (as linhas de "Assinaturas", o "Resumo do contrato" e o subtítulo da folha de recusa): o nome completo, como o back manda ("João Pedro Lima assinou", "Maria Oliveira · Responsável").
 
 O canvas usa "João Pedro" nas frases porque o motorista de exemplo tem nome composto; vale a regra acima.
@@ -340,8 +340,23 @@ O canvas usa "João Pedro" nas frases porque o motorista de exemplo tem nome com
 Decisão do dono (04/12/2026): o layout da `resp-estudo-as-14` vale para todo contrato `CANCELLED` com `signature`, nos dois lados. O que muda por caso é o texto e as ações, e o mapeador decide tudo (`ContractCancelledView`):
 
 - **Cabeçalho:** sem "Contrato", com o X para fechar.
-- **Cabeçalho de resultado:** círculo vermelho com `block`, "Contrato cancelado" e o subtítulo do caso.
-- **Card vermelho:** "Este contrato não tem validade" · "A assinatura eletrônica foi encerrada e nenhuma das partes pode mais assinar." No caso "cancelado depois de assinado", o texto de apoio é "Ele não vale mais para nenhuma das partes." (as duas já assinaram, então "não pode mais assinar" não faz sentido).
+- **Cabeçalho de resultado:** círculo vermelho com `block` e "Contrato cancelado", sem subtítulo.
+- **Card do motivo** (decisão do dono, 06/12/2026): a informação principal da tela, no lugar do antigo card "Este contrato não tem validade". Fundo vermelho claro, com:
+  1. quem cancelou: um sinal à esquerda e o título do caso (tabela abaixo);
+  2. a caixinha do motivo, fundo branco e sem rótulo, só nos casos que têm um;
+  3. uma linha separada com `gpp_bad`: "Este contrato não vale para nenhuma das partes." No caso "cancelado depois de assinado", "Este contrato não vale mais para nenhuma das partes.".
+
+  | Caso | Sinal | Título | Caixinha |
+  |---|---|---|---|
+  | A outra parte recusou | avatar com as iniciais do nome completo | "{primeiro nome} recusou o contrato"; para o responsável, "Seu motorista" embaixo | o motivo como quem recusou escolheu na folha (D16, "Recusa, motivos"); em `OTHER`, sem caixinha |
+  | Você recusou | nenhum | "Você recusou o contrato" | o seu motivo, como na folha; em `OTHER`, sem caixinha |
+  | O seu prazo terminou | `timer_off` | "Você não assinou no prazo" | nenhuma |
+  | O prazo da outra parte terminou | `timer_off` | "{primeiro nome} não assinou no prazo" | nenhuma |
+  | Vaga já preenchida | `event_seat` | "A vaga de {alunos} já foi preenchida" (plural: "As vagas de {alunos} já foram preenchidas") | "{alunos} já tem outro contrato assinado para os mesmos dias e trechos." |
+  | Equipe Vanep, antes ou depois de assinado | quadrado da marca com "V" | "A equipe Vanep cancelou o contrato" | nenhuma |
+  | `cancelReason` desconhecido | `block` | "Este contrato foi cancelado" | nenhuma |
+
+  O texto do "Outro" nunca aparece: o back só manda o `refusalNote` ao admin, e só a Vanep lê (D11). O card não tem data: o back não manda quando a recusa ou o cancelamento aconteceu, e o `deadlineAt` não vem fora da vez de assinar.
 - **"Assinaturas"** como linha do tempo, nesta ordem:
   1. "Aceite da proposta", com `createdAt`;
   2. a linha do responsável;
@@ -353,34 +368,34 @@ Decisão do dono (04/12/2026): o layout da `resp-estudo-as-14` vale para todo co
   | Estado da parte | Bolinha | Texto de quem lê | Texto da outra parte |
   |---|---|---|---|
   | assinou | verde, check | "Sua assinatura" + "{dd/MM} às {HH:mm}" | "Assinatura do motorista" / "Assinatura do responsável" + horário |
-  | recusou | vermelha, X | "Você recusou · {motivo em primeira pessoa}" | "{primeiro nome} recusou · {motivo na voz da outra parte}" |
+  | recusou | vermelha, X | "Você recusou" | "{primeiro nome} recusou" |
   | não assinou no prazo | vermelha, X | "Você não assinou no prazo" | "{primeiro nome} não assinou no prazo" |
   | não chegou a vez | cinza, traço | "Sua assinatura", sem horário | "Assinatura do motorista" / "Assinatura do responsável", sem horário |
 
-  **Voz do motivo:** a mesma do subtítulo, pelo lado de quem lê. A própria recusa usa o rótulo da folha ("Você recusou · Encontrei outro transporte"). A recusa da outra parte usa o texto "na voz da outra parte" do D16, com a inicial maiúscula ("João recusou · Não há mais vaga na van"). Em `OTHER`, a linha fica só "{Você|nome} recusou". Nenhuma linha tem data de cancelamento.
+  O motivo fica só no card do motivo; a linha do tempo não repete. Nenhuma linha tem data de cancelamento.
 - **"Resumo do contrato":**
-  - para o responsável: o nome completo do motorista, a van e o selo "Cancelado";
-  - para o motorista: o nome completo do responsável com "Responsável" e o selo;
-  - depois, as linhas Valor, Aluno e Período.
+  - para o responsável: o nome completo do motorista e a van;
+  - para o motorista: o nome completo do responsável com "Responsável";
+  - depois, as linhas Valor, Aluno e Período. Sem selo "Cancelado", que repetia o título.
 - **Linha do PDF:** só no caso "cancelado depois de assinado", "Contrato assinado (PDF)" logo depois do resumo (D10).
 - **Card azul:** o próximo passo do caso.
 - **Rodapé:** dois botões no máximo.
 
-| Caso | Subtítulo (responsável / motorista) | Card azul | Ações do responsável | Ações do motorista |
-|---|---|---|---|---|
-| A outra parte recusou | "{nome} recusou o contrato. Motivo: {motivo}." Em `OTHER`, sem "Motivo" | resp.: "{alunos} está livre para outro motorista. Busque de novo e peça um orçamento." · mot.: "A vaga de {alunos} na sua van continua livre." | "Buscar outro motorista", "Falar com a equipe Vanep" | "Ver negociações", "Falar com a equipe Vanep" |
-| Você recusou | "Você recusou o contrato. Motivo: {seu motivo, em primeira pessoa}." | resp.: "{motorista} recebeu o aviso. Se mudar de ideia, peça um novo orçamento: ele monta uma nova proposta." · mot.: "{responsável} recebeu o aviso com o motivo e pode procurar outro motorista." | "Buscar outro motorista", "Pedir novo orçamento" | "Ver negociações", "Falar com a equipe Vanep" |
-| O seu prazo terminou | "O prazo para a sua assinatura terminou." | resp.: "Ainda quer o transporte com {motorista}? Peça um novo orçamento: ele monta uma nova proposta, e o contrato sai de novo depois do aceite." · mot.: "{responsável} também recebeu o aviso. Se ainda quiser o transporte, pede um novo orçamento e você manda uma nova proposta." | "Pedir novo orçamento", "Buscar outros motoristas" | "Ver negociações", "Falar com a equipe Vanep" |
-| O prazo da outra parte terminou | "{nome} não assinou dentro do prazo." | resp.: "{alunos} está livre para outro motorista. Se ainda quiser {motorista}, peça um novo orçamento." · mot.: "A vaga de {alunos} na sua van continua livre. Se {responsável} ainda quiser o transporte, pede um novo orçamento." | "Buscar outro motorista", "Pedir novo orçamento" | "Ver negociações", "Falar com a equipe Vanep" |
-| Vaga já preenchida (`SLOT_TAKEN`) | "{alunos} já tem outro contrato assinado para os mesmos dias e trechos." | resp.: "O outro contrato de {alunos} foi concluído antes deste e é o que vale. Ele aparece na aba Vans." · mot.: "Outro contrato de {alunos} foi concluído antes deste. A vaga na sua van continua livre." | "Ver minhas vans", "Falar com a equipe Vanep" | "Ver negociações", "Falar com a equipe Vanep" |
-| Equipe Vanep (`ADMIN_CANCELLED`) | "A equipe Vanep cancelou este contrato." Com quem lê na vez: "… antes da sua assinatura"; com a outra parte na vez: "… antes da assinatura do {motorista|responsável}" | resp.: "Tem dúvida sobre o cancelamento? A equipe Vanep explica o motivo e ajuda a encontrar outro motorista." · mot.: "Tem dúvida sobre o cancelamento? A equipe Vanep explica o motivo. A vaga de {alunos} na sua van continua livre." | "Buscar outro motorista", "Falar com a equipe Vanep" | "Ver negociações", "Falar com a equipe Vanep" |
-| Equipe Vanep depois de assinado (`wasCancelledAfterSigning`, D2) | "A equipe Vanep cancelou este contrato.", sem complemento | o mesmo da linha acima | o mesmo da linha acima | o mesmo da linha acima |
+| Caso | Card azul | Ações do responsável | Ações do motorista |
+|---|---|---|---|
+| A outra parte recusou | resp.: "{alunos} está livre para outro motorista. Busque de novo e peça um orçamento." · mot.: "A vaga de {alunos} na sua van continua livre." | "Buscar outro motorista", "Falar com a equipe Vanep" | "Ver negociações", "Falar com a equipe Vanep" |
+| Você recusou | resp.: "{motorista} recebeu o aviso. Se mudar de ideia, peça um novo orçamento: ele monta uma nova proposta." · mot.: "{responsável} recebeu o aviso com o motivo e pode procurar outro motorista." | "Buscar outro motorista", "Pedir novo orçamento" | "Ver negociações", "Falar com a equipe Vanep" |
+| O seu prazo terminou | resp.: "Ainda quer o transporte com {motorista}? Peça um novo orçamento: ele monta uma nova proposta, e o contrato sai de novo depois do aceite." · mot.: "{responsável} também recebeu o aviso. Se ainda quiser o transporte, pede um novo orçamento e você manda uma nova proposta." | "Pedir novo orçamento", "Buscar outros motoristas" | "Ver negociações", "Falar com a equipe Vanep" |
+| O prazo da outra parte terminou | resp.: "{alunos} está livre para outro motorista. Se ainda quiser {motorista}, peça um novo orçamento." · mot.: "A vaga de {alunos} na sua van continua livre. Se {responsável} ainda quiser o transporte, pede um novo orçamento." | "Buscar outro motorista", "Pedir novo orçamento" | "Ver negociações", "Falar com a equipe Vanep" |
+| Vaga já preenchida (`SLOT_TAKEN`) | resp.: "O outro contrato de {alunos} foi concluído antes deste e é o que vale. Ele aparece na aba Vans." · mot.: "Outro contrato de {alunos} foi concluído antes deste. A vaga na sua van continua livre." | "Ver minhas vans", "Falar com a equipe Vanep" | "Ver negociações", "Falar com a equipe Vanep" |
+| Equipe Vanep (`ADMIN_CANCELLED`) | resp.: "Tem dúvida sobre o cancelamento? A equipe Vanep explica o motivo e ajuda a encontrar outro motorista." · mot.: "Tem dúvida sobre o cancelamento? A equipe Vanep explica o motivo. A vaga de {alunos} na sua van continua livre." | "Buscar outro motorista", "Falar com a equipe Vanep" | "Ver negociações", "Falar com a equipe Vanep" |
+| Equipe Vanep depois de assinado (`wasCancelledAfterSigning`, D2) | o mesmo da linha acima | o mesmo da linha acima | o mesmo da linha acima |
 
 - **Quem recusou:** sai de `cancelReason` e do viewer: `CLIENT_REFUSED` lido pelo responsável é "você recusou"; lido pelo motorista, é "a outra parte recusou".
 - **Prazo:** quem perdeu o prazo sai do `missedDeadlineParty` (D2).
-- **Cancelado depois de assinado:** sai do `wasCancelledAfterSigning` (D2). É o contrato que já valia (`SIGNED` ou adiante) e a equipe Vanep cancelou. Usa o mesmo layout, com o texto genérico do card vermelho, as duas assinaturas com horário, a linha final "Cancelado pela equipe Vanep" e a linha do PDF assinado. Canvas: `resp-estudo-as-19`.
+- **Cancelado depois de assinado:** sai do `wasCancelledAfterSigning` (D2). É o contrato que já valia (`SIGNED` ou adiante) e a equipe Vanep cancelou. Usa o mesmo layout, com o card do motivo da equipe Vanep e "não vale mais", as duas assinaturas com horário, a linha final "Cancelado pela equipe Vanep" e a linha do PDF assinado. Canvas: `resp-estudo-as-19`.
 - **Nomes:** seguem a regra do D9 (primeiro nome nas frases, nome completo no resumo), sem artigo ("Maria recusou", "Pedro já tem…"), porque o app não sabe o gênero. Pelo mesmo motivo, o aviso é "recebeu o aviso", e não "foi avisado".
-- **`cancelReason` desconhecido ou nulo**, num `CANCELLED` com `signature`: o subtítulo "Este contrato foi cancelado.", sem linha final, com as ações da equipe Vanep.
+- **`cancelReason` desconhecido ou nulo**, num `CANCELLED` com `signature`: o card do motivo "Este contrato foi cancelado", sem linha final, com as ações da equipe Vanep.
 - **Contrato do admin sem `signature`:** o detalhe de hoje, com a linha "Cancelado".
 
 ### D12b. Telas exclusivas de falha e bloqueio no envio
@@ -465,9 +480,8 @@ O `contracts` não importa outros módulos (R02). Cada ação chega por callback
 | Assinado | "Contrato assinado!" · "Início do transporte" · "Seu motorista" · "Responsável por {alunos}" · "Contrato assinado (PDF)" · "Com as duas assinaturas e o registro de autenticidade" · "Ver contrato completo" | "Contract signed!" · "Transport starts" · "Your driver" · "Guardian of {students}" · "Signed contract (PDF)" · "With both signatures and the authenticity record" · "See the full contract" |
 | Recusa, motivos do responsável | "Encontrei outro transporte", "Não preciso mais do transporte", "Discordo de algum termo do contrato", "Há dados errados no contrato", "Outro" | "I found another transport", "I no longer need the transport", "I disagree with a term of the contract", "The contract has wrong data", "Other" |
 | Recusa, motivos do motorista | "Não tenho mais vaga", "Não consigo atender o trajeto ou os horários", "Há dados errados no contrato", "Outro" | "I have no seats left", "I can't serve the route or the times", "The contract has wrong data", "Other" |
-| Motivo na voz da outra parte | "encontrou outro transporte", "não precisa mais do transporte", "não concorda com os termos", "os dados do contrato estão errados", "não há mais vaga na van", "não consegue atender o trajeto" (os mesmos textos do push do back) | "found another transport", "no longer needs the transport", "disagrees with the terms", "the contract has wrong data", "no seats left in the van", "cannot serve this route" |
 | Cancelado, linha do tempo | "Aceite da proposta" · "Sua assinatura" · "Assinatura do motorista" · "Assinatura do responsável" · "Você recusou" · "{nome} recusou" · "Você não assinou no prazo" · "{nome} não assinou no prazo" · "Cancelado: vaga já preenchida" · "Cancelado pela equipe Vanep" | "Proposal accepted" · "Your signature" · "Driver's signature" · "Guardian's signature" · "You refused" · "{name} refused" · "You didn't sign in time" · "{name} didn't sign in time" · "Cancelled: seat already taken" · "Cancelled by the Vanep team" |
-| Cancelado depois de assinado | card vermelho "Este contrato não tem validade" · "Ele não vale mais para nenhuma das partes." | "This contract is no longer valid" · "It no longer applies to either party." |
+| Cancelado, card do motivo | "{nome} recusou o contrato" · "Você recusou o contrato" · "Seu motorista" · "Você não assinou no prazo" · "{nome} não assinou no prazo" · "A vaga de {alunos} já foi preenchida" / "As vagas de {alunos} já foram preenchidas" · "A equipe Vanep cancelou o contrato" · "Este contrato foi cancelado" · "Este contrato não vale para nenhuma das partes." · "Este contrato não vale mais para nenhuma das partes." | "{name} refused the contract" · "You refused the contract" · "Your driver" · "You didn't sign in time" · "{name} didn't sign in time" · "The seat for {students} has already been taken" / "The seats for {students} have already been taken" · "The Vanep team cancelled the contract" · "This contract was cancelled" · "This contract isn't valid for either party." · "This contract is no longer valid for either party." |
 | Recusa, erros | "Não conseguimos registrar a recusa agora. Nada mudou no contrato. Tente de novo em instantes." · "Tentar de novo" · "Você já assinou este contrato, então ele não pode mais ser recusado." | "We couldn't record the refusal right now. Nothing changed in the contract. Try again in a moment." · "Try again" · "You've already signed this contract, so it can no longer be refused." |
 
 Os textos de cada caso do cancelado estão no D12; os do card do topo e das notas, no D9. Todos vão para o ARB com a versão em inglês na mesma fase em que entram.
@@ -483,14 +497,14 @@ Os textos de cada caso do cancelado estão no D12; os do card do topo e das nota
 
 ## Open Questions
 
-Nenhuma. As decisões do dono de 04/12/2026 estão no D12 (um layout de cancelado, sem datas) e no D13 ("Falar com a equipe Vanep" → "Em breve"). As pranchetas que faltavam estão no canvas (versão `1796426371-77c9`): `resp-estudo-as-15` a `-19` e `moto-estudo-as-11` e `-12`.
+Nenhuma. As decisões do dono de 04/12/2026 estão no D12 (um layout de cancelado, sem datas) e no D13 ("Falar com a equipe Vanep" → "Em breve"). As pranchetas que faltavam estão no canvas (versão `1796426371-77c9`): `resp-estudo-as-15` a `-19` e `moto-estudo-as-11` e `-12`. O card do motivo do cancelado (D12, 06/12/2026) está no canvas na versão `1796528412-2149`.
 
 Decisões do dono de 04/12/2026, na revisão da spec contra o back e o canvas:
 
 - a revisão fecha sozinha e devolve um `ContractReviewExit` ao detalhe (D3, D4);
-- o contrato assinado e depois cancelado pela equipe Vanep usa o layout do cancelado com texto genérico e o PDF assinado (D2, D10, D12, `resp-estudo-as-19`);
+- o contrato assinado e depois cancelado pela equipe Vanep usa o layout do cancelado com o card da equipe Vanep ("não vale mais") e o PDF assinado (D2, D10, D12, `resp-estudo-as-19`);
 - nomes: primeiro nome nas frases, nome completo onde a pessoa é identificada (D9);
-- linha do tempo do cancelado: rótulos no D16 e o motivo na voz de quem lê (D12);
+- cancelado: o card do motivo diz quem cancelou e por quê, e a linha do tempo só mostra o que aconteceu, sem o motivo (D12, decisão de 06/12/2026);
 - o pedido do link antes do envio trata todas as respostas (D5);
 - o estado da assinatura desligada se chama `signingUnavailable` (D5);
 - o prazo vencido consulta o contrato por 30, 30 e 60 s, e o finalizando por 30, 30, 30 e 60 s, poucas leituras porque nos dois casos o back termina sozinho em cerca de 1 min (D7, D8).

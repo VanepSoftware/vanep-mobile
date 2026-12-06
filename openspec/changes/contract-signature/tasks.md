@@ -185,19 +185,18 @@ Notas sobre as regras:
 
 - [ ] 8.1 Criar a branch a partir da `feat/VAN-32-m7-driver-signing`
 - [ ] 8.2 Testes primeiro para o mapeador `ContractCancelledView`, com cada linha da tabela do D12 nos dois lados:
-  - subtítulo, linha do tempo, card azul e ações;
-  - recusa por "Outro" sem motivo;
+  - card do motivo (sinal, título, caixinha e linha de validade), linha do tempo, card azul e ações;
+  - recusa por "Outro" sem caixinha;
   - quem perdeu o prazo pelo `missedDeadlineParty`;
-  - a linha do tempo com os rótulos do D12/D16 e o motivo na voz de quem lê ("Você recusou · Encontrei outro transporte", "João recusou · Não há mais vaga na van");
+  - a linha do tempo com os rótulos do D12/D16, sem o motivo ("Você recusou", "João recusou");
   - nomes: primeiro nome nas frases e nome completo no resumo;
-  - o caso "cancelado depois de assinado" (`wasCancelledAfterSigning`): subtítulo genérico, card vermelho próprio, as duas assinaturas, a linha final e a linha "Contrato assinado (PDF)"; nenhum outro caso tem a linha do PDF;
-  - `adminCancelled` com e sem a vez de quem lê;
+  - o caso "cancelado depois de assinado" (`wasCancelledAfterSigning`): card do motivo da equipe Vanep com "não vale mais", as duas assinaturas, a linha final e a linha "Contrato assinado (PDF)"; nenhum outro caso tem a linha do PDF;
   - motivo desconhecido;
   - `CANCELLED` sem `signature` igual à VAN-31;
   - nenhuma data de cancelamento.
 
   Depois implementar
-- [ ] 8.3 Testes de widget primeiro para a página de cancelado (cabeçalho com X, cabeçalho de resultado, card vermelho, "Assinaturas", resumo com selo, card azul, rodapé), com `VanepOutcomeHeader` e `VanepTimeline`. Depois implementar, com os textos pt/en no ARB
+- [ ] 8.3 Testes de widget primeiro para a página de cancelado (cabeçalho com X, cabeçalho de resultado sem subtítulo, card do motivo, "Assinaturas", resumo sem selo, card azul, rodapé), com `VanepOutcomeHeader` e `VanepTimeline`. O `VanepOutcomeHeader` passa a aceitar a falta de subtítulo. Depois implementar, com os textos pt/en no ARB
 - [ ] 8.4 Testes primeiro para as ações: buscar motoristas, novo orçamento ao `driverToken`, aba Vans, aba Propostas do motorista e "Falar com a equipe Vanep" → "Em breve". Depois ligar no `app.dart`
 - [ ] 8.5 Rodar `make lint` e `make test`; no aparelho, contra o back local, cada caso:
   - recusa de cada lado;
