@@ -2210,7 +2210,6 @@
   "contractRowEnrollmentFee": "Taxa de reserva",
   "contractVanLine": "{model} · {plate}",
   "contractStudentLine": "{name} · {school}",
-  "contractNamedLine": "{name}: {value}",
   "contractBoardingTitle": "Embarque",
   "contractPartiesTitle": "Partes",
   "contractPartyClient": "Responsável",

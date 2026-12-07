@@ -562,6 +562,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Recusar contrato'), findsOneWidget);
+      expect(find.text('Revisar e assinar'), findsNothing);
       expect(find.byType(ContractSignatureFooter), findsNothing);
     });
 
@@ -627,6 +628,8 @@ void main() {
 
       expect(find.text('Confirmando sua assinatura'), findsOneWidget);
       expect(find.text('Abrir a assinatura de novo'), findsOneWidget);
+      expect(find.text('Recusar contrato'), findsNothing);
+      expect(find.text('Revisar e assinar'), findsNothing);
     });
 
     testWidgets('finishing, with the note of the route', (tester) async {
@@ -646,6 +649,8 @@ void main() {
       );
       expect(find.byIcon(Icons.airport_shuttle_outlined), findsOneWidget);
       expect(find.byType(ContractSignatureFooter), findsNothing);
+      expect(find.text('Recusar contrato'), findsNothing);
+      expect(find.text('Revisar e assinar'), findsNothing);
     });
 
     testWidgets('signed, with the students of the van', (tester) async {
@@ -666,6 +671,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Você assinou'), findsOneWidget);
+      expect(find.text('Recusar contrato'), findsNothing);
+      expect(find.text('Revisar e assinar'), findsNothing);
 
       await tester.tap(find.text('Ver alunos da van'));
       expect(calls, ['van']);

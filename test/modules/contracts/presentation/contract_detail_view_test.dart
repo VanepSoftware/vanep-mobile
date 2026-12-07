@@ -110,6 +110,24 @@ void main() {
     expect(valuesOf(student.rows, 'Embarque'), ['QNL 5, Conj. F, casa 12']);
   });
 
+  test('a student without a pickup address omits the pickup row', () {
+    final student = viewOf(
+      items: const [
+        TestContractItem(
+          dependentName: 'Pedro Oliveira',
+          schoolName: 'Colégio Delta',
+          pickupStreet: '',
+          pickupNumber: null,
+          pickupComplement: null,
+          pickupNeighborhood: null,
+          pickupCityName: '',
+        ),
+      ],
+    ).studentCards.single;
+
+    expect(student.rows, isEmpty);
+  });
+
   test('every student shows the table, even with the same times each day', () {
     final view = viewOf();
 

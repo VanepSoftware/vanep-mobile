@@ -948,6 +948,3 @@ void main() {
     }
   });
 }
-
-class MockVanStudentsCubit extends MockCubit<VanStudentsState>
-    implements VanStudentsCubit {}

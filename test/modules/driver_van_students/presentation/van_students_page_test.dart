@@ -12,9 +12,6 @@ import '../../../core/ui/localized_harness.dart';
 import '../driver_van_students_fixtures.dart';
 import '../driver_van_students_mocks.dart';
 
-class MockVanStudentsCubit extends MockCubit<VanStudentsState>
-    implements VanStudentsCubit {}
-
 final loadedState = VanStudentsState(
   status: VanStudentsStatus.loaded,
   students: vanStudents,

@@ -1,3 +1,4 @@
+import 'package:bloc_test/bloc_test.dart';
 import 'package:dio/dio.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
@@ -11,6 +12,8 @@ import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/invite_
 import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/list_driver_students.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/merge_student_family.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/unlinked_passenger_draft.dart';
+import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_cubit.dart';
+import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_state.dart';
 import 'package:vanep_mobile/modules/ibge_locations/domain/usecases/list_cities.dart';
 import 'package:vanep_mobile/modules/ibge_locations/domain/usecases/list_states.dart';
 import 'package:vanep_mobile/modules/ibge_locations/domain/usecases/lookup_cep.dart';
@@ -54,3 +57,6 @@ class MockTextSharer extends Mock implements TextSharer {}
 
 class FakeUnlinkedPassengerDraft extends Fake
     implements UnlinkedPassengerDraft {}
+
+class MockVanStudentsCubit extends MockCubit<VanStudentsState>
+    implements VanStudentsCubit {}

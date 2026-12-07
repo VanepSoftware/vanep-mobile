@@ -4267,17 +4267,6 @@
       }
     }
   },
-  "contractNamedLine": "{name}: {value}",
-  "@contractNamedLine": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "value": {
-        "type": "String"
-      }
-    }
-  },
   "contractBoardingTitle": "Pickup",
   "contractPartiesTitle": "Parties",
   "contractPartyClient": "Guardian",

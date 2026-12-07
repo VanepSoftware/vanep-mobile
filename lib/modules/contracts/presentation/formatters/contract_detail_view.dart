@@ -545,21 +545,31 @@ List<ContractStudentCard> contractStudentCards(
   final isDriver = viewer == ContractViewer.driver;
   return [
     for (final item in contract.items)
-      ContractStudentCard(
-        name: item.dependentName,
-        subtitle: contractSchoolAndShift(l10n, item),
-        rows: [
-          ContractDetailRow(
-            label: l10n.contractBoardingTitle,
-            values: [
-              contractStreetLine(item),
-              if (isDriver) contractPlaceLine(item),
-            ].where((line) => line.trim().isNotEmpty).toList(),
-          ),
-        ],
-        scheduleDays: contractScheduleDays(l10n, item.slots),
-      ),
+      contractStudentCardOf(l10n, item, isDriver: isDriver),
   ];
+}
+
+ContractStudentCard contractStudentCardOf(
+  AppLocalizations l10n,
+  ContractItem item, {
+  required bool isDriver,
+}) {
+  final boardingLines = [
+    contractStreetLine(item),
+    if (isDriver) contractPlaceLine(item),
+  ].where((line) => line.trim().isNotEmpty).toList();
+  return ContractStudentCard(
+    name: item.dependentName,
+    subtitle: contractSchoolAndShift(l10n, item),
+    rows: [
+      if (boardingLines.isNotEmpty)
+        ContractDetailRow(
+          label: l10n.contractBoardingTitle,
+          values: boardingLines,
+        ),
+    ],
+    scheduleDays: contractScheduleDays(l10n, item.slots),
+  );
 }
 
 // "Colégio Delta · tarde" when every slot shares one shift, else the school.
