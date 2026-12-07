@@ -6,22 +6,11 @@ import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_outcome_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
 
 enum ContractSignedAction { talkToDriver, seeVanStudents }
-
-class ContractSignedStepView extends Equatable {
-  const ContractSignedStepView({required this.label, this.detail});
-
-  final String label;
-
-  final String? detail;
-
-  @override
-  List<Object?> get props => [label, detail];
-}
 
 class ContractSignedView extends Equatable {
   const ContractSignedView({
@@ -51,7 +40,7 @@ class ContractSignedView extends Equatable {
 
   final String? partyCaption;
 
-  final List<ContractSignedStepView> steps;
+  final List<ContractTimelineLineView> steps;
 
   final List<ContractDetailRow> overviewRows;
 
@@ -104,18 +93,20 @@ ContractSignedView? contractSignedViewOf(
               : l10n.contractVanLine(vehicle.model, vehicle.plate))
         : l10n.contractSignedClientCaption(contractStudentsOf(l10n, contract)),
     steps: [
-      ContractSignedStepView(
-        label: l10n.contractCancelledStepAccepted,
+      ContractTimelineLineView(
+        label: l10n.contractTimelineStepAccepted,
+        state: ContractTimelineStepState.done,
         detail: formatDayAndTime(l10n, contract.createdAt),
       ),
       for (final party in ContractViewer.values)
-        if (signedAtOf(contract, party) case final signedAt?)
-          ContractSignedStepView(
+        if (signedAtOf(signature, party) case final signedAt?)
+          ContractTimelineLineView(
             label: party == viewer
                 ? l10n.contractSignatureYouSigned
                 : l10n.contractSignaturePartySigned(
                     partyNameOf(contract, party),
                   ),
+            state: ContractTimelineStepState.done,
             detail: formatDayAndTime(l10n, signedAt),
           ),
     ],
@@ -125,11 +116,4 @@ ContractSignedView? contractSignedViewOf(
         : ContractSignedAction.seeVanStudents,
     signedPdfVersion: signature.signedPdfSha256,
   );
-}
-
-DateTime? signedAtOf(Contract contract, ContractViewer party) {
-  final signature = contract.signature;
-  return party == ContractViewer.client
-      ? signature?.clientSignedAt
-      : signature?.driverSignedAt;
 }

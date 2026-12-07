@@ -10,9 +10,9 @@ import 'package:vanep_mobile/core/ui/vanep_outcome_header.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_section.dart';
-import 'package:vanep_mobile/core/ui/vanep_timeline.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signed_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_outcome_widgets.dart';
 
 const double signedSectionSpacing = 22;
 
@@ -64,22 +64,9 @@ class ContractSignedBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: signedSectionSpacing),
-        VanepSection(
+        ContractOutcomeTimelineCard(
           title: l10n.contractSignaturesTitle,
-          child: VanepCard(
-            child: VanepTimeline(
-              marker: VanepTimelineMarker.icon,
-              entries: [
-                for (final step in view.steps)
-                  VanepTimelineEntry(
-                    label: step.label,
-                    detail: step.detail,
-                    state: VanepTimelineState.done,
-                    semanticLabel: l10n.contractCancelledStepDoneSemantics,
-                  ),
-              ],
-            ),
-          ),
+          lines: view.steps,
         ),
         const SizedBox(height: signedSectionSpacing),
         VanepSection(

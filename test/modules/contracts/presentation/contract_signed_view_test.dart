@@ -5,7 +5,9 @@ import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_outcome_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signed_view.dart';
 
@@ -39,6 +41,7 @@ void main() {
     List<TestContractItem> items = const [pedro],
     String? signedPdfSha256 = 'sha-signed',
     bool bothSigned = true,
+    SignatureStatus signatureStatus = SignatureStatus.signed,
   }) {
     return TestContract(
       status: ContractStatus.signed,
@@ -51,7 +54,7 @@ void main() {
       createdAt: acceptedAt,
       items: items,
       signature: TestContractSignature(
-        status: SignatureStatus.signed,
+        status: signatureStatus,
         clientSignedAt: bothSigned ? clientSignedAt : null,
         driverSignedAt: bothSigned ? driverSignedAt : null,
         signedPdfSha256: signedPdfSha256,
@@ -89,26 +92,38 @@ void main() {
 
   test('the steps: the acceptance, then each party in signing order', () {
     expect(viewOf(signedContract(), ContractViewer.client)!.steps, const [
-      ContractSignedStepView(
+      ContractTimelineLineView(
         label: 'Aceite da proposta',
+        state: ContractTimelineStepState.done,
         detail: '01/12 às 10:12',
       ),
-      ContractSignedStepView(label: 'Você assinou', detail: '03/12 às 15:10'),
-      ContractSignedStepView(
+      ContractTimelineLineView(
+        label: 'Você assinou',
+        state: ContractTimelineStepState.done,
+        detail: '03/12 às 15:10',
+      ),
+      ContractTimelineLineView(
         label: 'João Pedro Lima assinou',
+        state: ContractTimelineStepState.done,
         detail: '04/12 às 08:42',
       ),
     ]);
     expect(viewOf(signedContract(), ContractViewer.driver)!.steps, const [
-      ContractSignedStepView(
+      ContractTimelineLineView(
         label: 'Aceite da proposta',
+        state: ContractTimelineStepState.done,
         detail: '01/12 às 10:12',
       ),
-      ContractSignedStepView(
+      ContractTimelineLineView(
         label: 'Maria Oliveira assinou',
+        state: ContractTimelineStepState.done,
         detail: '03/12 às 15:10',
       ),
-      ContractSignedStepView(label: 'Você assinou', detail: '04/12 às 08:42'),
+      ContractTimelineLineView(
+        label: 'Você assinou',
+        state: ContractTimelineStepState.done,
+        detail: '04/12 às 08:42',
+      ),
     ]);
   });
 
@@ -153,14 +168,29 @@ void main() {
   test(
     'signed before the electronic signature: no signatures, original PDF',
     () {
+      final contract = signedContract(
+        signatureStatus: SignatureStatus.notSent,
+        signedPdfSha256: null,
+        bothSigned: false,
+      );
+      final signatureView = contractSignatureViewOf(
+        contract: contract,
+        viewer: ContractViewer.client,
+        phase: ContractSigningPhase.none,
+        now: DateTime(2026, 12, 5),
+      );
+      expect(signatureView, ContractSignatureView.signed);
+
       final view = viewOf(
-        signedContract(signedPdfSha256: null, bothSigned: false),
+        contract,
         ContractViewer.client,
+        signatureView: signatureView,
       )!;
 
       expect(view.steps, const [
-        ContractSignedStepView(
+        ContractTimelineLineView(
           label: 'Aceite da proposta',
+          state: ContractTimelineStepState.done,
           detail: '01/12 às 10:12',
         ),
       ]);
