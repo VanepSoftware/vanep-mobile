@@ -68,13 +68,11 @@ class ContractDetailPage extends StatelessWidget {
   const ContractDetailPage({
     required this.viewer,
     required this.actions,
-    this.viewerEmail,
     super.key,
   });
 
   final ContractViewer viewer;
   final ContractDetailActions actions;
-  final String? viewerEmail;
 
   void onStateChanged(BuildContext context, ContractDetailState state) {
     if (state.status != ContractDetailStatus.unavailable) return;
@@ -247,7 +245,6 @@ class ContractDetailPage extends StatelessWidget {
                   contract: contract,
                   viewer: viewer,
                   signingPhase: state.signingPhase,
-                  viewerEmail: viewerEmail,
                 );
           if (contract != null && view != null && blocked != null) {
             return ContractDocumentLifecycle(

@@ -1105,14 +1105,16 @@ void main() {
   });
 
   group('blocked contract routes', () {
-    testWidgets('shows session email and opens PersonalDataPage and Suporte Vanep', (
+    testWidgets('opens read-only contract, Suporte Vanep and PersonalDataPage', (
       tester,
     ) async {
       final personalData = MockPersonalDataCubit();
       whenListen(
         personalData,
         const Stream<PersonalDataState>.empty(),
-        initialState: const PersonalDataState(status: PersonalDataStatus.loading),
+        initialState: const PersonalDataState(
+          status: PersonalDataStatus.loading,
+        ),
       );
       when(personalData.load).thenAnswer((_) async {});
       getIt.registerFactoryParam<PersonalDataCubit, SyncProfile, void>(
@@ -1138,8 +1140,18 @@ void main() {
       );
       await pumpClientContract(tester);
 
-      expect(find.text('Não foi possível enviar para assinatura'), findsOneWidget);
-      expect(find.textContaining('ana@vanep.com.br'), findsOneWidget);
+      expect(
+        find.text('Não foi possível enviar para assinatura'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'O e-mail usado no envio deste contrato não é aceito para assinar '
+          'contratos na Vanep. Confira ou atualize em Dados pessoais e fale '
+          'com o suporte para reenviar.',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Ver dados pessoais'), findsOneWidget);
 
       await tester.tap(find.text('Ver contrato'));

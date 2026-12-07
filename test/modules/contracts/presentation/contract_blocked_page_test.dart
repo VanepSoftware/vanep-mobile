@@ -78,7 +78,6 @@ void main() {
     ContractViewer viewer = ContractViewer.client,
     ContractSigningPhase signingPhase = ContractSigningPhase.none,
     bool isRefreshing = false,
-    String? viewerEmail,
   }) async {
     tester.view.physicalSize = const Size(430, 3000);
     tester.view.devicePixelRatio = 1;
@@ -108,7 +107,6 @@ void main() {
           ],
           child: ContractDetailPage(
             viewer: viewer,
-            viewerEmail: viewerEmail,
             actions: ContractDetailActions(
               onOpenClauses: (_) => calls.add('clauses'),
               onOpenPdf: (_, signedVersion) =>
@@ -133,14 +131,13 @@ void main() {
   }
 
   testWidgets(
-    'your email invalid: shows email, personal data, support, view contract and refuse',
+    'your email invalid: shows guidance, personal data, support, view contract and refuse',
     (tester) async {
       await pumpBlocked(
         tester,
         blockedContract(
           sendFailureCode: SignatureSendFailureCode.invalidClientEmail,
         ),
-        viewerEmail: 'maria@exemplo.invalido',
       );
 
       expect(find.byType(CloseButton), findsOneWidget);
@@ -149,7 +146,14 @@ void main() {
       );
       expect(header.tone, VanepOutcomeTone.warning);
       expect(header.title, 'Não foi possível enviar para assinatura');
-      expect(find.textContaining('maria@exemplo.invalido'), findsOneWidget);
+      expect(
+        find.text(
+          'O e-mail usado no envio deste contrato não é aceito para assinar '
+          'contratos na Vanep. Confira ou atualize em Dados pessoais e fale '
+          'com o suporte para reenviar.',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Resumo do contrato'), findsNothing);
       expect(find.text('Ver contrato'), findsOneWidget);
       expect(find.text('Recusar contrato'), findsOneWidget);
@@ -332,11 +336,11 @@ void main() {
     final sign = tester.getSemantics(find.text('Assinatura do contrato')).label;
     expect(accepted, contains('Concluído, Aceite da proposta'));
     expect(prepare, contains('Com erro, Preparação do contrato'));
-    expect(sign, contains('Não chegou a vez, Assinatura do contrato'));
+    expect(sign, contains('Próxima etapa, Assinatura do contrato'));
     semantics.dispose();
   });
 
-  testWidgets('your email invalid: current step reads Em andamento semantics', (
+  testWidgets('your email invalid: current step reads Etapa atual semantics', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
@@ -345,13 +349,12 @@ void main() {
       blockedContract(
         sendFailureCode: SignatureSendFailureCode.invalidClientEmail,
       ),
-      viewerEmail: 'maria@exemplo.invalido',
     );
 
     final step = tester
         .getSemantics(find.text('Atualizar e-mail em Dados pessoais'))
         .label;
-    expect(step, contains('Em andamento, Atualizar e-mail em Dados pessoais'));
+    expect(step, contains('Etapa atual, Atualizar e-mail em Dados pessoais'));
     semantics.dispose();
   });
 

@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
 
-import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_menu_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'package:vanep_mobile/core/ui/vanep_outcome_header.dart';
-import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
-import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
-import 'package:vanep_mobile/core/ui/vanep_section.dart';
-import 'package:vanep_mobile/core/ui/vanep_timeline.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_blocked_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_outcome_widgets.dart';
 
 const double blockedSectionSpacing = 20;
 
@@ -55,23 +51,10 @@ class ContractBlockedBody extends StatelessWidget {
           ),
         ],
         const SizedBox(height: blockedSectionSpacing),
-        VanepSection(
+        ContractOutcomeTimelineCard(
           title: view.timelineTitle,
-          child: VanepCard(
-            child: VanepTimeline(
-              marker: VanepTimelineMarker.icon,
-              entries: [
-                for (final line in view.lines)
-                  VanepTimelineEntry(
-                    label: line.label,
-                    detail: line.detail,
-                    state: timelineStateOfBlockedLine(line.mark),
-                    isEmphasized: line.isEmphasized,
-                    semanticLabel: blockedLineSemanticsOf(l10n, line.mark),
-                  ),
-              ],
-            ),
-          ),
+          lines: view.lines,
+          failedSemantics: l10n.contractBlockedStepFailedSemantics,
         ),
         const SizedBox(height: blockedSectionSpacing),
         VanepMenuCard(
@@ -111,31 +94,16 @@ class ContractBlockedFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return VanepBottomBar(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (index, action) in actions.indexed) ...[
-            if (index == 0)
-              VanepPrimaryButton(
-                label: labelOfBlockedAction(l10n, action),
-                leadingIcon: iconOfBlockedAction(action),
-                isLoading:
-                    isRefreshing && action == ContractBlockedAction.refresh,
-                onPressed: () => onAction(action),
-              )
-            else ...[
-              const SizedBox(height: 8),
-              VanepSecondaryButton(
-                label: labelOfBlockedAction(l10n, action),
-                icon: iconOfBlockedAction(action),
-                onPressed: () => onAction(action),
-              ),
-            ],
-          ],
-        ],
-      ),
+    return ContractActionFooter(
+      actions: [
+        for (final action in actions)
+          ContractFooterAction(
+            label: labelOfBlockedAction(l10n, action),
+            icon: iconOfBlockedAction(action),
+            isLoading: isRefreshing && action == ContractBlockedAction.refresh,
+            onPressed: () => onAction(action),
+          ),
+      ],
     );
   }
 }
@@ -147,28 +115,6 @@ IconData iconOfBlockedCase(ContractBlockedCase blockedCase) {
     ContractBlockedCase.sendFailedTechnical => Icons.cloud_off_outlined,
     ContractBlockedCase.documentFailed => Icons.description_outlined,
     ContractBlockedCase.signingUnavailable => Icons.draw_outlined,
-  };
-}
-
-VanepTimelineState timelineStateOfBlockedLine(ContractBlockedLineMark mark) {
-  return switch (mark) {
-    ContractBlockedLineMark.done => VanepTimelineState.done,
-    ContractBlockedLineMark.current => VanepTimelineState.current,
-    ContractBlockedLineMark.failed => VanepTimelineState.failed,
-    ContractBlockedLineMark.upcoming => VanepTimelineState.upcoming,
-  };
-}
-
-String blockedLineSemanticsOf(
-  AppLocalizations l10n,
-  ContractBlockedLineMark mark,
-) {
-  return switch (mark) {
-    ContractBlockedLineMark.done => l10n.contractCancelledStepDoneSemantics,
-    ContractBlockedLineMark.current => l10n.contractBlockedStepCurrentSemantics,
-    ContractBlockedLineMark.failed => l10n.contractBlockedStepFailedSemantics,
-    ContractBlockedLineMark.upcoming =>
-      l10n.contractCancelledStepUpcomingSemantics,
   };
 }
 

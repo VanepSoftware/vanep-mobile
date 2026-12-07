@@ -13,11 +13,13 @@ class ContractOutcomeTimelineCard extends StatelessWidget {
   const ContractOutcomeTimelineCard({
     required this.title,
     required this.lines,
+    this.failedSemantics,
     super.key,
   });
 
   final String title;
   final List<ContractTimelineLineView> lines;
+  final String? failedSemantics;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +36,11 @@ class ContractOutcomeTimelineCard extends StatelessWidget {
                 detail: line.detail,
                 state: timelineStateOfStep(line.state),
                 isEmphasized: line.isEmphasized,
-                semanticLabel: timelineSemanticsOfStep(l10n, line.state),
+                semanticLabel: timelineSemanticsOfStep(
+                  l10n,
+                  line.state,
+                  failedSemantics: failedSemantics,
+                ),
               ),
           ],
         ),
@@ -104,8 +110,9 @@ VanepTimelineState timelineStateOfStep(ContractTimelineStepState state) {
 
 String timelineSemanticsOfStep(
   AppLocalizations l10n,
-  ContractTimelineStepState state,
-) {
+  ContractTimelineStepState state, {
+  String? failedSemantics,
+}) {
   return switch (state) {
     ContractTimelineStepState.done => l10n.contractTimelineStepDoneSemantics,
     ContractTimelineStepState.current =>
@@ -115,6 +122,6 @@ String timelineSemanticsOfStep(
     ContractTimelineStepState.skipped =>
       l10n.contractTimelineStepSkippedSemantics,
     ContractTimelineStepState.failed =>
-      l10n.contractTimelineStepFailedSemantics,
+      failedSemantics ?? l10n.contractTimelineStepFailedSemantics,
   };
 }

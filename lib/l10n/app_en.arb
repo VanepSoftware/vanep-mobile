@@ -4792,15 +4792,7 @@
   "contractBlockedUnavailableTitle": "Signing unavailable right now",
   "contractBlockedUnavailableSubtitle": "We're undergoing temporary maintenance. Please try again soon.",
   "contractBlockedYourEmailBannerTitle": "Update your account email",
-  "contractBlockedYourEmailBannerMessage": "The email {email} isn't accepted for signing contracts on Vanep. Update it in Personal data and contact support to resend.",
-  "@contractBlockedYourEmailBannerMessage": {
-    "placeholders": {
-      "email": {
-        "type": "String"
-      }
-    }
-  },
-  "contractBlockedYourEmailBannerFallbackMessage": "Your registered email isn't accepted for signing contracts on Vanep. Update it in Personal data and contact support to resend.",
+  "contractBlockedYourEmailBannerMessage": "The email used when sending this contract isn't accepted for signing contracts on Vanep. Check or update it in Personal data and contact support to resend.",
   "contractBlockedOtherPartyBannerTitle": "Wait for signing to be released",
   "contractBlockedOtherPartyBannerMessage": "As soon as the issue is resolved, we'll send the contract and let you know.",
   "contractBlockedTechnicalBannerTitle": "The Vanep team has been notified",
@@ -4817,7 +4809,6 @@
   "contractBlockedStepPrepareContract": "Contract preparation",
   "contractBlockedStepContractPrepared": "Contract prepared",
   "contractBlockedStepAwaitingRelease": "Waiting for signing to be released",
-  "contractBlockedStepCurrentSemantics": "In progress",
   "contractBlockedStepFailedSemantics": "Failed",
   "contractBlockedViewContract": "View contract",
   "contractBlockedViewPersonalData": "View personal data",

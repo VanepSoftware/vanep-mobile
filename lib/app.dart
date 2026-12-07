@@ -689,12 +689,9 @@ Route<void> contractDetailRoute(
           ),
         ),
       ],
-      child: BlocSelector<AuthCubit, AuthState, String?>(
-        selector: (auth) =>
-            auth is AuthAuthenticated ? auth.session.profile.email : null,
-        builder: (pageContext, viewerEmail) => ContractDetailPage(
+      child: Builder(
+        builder: (pageContext) => ContractDetailPage(
           viewer: viewer,
-          viewerEmail: viewerEmail,
           actions: contractDetailActions(pageContext, viewer: viewer),
         ),
       ),

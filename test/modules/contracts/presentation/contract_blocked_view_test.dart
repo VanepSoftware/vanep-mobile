@@ -10,6 +10,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_se
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_blocked_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_outcome_view.dart';
 
 import '../contracts_fixtures.dart';
 
@@ -54,14 +55,12 @@ void main() {
     Contract contract,
     ContractViewer viewer, {
     ContractSigningPhase signingPhase = ContractSigningPhase.none,
-    String? viewerEmail,
   }) {
     return contractBlockedViewOf(
       l10n,
       contract: contract,
       viewer: viewer,
       signingPhase: signingPhase,
-      viewerEmail: viewerEmail,
     );
   }
 
@@ -69,7 +68,10 @@ void main() {
     test('returns null outside awaitingSignatures or without signature', () {
       expect(
         viewOf(
-          contractOf(hasSignature: false, document: const TestContractDocumentInfo.failed()),
+          contractOf(
+            hasSignature: false,
+            document: const TestContractDocumentInfo.failed(),
+          ),
           ContractViewer.client,
         ),
         isNull,
@@ -113,21 +115,21 @@ void main() {
   });
 
   group('yourEmailInvalid', () {
-    test('shows literal email, resolution steps, personal data and support for client', () {
+    test('shows honest email guidance, resolution steps, personal data and support for client', () {
       final view = viewOf(
         contractOf(
           signatureStatus: SignatureStatus.sendFailed,
           sendFailureCode: SignatureSendFailureCode.invalidClientEmail,
         ),
         ContractViewer.client,
-        viewerEmail: 'maria@exemplo.invalido',
       )!;
 
       expect(view.blockedCase, ContractBlockedCase.yourEmailInvalid);
       expect(view.title, 'Não foi possível enviar para assinatura');
       expect(
         view.subtitle,
-        'Precisamos de um ajuste no seu e-mail cadastrado para liberar o contrato.',
+        'Precisamos de um ajuste no seu e-mail cadastrado para liberar o '
+        'contrato.',
       );
       expect(
         view.banner,
@@ -135,30 +137,30 @@ void main() {
           tone: ContractBlockedBannerTone.attention,
           title: 'Atualize seu e-mail no cadastro',
           message:
-              'O e-mail maria@exemplo.invalido não é aceito para assinar '
-              'contratos na Vanep. Atualize em Dados pessoais e fale com o '
-              'suporte para reenviar.',
+              'O e-mail usado no envio deste contrato não é aceito para '
+              'assinar contratos na Vanep. Confira ou atualize em Dados '
+              'pessoais e fale com o suporte para reenviar.',
         ),
       );
       expect(view.timelineTitle, 'Como resolver');
       expect(view.lines, const [
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: 'Aceite da proposta',
-          mark: ContractBlockedLineMark.done,
+          state: ContractTimelineStepState.done,
           detail: '05/12 às 14:20',
         ),
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: 'Atualizar e-mail em Dados pessoais',
-          mark: ContractBlockedLineMark.current,
+          state: ContractTimelineStepState.current,
           isEmphasized: true,
         ),
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: 'Falar com o suporte Vanep',
-          mark: ContractBlockedLineMark.upcoming,
+          state: ContractTimelineStepState.upcoming,
         ),
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: 'Assinatura do contrato',
-          mark: ContractBlockedLineMark.upcoming,
+          state: ContractTimelineStepState.upcoming,
         ),
       ]);
       expect(view.showsRefuse, isTrue);
@@ -168,24 +170,22 @@ void main() {
       ]);
     });
 
-    test('falls back cleanly when session email is absent or blank', () {
-      for (final email in [null, '', '   ']) {
-        final view = viewOf(
-          contractOf(
-            signatureStatus: SignatureStatus.sendFailed,
-            sendFailureCode: SignatureSendFailureCode.invalidDriverEmail,
-          ),
-          ContractViewer.driver,
-          viewerEmail: email,
-        )!;
+    test('applies to driver when invalidDriverEmail', () {
+      final view = viewOf(
+        contractOf(
+          signatureStatus: SignatureStatus.sendFailed,
+          sendFailureCode: SignatureSendFailureCode.invalidDriverEmail,
+        ),
+        ContractViewer.driver,
+      )!;
 
-        expect(view.blockedCase, ContractBlockedCase.yourEmailInvalid);
-        expect(
-          view.banner!.message,
-          'Seu e-mail cadastrado não é aceito para assinar contratos na Vanep. '
-          'Atualize em Dados pessoais e fale com o suporte para reenviar.',
-        );
-      }
+      expect(view.blockedCase, ContractBlockedCase.yourEmailInvalid);
+      expect(
+        view.banner!.message,
+        'O e-mail usado no envio deste contrato não é aceito para assinar '
+        'contratos na Vanep. Confira ou atualize em Dados pessoais e fale com '
+        'o suporte para reenviar.',
+      );
     });
 
     test('INVALID_SIGNER_EMAIL maps to yourEmailInvalid for both parties', () {
@@ -239,19 +239,19 @@ void main() {
       );
       expect(clientView.timelineTitle, 'Andamento');
       expect(clientView.lines, const [
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: 'Aceite da proposta',
-          mark: ContractBlockedLineMark.done,
+          state: ContractTimelineStepState.done,
           detail: '05/12 às 14:20',
         ),
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: 'Ajuste cadastral da outra parte',
-          mark: ContractBlockedLineMark.current,
+          state: ContractTimelineStepState.current,
           isEmphasized: true,
         ),
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: 'Assinatura do contrato',
-          mark: ContractBlockedLineMark.upcoming,
+          state: ContractTimelineStepState.upcoming,
         ),
       ]);
       expect(clientView.showsRefuse, isTrue);
@@ -279,24 +279,18 @@ void main() {
               'Já estamos resolvendo. Avisamos quando liberar para assinatura.',
         ),
       );
-      expect(
-        clientView.lines.map((line) => line.label),
-        [
-          'Aceite da proposta',
-          'Liberação da assinatura',
-          'Sua assinatura',
-          'Assinatura do motorista',
-        ],
-      );
-      expect(
-        driverView.lines.map((line) => line.label),
-        [
-          'Aceite da proposta',
-          'Liberação da assinatura',
-          'Assinatura do responsável',
-          'Sua assinatura',
-        ],
-      );
+      expect(clientView.lines.map((line) => line.label), [
+        'Aceite da proposta',
+        'Liberação da assinatura',
+        'Sua assinatura',
+        'Assinatura do motorista',
+      ]);
+      expect(driverView.lines.map((line) => line.label), [
+        'Aceite da proposta',
+        'Liberação da assinatura',
+        'Assinatura do responsável',
+        'Sua assinatura',
+      ]);
       expect(clientView.showsRefuse, isTrue);
       expect(clientView.actions, const [
         ContractBlockedAction.refresh,
@@ -330,19 +324,19 @@ void main() {
             ),
           );
           expect(view.lines, const [
-            ContractBlockedLineView(
+            ContractTimelineLineView(
               label: 'Aceite da proposta',
-              mark: ContractBlockedLineMark.done,
+              state: ContractTimelineStepState.done,
               detail: '05/12 às 14:20',
             ),
-            ContractBlockedLineView(
+            ContractTimelineLineView(
               label: 'Preparação do contrato',
-              mark: ContractBlockedLineMark.failed,
+              state: ContractTimelineStepState.failed,
               isEmphasized: true,
             ),
-            ContractBlockedLineView(
+            ContractTimelineLineView(
               label: 'Assinatura do contrato',
-              mark: ContractBlockedLineMark.upcoming,
+              state: ContractTimelineStepState.upcoming,
             ),
           ]);
           expect(view.showsRefuse, isFalse);
@@ -374,19 +368,19 @@ void main() {
         );
         expect(view.banner, isNull);
         expect(view.lines, const [
-          ContractBlockedLineView(
+          ContractTimelineLineView(
             label: 'Aceite da proposta',
-            mark: ContractBlockedLineMark.done,
+            state: ContractTimelineStepState.done,
             detail: '05/12 às 14:20',
           ),
-          ContractBlockedLineView(
+          ContractTimelineLineView(
             label: 'Contrato preparado',
-            mark: ContractBlockedLineMark.done,
+            state: ContractTimelineStepState.done,
             detail: '05/12 às 14:35',
           ),
-          ContractBlockedLineView(
+          ContractTimelineLineView(
             label: 'Aguardando liberação da assinatura',
-            mark: ContractBlockedLineMark.current,
+            state: ContractTimelineStepState.current,
             isEmphasized: true,
           ),
         ]);
@@ -421,19 +415,19 @@ void main() {
       )!;
       expect(driverView.blockedCase, ContractBlockedCase.signingUnavailable);
       expect(driverView.lines, const [
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: 'Aceite da proposta',
-          mark: ContractBlockedLineMark.done,
+          state: ContractTimelineStepState.done,
           detail: '05/12 às 14:20',
         ),
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: 'Assinatura do responsável',
-          mark: ContractBlockedLineMark.done,
+          state: ContractTimelineStepState.done,
           detail: '05/12 às 15:10',
         ),
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: 'Aguardando liberação da assinatura',
-          mark: ContractBlockedLineMark.current,
+          state: ContractTimelineStepState.current,
           isEmphasized: true,
         ),
       ]);

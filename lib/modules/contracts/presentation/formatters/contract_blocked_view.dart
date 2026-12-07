@@ -9,6 +9,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_sta
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_outcome_view.dart';
 
 enum ContractBlockedCase {
   yourEmailInvalid,
@@ -19,8 +20,6 @@ enum ContractBlockedCase {
 }
 
 enum ContractBlockedBannerTone { attention, info }
-
-enum ContractBlockedLineMark { done, current, failed, upcoming }
 
 enum ContractBlockedAction { openPersonalData, talkToVanep, refresh }
 
@@ -39,26 +38,6 @@ class ContractBlockedBannerView extends Equatable {
 
   @override
   List<Object?> get props => [tone, title, message];
-}
-
-class ContractBlockedLineView extends Equatable {
-  const ContractBlockedLineView({
-    required this.label,
-    required this.mark,
-    this.detail,
-    this.isEmphasized = false,
-  });
-
-  final String label;
-
-  final ContractBlockedLineMark mark;
-
-  final String? detail;
-
-  final bool isEmphasized;
-
-  @override
-  List<Object?> get props => [label, mark, detail, isEmphasized];
 }
 
 class ContractBlockedView extends Equatable {
@@ -83,7 +62,7 @@ class ContractBlockedView extends Equatable {
 
   final String timelineTitle;
 
-  final List<ContractBlockedLineView> lines;
+  final List<ContractTimelineLineView> lines;
 
   final bool showsRefuse;
 
@@ -108,7 +87,8 @@ ContractBlockedCase? contractBlockedCaseOf({
   required ContractSigningPhase signingPhase,
 }) {
   final signature = contract.signature;
-  if (signature == null || contract.status != ContractStatus.awaitingSignatures) {
+  if (signature == null ||
+      contract.status != ContractStatus.awaitingSignatures) {
     return null;
   }
   final availability = contract.document?.availability;
@@ -116,8 +96,8 @@ ContractBlockedCase? contractBlockedCaseOf({
       availability == ContractDocumentAvailability.unknown) {
     return ContractBlockedCase.documentFailed;
   }
-  if (signature.status == SignatureStatus.sendFailed) {
-    return switch (signatureSendFailureScopeOf(signature, viewer)) {
+  if (signatureSendFailureScopeOf(signature, viewer) case final scope?) {
+    return switch (scope) {
       SignatureSendFailureScope.viewerEmail =>
         ContractBlockedCase.yourEmailInvalid,
       SignatureSendFailureScope.otherParty =>
@@ -144,7 +124,6 @@ ContractBlockedView? contractBlockedViewOf(
   required Contract contract,
   required ContractViewer viewer,
   required ContractSigningPhase signingPhase,
-  String? viewerEmail,
 }) {
   final signature = contract.signature;
   final blockedCase = contractBlockedCaseOf(
@@ -172,27 +151,27 @@ ContractBlockedView? contractBlockedViewOf(
       banner: ContractBlockedBannerView(
         tone: ContractBlockedBannerTone.attention,
         title: l10n.contractBlockedYourEmailBannerTitle,
-        message: yourEmailBannerMessageOf(l10n, viewerEmail),
+        message: l10n.contractBlockedYourEmailBannerMessage,
       ),
       timelineTitle: l10n.contractBlockedHowToResolveTitle,
       lines: [
-        ContractBlockedLineView(
-          label: l10n.contractCancelledStepAccepted,
-          mark: ContractBlockedLineMark.done,
+        ContractTimelineLineView(
+          label: l10n.contractTimelineStepAccepted,
+          state: ContractTimelineStepState.done,
           detail: acceptedDetail,
         ),
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: l10n.contractBlockedStepUpdateEmail,
-          mark: ContractBlockedLineMark.current,
+          state: ContractTimelineStepState.current,
           isEmphasized: true,
         ),
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: l10n.contractBlockedStepContactSupport,
-          mark: ContractBlockedLineMark.upcoming,
+          state: ContractTimelineStepState.upcoming,
         ),
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: l10n.contractBlockedStepSignContract,
-          mark: ContractBlockedLineMark.upcoming,
+          state: ContractTimelineStepState.upcoming,
         ),
       ],
       showsRefuse: showsRefuse,
@@ -212,19 +191,19 @@ ContractBlockedView? contractBlockedViewOf(
       ),
       timelineTitle: l10n.contractBlockedProgressTitle,
       lines: [
-        ContractBlockedLineView(
-          label: l10n.contractCancelledStepAccepted,
-          mark: ContractBlockedLineMark.done,
+        ContractTimelineLineView(
+          label: l10n.contractTimelineStepAccepted,
+          state: ContractTimelineStepState.done,
           detail: acceptedDetail,
         ),
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: l10n.contractBlockedStepOtherPartyFix,
-          mark: ContractBlockedLineMark.current,
+          state: ContractTimelineStepState.current,
           isEmphasized: true,
         ),
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: l10n.contractBlockedStepSignContract,
-          mark: ContractBlockedLineMark.upcoming,
+          state: ContractTimelineStepState.upcoming,
         ),
       ],
       showsRefuse: showsRefuse,
@@ -244,27 +223,31 @@ ContractBlockedView? contractBlockedViewOf(
       ),
       timelineTitle: l10n.contractBlockedProgressTitle,
       lines: [
-        ContractBlockedLineView(
-          label: l10n.contractCancelledStepAccepted,
-          mark: ContractBlockedLineMark.done,
+        ContractTimelineLineView(
+          label: l10n.contractTimelineStepAccepted,
+          state: ContractTimelineStepState.done,
           detail: acceptedDetail,
         ),
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: l10n.contractBlockedStepReleaseSigning,
-          mark: ContractBlockedLineMark.current,
+          state: ContractTimelineStepState.current,
           isEmphasized: true,
         ),
-        ContractBlockedLineView(
-          label: viewer == ContractViewer.client
-              ? l10n.contractCancelledStepYourSignature
-              : l10n.contractCancelledStepClientSignature,
-          mark: ContractBlockedLineMark.upcoming,
+        ContractTimelineLineView(
+          label: timelineSignatureStepLabelOf(
+            l10n,
+            party: ContractViewer.client,
+            viewer: viewer,
+          ),
+          state: ContractTimelineStepState.upcoming,
         ),
-        ContractBlockedLineView(
-          label: viewer == ContractViewer.client
-              ? l10n.contractCancelledStepDriverSignature
-              : l10n.contractCancelledStepYourSignature,
-          mark: ContractBlockedLineMark.upcoming,
+        ContractTimelineLineView(
+          label: timelineSignatureStepLabelOf(
+            l10n,
+            party: ContractViewer.driver,
+            viewer: viewer,
+          ),
+          state: ContractTimelineStepState.upcoming,
         ),
       ],
       showsRefuse: showsRefuse,
@@ -284,19 +267,19 @@ ContractBlockedView? contractBlockedViewOf(
       ),
       timelineTitle: l10n.contractBlockedProgressTitle,
       lines: [
-        ContractBlockedLineView(
-          label: l10n.contractCancelledStepAccepted,
-          mark: ContractBlockedLineMark.done,
+        ContractTimelineLineView(
+          label: l10n.contractTimelineStepAccepted,
+          state: ContractTimelineStepState.done,
           detail: acceptedDetail,
         ),
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: l10n.contractBlockedStepPrepareContract,
-          mark: ContractBlockedLineMark.failed,
+          state: ContractTimelineStepState.failed,
           isEmphasized: true,
         ),
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: l10n.contractBlockedStepSignContract,
-          mark: ContractBlockedLineMark.upcoming,
+          state: ContractTimelineStepState.upcoming,
         ),
       ],
       showsRefuse: false,
@@ -311,28 +294,30 @@ ContractBlockedView? contractBlockedViewOf(
       subtitle: l10n.contractBlockedUnavailableSubtitle,
       timelineTitle: l10n.contractBlockedProgressTitle,
       lines: [
-        ContractBlockedLineView(
-          label: l10n.contractCancelledStepAccepted,
-          mark: ContractBlockedLineMark.done,
+        ContractTimelineLineView(
+          label: l10n.contractTimelineStepAccepted,
+          state: ContractTimelineStepState.done,
           detail: acceptedDetail,
         ),
         if (clientSignedAt != null)
-          ContractBlockedLineView(
-            label: viewer == ContractViewer.client
-                ? l10n.contractCancelledStepYourSignature
-                : l10n.contractCancelledStepClientSignature,
-            mark: ContractBlockedLineMark.done,
+          ContractTimelineLineView(
+            label: timelineSignatureStepLabelOf(
+              l10n,
+              party: ContractViewer.client,
+              viewer: viewer,
+            ),
+            state: ContractTimelineStepState.done,
             detail: formatDayAndTime(l10n, clientSignedAt),
           )
         else
-          ContractBlockedLineView(
+          ContractTimelineLineView(
             label: l10n.contractBlockedStepContractPrepared,
-            mark: ContractBlockedLineMark.done,
+            state: ContractTimelineStepState.done,
             detail: preparedDetail,
           ),
-        ContractBlockedLineView(
+        ContractTimelineLineView(
           label: l10n.contractBlockedStepAwaitingRelease,
-          mark: ContractBlockedLineMark.current,
+          state: ContractTimelineStepState.current,
           isEmphasized: true,
         ),
       ],
@@ -343,12 +328,4 @@ ContractBlockedView? contractBlockedViewOf(
       ],
     ),
   };
-}
-
-String yourEmailBannerMessageOf(AppLocalizations l10n, String? viewerEmail) {
-  final trimmed = viewerEmail?.trim();
-  if (trimmed == null || trimmed.isEmpty) {
-    return l10n.contractBlockedYourEmailBannerFallbackMessage;
-  }
-  return l10n.contractBlockedYourEmailBannerMessage(trimmed);
 }
