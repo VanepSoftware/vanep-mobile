@@ -6,9 +6,26 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/app.dart';
+import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_accepted_page.dart';
 import 'package:vanep_mobile/modules/contracts/contracts_container.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_pdf_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_review_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_refusal_sheet.dart';
 import 'package:vanep_mobile/modules/conversations/domain/failures/conversation_failure.dart';
 import 'package:vanep_mobile/modules/conversations/domain/usecases/list_my_conversations.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/chat_cubit.dart';
@@ -17,29 +34,11 @@ import 'package:vanep_mobile/modules/conversations/presentation/cubit/negotiatio
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/negotiation_timeline_state.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/pages/chat_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
-import 'package:vanep_mobile/core/di/service_locator.dart';
-import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_accepted_page.dart';
-import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
-import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
-import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
-import 'package:vanep_mobile/modules/contracts/domain/usecases/refuse_contract.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_refusal_sheet.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_pdf_page.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_review_page.dart';
 
 import 'app_negotiation_routes_test.dart' show negotiationRouteHarness;
-import 'modules/contracts/contracts_fixtures.dart';
 import 'modules/client_proposals/client_proposals_fixtures.dart';
+import 'modules/contracts/contracts_fixtures.dart';
 import 'modules/contracts/contracts_mocks.dart';
 import 'modules/conversations/conversations_fixtures.dart';
 import 'modules/conversations/conversations_mocks.dart';
@@ -740,5 +739,3 @@ void main() {
     },
   );
 }
-
-class MockRefuseContract extends Mock implements RefuseContract {}

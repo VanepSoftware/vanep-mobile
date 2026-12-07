@@ -10,7 +10,13 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_ref
 
 enum ContractRefusalStatus { choosing, sending, refused, failed }
 
-enum ContractRefusalExit { refused, alreadySigned, notAwaiting, disabled }
+enum ContractRefusalExit {
+  refused,
+  alreadySigned,
+  notAwaiting,
+  disabled,
+  unavailable,
+}
 
 class ContractRefusalOutcome extends Equatable {
   const ContractRefusalOutcome(this.exit, {this.contract});
@@ -47,7 +53,11 @@ class ContractRefusalState extends Equatable {
 
   bool get canSend {
     final reason = this.reason;
-    if (reason == null || isSending) return false;
+    if (reason == null ||
+        isSending ||
+        failure == ContractRefusalFailure.reasonNotAllowed) {
+      return false;
+    }
     return reason != ContractRefusalReason.other || note.trim().isNotEmpty;
   }
 
@@ -70,11 +80,16 @@ class ContractRefusalCubit extends Cubit<ContractRefusalState> {
 
   void changeNote(String note) => edit(reason: state.reason, note: note);
 
-  // An edit clears the error of the note, but keeps the one of the service,
-  // which is about the request and not about what was chosen.
+  // An edit clears note or reason validation errors, while keeping service
+  // errors that are about the request rather than the current selection.
   void edit({required ContractRefusalReason? reason, required String note}) {
     if (state.isSending) return;
-    final failure = isNoteFailure(state.failure) ? null : state.failure;
+    final clearsReasonError =
+        state.failure == ContractRefusalFailure.reasonNotAllowed &&
+        reason != state.reason;
+    final failure = isNoteFailure(state.failure) || clearsReasonError
+        ? null
+        : state.failure;
     emit(
       ContractRefusalState(
         status: failure == null
@@ -149,6 +164,8 @@ ContractRefusalOutcome? refusalOutcomeOf(ContractRefusalState state) {
     ContractRefusalFailure.disabled => const ContractRefusalOutcome(
       ContractRefusalExit.disabled,
     ),
+    ContractRefusalFailure.notFound || ContractRefusalFailure.forbidden =>
+      const ContractRefusalOutcome(ContractRefusalExit.unavailable),
     _ => null,
   };
 }

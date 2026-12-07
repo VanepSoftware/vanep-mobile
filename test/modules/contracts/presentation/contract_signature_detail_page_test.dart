@@ -455,11 +455,15 @@ void main() {
         ContractRefusalExit.alreadySigned,
         'Você já assinou este contrato, então ele não pode mais ser recusado.',
       ),
-      (ContractRefusalExit.notAwaiting, null),
+      (
+        ContractRefusalExit.notAwaiting,
+        'Este contrato não aguarda mais assinatura. Atualizamos a tela.',
+      ),
       (
         ContractRefusalExit.disabled,
         'A recusa pelo app não está disponível para este contrato.',
       ),
+      (ContractRefusalExit.unavailable, null),
     ]) {
       testWidgets('${exit.name} reads the contract again', (tester) async {
         await pumpDetail(

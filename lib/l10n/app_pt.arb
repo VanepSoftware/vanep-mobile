@@ -2320,6 +2320,7 @@
   "proposalAcceptedStepSignatureHoursLeft": "Faltam {hoursLeft}",
   "contractReviewSign": "Assinar",
   "contractRefusalSubtitle": "O contrato é cancelado, e {name} recebe o aviso com o motivo.",
+  "contractRefusalSubtitleOther": "O contrato é cancelado e {name} recebe o aviso. O relato fica restrito à equipe Vanep.",
   "contractRefusalReasonFoundAnotherTransport": "Encontrei outro transporte",
   "contractRefusalReasonNoLongerNeeded": "Não preciso mais do transporte",
   "contractRefusalReasonDisagreeWithTerms": "Discordo de algum termo do contrato",
@@ -2333,9 +2334,11 @@
   "contractRefusalBack": "Voltar",
   "contractRefusalRetry": "Tentar de novo",
   "contractRefusalUnavailable": "Não conseguimos registrar a recusa agora. Nada mudou no contrato. Tente de novo em instantes.",
-  "contractRefusalNoConnection": "Sem conexão. Nada mudou no contrato. Confira a internet e tente de novo.",
-  "contractRefusalError": "Não deu para recusar o contrato. Nada mudou nele. Tente de novo.",
+  "contractRefusalNoConnection": "Sem conexão. Confira sua internet e atualize o contrato para ver o estado atual.",
+  "contractRefusalError": "Não foi possível confirmar a recusa agora. Atualize o contrato para ver o estado atual ou tente de novo.",
+  "contractRefusalReasonNotAllowed": "Este motivo não está disponível para o seu perfil. Escolha outro motivo.",
   "contractRefusalAlreadySigned": "Você já assinou este contrato, então ele não pode mais ser recusado.",
+  "contractRefusalNotAwaiting": "Este contrato não aguarda mais assinatura. Atualizamos a tela.",
   "contractRefusalDisabled": "A recusa pelo app não está disponível para este contrato.",
   "contractRefusalNoteCounter": "{count}/{max}"
 }

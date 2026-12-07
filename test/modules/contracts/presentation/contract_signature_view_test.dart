@@ -459,6 +459,7 @@ void main() {
       expect(view.pdfLabel, 'Contrato em PDF');
       expect(view.pdfHint, 'Ainda sem as assinaturas.');
       expect(view.signedPdfVersion, isNull);
+      expect(view.showsRefusal, isFalse);
       expect(view.signatureLines.last.title, 'João Pedro Lima assinou');
       expect(view.signatureLines.last.detail, '04/12 às 08:42');
     });
@@ -527,6 +528,14 @@ void main() {
         ContractSignatureAction.talkToDriver,
       );
       expect(view.showsAmendmentNote, isTrue);
+      expect(view.showsRefusal, isFalse);
+    });
+
+    test('cancelled does not show refusal', () {
+      expect(
+        viewOf(contractOf(SignatureStatus.cancelled), client).showsRefusal,
+        isFalse,
+      );
     });
 
     test('in force: the status line again, with the signed PDF', () {
@@ -682,6 +691,7 @@ void main() {
         'Avisamos por aqui e por e-mail.',
       );
       expect(view.signatureFooter, const ContractSignatureFooterView());
+      expect(view.showsRefusal, isFalse);
     });
 
     test('signed: the date the students enter and see the van students', () {
@@ -695,7 +705,15 @@ void main() {
         view.signatureFooter.secondary,
         ContractSignatureAction.seeVanStudents,
       );
+      expect(view.showsRefusal, isFalse);
       expect(view.signatureLines.last.title, 'Você assinou');
+    });
+
+    test('cancelled does not show refusal', () {
+      expect(
+        viewOf(contractOf(SignatureStatus.cancelled), driver).showsRefusal,
+        isFalse,
+      );
     });
   });
 

@@ -78,7 +78,11 @@ class ContractRefusalSheetState extends State<ContractRefusalSheet> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    l10n.contractRefusalSubtitle(widget.otherPartyName),
+                    state.reason == ContractRefusalReason.other
+                        ? l10n.contractRefusalSubtitleOther(
+                            widget.otherPartyName,
+                          )
+                        : l10n.contractRefusalSubtitle(widget.otherPartyName),
                     style: context.typography.cardSubtitle,
                   ),
                   const SizedBox(height: 8),
@@ -138,9 +142,12 @@ class ContractRefusalSheetState extends State<ContractRefusalSheet> {
                   ],
                   const SizedBox(height: 16),
                   VanepPrimaryButton(
-                    label: serviceError == null
-                        ? l10n.contractRefuse
-                        : l10n.contractRefusalRetry,
+                    label:
+                        serviceError != null &&
+                            state.failure !=
+                                ContractRefusalFailure.reasonNotAllowed
+                        ? l10n.contractRefusalRetry
+                        : l10n.contractRefuse,
                     isDestructive: true,
                     isLoading: state.isSending,
                     onPressed: state.canSend ? cubit.send : null,
@@ -167,6 +174,8 @@ String? refusalErrorOf(AppLocalizations l10n, ContractRefusalFailure? failure) {
   return switch (failure) {
     ContractRefusalFailure.providerUnavailable =>
       l10n.contractRefusalUnavailable,
+    ContractRefusalFailure.reasonNotAllowed =>
+      l10n.contractRefusalReasonNotAllowed,
     ContractRefusalFailure.network => l10n.contractRefusalNoConnection,
     ContractRefusalFailure.unexpected => l10n.contractRefusalError,
     _ => null,

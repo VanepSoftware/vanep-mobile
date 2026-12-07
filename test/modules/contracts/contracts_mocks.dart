@@ -8,6 +8,7 @@ import 'package:vanep_mobile/modules/contracts/domain/usecases/download_signed_c
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_signature_link.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/refuse_contract.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
@@ -25,6 +26,8 @@ class MockFindContract extends Mock implements FindContract {}
 class MockFindContractSummary extends Mock implements FindContractSummary {}
 
 class MockFindSignatureLink extends Mock implements FindSignatureLink {}
+
+class MockRefuseContract extends Mock implements RefuseContract {}
 
 class MockContractDetailCubit extends MockCubit<ContractDetailState>
     implements ContractDetailCubit {}

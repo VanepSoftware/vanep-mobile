@@ -4560,6 +4560,14 @@
       }
     }
   },
+  "contractRefusalSubtitleOther": "The contract is cancelled and {name} is notified. Your note is shared only with the Vanep team.",
+  "@contractRefusalSubtitleOther": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "contractRefusalReasonFoundAnotherTransport": "I found another transport",
   "contractRefusalReasonNoLongerNeeded": "I no longer need the transport",
   "contractRefusalReasonDisagreeWithTerms": "I disagree with a term of the contract",
@@ -4580,9 +4588,11 @@
   "contractRefusalBack": "Back",
   "contractRefusalRetry": "Try again",
   "contractRefusalUnavailable": "We couldn't record the refusal right now. Nothing changed in the contract. Try again in a moment.",
-  "contractRefusalNoConnection": "No connection. Nothing changed in the contract. Check your internet and try again.",
-  "contractRefusalError": "We couldn't refuse the contract. Nothing changed in it. Try again.",
+  "contractRefusalNoConnection": "No connection. Check your internet and refresh the contract to see its current status.",
+  "contractRefusalError": "We couldn't confirm the refusal right now. Refresh the contract to see its current status or try again.",
+  "contractRefusalReasonNotAllowed": "This reason isn't available for your role. Choose another reason.",
   "contractRefusalAlreadySigned": "You've already signed this contract, so it can no longer be refused.",
+  "contractRefusalNotAwaiting": "This contract is no longer awaiting signature. We refreshed the screen.",
   "contractRefusalDisabled": "Refusing in the app isn't available for this contract.",
   "contractRefusalNoteCounter": "{count}/{max}",
   "@contractRefusalNoteCounter": {

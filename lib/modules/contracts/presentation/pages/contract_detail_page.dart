@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -118,18 +120,21 @@ class ContractDetailPage extends StatelessWidget {
       case ContractRefusalExit.refused:
         final refused = outcome.contract;
         if (refused == null) {
-          detail.refresh();
+          unawaited(detail.refresh());
         } else {
-          detail.showContract(refused);
+          unawaited(detail.showContract(refused));
         }
       case ContractRefusalExit.alreadySigned:
-        detail.refresh();
+        unawaited(detail.refresh());
         VanepFeedback.showInfo(context, l10n.contractRefusalAlreadySigned);
       case ContractRefusalExit.notAwaiting:
-        detail.refresh();
+        unawaited(detail.refresh());
+        VanepFeedback.showInfo(context, l10n.contractRefusalNotAwaiting);
       case ContractRefusalExit.disabled:
-        detail.refresh();
+        unawaited(detail.refresh());
         VanepFeedback.showInfo(context, l10n.contractRefusalDisabled);
+      case ContractRefusalExit.unavailable:
+        unawaited(detail.refresh());
     }
   }
 

@@ -10,7 +10,6 @@ import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_sheet.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_refusal_failure.dart';
-import 'package:vanep_mobile/modules/contracts/domain/usecases/refuse_contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
@@ -19,8 +18,7 @@ import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_ref
 
 import '../../../core/ui/localized_harness.dart';
 import '../contracts_fixtures.dart';
-
-class MockRefuseContract extends Mock implements RefuseContract {}
+import '../contracts_mocks.dart';
 
 void main() {
   late MockRefuseContract refuse;
@@ -127,6 +125,13 @@ void main() {
 
     await tester.tap(find.text('Outro'));
     await tester.pump();
+    expect(
+      find.text(
+        'O contrato é cancelado e João Pedro Lima recebe o aviso. O relato '
+        'fica restrito à equipe Vanep.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Conte o motivo'), findsOneWidget);
     expect(refuseButton(tester).onPressed, isNull);
 
@@ -170,6 +175,13 @@ void main() {
     answers[0].complete(const Err(ContractRefusalFailure.unexpected));
     await tester.pumpAndSettle();
     expect(find.text('Tentar de novo'), findsOneWidget);
+    expect(
+      find.text(
+        'Não foi possível confirmar a recusa agora. Atualize o contrato para '
+        'ver o estado atual ou tente de novo.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Mudei de cidade'), findsOneWidget);
 
     await tester.tap(find.text('Tentar de novo'));
@@ -278,6 +290,35 @@ void main() {
 
     expect(find.text('Conte o motivo da recusa.'), findsOneWidget);
     expect(find.byType(ContractRefusalSheet), findsOneWidget);
+  });
+
+  testWidgets('reasonNotAllowed tells to pick another option and disables', (
+    tester,
+  ) async {
+    when(() => refuse('c1', any())).thenAnswer(
+      (_) async => const Err(ContractRefusalFailure.reasonNotAllowed),
+    );
+    await openSheet(tester);
+    await tester.tap(find.text('Encontrei outro transporte'));
+    await tester.pump();
+
+    await tester.tap(find.byType(VanepPrimaryButton));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Este motivo não está disponível para o seu perfil. Escolha outro '
+        'motivo.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Tentar de novo'), findsNothing);
+    expect(refuseButton(tester).onPressed, isNull);
+
+    await tester.tap(find.text('Não preciso mais do transporte'));
+    await tester.pump();
+
+    expect(refuseButton(tester).onPressed, isNotNull);
   });
 
   testWidgets('already signed closes the sheet', (tester) async {

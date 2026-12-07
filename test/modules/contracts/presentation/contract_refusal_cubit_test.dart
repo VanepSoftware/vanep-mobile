@@ -3,14 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_refusal_failure.dart';
-import 'package:vanep_mobile/modules/contracts/domain/usecases/refuse_contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 
 import '../contracts_fixtures.dart';
-
-class MockRefuseContract extends Mock implements RefuseContract {}
+import '../contracts_mocks.dart';
 
 void main() {
   late MockRefuseContract refuse;
@@ -150,10 +148,35 @@ void main() {
     });
   }
 
+  test(
+    'reasonNotAllowed disables sending until another reason is chosen',
+    () async {
+      when(() => refuse('c1', any())).thenAnswer(
+        (_) async => const Err(ContractRefusalFailure.reasonNotAllowed),
+      );
+      final cubit = build()
+        ..chooseReason(ContractRefusalReason.foundAnotherTransport);
+
+      await cubit.send();
+
+      expect(cubit.state.status, ContractRefusalStatus.failed);
+      expect(cubit.state.failure, ContractRefusalFailure.reasonNotAllowed);
+      expect(cubit.state.canSend, isFalse);
+      expect(refusalOutcomeOf(cubit.state), isNull);
+
+      cubit.chooseReason(ContractRefusalReason.noLongerNeeded);
+
+      expect(cubit.state.failure, isNull);
+      expect(cubit.state.canSend, isTrue);
+    },
+  );
+
   for (final (failure, exit) in [
     (ContractRefusalFailure.alreadySigned, ContractRefusalExit.alreadySigned),
     (ContractRefusalFailure.notAwaiting, ContractRefusalExit.notAwaiting),
     (ContractRefusalFailure.disabled, ContractRefusalExit.disabled),
+    (ContractRefusalFailure.notFound, ContractRefusalExit.unavailable),
+    (ContractRefusalFailure.forbidden, ContractRefusalExit.unavailable),
   ]) {
     test('${failure.name} closes the sheet', () async {
       when(() => refuse('c1', any())).thenAnswer((_) async => Err(failure));
