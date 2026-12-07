@@ -10,6 +10,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_vie
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_outcome_view.dart';
 
 import '../contracts_fixtures.dart';
 
@@ -78,15 +79,15 @@ void main() {
     )!;
   }
 
-  List<(String, ContractCancelledLineMark, String?)> linesOf(
+  List<(String, ContractTimelineStepState, String?)> linesOf(
     ContractCancelledView view,
-  ) => [for (final line in view.lines) (line.label, line.mark, line.detail)];
+  ) => [for (final line in view.lines) (line.label, line.state, line.detail)];
 
   const notValid = 'Este contrato não vale para nenhuma das partes.';
 
-  const done = ContractCancelledLineMark.done;
-  const failed = ContractCancelledLineMark.failed;
-  const notReached = ContractCancelledLineMark.notReached;
+  const done = ContractTimelineStepState.done;
+  const failed = ContractTimelineStepState.failed;
+  const notReached = ContractTimelineStepState.skipped;
 
   group('which contract is cancelled here', () {
     test('a contract without a signature keeps the VAN-31 detail', () {
@@ -297,6 +298,25 @@ void main() {
       expect(view.reason.reason, isNull);
       expect(view.lines[1].label, 'Você recusou');
     });
+
+    test(
+      'the driver with "Outro" does not claim the client sees the reason',
+      () {
+        final view = viewOf(
+          cancelled(
+            ContractCancelReason.driverRefused,
+            refusal: ContractRefusalReason.other,
+          ),
+          driver,
+        );
+
+        expect(view.reason.reason, isNull);
+        expect(
+          view.nextStep,
+          'Maria recebeu o aviso e pode procurar outro motorista.',
+        );
+      },
+    );
   });
 
   group('a deadline passed', () {
@@ -495,7 +515,6 @@ void main() {
         ContractCancelledAction.searchDriver,
         ContractCancelledAction.talkToVanep,
       ]);
-      expect(view.signedPdfVersion, isNull);
     });
 
     test('before the driver signed, read by the driver', () {
@@ -515,13 +534,12 @@ void main() {
       );
     });
 
-    test('after both signed: no longer valid, and the signed PDF', () {
+    test('after both signed: no longer valid', () {
       final view = viewOf(
         cancelled(
           ContractCancelReason.adminCancelled,
           clientAt: clientSignedAt,
           driverAt: driverSignedAt,
-          signedPdf: 'sha-signed',
         ),
         client,
       );
@@ -540,7 +558,6 @@ void main() {
         ('Assinatura do motorista', done, '04/12 às 08:42'),
         ('Cancelado pela equipe Vanep', failed, null),
       ]);
-      expect(view.signedPdfVersion, 'sha-signed');
       expect(view.actions, [
         ContractCancelledAction.searchDriver,
         ContractCancelledAction.talkToVanep,
@@ -572,19 +589,17 @@ void main() {
     ]);
   });
 
-  test('only the case cancelled after signing has the PDF and its text', () {
+  test('only the case cancelled after signing says no longer valid', () {
     for (final contract in [
       cancelled(
         ContractCancelReason.slotTaken,
         clientAt: clientSignedAt,
         driverAt: driverSignedAt,
-        signedPdf: 'sha',
       ),
       cancelled(ContractCancelReason.driverRefused, clientAt: clientSignedAt),
       cancelled(ContractCancelReason.signatureExpired),
     ]) {
       final view = viewOf(contract, client);
-      expect(view.signedPdfVersion, isNull);
       expect(view.reason.validity, notValid);
     }
   });

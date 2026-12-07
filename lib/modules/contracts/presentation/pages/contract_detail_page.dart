@@ -196,11 +196,7 @@ class ContractDetailPage extends StatelessWidget {
                 leading: const CloseButton(),
                 backgroundColor: context.palette.surface,
               ),
-              body: ContractCancelledBody(
-                view: cancelled,
-                onOpenSignedPdf: () =>
-                    actions.onOpenPdf(contract, cancelled.signedPdfVersion),
-              ),
+              body: ContractCancelledBody(view: cancelled),
               bottomNavigationBar: ContractCancelledFooter(
                 actions: cancelled.actions,
                 onAction: (action) =>

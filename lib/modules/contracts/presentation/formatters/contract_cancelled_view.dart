@@ -15,6 +15,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_sta
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_outcome_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_refusal_labels.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
 
@@ -33,8 +34,6 @@ enum ContractCancelledCase {
 // or the Vanep mark.
 enum ContractCancelledReasonMark { person, deadline, seat, vanep, unknown }
 
-enum ContractCancelledLineMark { done, failed, notReached }
-
 enum ContractCancelledNextMark { search, info, quote, vans, seat, support }
 
 enum ContractCancelledAction {
@@ -44,26 +43,6 @@ enum ContractCancelledAction {
   seeVans,
   seeNegotiations,
   talkToVanep,
-}
-
-class ContractCancelledLineView extends Equatable {
-  const ContractCancelledLineView({
-    required this.label,
-    required this.mark,
-    this.detail,
-    this.isEmphasized = false,
-  });
-
-  final String label;
-
-  final ContractCancelledLineMark mark;
-
-  final String? detail;
-
-  final bool isEmphasized;
-
-  @override
-  List<Object?> get props => [label, mark, detail, isEmphasized];
 }
 
 // The main information of the page: who cancelled and why, and that the
@@ -115,14 +94,13 @@ class ContractCancelledView extends Equatable {
     required this.nextStep,
     required this.nextStepMark,
     required this.actions,
-    this.signedPdfVersion,
   });
 
   final ContractCancelledCase cancelledCase;
 
   final ContractCancelledReasonView reason;
 
-  final List<ContractCancelledLineView> lines;
+  final List<ContractTimelineLineView> lines;
 
   final String partyName;
 
@@ -136,9 +114,6 @@ class ContractCancelledView extends Equatable {
 
   final List<ContractCancelledAction> actions;
 
-  // Only the contract that was signed before the Vanep team cancelled it.
-  final String? signedPdfVersion;
-
   @override
   List<Object?> get props => [
     cancelledCase,
@@ -150,7 +125,6 @@ class ContractCancelledView extends Equatable {
     nextStep,
     nextStepMark,
     actions,
-    signedPdfVersion,
   ];
 }
 
@@ -194,7 +168,6 @@ ContractCancelledView? contractCancelledViewOf(
   if (signature == null || !isCancelledSignature(contract)) return null;
   final cancelledCase = contractCancelledCaseOf(signature, viewer);
   final isClient = viewer == ContractViewer.client;
-  final afterSigning = wasCancelledAfterSigning(signature);
   final vehicle = summary?.vehicle;
   return ContractCancelledView(
     cancelledCase: cancelledCase,
@@ -222,11 +195,11 @@ ContractCancelledView? contractCancelledViewOf(
       l10n,
       cancelledCase: cancelledCase,
       contract: contract,
+      signature: signature,
       viewer: viewer,
     ),
     nextStepMark: cancelledNextStepMarkOf(cancelledCase, viewer),
     actions: cancelledActionsOf(cancelledCase, viewer),
-    signedPdfVersion: afterSigning ? signature.signedPdfSha256 : null,
   );
 }
 
@@ -293,15 +266,7 @@ ContractCancelledReasonView cancelledReasonOf(
   };
 }
 
-ContractViewer otherPartyOf(ContractViewer viewer) =>
-    viewer == ContractViewer.client
-    ? ContractViewer.driver
-    : ContractViewer.client;
-
-String partyNameOf(Contract contract, ContractViewer party) =>
-    party == ContractViewer.client ? contract.clientName : contract.driverName;
-
-List<ContractCancelledLineView> cancelledLinesOf(
+List<ContractTimelineLineView> cancelledLinesOf(
   AppLocalizations l10n, {
   required Contract contract,
   required ContractSignature signature,
@@ -313,9 +278,9 @@ List<ContractCancelledLineView> cancelledLinesOf(
     _ => null,
   };
   return [
-    ContractCancelledLineView(
-      label: l10n.contractCancelledStepAccepted,
-      mark: ContractCancelledLineMark.done,
+    ContractTimelineLineView(
+      label: l10n.contractTimelineStepAccepted,
+      state: ContractTimelineStepState.done,
       detail: formatDayAndTime(l10n, contract.createdAt),
     ),
     for (final party in ContractViewer.values)
@@ -327,15 +292,15 @@ List<ContractCancelledLineView> cancelledLinesOf(
         viewer: viewer,
       ),
     if (finalLine != null)
-      ContractCancelledLineView(
+      ContractTimelineLineView(
         label: finalLine,
-        mark: ContractCancelledLineMark.failed,
+        state: ContractTimelineStepState.failed,
         isEmphasized: true,
       ),
   ];
 }
 
-ContractCancelledLineView cancelledPartyLineOf(
+ContractTimelineLineView cancelledPartyLineOf(
   AppLocalizations l10n, {
   required ContractViewer party,
   required Contract contract,
@@ -344,41 +309,39 @@ ContractCancelledLineView cancelledPartyLineOf(
 }) {
   final isViewer = party == viewer;
   final firstName = firstNameOf(partyNameOf(contract, party));
-  final signedAt = party == ContractViewer.client
-      ? signature.clientSignedAt
-      : signature.driverSignedAt;
-  final signatureLabel = isViewer
-      ? l10n.contractCancelledStepYourSignature
-      : party == ContractViewer.driver
-      ? l10n.contractCancelledStepDriverSignature
-      : l10n.contractCancelledStepClientSignature;
+  final signedAt = signedAtOf(signature, party);
+  final signatureLabel = timelineSignatureStepLabelOf(
+    l10n,
+    party: party,
+    viewer: viewer,
+  );
   if (signedAt != null) {
-    return ContractCancelledLineView(
+    return ContractTimelineLineView(
       label: signatureLabel,
-      mark: ContractCancelledLineMark.done,
+      state: ContractTimelineStepState.done,
       detail: formatDayAndTime(l10n, signedAt),
     );
   }
   // The reason is on the reason card, not repeated here.
   if (refusingParty(signature) == party) {
-    return ContractCancelledLineView(
+    return ContractTimelineLineView(
       label: isViewer
           ? l10n.contractCancelledStepYouRefused
           : l10n.contractCancelledStepPartyRefused(firstName),
-      mark: ContractCancelledLineMark.failed,
+      state: ContractTimelineStepState.failed,
     );
   }
   if (missedDeadlineParty(signature) == party) {
-    return ContractCancelledLineView(
+    return ContractTimelineLineView(
       label: isViewer
           ? l10n.contractCancelledStepYouMissed
           : l10n.contractCancelledStepPartyMissed(firstName),
-      mark: ContractCancelledLineMark.failed,
+      state: ContractTimelineStepState.failed,
     );
   }
-  return ContractCancelledLineView(
+  return ContractTimelineLineView(
     label: signatureLabel,
-    mark: ContractCancelledLineMark.notReached,
+    state: ContractTimelineStepState.skipped,
   );
 }
 
@@ -417,6 +380,7 @@ String cancelledNextStepOf(
   AppLocalizations l10n, {
   required ContractCancelledCase cancelledCase,
   required Contract contract,
+  required ContractSignature signature,
   required ContractViewer viewer,
 }) {
   final count = contract.items.length;
@@ -442,6 +406,9 @@ String cancelledNextStepOf(
   return switch (cancelledCase) {
     ContractCancelledCase.otherRefused =>
       l10n.contractCancelledNextDriverSeatFree(count, students),
+    ContractCancelledCase.youRefused
+        when signature.refusalReason == ContractRefusalReason.other =>
+      l10n.contractCancelledNextDriverYouRefusedOther(client),
     ContractCancelledCase.youRefused =>
       l10n.contractCancelledNextDriverYouRefused(client),
     ContractCancelledCase.yourDeadline =>

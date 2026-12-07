@@ -4,28 +4,19 @@ import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_info_row.dart';
 import 'package:vanep_mobile/core/ui/vanep_initial_avatar.dart';
-import 'package:vanep_mobile/core/ui/vanep_menu_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'package:vanep_mobile/core/ui/vanep_outcome_header.dart';
-import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
-import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
-import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_section.dart';
-import 'package:vanep_mobile/core/ui/vanep_timeline.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_outcome_widgets.dart';
 
 const double cancelledSectionSpacing = 20;
 
 class ContractCancelledBody extends StatelessWidget {
-  const ContractCancelledBody({
-    required this.view,
-    required this.onOpenSignedPdf,
-    super.key,
-  });
+  const ContractCancelledBody({required this.view, super.key});
 
   final ContractCancelledView view;
-  final VoidCallback onOpenSignedPdf;
 
   @override
   Widget build(BuildContext context) {
@@ -42,23 +33,9 @@ class ContractCancelledBody extends StatelessWidget {
         const SizedBox(height: 22),
         ContractCancelledReasonCard(reason: view.reason),
         const SizedBox(height: cancelledSectionSpacing),
-        VanepSection(
+        ContractOutcomeTimelineCard(
           title: l10n.contractSignaturesTitle,
-          child: VanepCard(
-            child: VanepTimeline(
-              marker: VanepTimelineMarker.icon,
-              entries: [
-                for (final line in view.lines)
-                  VanepTimelineEntry(
-                    label: line.label,
-                    detail: line.detail,
-                    state: timelineStateOfCancelledLine(line.mark),
-                    isEmphasized: line.isEmphasized,
-                    semanticLabel: cancelledLineSemanticsOf(l10n, line.mark),
-                  ),
-              ],
-            ),
-          ),
+          lines: view.lines,
         ),
         const SizedBox(height: cancelledSectionSpacing),
         VanepSection(
@@ -99,19 +76,6 @@ class ContractCancelledBody extends StatelessWidget {
             ),
           ),
         ),
-        if (view.signedPdfVersion != null) ...[
-          const SizedBox(height: 12),
-          VanepMenuCard(
-            items: [
-              VanepMenuItem(
-                label: l10n.contractSignedPdfRow,
-                subtitle: l10n.contractSignedPdfRowHint,
-                icon: Icons.picture_as_pdf_outlined,
-                onTap: onOpenSignedPdf,
-              ),
-            ],
-          ),
-        ],
         const SizedBox(height: cancelledSectionSpacing),
         VanepNoticeBanner(
           tone: VanepNoticeTone.info,
@@ -292,54 +256,17 @@ class ContractCancelledFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return VanepBottomBar(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (index, action) in actions.indexed) ...[
-            if (index == 0)
-              VanepPrimaryButton(
-                label: labelOfCancelledAction(l10n, action),
-                leadingIcon: iconOfCancelledAction(action),
-                onPressed: () => onAction(action),
-              )
-            else ...[
-              const SizedBox(height: 8),
-              VanepSecondaryButton(
-                label: labelOfCancelledAction(l10n, action),
-                icon: iconOfCancelledAction(action),
-                onPressed: () => onAction(action),
-              ),
-            ],
-          ],
-        ],
-      ),
+    return ContractActionFooter(
+      actions: [
+        for (final action in actions)
+          ContractFooterAction(
+            label: labelOfCancelledAction(l10n, action),
+            icon: iconOfCancelledAction(action),
+            onPressed: () => onAction(action),
+          ),
+      ],
     );
   }
-}
-
-VanepTimelineState timelineStateOfCancelledLine(
-  ContractCancelledLineMark mark,
-) {
-  return switch (mark) {
-    ContractCancelledLineMark.done => VanepTimelineState.done,
-    ContractCancelledLineMark.failed => VanepTimelineState.failed,
-    ContractCancelledLineMark.notReached => VanepTimelineState.upcoming,
-  };
-}
-
-String cancelledLineSemanticsOf(
-  AppLocalizations l10n,
-  ContractCancelledLineMark mark,
-) {
-  return switch (mark) {
-    ContractCancelledLineMark.done => l10n.contractCancelledStepDoneSemantics,
-    ContractCancelledLineMark.failed =>
-      l10n.contractCancelledStepFailedSemantics,
-    ContractCancelledLineMark.notReached =>
-      l10n.contractCancelledStepUpcomingSemantics,
-  };
 }
 
 IconData iconOfCancelledNextMark(ContractCancelledNextMark mark) {

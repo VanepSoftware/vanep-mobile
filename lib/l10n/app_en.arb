@@ -4627,10 +4627,10 @@
     }
   },
   "contractCancelledUnknown": "This contract was cancelled",
-  "contractCancelledStepAccepted": "Proposal accepted",
-  "contractCancelledStepYourSignature": "Your signature",
-  "contractCancelledStepDriverSignature": "Driver's signature",
-  "contractCancelledStepClientSignature": "Guardian's signature",
+  "contractTimelineStepAccepted": "Proposal accepted",
+  "contractTimelineStepYourSignature": "Your signature",
+  "contractTimelineStepDriverSignature": "Driver's signature",
+  "contractTimelineStepClientSignature": "Guardian's signature",
   "contractCancelledStepYouRefused": "You refused",
   "contractCancelledStepPartyRefused": "{name} refused",
   "@contractCancelledStepPartyRefused": {
@@ -4651,9 +4651,11 @@
   },
   "contractCancelledStepSlotTaken": "Cancelled: seat already taken",
   "contractCancelledStepByVanep": "Cancelled by the Vanep team",
-  "contractCancelledStepDoneSemantics": "Done",
-  "contractCancelledStepFailedSemantics": "Closed",
-  "contractCancelledStepUpcomingSemantics": "Not reached",
+  "contractTimelineStepDoneSemantics": "Done",
+  "contractTimelineStepCurrentSemantics": "Current step",
+  "contractTimelineStepUpcomingSemantics": "Next step",
+  "contractTimelineStepSkippedSemantics": "Not reached",
+  "contractTimelineStepFailedSemantics": "Closed",
   "contractRowAmount": "Amount",
   "contractCancelledNextClientOtherRefused": "{count, plural, =1{{students} is free for another driver. Search again and ask for a quote.} other{{students} are free for another driver. Search again and ask for a quote.}}",
   "@contractCancelledNextClientOtherRefused": {
@@ -4687,6 +4689,14 @@
   },
   "contractCancelledNextDriverYouRefused": "{client} was notified with the reason and can look for another driver.",
   "@contractCancelledNextDriverYouRefused": {
+    "placeholders": {
+      "client": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextDriverYouRefusedOther": "{client} was notified and can look for another driver.",
+  "@contractCancelledNextDriverYouRefusedOther": {
     "placeholders": {
       "client": {
         "type": "String"

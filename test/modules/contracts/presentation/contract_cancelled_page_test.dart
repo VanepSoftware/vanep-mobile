@@ -262,7 +262,7 @@ void main() {
     );
   });
 
-  testWidgets('cancelled after signing: no longer valid, and the signed PDF', (
+  testWidgets('cancelled after signing: no longer valid, no signed PDF', (
     tester,
   ) async {
     await pumpCancelled(
@@ -271,7 +271,6 @@ void main() {
         ContractCancelReason.adminCancelled,
         clientAt: clientSignedAt,
         driverAt: driverSignedAt,
-        signedPdf: 'sha-signed',
       ),
     );
 
@@ -282,20 +281,7 @@ void main() {
       findsOneWidget,
     );
     expect(timelineLabels(tester).last, 'Cancelado pela equipe Vanep');
-    final pdf = tester.getTopLeft(find.text('Contrato assinado (PDF)')).dy;
-    expect(
-      tester.getTopLeft(find.text('Resumo do contrato')).dy,
-      lessThan(pdf),
-    );
-    expect(
-      pdf,
-      lessThan(tester.getTopLeft(find.byType(VanepNoticeBanner).last).dy),
-    );
-
-    await tester.tap(find.text('Contrato assinado (PDF)'));
-    await tester.pump();
-
-    expect(calls, ['pdf sha-signed']);
+    expect(find.text('Contrato assinado (PDF)'), findsNothing);
   });
 
   testWidgets('your own refusal shows your avatar, and "Outro" no reason box', (
