@@ -365,7 +365,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Tentar'));
+      await tester.tap(find.text('Tentar de novo'));
       verify(signing.requestSignature).called(1);
     });
 

@@ -387,45 +387,49 @@ void main() {
         ),
       ),
     ]) {
-      testWidgets('closes back to the detail when the contract becomes $label', (
-        tester,
-      ) async {
-        final detailChanges = StreamController<ContractDetailState>();
-        addTearDown(detailChanges.close);
-        detailIn(ContractSigningPhase.preparing, changes: detailChanges.stream);
-        whenListen(
-          document,
-          const Stream<ContractDocumentState>.empty(),
-          initialState: readyState,
-        );
-        Object? result;
-        await tester.pumpWidget(
-          localizedHarness(
-            Scaffold(
-              body: Builder(
-                builder: (context) => TextButton(
-                  onPressed: () async {
-                    result = await Navigator.of(
-                      context,
-                    ).push<Object>(MaterialPageRoute(builder: (_) => review()));
-                  },
-                  child: const Text('Abrir'),
+      testWidgets(
+        'closes back to the detail when the contract becomes $label',
+        (tester) async {
+          final detailChanges = StreamController<ContractDetailState>();
+          addTearDown(detailChanges.close);
+          detailIn(
+            ContractSigningPhase.preparing,
+            changes: detailChanges.stream,
+          );
+          whenListen(
+            document,
+            const Stream<ContractDocumentState>.empty(),
+            initialState: readyState,
+          );
+          Object? result;
+          await tester.pumpWidget(
+            localizedHarness(
+              Scaffold(
+                body: Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () async {
+                      result = await Navigator.of(context).push<Object>(
+                        MaterialPageRoute(builder: (_) => review()),
+                      );
+                    },
+                    child: const Text('Abrir'),
+                  ),
                 ),
               ),
             ),
-          ),
-        );
-        await tester.tap(find.text('Abrir'));
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
+          );
+          await tester.tap(find.text('Abrir'));
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
 
-        detailChanges.add(nextState);
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
+          detailChanges.add(nextState);
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
 
-        expect(find.byType(ContractReviewPage), findsNothing);
-        expect(result, ContractReviewExit.contractChanged);
-      });
+          expect(find.byType(ContractReviewPage), findsNothing);
+          expect(result, ContractReviewExit.contractChanged);
+        },
+      );
     }
 
     testWidgets('without connection, "Tentar" asks again and the box stays', (
@@ -453,7 +457,7 @@ void main() {
         findsOneWidget,
       );
       expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
-      await tester.tap(find.text('Tentar'));
+      await tester.tap(find.text('Tentar de novo'));
       verify(signing.requestSignature).called(1);
     });
 

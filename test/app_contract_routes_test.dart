@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -547,6 +549,25 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('ignores a second tap while opening the driver chat', (
+      tester,
+    ) async {
+      final conversations = MockListMyConversations();
+      final pending =
+          Completer<Result<ConversationFailure, List<TestConversation>>>();
+      when(conversations.call).thenAnswer((_) => pending.future);
+      getIt.registerFactory<ListMyConversations>(() => conversations);
+      await pumpClientContract(tester);
+
+      await tester.tap(find.text('Falar com o motorista'));
+      await tester.tap(find.text('Falar com o motorista'));
+      await tester.pump();
+      pending.complete(const Err(ConversationNetworkFailure()));
+      await tester.pumpAndSettle();
+
+      verify(conversations.call).called(1);
+    });
   });
 
   testWidgets('the review shares the signing of the detail', (tester) async {
@@ -607,4 +628,27 @@ void main() {
     expect(detailCanRequestLink, [false]);
     expect(signingCanRequestLink, [false]);
   });
+
+  testWidgets(
+    'opening a contract as assistant disables signature link requests',
+    (tester) async {
+      await tester.pumpWidget(
+        negotiationRouteHarness(
+          UserType.assistant,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => openContract(context, 'c1'),
+              child: const Text('Abrir'),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+
+      expect(detailCanRequestLink, [false]);
+      expect(signingCanRequestLink, [false]);
+    },
+  );
 }

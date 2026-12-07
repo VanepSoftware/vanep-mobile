@@ -2312,7 +2312,7 @@
   "contractPreparingSlowTitle": "Está demorando mais que o normal",
   "contractPreparingSlowMessage": "Quando a assinatura for liberada, você também recebe o link por e-mail.",
   "contractSigningNoConnection": "Sem conexão. Confira a internet e toque em Assinar de novo.",
-  "contractSigningRetry": "Tentar",
+  "contractSigningRetry": "Tentar de novo",
   "contractSigningNotOpened": "Não deu para abrir a assinatura. Tente de novo.",
   "contractSigningError": "Não conseguimos abrir a assinatura agora. Tente de novo em instantes.",
   "contractAlreadySigned": "Você já assinou este contrato. Estamos finalizando; a tela se atualiza sozinha.",

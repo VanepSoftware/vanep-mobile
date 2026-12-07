@@ -834,49 +834,63 @@ Future<void> openContractReview(
   }
 }
 
+final Expando<bool> contractRouteOpening = Expando<bool>();
+
+Future<void> runSingleContractRoute(
+  BuildContext context,
+  Future<void> Function() open,
+) async {
+  final navigator = Navigator.of(context);
+  if (contractRouteOpening[navigator] == true) return;
+  contractRouteOpening[navigator] = true;
+  try {
+    await open();
+  } finally {
+    contractRouteOpening[navigator] = false;
+  }
+}
+
 // The family's chat with the driver is the one of the negotiation; without
 // it, the screen says so (D13).
-Future<void> openContractDriverChat(
-  BuildContext context,
-  Contract contract,
-) async {
-  final result = await getIt<ListMyConversations>()();
-  if (!context.mounted) return;
-  final l10n = AppLocalizations.of(context)!;
-  final conversations = result.valueOrNull;
-  if (conversations == null) {
-    VanepFeedback.showError(context, l10n.conversationFailureNetwork);
-    return;
-  }
-  final conversation = conversations
-      .where((item) => item.driverToken == contract.driverToken)
-      .firstOrNull;
-  if (conversation == null) {
-    VanepFeedback.showError(context, l10n.contractDriverChatNotFound);
-    return;
-  }
-  await openInboxConversation(
-    context,
-    conversation,
-    viewerSide: ConversationParticipant.client,
-  );
+Future<void> openContractDriverChat(BuildContext context, Contract contract) {
+  return runSingleContractRoute(context, () async {
+    final result = await getIt<ListMyConversations>()();
+    if (!context.mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final conversations = result.valueOrNull;
+    if (conversations == null) {
+      VanepFeedback.showError(context, l10n.conversationFailureNetwork);
+      return;
+    }
+    final conversation = conversations
+        .where((item) => item.driverToken == contract.driverToken)
+        .firstOrNull;
+    if (conversation == null) {
+      VanepFeedback.showError(context, l10n.contractDriverChatNotFound);
+      return;
+    }
+    await openInboxConversation(
+      context,
+      conversation,
+      viewerSide: ConversationParticipant.client,
+    );
+  });
 }
 
 // The van of the contract, or the list of vans when it is not found (D13).
-Future<void> openContractVanStudents(
-  BuildContext context,
-  Contract contract,
-) async {
-  final vans = (await getIt<ListMyVans>()()).valueOrNull;
-  if (!context.mounted) return;
-  final van = vans
-      ?.where((item) => item.token == contract.vehicleToken)
-      .firstOrNull;
-  if (van == null) {
-    await openDriverVans(context);
-    return;
-  }
-  await openDriverVanStudents(context, van);
+Future<void> openContractVanStudents(BuildContext context, Contract contract) {
+  return runSingleContractRoute(context, () async {
+    final vans = (await getIt<ListMyVans>()()).valueOrNull;
+    if (!context.mounted) return;
+    final van = vans
+        ?.where((item) => item.token == contract.vehicleToken)
+        .firstOrNull;
+    if (van == null) {
+      await openDriverVans(context);
+      return;
+    }
+    await openDriverVanStudents(context, van);
+  });
 }
 
 /// [canRequestQuote] is false when the driver looks at their own profile.
@@ -1582,8 +1596,9 @@ class SplashScreen extends StatelessWidget {
 
 bool canRequestContractSignatureLink(BuildContext context) {
   final state = context.read<AuthCubit>().state;
-  return state is! AuthAuthenticated ||
-      state.session.profile.type != UserType.admin;
+  if (state is! AuthAuthenticated) return false;
+  final type = state.session.profile.type;
+  return type == UserType.client || type == UserType.driver;
 }
 
 MaterialPageRoute<T> rolePageRoute<T>({
