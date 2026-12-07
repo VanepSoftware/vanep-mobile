@@ -5,6 +5,7 @@ import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
 import 'package:vanep_mobile/core/share/text_sharer.dart';
 import 'package:vanep_mobile/modules/driver_van_students/data/datasources/driver_student_remote_datasource.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/repositories/driver_student_repository.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/assign_student_van.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/create_unlinked_passenger.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/dismiss_student_family_match.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/find_parents_group_invite.dart';
@@ -38,6 +39,8 @@ class MockMergeStudentFamily extends Mock implements MergeStudentFamily {}
 
 class MockDismissStudentFamilyMatch extends Mock
     implements DismissStudentFamilyMatch {}
+
+class MockAssignStudentVan extends Mock implements AssignStudentVan {}
 
 class MockCreateUnlinkedPassenger extends Mock
     implements CreateUnlinkedPassenger {}

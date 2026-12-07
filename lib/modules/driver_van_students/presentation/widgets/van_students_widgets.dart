@@ -351,3 +351,69 @@ class VanStudentRow extends StatelessWidget {
     );
   }
 }
+
+class VanStudentsWithoutVanCard extends StatelessWidget {
+  const VanStudentsWithoutVanCard({
+    required this.students,
+    required this.now,
+    required this.isBusy,
+    required this.onPutInThisVan,
+    super.key,
+  });
+
+  final List<DriverStudent> students;
+  final DateTime now;
+  final bool Function(String studentToken) isBusy;
+  final ValueChanged<DriverStudent> onPutInThisVan;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return VanepCard(
+      highlighted: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.vanStudentsWithoutVanTitle(students.length),
+            style: context.typography.cardTitle,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.vanStudentsWithoutVanHint,
+            style: context.typography.cardSubtitle,
+          ),
+          for (final student in students) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                VanepInitialAvatar(name: student.name, seed: student.token),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(student.name, style: context.typography.cardTitle),
+                      const SizedBox(height: 2),
+                      Text(
+                        studentRowSubtitle(l10n, student, now),
+                        style: context.typography.cardSubtitle,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            VanepSecondaryButton(
+              label: l10n.vanStudentsPutInThisVan,
+              icon: Icons.airport_shuttle_outlined,
+              isLoading: isBusy(student.token),
+              onPressed: () => onPutInThisVan(student),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

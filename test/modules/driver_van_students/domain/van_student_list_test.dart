@@ -8,6 +8,38 @@ import '../driver_van_students_fixtures.dart';
 const bothShifts = {OperationShift.morning, OperationShift.afternoon};
 
 void main() {
+  group('students without a van', () {
+    test('are set apart from the list, still following the search', () {
+      final summary = summarizeVanStudents(
+        [uninvitedLaura, caioWithoutVan, brunoWithoutVan],
+        familyFilter: StudentFamilyFilter.all,
+        disabledShifts: const {},
+        query: '',
+      );
+      final searched = summarizeVanStudents(
+        [uninvitedLaura, caioWithoutVan, brunoWithoutVan],
+        familyFilter: StudentFamilyFilter.all,
+        disabledShifts: const {},
+        query: 'caio',
+      );
+
+      expect(summary.withoutVan, [caioWithoutVan, brunoWithoutVan]);
+      expect(summary.visibleStudents, [uninvitedLaura]);
+      expect(searched.withoutVan, [caioWithoutVan]);
+    });
+
+    test('the family filter does not hide them', () {
+      final summary = summarizeVanStudents(
+        [caioWithoutVan],
+        familyFilter: StudentFamilyFilter.withFamily,
+        disabledShifts: const {},
+        query: '',
+      );
+
+      expect(summary.withoutVan, [caioWithoutVan]);
+    });
+  });
+
   group('filterVanStudents', () {
     test('the family filter splits students with and without family', () {
       final withFamily = filterVanStudents(

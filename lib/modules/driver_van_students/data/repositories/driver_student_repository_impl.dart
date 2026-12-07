@@ -14,6 +14,7 @@ const _notFoundCodes = {
   ApiErrorCodes.unlinkedPassengerNotFound,
   ApiErrorCodes.unlinkedPassengerSchoolNotFound,
   ApiErrorCodes.driverStudentVehicleNotFound,
+  ApiErrorCodes.driverStudentNotFound,
   ApiErrorCodes.familyInviteNotFound,
   ApiErrorCodes.familyInviteDependentNotFound,
   ApiErrorCodes.schoolNotFound,
@@ -24,6 +25,7 @@ const _notFoundCodes = {
 
 const _rejectedCodes = {
   ApiErrorCodes.unlinkedPassengerVehicleNotOwned,
+  ApiErrorCodes.driverStudentVehicleAlreadySet,
   ApiErrorCodes.unlinkedPassengerFieldNull,
   ApiErrorCodes.unlinkedPassengerNameRequired,
   ApiErrorCodes.familyInviteAlreadyLinked,
@@ -74,6 +76,16 @@ class DriverStudentRepositoryImpl implements DriverStudentRepository {
   ) {
     return guardDriverStudentCall(
       () => remote.dismissFamilyMatch(studentToken),
+    );
+  }
+
+  @override
+  Future<Result<DriverStudentFailure, void>> assignVan(
+    String studentToken,
+    String vehicleToken,
+  ) {
+    return guardDriverStudentCall(
+      () => remote.assignVan(studentToken, vehicleToken),
     );
   }
 

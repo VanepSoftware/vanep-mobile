@@ -11,6 +11,7 @@ import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/student_source.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_state.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/formatters/van_student_labels.dart';
@@ -40,6 +41,9 @@ class VanStudentsPage extends StatelessWidget {
   String noticeTextOf(AppLocalizations l10n, VanStudentsNotice notice) {
     return switch (notice) {
       VanStudentsMergedNotice(:final studentName) => l10n.vanStudentsMerged(
+        studentName,
+      ),
+      VanStudentsAssignedNotice(:final studentName) => l10n.vanStudentsAssigned(
         studentName,
       ),
       VanStudentsDismissedNotice() => l10n.vanStudentsDismissed,
@@ -117,11 +121,27 @@ class VanStudentsPage extends StatelessWidget {
             body: VanStudentsBody(
               clock: clock,
               onConfirmFamily: (student) => confirmFamily(context, student),
+              onPutInThisVan: (student) => putInThisVan(context, student),
             ),
           );
         },
       ),
     );
+  }
+
+  Future<void> putInThisVan(BuildContext context, DriverStudent student) async {
+    final l10n = AppLocalizations.of(context)!;
+    final cubit = context.read<VanStudentsCubit>();
+    final confirmed = await showVanepConfirmDialog(
+      context: context,
+      title: l10n.vanStudentsPutDialogTitle(student.name),
+      message: student.source == StudentSource.contractItem
+          ? l10n.vanStudentsPutDialogContract
+          : l10n.vanStudentsPutDialogPassenger,
+      confirmLabel: l10n.vanStudentsPutDialogConfirm,
+      cancelLabel: l10n.vanStudentsPutDialogCancel,
+    );
+    if (confirmed && context.mounted) await cubit.assignToThisVan(student);
   }
 
   Future<void> confirmFamily(
@@ -155,11 +175,13 @@ class VanStudentsBody extends StatelessWidget {
   const VanStudentsBody({
     required this.clock,
     required this.onConfirmFamily,
+    required this.onPutInThisVan,
     super.key,
   });
 
   final DateTime Function() clock;
   final ValueChanged<DriverStudent> onConfirmFamily;
+  final ValueChanged<DriverStudent> onPutInThisVan;
 
   @override
   Widget build(BuildContext context) {
@@ -184,6 +206,7 @@ class VanStudentsBody extends StatelessWidget {
               state: state,
               now: clock(),
               onConfirmFamily: onConfirmFamily,
+              onPutInThisVan: onPutInThisVan,
             ),
           ),
         };
@@ -197,12 +220,14 @@ class VanStudentsContent extends StatelessWidget {
     required this.state,
     required this.now,
     required this.onConfirmFamily,
+    required this.onPutInThisVan,
     super.key,
   });
 
   final VanStudentsState state;
   final DateTime now;
   final ValueChanged<DriverStudent> onConfirmFamily;
+  final ValueChanged<DriverStudent> onPutInThisVan;
 
   @override
   Widget build(BuildContext context) {
@@ -212,11 +237,21 @@ class VanStudentsContent extends StatelessWidget {
     final pendingMatch = state.pendingMatch;
     final match = pendingMatch?.familyMatch;
     final visible = state.visibleStudents;
+    final withoutVan = state.withoutVan;
     final shifts = state.shifts;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
       children: [
+        if (withoutVan.isNotEmpty) ...[
+          VanStudentsWithoutVanCard(
+            students: withoutVan,
+            now: now,
+            isBusy: state.isBusy,
+            onPutInThisVan: onPutInThisVan,
+          ),
+          const SizedBox(height: 16),
+        ],
         if (progress.total > 0) ...[
           VanStudentsProgressCard(
             progress: progress,
@@ -249,13 +284,13 @@ class VanStudentsContent extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 16),
-        if (visible.isEmpty)
+        if (visible.isEmpty && withoutVan.isEmpty)
           VanStudentsEmptyMessage(
             text: state.students.isEmpty
                 ? l10n.vanStudentsEmpty
                 : l10n.vanStudentsEmptyFiltered,
           )
-        else
+        else if (visible.isNotEmpty)
           VanStudentsListCard(
             students: visible,
             now: now,

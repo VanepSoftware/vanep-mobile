@@ -4,6 +4,7 @@ import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/family_invite.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/failures/driver_student_failure.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/assign_student_van.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/create_unlinked_passenger.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/dismiss_student_family_match.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/find_parents_group_invite.dart';
@@ -54,6 +55,14 @@ void main() {
       expect(await DismissStudentFamilyMatch(repository)('rafa'), ok);
     },
   );
+
+  test('AssignStudentVan passes the student and the van', () async {
+    const ok = Ok<DriverStudentFailure, void>(null);
+    when(() => repository.assignVan('item-bruno', 'van-1'))
+        .thenAnswer((_) async => ok);
+
+    expect(await AssignStudentVan(repository)('item-bruno', 'van-1'), ok);
+  });
 
   test('CreateUnlinkedPassenger answers the new token', () async {
     final draft = completeDraft();

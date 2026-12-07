@@ -181,6 +181,20 @@ void main() {
       ).called(1);
     });
 
+    test('puts a student in a van', () async {
+      when(() => dio.put<void>(any(), data: any(named: 'data')))
+          .thenAnswer((_) async => okResponse<void>(null));
+
+      await remote.assignVan('item-bruno', 'van-1');
+
+      verify(
+        () => dio.put<void>(
+          'http://10.0.2.2:8080/api/drivers/me/students/item-bruno/vehicle',
+          data: {'vehicleToken': 'van-1'},
+        ),
+      ).called(1);
+    });
+
     test('creates an unlinked passenger and answers its token', () async {
       when(
         () => dio.post<Map<String, dynamic>>(any(), data: any(named: 'data')),
@@ -258,6 +272,39 @@ void main() {
           Err<DriverStudentFailure, void>(failure),
         );
       }
+    });
+
+    test('choosing a van maps a filled contract and a lost student', () async {
+      when(() => remote.assignVan('item-bruno', 'van-1'))
+          .thenAnswer((_) async {});
+      expect(
+        await repository.assignVan('item-bruno', 'van-1'),
+        const Ok<DriverStudentFailure, void>(null),
+      );
+
+      when(() => remote.assignVan('item-bruno', 'van-1')).thenThrow(
+        statusError(
+          409,
+          body: {
+            'code': 'driver_student.vehicle.already_set',
+            'detail': 'Este contrato já tem uma van.',
+          },
+        ),
+      );
+      expect(
+        (await repository.assignVan('item-bruno', 'van-1')).errorOrNull,
+        const DriverStudentRejectedFailure(
+          detail: 'Este contrato já tem uma van.',
+        ),
+      );
+
+      when(
+        () => remote.assignVan('item-bruno', 'van-1'),
+      ).thenThrow(statusError(404, body: {'code': 'driver_student.not_found'}));
+      expect(
+        (await repository.assignVan('item-bruno', 'van-1')).errorOrNull,
+        const DriverStudentNotFoundFailure(),
+      );
     });
 
     test('a rejected registration preserves HTTP 400 detail', () async {

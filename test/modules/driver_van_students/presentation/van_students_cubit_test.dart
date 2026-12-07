@@ -24,15 +24,18 @@ void main() {
   late MockFindParentsGroupInvite findParentsGroupInvite;
   late MockMergeStudentFamily mergeStudentFamily;
   late MockDismissStudentFamilyMatch dismissStudentFamilyMatch;
+  late MockAssignStudentVan assignStudentVan;
 
-  VanStudentsCubit buildCubit() => VanStudentsCubit(
-    vehicleToken: 'van-1',
-    listDriverStudents: listDriverStudents,
-    inviteStudentFamily: inviteStudentFamily,
-    findParentsGroupInvite: findParentsGroupInvite,
-    mergeStudentFamily: mergeStudentFamily,
-    dismissStudentFamilyMatch: dismissStudentFamilyMatch,
-  );
+  VanStudentsCubit buildCubit({String? vehicleToken = 'van-1'}) =>
+      VanStudentsCubit(
+        vehicleToken: vehicleToken,
+        assignStudentVan: assignStudentVan,
+        listDriverStudents: listDriverStudents,
+        inviteStudentFamily: inviteStudentFamily,
+        findParentsGroupInvite: findParentsGroupInvite,
+        mergeStudentFamily: mergeStudentFamily,
+        dismissStudentFamilyMatch: dismissStudentFamilyMatch,
+      );
 
   void answerStudents(List<DriverStudent> students) {
     when(() => listDriverStudents(vehicleToken: 'van-1'))
@@ -50,6 +53,7 @@ void main() {
     findParentsGroupInvite = MockFindParentsGroupInvite();
     mergeStudentFamily = MockMergeStudentFamily();
     dismissStudentFamilyMatch = MockDismissStudentFamilyMatch();
+    assignStudentVan = MockAssignStudentVan();
     answerStudents(vanStudents);
   });
 
@@ -213,6 +217,57 @@ void main() {
       loaded.copyWith(busyStudentToken: 'student-rafael'),
       loaded.copyWith(notice: const VanStudentsDismissedNotice()),
     ],
+  );
+
+  blocTest<VanStudentsCubit, VanStudentsState>(
+    'putting a student in this van announces it and reloads',
+    setUp: () =>
+        when(() => assignStudentVan('student-caio', 'van-1'))
+            .thenAnswer((_) async => const Ok(null)),
+    build: buildCubit,
+    seed: () => loaded,
+    act: (cubit) => cubit.assignToThisVan(caioWithoutVan),
+    expect: () => [
+      loaded.copyWith(busyStudentToken: 'student-caio'),
+      loaded.copyWith(
+        notice: const VanStudentsAssignedNotice(studentName: 'Caio Nunes'),
+      ),
+    ],
+    verify: (_) =>
+        verify(() => listDriverStudents(vehicleToken: 'van-1')).called(1),
+  );
+
+  blocTest<VanStudentsCubit, VanStudentsState>(
+    'a refused choice shows the failure and reloads',
+    setUp: () => when(() => assignStudentVan('item-bruno', 'van-1')).thenAnswer(
+      (_) async => const Err(
+        DriverStudentRejectedFailure(detail: 'Este contrato já tem uma van.'),
+      ),
+    ),
+    build: buildCubit,
+    seed: () => loaded,
+    act: (cubit) => cubit.assignToThisVan(brunoWithoutVan),
+    expect: () => [
+      loaded.copyWith(busyStudentToken: 'item-bruno'),
+      loaded.copyWith(
+        notice: const VanStudentsActionFailedNotice(
+          failure: DriverStudentRejectedFailure(
+            detail: 'Este contrato já tem uma van.',
+          ),
+        ),
+      ),
+    ],
+    verify: (_) =>
+        verify(() => listDriverStudents(vehicleToken: 'van-1')).called(1),
+  );
+
+  blocTest<VanStudentsCubit, VanStudentsState>(
+    'without a van on the page nothing is chosen',
+    build: () => buildCubit(vehicleToken: null),
+    seed: () => loaded,
+    act: (cubit) => cubit.assignToThisVan(caioWithoutVan),
+    expect: () => <VanStudentsState>[],
+    verify: (_) => verifyNever(() => assignStudentVan(any(), any())),
   );
 
   blocTest<VanStudentsCubit, VanStudentsState>(

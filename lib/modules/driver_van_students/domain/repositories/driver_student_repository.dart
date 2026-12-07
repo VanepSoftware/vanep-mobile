@@ -21,6 +21,11 @@ abstract class DriverStudentRepository {
     String studentToken,
   );
 
+  Future<Result<DriverStudentFailure, void>> assignVan(
+    String studentToken,
+    String vehicleToken,
+  );
+
   Future<Result<DriverStudentFailure, String>> createUnlinkedPassenger(
     UnlinkedPassengerDraft draft,
   );

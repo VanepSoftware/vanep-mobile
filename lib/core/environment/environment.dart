@@ -193,6 +193,9 @@ class Environment {
 
   String get driverStudentsEndpoint => '$driversMeEndpoint/students';
 
+  String driverStudentVehicleEndpoint(String studentToken) =>
+      '$driverStudentsEndpoint/${Uri.encodeComponent(studentToken)}/vehicle';
+
   String get driverInviteLinkEndpoint => '$driversMeEndpoint/invite-link';
 
   String get driverUnlinkedPassengersEndpoint =>

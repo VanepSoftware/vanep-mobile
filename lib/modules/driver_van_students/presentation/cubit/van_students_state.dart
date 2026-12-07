@@ -23,6 +23,15 @@ final class VanStudentsMergedNotice extends VanStudentsNotice {
   List<Object?> get props => [studentName];
 }
 
+final class VanStudentsAssignedNotice extends VanStudentsNotice {
+  const VanStudentsAssignedNotice({required this.studentName});
+
+  final String studentName;
+
+  @override
+  List<Object?> get props => [studentName];
+}
+
 final class VanStudentsDismissedNotice extends VanStudentsNotice {
   const VanStudentsDismissedNotice();
 }
@@ -83,6 +92,8 @@ class VanStudentsState extends Equatable {
   Set<OperationShift> get enabledShifts => summary.enabledShifts;
 
   List<DriverStudent> get visibleStudents => summary.visibleStudents;
+
+  List<DriverStudent> get withoutVan => summary.withoutVan;
 
   Map<StudentFamilyFilter, int> get counts => summary.counts;
 

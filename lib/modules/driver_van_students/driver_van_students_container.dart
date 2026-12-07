@@ -9,6 +9,7 @@ import 'package:vanep_mobile/core/places/school_place_types.dart';
 import 'package:vanep_mobile/modules/driver_van_students/data/datasources/driver_student_remote_datasource.dart';
 import 'package:vanep_mobile/modules/driver_van_students/data/repositories/driver_student_repository_impl.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/repositories/driver_student_repository.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/assign_student_van.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/create_unlinked_passenger.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/dismiss_student_family_match.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/find_parents_group_invite.dart';
@@ -50,6 +51,9 @@ void registerDriverVanStudentsDependencies(GetIt getIt) {
     ..registerFactory<DismissStudentFamilyMatch>(
       () => DismissStudentFamilyMatch(getIt<DriverStudentRepository>()),
     )
+    ..registerFactory<AssignStudentVan>(
+      () => AssignStudentVan(getIt<DriverStudentRepository>()),
+    )
     ..registerFactory<CreateUnlinkedPassenger>(
       () => CreateUnlinkedPassenger(getIt<DriverStudentRepository>()),
     )
@@ -61,6 +65,7 @@ void registerDriverVanStudentsDependencies(GetIt getIt) {
         findParentsGroupInvite: getIt<FindParentsGroupInvite>(),
         mergeStudentFamily: getIt<MergeStudentFamily>(),
         dismissStudentFamilyMatch: getIt<DismissStudentFamilyMatch>(),
+        assignStudentVan: getIt<AssignStudentVan>(),
       ),
     )
     ..registerFactoryParam<UnlinkedPassengerFormCubit, String?, void>(

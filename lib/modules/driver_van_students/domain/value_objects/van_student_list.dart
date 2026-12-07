@@ -62,6 +62,7 @@ class VanStudentSummary extends Equatable {
     required this.shifts,
     required this.enabledShifts,
     required this.visibleStudents,
+    required this.withoutVan,
     required this.counts,
     required this.progress,
     required this.pendingMatch,
@@ -70,6 +71,9 @@ class VanStudentSummary extends Equatable {
   final List<OperationShift> shifts;
   final Set<OperationShift> enabledShifts;
   final List<DriverStudent> visibleStudents;
+
+  /// Students with no van yet: they count in every van until the driver puts them in one.
+  final List<DriverStudent> withoutVan;
   final Map<StudentFamilyFilter, int> counts;
   final FamilyProgress progress;
   final DriverStudent? pendingMatch;
@@ -79,6 +83,7 @@ class VanStudentSummary extends Equatable {
     shifts,
     enabledShifts,
     visibleStudents,
+    withoutVan,
     counts,
     progress,
     pendingMatch,
@@ -95,6 +100,7 @@ VanStudentSummary summarizeVanStudents(
   final enabledShifts = enabledShiftsOf(shifts, disabledShifts);
   final counts = {for (final filter in StudentFamilyFilter.values) filter: 0};
   final visibleStudents = <DriverStudent>[];
+  final withoutVan = <DriverStudent>[];
   for (final student in students) {
     if (!isInEnabledShifts(student, enabledShifts)) continue;
     if (!matchesStudentSearch(student, query)) continue;
@@ -103,7 +109,9 @@ VanStudentSummary summarizeVanStudents(
         counts[filter] = counts[filter]! + 1;
       }
     }
-    if (familyFilter.includes(student.familyStatus)) {
+    if (student.vehicleToken == null) {
+      withoutVan.add(student);
+    } else if (familyFilter.includes(student.familyStatus)) {
       visibleStudents.add(student);
     }
   }
@@ -111,6 +119,7 @@ VanStudentSummary summarizeVanStudents(
     shifts: shifts,
     enabledShifts: enabledShifts,
     visibleStudents: visibleStudents,
+    withoutVan: withoutVan,
     counts: counts,
     progress: familyProgressOf(students),
     pendingMatch: firstPendingMatch(students),

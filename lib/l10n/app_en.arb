@@ -2638,6 +2638,36 @@
     }
   },
   "vanStudentsDismissed": "Suggestion dismissed.",
+  "vanStudentsWithoutVanTitle": "No van ({count})",
+  "@vanStudentsWithoutVanTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vanStudentsWithoutVanHint": "These students have no van yet and count in the seats of all your vans. Put each one in the van they ride.",
+  "vanStudentsPutInThisVan": "Put in this van",
+  "vanStudentsPutDialogTitle": "Put {studentName} in this van?",
+  "@vanStudentsPutDialogTitle": {
+    "placeholders": {
+      "studentName": {
+        "type": "String"
+      }
+    }
+  },
+  "vanStudentsPutDialogPassenger": "They will count only in this van's seats.",
+  "vanStudentsPutDialogContract": "The van applies to the whole contract and cannot be changed later.",
+  "vanStudentsPutDialogConfirm": "Put",
+  "vanStudentsPutDialogCancel": "Cancel",
+  "vanStudentsAssigned": "{studentName} is now in this van.",
+  "@vanStudentsAssigned": {
+    "placeholders": {
+      "studentName": {
+        "type": "String"
+      }
+    }
+  },
   "vanStudentsActionError": "Could not finish. Please try again.",
   "vanStudentsNetworkError": "No connection. Please try again.",
   "unlinkedPassengerFormTitle": "Add student",

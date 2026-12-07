@@ -4,6 +4,7 @@ import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/failures/driver_student_failure.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/assign_student_van.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/dismiss_student_family_match.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/find_parents_group_invite.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/invite_student_family.dart';
@@ -21,6 +22,7 @@ class VanStudentsCubit extends Cubit<VanStudentsState> {
     required this.findParentsGroupInvite,
     required this.mergeStudentFamily,
     required this.dismissStudentFamilyMatch,
+    required this.assignStudentVan,
   }) : super(VanStudentsState());
 
   final String? vehicleToken;
@@ -29,6 +31,7 @@ class VanStudentsCubit extends Cubit<VanStudentsState> {
   final FindParentsGroupInvite findParentsGroupInvite;
   final MergeStudentFamily mergeStudentFamily;
   final DismissStudentFamilyMatch dismissStudentFamilyMatch;
+  final AssignStudentVan assignStudentVan;
   int refreshGeneration = 0;
 
   Future<void> load() async {
@@ -157,6 +160,26 @@ class VanStudentsCubit extends Cubit<VanStudentsState> {
         emitActionFailure(error);
         await refresh();
     }
+  }
+
+  Future<void> assignToThisVan(DriverStudent student) async {
+    final van = vehicleToken;
+    if (state.busyStudentToken != null || van == null) return;
+    emit(state.copyWith(busyStudentToken: student.token));
+    final result = await assignStudentVan(student.token, van);
+    if (isClosed) return;
+    switch (result) {
+      case Ok():
+        emit(
+          state.copyWith(
+            clearBusyStudent: true,
+            notice: VanStudentsAssignedNotice(studentName: student.name),
+          ),
+        );
+      case Err(:final error):
+        emitActionFailure(error);
+    }
+    await refresh();
   }
 
   void emitActionFailure(DriverStudentFailure failure) {

@@ -54,6 +54,7 @@ DriverStudentDto studentFixture({
   DateTime? invitedAt,
   FamilyMatchDto? familyMatch,
   String? dependentToken,
+  String? vehicleToken = 'van-1',
 }) {
   return DriverStudentDto(
     token: token,
@@ -66,6 +67,7 @@ DriverStudentDto studentFixture({
     invitedAt: invitedAt,
     familyMatch: familyMatch,
     dependentToken: dependentToken,
+    vehicleToken: vehicleToken,
   );
 }
 
@@ -100,6 +102,22 @@ final afternoonMiguel = studentFixture(
   name: 'Miguel Rocha',
   schoolShift: SchoolShift.afternoon,
   slots: const [mondayAfternoonReturn],
+);
+
+final caioWithoutVan = studentFixture(
+  token: 'student-caio',
+  name: 'Caio Nunes',
+  vehicleToken: null,
+);
+
+final brunoWithoutVan = studentFixture(
+  token: 'item-bruno',
+  name: 'Bruno Costa',
+  source: StudentSource.contractItem,
+  familyStatus: FamilyStatus.withFamily,
+  schoolShift: null,
+  dependentToken: 'dep-bruno',
+  vehicleToken: null,
 );
 
 final vanStudents = [

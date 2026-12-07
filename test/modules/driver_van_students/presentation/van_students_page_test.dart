@@ -32,6 +32,7 @@ void main() {
     when(() => cubit.mergeFamily(any())).thenAnswer((_) async {});
     when(() => cubit.dismissFamilyMatch(any())).thenAnswer((_) async {});
     when(() => cubit.shareParentsGroupLink()).thenAnswer((_) async {});
+    when(() => cubit.assignToThisVan(any())).thenAnswer((_) async {});
   });
 
   setUpAll(() => registerFallbackValue(uninvitedLaura));
@@ -72,6 +73,80 @@ void main() {
     expect(find.text('Família entrou · confirmar'), findsOneWidget);
     expect(find.text('Convidar'), findsNWidgets(2));
     expect(find.text('Reenviar'), findsOneWidget);
+  });
+
+  testWidgets('students without a van are set apart and put in this van', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      VanStudentsState(
+        status: VanStudentsStatus.loaded,
+        students: [uninvitedLaura, caioWithoutVan],
+      ),
+    );
+
+    expect(find.text('Sem van (1)'), findsOneWidget);
+    expect(find.text('Caio Nunes'), findsOneWidget);
+
+    await tester.tap(find.text('Colocar nesta van'));
+    await tester.pumpAndSettle();
+    expect(find.text('Colocar Caio Nunes nesta van?'), findsOneWidget);
+    expect(find.text('Passa a contar só nas vagas desta van.'), findsOneWidget);
+    await tester.tap(find.text('Colocar'));
+    await tester.pumpAndSettle();
+
+    verify(() => cubit.assignToThisVan(caioWithoutVan)).called(1);
+  });
+
+  testWidgets('a contract student is warned and cancelling keeps it out', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      VanStudentsState(
+        status: VanStudentsStatus.loaded,
+        students: [brunoWithoutVan],
+      ),
+    );
+
+    await tester.tap(find.text('Colocar nesta van'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'A van vale para o contrato inteiro e não poderá ser trocada depois.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+
+    verifyNever(() => cubit.assignToThisVan(any()));
+  });
+
+  testWidgets('no card when every student has a van', (tester) async {
+    await pumpPage(tester, loadedState);
+
+    expect(find.textContaining('Sem van'), findsNothing);
+  });
+
+  testWidgets('the notice of a student put in the van is shown', (
+    tester,
+  ) async {
+    whenListen(
+      cubit,
+      Stream.value(
+        loadedState.copyWith(
+          notice: const VanStudentsAssignedNotice(studentName: 'Caio Nunes'),
+        ),
+      ),
+      initialState: loadedState,
+    );
+    when(() => cubit.clearNotice()).thenReturn(null);
+    await pumpPage(tester, loadedState);
+    await tester.pump();
+
+    expect(find.text('Caio Nunes agora está nesta van.'), findsOneWidget);
   });
 
   testWidgets('tapping invite calls the cubit with the student', (

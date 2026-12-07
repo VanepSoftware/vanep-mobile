@@ -161,6 +161,9 @@ abstract final class ApiErrorCodes {
   // Alunos do motorista / passageiros avulsos / família
   static const driverStudentVehicleNotFound =
       'driver_student.vehicle.not_found';
+  static const driverStudentNotFound = 'driver_student.not_found';
+  static const driverStudentVehicleAlreadySet =
+      'driver_student.vehicle.already_set';
   static const unlinkedPassengerNotFound = 'unlinked_passenger.not_found';
   static const unlinkedPassengerSchoolNotFound =
       'unlinked_passenger.school.not_found';

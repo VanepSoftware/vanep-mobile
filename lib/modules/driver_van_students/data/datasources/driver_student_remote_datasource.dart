@@ -52,6 +52,13 @@ class DriverStudentRemoteDataSource {
     );
   }
 
+  Future<void> assignVan(String studentToken, String vehicleToken) async {
+    await dio.put<void>(
+      environment.driverStudentVehicleEndpoint(studentToken),
+      data: {'vehicleToken': vehicleToken},
+    );
+  }
+
   Future<String> createUnlinkedPassenger(UnlinkedPassengerDraft draft) async {
     final response = await dio.post<Map<String, dynamic>>(
       environment.driverUnlinkedPassengersEndpoint,
