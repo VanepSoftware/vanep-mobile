@@ -33,6 +33,7 @@ enum AccountField {
 enum AccountFieldIssue {
   required,
   invalid,
+  emailPlusNotAllowed,
   tooShort,
   missingUppercase,
   missingSpecialCharacter,

@@ -37,6 +37,7 @@ void main() {
     contractToken: 'c1',
     findContract: findContract,
     findContractSummary: findSummary,
+    findSignatureLink: MockFindSignatureLink(),
   );
 
   // Answers each contract read in turn, repeating the last one.

@@ -46,6 +46,7 @@ Map<String, Object?> contractJson({
         'aa3c24bb5956daf10fd8edb9fe1a75608a16549d86eb8fa7c4c974b61b23d209',
     'generatedAt': '2026-11-28T07:54:45.996817Z',
   },
+  Map<String, Object?>? signature = awaitingClientSignatureJson,
 }) {
   return {
     'token': token,
@@ -65,10 +66,65 @@ Map<String, Object?> contractJson({
     'dueDay': 5,
     'items': items ?? [contractItemJson()],
     'document': document,
+    'signature': signature,
     'createdAt': '2026-11-28T07:54:45.990618Z',
     'updatedAt': '2026-11-28T07:54:45.990618Z',
   };
 }
+
+// Shaped like ContractSignatureResponseDTO of the back (VAN-32/7).
+const awaitingClientSignatureJson = <String, Object?>{
+  'status': 'AWAITING_CLIENT',
+  'sendFailureCode': null,
+  'sentAt': '2026-12-03T13:10:02.418Z',
+  'clientSignedAt': null,
+  'driverSignedAt': null,
+  'deadlineAt': '2026-12-05T13:10:02.418Z',
+  'signedPdfSha256': null,
+  'cancelReason': null,
+  'refusalReason': null,
+  'refusalNote': null,
+};
+
+const signedSignatureJson = <String, Object?>{
+  'status': 'SIGNED',
+  'sendFailureCode': null,
+  'sentAt': '2026-12-03T13:10:02.418Z',
+  'clientSignedAt': '2026-12-03T18:10:44.120Z',
+  'driverSignedAt': '2026-12-04T11:42:09.731Z',
+  'deadlineAt': null,
+  'signedPdfSha256':
+      '5f1d3c0e9b8a4b7f2c6d1e0a9f8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b',
+  'cancelReason': null,
+  'refusalReason': null,
+  'refusalNote': null,
+};
+
+const sendFailedInvalidEmailSignatureJson = <String, Object?>{
+  'status': 'SEND_FAILED',
+  'sendFailureCode': 'INVALID_SIGNER_EMAIL',
+  'sentAt': null,
+  'clientSignedAt': null,
+  'driverSignedAt': null,
+  'deadlineAt': null,
+  'signedPdfSha256': null,
+  'cancelReason': null,
+  'refusalReason': null,
+  'refusalNote': null,
+};
+
+const sendFailedGenericSignatureJson = <String, Object?>{
+  'status': 'SEND_FAILED',
+  'sendFailureCode': null,
+  'sentAt': null,
+  'clientSignedAt': null,
+  'driverSignedAt': null,
+  'deadlineAt': null,
+  'signedPdfSha256': null,
+  'cancelReason': null,
+  'refusalReason': null,
+  'refusalNote': null,
+};
 
 Map<String, Object?> contractSummaryJson({Object? enrollmentFee = 100.0}) {
   return {

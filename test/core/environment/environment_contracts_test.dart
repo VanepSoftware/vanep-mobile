@@ -21,4 +21,19 @@ void main() {
       'https://api.example.com/api/contracts/c1/document',
     );
   });
+
+  test('the signature routes are under the contract token', () {
+    expect(
+      environment.contractSignatureLinkEndpoint('c1'),
+      'https://api.example.com/api/contracts/c1/signature-link',
+    );
+    expect(
+      environment.contractRefuseEndpoint('c1'),
+      'https://api.example.com/api/contracts/c1/refuse',
+    );
+    expect(
+      environment.contractSignedDocumentEndpoint('c1'),
+      'https://api.example.com/api/contracts/c1/document/signed',
+    );
+  });
 }

@@ -145,6 +145,7 @@
   "passwordResetDone": "Password reset! Sign in with your new password.",
   "accountIssueRequired": "Fill in this field.",
   "accountIssueEmailInvalid": "Invalid email.",
+  "accountIssueEmailPlusNotAllowed": "Emails containing \"+\" aren't accepted.",
   "accountIssueDocumentInvalid": "Invalid CPF. Check the numbers entered.",
   "accountIssueNumberInvalid": "Enter a valid number.",
   "accountIssuePasswordTooShort": "The password must be at least {min} characters long.",
@@ -4267,19 +4268,7 @@
       }
     }
   },
-  "contractNamedLine": "{name}: {value}",
-  "@contractNamedLine": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "value": {
-        "type": "String"
-      }
-    }
-  },
   "contractBoardingTitle": "Pickup",
-  "contractRowAddress": "Address",
   "contractPartiesTitle": "Parties",
   "contractPartyClient": "Guardian",
   "contractPartyDriver": "Driver",
@@ -4321,12 +4310,8 @@
   "contractReviewAgree": "I have read and agree to the terms of the contract, including the highlighted clauses.",
   "contractReviewAgreeLink": "highlighted clauses",
   "contractReviewHint": "Read the contract to the end to enable signing.",
-  "contractSign": "Sign contract",
   "contractPartyDriverYou": "Driver · you",
-  "contractBoardingFullAddressNote": "The full address only comes with the contract.",
-  "contractClausesRowHint": "What the family reads before signing",
   "contractFullPdfRow": "Full contract PDF",
-  "contractFullPdfRowHint": "Read, download or share",
   "driverProposalsCredentialResend": "{document} · resend",
   "@driverProposalsCredentialResend": {
     "placeholders": {
@@ -4345,5 +4330,487 @@
         "type": "int"
       }
     }
-  }
+  },
+  "deadlineDayAtTime": "{day} at {time}",
+  "@deadlineDayAtTime": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "deadlineHoursLeft": "{hours} h",
+  "@deadlineHoursLeft": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "deadlineUnderOneHour": "< 1 h",
+  "calendarFirstDayOfMonth": "1",
+  "calendarLongDate": "{month} {day}, {year}",
+  "@calendarLongDate": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarWeekdayDayAndMonth": "{weekday}, {month} {day}",
+  "@calendarWeekdayDayAndMonth": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignaturesTitle": "Signatures",
+  "contractSignatureYou": "You",
+  "contractSignatureYouSigned": "You signed",
+  "contractSignaturePartySigned": "{name} signed",
+  "@contractSignaturePartySigned": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignatureSignsBy": "Signs by {deadline}",
+  "@contractSignatureSignsBy": {
+    "placeholders": {
+      "deadline": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignatureSignsAfterYou": "Signs after you",
+  "contractSignatureSignsAfter": "Signs after {name}",
+  "@contractSignatureSignsAfter": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignatureConfirming": "Confirming the signature",
+  "contractSignatureYourTurnClientMessage": "Sign by {deadline}. Then the driver signs.",
+  "@contractSignatureYourTurnClientMessage": {
+    "placeholders": {
+      "deadline": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignatureWaitingDriverTitle": "Awaiting the driver",
+  "contractSignatureWaitingDriverMessage": "{name} has until {deadline} to sign.",
+  "@contractSignatureWaitingDriverMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "deadline": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignatureWaitingClientTitle": "Awaiting {name}",
+  "@contractSignatureWaitingClientTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignatureWaitingClientMessage": "{name} has until {deadline} to sign. Then it's your turn.",
+  "@contractSignatureWaitingClientMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "deadline": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignatureWaitingClientNotSent": "{name} signs first. Then it's your turn.",
+  "@contractSignatureWaitingClientNotSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignatureYourTurnDriverTitle": "Your turn to sign",
+  "contractSignatureYourTurnDriverMessage": "Sign by {deadline} to confirm the seat for {students}.",
+  "@contractSignatureYourTurnDriverMessage": {
+    "placeholders": {
+      "deadline": {
+        "type": "String"
+      },
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "contractConfirmingTitle": "Confirming your signature",
+  "contractConfirmingMessage": "It takes a few seconds.",
+  "contractConfirmMissingTitle": "We haven't received your signature yet",
+  "contractConfirmMissingMessage": "If you signed, it will show here in a few minutes. If you closed the page before signing, open it again.",
+  "contractReopenSigning": "Open the signing page again",
+  "contractReopenSigningNote": "Closed the page before signing? Open it again below. The link stays the same until the deadline.",
+  "contractFinishingTitle": "Signatures complete",
+  "contractFinishingMessage": "We're finishing the contract. It usually takes about a minute.",
+  "contractFinishingSlowMessage": "Finalization is taking longer than usual. Pull down to refresh.",
+  "contractFinishingClientNote": "You don't need to do anything. We'll let you know here and by email when the contract is signed.",
+  "contractFinishingDriverNote": "{count, plural, =1{{students} joins your route when the contract is finished. We'll let you know here and by email.} other{{students} join your route when the contract is finished. We'll let you know here and by email.}}",
+  "@contractFinishingDriverNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignedTitle": "Contract signed!",
+  "contractSignedStartTitle": "Transport starts",
+  "contractSignedClientCaption": "Guardian of {students}",
+  "@contractSignedClientCaption": {
+    "placeholders": {
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "contractSignedViewFullContract": "See the full contract",
+  "contractDeadlinePassedTitle": "The signing deadline has passed.",
+  "contractDeadlinePassedMessage": "The contract will be cancelled shortly.",
+  "contractWaitingDriverNote": "If the deadline passes without the driver's signature, the contract is cancelled and you can ask for a new quote.",
+  "contractRefuseEarlyNote": "No seats left? Refuse now: {name} gets notified and won't sign for no reason.",
+  "@contractRefuseEarlyNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractTalkToDriver": "Talk to the driver",
+  "contractSeeVanStudents": "See the van's students",
+  "contractSignedPdfRow": "Signed contract (PDF)",
+  "contractSignedPdfRowHint": "With both signatures and the authenticity record",
+  "contractPdfUnsignedHint": "No signatures yet.",
+  "contractSigningServiceNote": "We open a secure e-signature service. There, confirm your details, sign, and close the page to return to the app.",
+  "contractPreparingTitle": "Preparing the signature",
+  "contractPreparingMessage": "The contract was just generated. Signing will be available in a moment, on this same screen.",
+  "contractPreparingButton": "Preparing the signature…",
+  "contractPreparingSlowTitle": "This is taking longer than usual",
+  "contractPreparingSlowMessage": "When signing is available, you'll also get the link by email.",
+  "contractSigningNoConnection": "No connection. Check your internet and tap Sign again.",
+  "contractSigningRetry": "Retry",
+  "contractSigningNotOpened": "We couldn't open the signing page. Try again.",
+  "contractSigningError": "We couldn't open the signing page right now. Try again in a moment.",
+  "contractAlreadySigned": "You've already signed this contract. We're finishing it; the screen updates by itself.",
+  "contractDriverChatNotFound": "We couldn't find the conversation with the driver.",
+  "proposalAcceptedStepSignatureHoursLeft": "{hoursLeft} left",
+  "@proposalAcceptedStepSignatureHoursLeft": {
+    "placeholders": {
+      "hoursLeft": {
+        "type": "String"
+      }
+    }
+  },
+  "contractReviewSign": "Sign",
+  "contractRefusalSubtitle": "The contract is cancelled, and {name} gets notified with the reason.",
+  "@contractRefusalSubtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractRefusalSubtitleOther": "The contract is cancelled and {name} is notified. Your note is shared only with the Vanep team.",
+  "@contractRefusalSubtitleOther": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractRefusalReasonFoundAnotherTransport": "I found another transport",
+  "contractRefusalReasonNoLongerNeeded": "I no longer need the transport",
+  "contractRefusalReasonDisagreeWithTerms": "I disagree with a term of the contract",
+  "contractRefusalReasonWrongContractData": "The contract has wrong data",
+  "contractRefusalReasonNoSeats": "I have no seats left",
+  "contractRefusalReasonCannotServeRoute": "I can't serve the route or the times",
+  "contractRefusalReasonOther": "Other",
+  "contractRefusalNoteLabel": "Tell us why",
+  "contractRefusalNoteRequired": "Tell us the reason for the refusal.",
+  "contractRefusalNoteTooLong": "Use up to {max} characters.",
+  "@contractRefusalNoteTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "contractRefusalBack": "Back",
+  "contractRefusalRetry": "Try again",
+  "contractRefusalUnavailable": "We couldn't record the refusal right now. Nothing changed in the contract. Try again in a moment.",
+  "contractRefusalNoConnection": "No connection. Check your internet and refresh the contract to see its current status.",
+  "contractRefusalError": "We couldn't confirm the refusal right now. Refresh the contract to see its current status or try again.",
+  "contractRefusalReasonNotAllowed": "This reason isn't available for your role. Choose another reason.",
+  "contractRefusalAlreadySigned": "You've already signed this contract, so it can no longer be refused.",
+  "contractRefusalNotAwaiting": "This contract is no longer awaiting signature. We refreshed the screen.",
+  "contractRefusalDisabled": "Refusing in the app isn't available for this contract.",
+  "contractRefusalNoteCounter": "{count}/{max}",
+  "@contractRefusalNoteCounter": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "contractCancelledTitle": "Contract cancelled",
+  "contractCancelledReasonPartyRefused": "{name} refused the contract",
+  "@contractCancelledReasonPartyRefused": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledReasonYouRefused": "You refused the contract",
+  "contractCancelledReasonSeatTaken": "{count, plural, =1{The seat for {students} has already been taken} other{The seats for {students} have already been taken}}",
+  "@contractCancelledReasonSeatTaken": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledReasonByVanep": "The Vanep team cancelled the contract",
+  "contractCancelledNotValid": "This contract isn't valid for either party.",
+  "contractCancelledNoLongerValid": "This contract is no longer valid for either party.",
+  "contractYourDriver": "Your driver",
+  "contractCancelledSlotTaken": "{count, plural, =1{{students} already has another signed contract for the same days and legs.} other{{students} already have another signed contract for the same days and legs.}}",
+  "@contractCancelledSlotTaken": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledUnknown": "This contract was cancelled",
+  "contractTimelineStepAccepted": "Proposal accepted",
+  "contractTimelineStepYourSignature": "Your signature",
+  "contractTimelineStepDriverSignature": "Driver's signature",
+  "contractTimelineStepClientSignature": "Guardian's signature",
+  "contractCancelledStepYouRefused": "You refused",
+  "contractCancelledStepPartyRefused": "{name} refused",
+  "@contractCancelledStepPartyRefused": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledStepYouMissed": "You didn't sign in time",
+  "contractCancelledStepPartyMissed": "{name} didn't sign in time",
+  "@contractCancelledStepPartyMissed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledStepSlotTaken": "Cancelled: seat already taken",
+  "contractCancelledStepByVanep": "Cancelled by the Vanep team",
+  "contractTimelineStepDoneSemantics": "Done",
+  "contractTimelineStepCurrentSemantics": "Current step",
+  "contractTimelineStepUpcomingSemantics": "Next step",
+  "contractTimelineStepSkippedSemantics": "Not reached",
+  "contractTimelineStepFailedSemantics": "Closed",
+  "contractRowAmount": "Amount",
+  "contractCancelledNextClientOtherRefused": "{count, plural, =1{{students} is free for another driver. Search again and ask for a quote.} other{{students} are free for another driver. Search again and ask for a quote.}}",
+  "@contractCancelledNextClientOtherRefused": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextDriverSeatFree": "{count, plural, =1{The seat for {students} in your van is still free.} other{The seats for {students} in your van are still free.}}",
+  "@contractCancelledNextDriverSeatFree": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextClientYouRefused": "{driver} was notified. If you change your mind, ask for a new quote: they'll put together a new proposal.",
+  "@contractCancelledNextClientYouRefused": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextDriverYouRefused": "{client} was notified with the reason and can look for another driver.",
+  "@contractCancelledNextDriverYouRefused": {
+    "placeholders": {
+      "client": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextDriverYouRefusedOther": "{client} was notified and can look for another driver.",
+  "@contractCancelledNextDriverYouRefusedOther": {
+    "placeholders": {
+      "client": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextClientYourDeadline": "Still want the transport with {driver}? Ask for a new quote: they'll put together a new proposal, and the contract comes again after you accept.",
+  "@contractCancelledNextClientYourDeadline": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextDriverYourDeadline": "{client} was notified too. If they still want the transport, they'll ask for a new quote and you send a new proposal.",
+  "@contractCancelledNextDriverYourDeadline": {
+    "placeholders": {
+      "client": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextClientOtherDeadline": "{count, plural, =1{{students} is free for another driver. If you still want {driver}, ask for a new quote.} other{{students} are free for another driver. If you still want {driver}, ask for a new quote.}}",
+  "@contractCancelledNextClientOtherDeadline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "students": {
+        "type": "String"
+      },
+      "driver": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextDriverOtherDeadline": "{count, plural, =1{The seat for {students} in your van is still free. If {client} still wants the transport, they'll ask for a new quote.} other{The seats for {students} in your van are still free. If {client} still wants the transport, they'll ask for a new quote.}}",
+  "@contractCancelledNextDriverOtherDeadline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "students": {
+        "type": "String"
+      },
+      "client": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextClientSlotTaken": "The other contract for {students} was completed before this one and is the one that applies. It shows in the Vans tab.",
+  "@contractCancelledNextClientSlotTaken": {
+    "placeholders": {
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextDriverSlotTaken": "Another contract for {students} was completed before this one. The seat in your van is still free.",
+  "@contractCancelledNextDriverSlotTaken": {
+    "placeholders": {
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledNextClientVanep": "Questions about the cancellation? The Vanep team explains why and helps you find another driver.",
+  "contractCancelledNextDriverVanep": "{count, plural, =1{Questions about the cancellation? The Vanep team explains why. The seat for {students} in your van is still free.} other{Questions about the cancellation? The Vanep team explains why. The seats for {students} in your van are still free.}}",
+  "@contractCancelledNextDriverVanep": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "contractCancelledSearchDriver": "Find another driver",
+  "contractCancelledSearchDrivers": "Find other drivers",
+  "contractCancelledRequestQuote": "Ask for a new quote",
+  "contractCancelledSeeVans": "See my vans",
+  "contractCancelledSeeNegotiations": "See negotiations",
+  "contractCancelledTalkToVanep": "Talk to the Vanep team",
+  "contractBlockedSendFailedTitle": "Couldn't send for signing",
+  "contractBlockedYourEmailSubtitle": "We need an update to your registered email to release the contract.",
+  "contractBlockedOtherPartyTitle": "Sending for signing paused",
+  "contractBlockedOtherPartySubtitle": "We're waiting for the other party to update their details so we can release the contract.",
+  "contractBlockedTechnicalSubtitle": "We ran into a temporary issue while preparing to send this contract.",
+  "contractBlockedDocumentFailedTitle": "Couldn't generate the contract",
+  "contractBlockedDocumentFailedSubtitle": "We ran into a technical issue while preparing this contract document.",
+  "contractBlockedUnavailableTitle": "Signing unavailable right now",
+  "contractBlockedUnavailableSubtitle": "We're undergoing temporary maintenance. Please try again soon.",
+  "contractBlockedYourEmailBannerTitle": "Update your account email",
+  "contractBlockedYourEmailBannerMessage": "The email used when sending this contract isn't accepted for signing contracts on Vanep. Check or update it in Personal data and contact support to resend.",
+  "contractBlockedOtherPartyBannerTitle": "Wait for signing to be released",
+  "contractBlockedOtherPartyBannerMessage": "As soon as the issue is resolved, we'll send the contract and let you know.",
+  "contractBlockedTechnicalBannerTitle": "The Vanep team has been notified",
+  "contractBlockedTechnicalBannerMessage": "We're already working on it. We'll let you know when signing is available.",
+  "contractBlockedDocumentFailedBannerTitle": "The Vanep team is already working on it",
+  "contractBlockedDocumentFailedBannerMessage": "We'll let you know as soon as the contract is ready to sign.",
+  "contractBlockedHowToResolveTitle": "How to resolve",
+  "contractBlockedProgressTitle": "Progress",
+  "contractBlockedStepUpdateEmail": "Update email in Personal data",
+  "contractBlockedStepContactSupport": "Contact Vanep support",
+  "contractBlockedStepSignContract": "Contract signing",
+  "contractBlockedStepOtherPartyFix": "Other party details update",
+  "contractBlockedStepReleaseSigning": "Releasing signature",
+  "contractBlockedStepPrepareContract": "Contract preparation",
+  "contractBlockedStepContractPrepared": "Contract prepared",
+  "contractBlockedStepAwaitingRelease": "Waiting for signing to be released",
+  "contractBlockedStepFailedSemantics": "Failed",
+  "contractBlockedViewContract": "View contract",
+  "contractBlockedViewPersonalData": "View personal data",
+  "contractBlockedSupport": "Vanep support",
+  "contractBlockedRefreshStatus": "Refresh status"
 }

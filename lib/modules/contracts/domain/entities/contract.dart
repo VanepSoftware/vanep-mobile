@@ -1,4 +1,5 @@
 import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract_signature.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 
@@ -10,6 +11,8 @@ abstract class Contract {
   String get clientName;
 
   String get driverName;
+
+  String get driverToken;
 
   String? get vehicleToken;
 
@@ -30,6 +33,11 @@ abstract class Contract {
   List<ContractItem> get items;
 
   ContractDocumentInfo? get document;
+
+  // Null on a contract created by the admin, which is never signed in the app.
+  ContractSignature? get signature;
+
+  DateTime get createdAt;
 }
 
 abstract class ContractItem {

@@ -16,6 +16,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_sta
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_schedule_table.dart';
@@ -27,6 +28,7 @@ import '../contracts_mocks.dart';
 
 void main() {
   late MockContractDetailCubit cubit;
+  late MockContractSigningCubit signing;
   late List<String> calls;
 
   final contract = TestContract(
@@ -46,6 +48,12 @@ void main() {
 
   setUp(() {
     cubit = MockContractDetailCubit();
+    signing = MockContractSigningCubit();
+    whenListen(
+      signing,
+      const Stream<ContractSigningState>.empty(),
+      initialState: const ContractSigningState(),
+    );
     calls = [];
     when(cubit.load).thenAnswer((_) async {});
     when(cubit.refresh).thenAnswer((_) async {});
@@ -69,16 +77,29 @@ void main() {
     whenListen(cubit, changes, initialState: state);
     await tester.pumpWidget(
       localizedHarness(
-        BlocProvider<ContractDetailCubit>.value(
-          value: cubit,
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<ContractDetailCubit>.value(value: cubit),
+            BlocProvider<ContractSigningCubit>.value(value: signing),
+          ],
           child: ContractDetailPage(
             viewer: viewer,
             actions: ContractDetailActions(
               onOpenClauses: (_) => calls.add('clauses'),
-              onOpenPdf: (contract) => calls.add('pdf ${contract.token}'),
-              onReview: (contract, _, _) =>
-                  calls.add('review ${contract.token}'),
-              onRefuse: () => calls.add('refuse'),
+              onOpenPdf: (contract, _) => calls.add('pdf ${contract.token}'),
+              onReview: (contract, _) => calls.add('review ${contract.token}'),
+              onRefuse: (_) async {
+                calls.add('refuse');
+                return null;
+              },
+              onTalkToDriver: (contract) => calls.add('chat ${contract.token}'),
+              onSeeVanStudents: (contract) =>
+                  calls.add('van ${contract.token}'),
+              onCancelledAction: (contract, action) =>
+                  calls.add('${action.name} ${contract.token}'),
+              onOpenReadOnlyContract: () => calls.add('read_only'),
+              onOpenPersonalData: () => calls.add('personal_data'),
+              onTalkToVanep: () => calls.add('support'),
             ),
           ),
         ),
@@ -138,11 +159,11 @@ void main() {
     await tester.tap(find.text('Cláusulas em destaque'));
     await tester.tap(find.text('Contrato em PDF'));
     await tester.tap(find.text('Revisar e assinar'));
-    await tester.ensureVisible(find.text('Recusar contrato'));
-    await tester.tap(find.text('Recusar contrato'));
     await tester.pump();
 
-    expect(calls, ['clauses', 'pdf c1', 'review c1', 'refuse']);
+    expect(calls, ['clauses', 'pdf c1', 'review c1']);
+    // Without a signature, the contract is never refused in the app.
+    expect(find.text('Recusar contrato'), findsNothing);
   });
 
   testWidgets('a contract without its summary opens without the clauses', (
@@ -231,7 +252,7 @@ void main() {
     expect(calls, isEmpty);
   });
 
-  testWidgets('the driver sees the students, the note and no actions', (
+  testWidgets('the driver sees the student card with the full pickup', (
     tester,
   ) async {
     await pumpDetail(tester, ready(), viewer: ContractViewer.driver);
@@ -239,18 +260,18 @@ void main() {
     expect(find.text('Aguardando Maria assinar'), findsOneWidget);
     expect(find.byIcon(Icons.hourglass_top), findsOneWidget);
     expect(find.byType(VanepNoticeBanner), findsOneWidget);
-    expect(find.text('Alunos'), findsOneWidget);
-    expect(find.text('Pedro Oliveira · Colégio Delta'), findsOneWidget);
+    expect(find.text('Aluno'), findsOneWidget);
+    expect(find.text('Pedro Oliveira'), findsOneWidget);
+    expect(find.text('Colégio Delta · tarde'), findsOneWidget);
+    expect(find.text('Embarque'), findsOneWidget);
+    expect(find.text('Rua das Flores, 123'), findsOneWidget);
+    expect(find.text('Jardins · São Paulo'), findsOneWidget);
     expect(find.byType(ContractScheduleTable), findsOneWidget);
     expect(find.text('Seg'), findsOneWidget);
-    expect(
-      find.text('O endereço completo chega só com o contrato.'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('endereço completo'), findsNothing);
     expect(find.text('Motorista · você'), findsOneWidget);
-    expect(find.text('O que a família lê antes de assinar'), findsOneWidget);
     expect(find.text('Contrato completo em PDF'), findsOneWidget);
-    expect(find.text('Ler, baixar ou compartilhar'), findsOneWidget);
+    expect(find.text('Ler, baixar ou compartilhar'), findsNothing);
     expect(find.text('Revisar e assinar'), findsNothing);
     expect(find.text('Recusar contrato'), findsNothing);
 
@@ -405,15 +426,24 @@ void main() {
             builder: (context) => TextButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => BlocProvider<ContractDetailCubit>.value(
-                    value: cubit,
+                  builder: (_) => MultiBlocProvider(
+                    providers: [
+                      BlocProvider<ContractDetailCubit>.value(value: cubit),
+                      BlocProvider<ContractSigningCubit>.value(value: signing),
+                    ],
                     child: ContractDetailPage(
                       viewer: ContractViewer.client,
                       actions: ContractDetailActions(
                         onOpenClauses: (_) {},
-                        onOpenPdf: (_) {},
-                        onReview: (_, _, _) {},
-                        onRefuse: () {},
+                        onOpenPdf: (_, _) {},
+                        onReview: (_, _) {},
+                        onRefuse: (_) async => null,
+                        onTalkToDriver: (_) {},
+                        onSeeVanStudents: (_) {},
+                        onCancelledAction: (_, _) {},
+                        onOpenReadOnlyContract: () {},
+                        onOpenPersonalData: () {},
+                        onTalkToVanep: () {},
                       ),
                     ),
                   ),
@@ -484,9 +514,15 @@ void main() {
     ContractSummary? opened;
     final actions = ContractDetailActions(
       onOpenClauses: (summary) => opened = summary,
-      onOpenPdf: (_) {},
-      onReview: (_, _, _) {},
-      onRefuse: () {},
+      onOpenPdf: (_, _) {},
+      onReview: (_, _) {},
+      onRefuse: (_) async => null,
+      onTalkToDriver: (_) {},
+      onSeeVanStudents: (_) {},
+      onCancelledAction: (_, _) {},
+      onOpenReadOnlyContract: () {},
+      onOpenPersonalData: () {},
+      onTalkToVanep: () {},
     );
 
     actions.onOpenClauses(summary);

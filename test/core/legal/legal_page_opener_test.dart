@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:vanep_mobile/core/browser/in_app_browser_opener.dart';
 import 'package:vanep_mobile/core/legal/legal_container.dart';
 import 'package:vanep_mobile/core/legal/legal_page.dart';
 import 'package:vanep_mobile/core/legal/legal_page_opener.dart';
@@ -21,10 +22,12 @@ void main() {
   test('a document opens in the in-app browser', () async {
     final launches = <(Uri, LaunchMode)>[];
     final opener = UrlLauncherLegalPageOpener(
-      launch: (url, {mode = LaunchMode.platformDefault}) async {
-        launches.add((url, mode));
-        return true;
-      },
+      browser: InAppBrowserOpener(
+        launch: (url, {mode = LaunchMode.platformDefault}) async {
+          launches.add((url, mode));
+          return true;
+        },
+      ),
     );
 
     final opened = await opener.openLegalPage(LegalPage.termsOfUse);
@@ -35,8 +38,10 @@ void main() {
 
   test('a platform error is reported as not opened', () async {
     final opener = UrlLauncherLegalPageOpener(
-      launch: (url, {mode = LaunchMode.platformDefault}) async =>
-          throw PlatformException(code: 'ACTIVITY_NOT_FOUND'),
+      browser: InAppBrowserOpener(
+        launch: (url, {mode = LaunchMode.platformDefault}) async =>
+            throw PlatformException(code: 'ACTIVITY_NOT_FOUND'),
+      ),
     );
 
     expect(await opener.openLegalPage(LegalPage.privacyPolicy), isFalse);

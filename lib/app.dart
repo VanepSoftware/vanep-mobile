@@ -1,109 +1,100 @@
 import 'dart:async';
 
-import 'package:vanep_mobile/core/formatters/document_type_label.dart';
-import 'package:vanep_mobile/core/media/file_saver.dart';
-import 'package:vanep_mobile/core/share/file_sharer.dart';
-import 'package:vanep_mobile/core/ui/vanep_pdf_view.dart';
-import 'package:vanep_mobile/modules/assistant/presentation/guards/assistant_route_guard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
+import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
+import 'package:vanep_mobile/core/formatters/document_type_label.dart';
+import 'package:vanep_mobile/core/media/file_saver.dart';
 import 'package:vanep_mobile/core/network/api_image_loader.dart';
 import 'package:vanep_mobile/core/network/api_image_provider.dart';
+import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
+import 'package:vanep_mobile/core/share/file_sharer.dart';
+import 'package:vanep_mobile/core/share/text_sharer.dart';
 import 'package:vanep_mobile/core/ui/vanep_brand_splash.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
+import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_intro_gate.dart';
+import 'package:vanep_mobile/core/ui/vanep_pdf_view.dart';
+import 'package:vanep_mobile/core/ui/vanep_sheet.dart';
 import 'package:vanep_mobile/core/ui/vanep_upgrade_wall.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_students_cubit.dart';
+import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_van_selector_cubit.dart';
+import 'package:vanep_mobile/modules/assistant/presentation/guards/assistant_route_guard.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/login_cubit.dart';
+import 'package:vanep_mobile/modules/auth/presentation/cubit/personal_data_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/login_page.dart';
-import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
+import 'package:vanep_mobile/modules/auth/presentation/pages/personal_address_form_page.dart';
+import 'package:vanep_mobile/modules/auth/presentation/pages/personal_data_page.dart';
+import 'package:vanep_mobile/modules/client_home/presentation/cubit/client_home_cubit.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/client_proposals_cubit.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_adjustment_cubit.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_cubit.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_state.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_cubit.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_cubit.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/pages/client_proposals_page.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_accepted_page.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_adjustment_page.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_detail_page.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/pages/quote_request_page.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_decline_sheet.dart';
+import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
+import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
+import 'package:vanep_mobile/modules/contracts/contracts_container.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_pdf_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_review_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_widgets.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_refusal_sheet.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation_message.dart';
-import 'package:vanep_mobile/modules/conversations/presentation/formatters/conversation_labels.dart';
+import 'package:vanep_mobile/modules/conversations/domain/usecases/list_my_conversations.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/chat_cubit.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/conversations_inbox_cubit.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/negotiation_timeline_cubit.dart';
-import 'package:vanep_mobile/modules/client_home/presentation/cubit/client_home_cubit.dart';
-import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/client_proposals_cubit.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_adjustment_cubit.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_cubit.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_state.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_cubit.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/pages/client_proposals_page.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_accepted_page.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_adjustment_page.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_detail_page.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/pages/quote_request_page.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_cubit.dart';
-import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
-import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_wizard_page.dart';
-import 'package:vanep_mobile/modules/auth/presentation/cubit/personal_data_cubit.dart';
-import 'package:vanep_mobile/modules/auth/presentation/pages/personal_address_form_page.dart';
-import 'package:vanep_mobile/modules/auth/presentation/pages/personal_data_page.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_decline_sheet.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
+import 'package:vanep_mobile/modules/conversations/presentation/formatters/conversation_labels.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/pages/chat_page.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependents_cubit.dart';
+import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_wizard_page.dart';
 import 'package:vanep_mobile/modules/driver/presentation/cubit/driver_home_cubit.dart';
-import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
-import 'package:vanep_mobile/modules/drivers/presentation/cubit/driver_profile_cubit.dart';
-import 'package:vanep_mobile/modules/drivers/presentation/cubit/drivers_cubit.dart';
-import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_profile_page.dart';
-import 'package:vanep_mobile/modules/driver_search/presentation/cubit/driver_search_cubit.dart';
-import 'package:vanep_mobile/modules/driver_search/presentation/pages/driver_search_page.dart';
-import 'package:vanep_mobile/modules/driver_professional_data/presentation/cubit/professional_data_cubit.dart';
-import 'package:vanep_mobile/modules/driver_professional_data/presentation/pages/professional_data_page.dart';
-import 'package:vanep_mobile/modules/family_invite/presentation/cubit/family_invite_cubit.dart';
-import 'package:vanep_mobile/modules/family_invite/presentation/pages/family_invite_page.dart';
-import 'package:vanep_mobile/modules/driver_professional_data/presentation/cubit/professional_data_edit_cubit.dart';
-import 'package:vanep_mobile/modules/driver_professional_data/presentation/pages/professional_data_edit_page.dart';
-import 'package:vanep_mobile/modules/driver_documents/presentation/pages/personal_documents_page.dart';
-import 'package:vanep_mobile/modules/driver_documents/presentation/widgets/document_source_sheet.dart';
-import 'package:vanep_mobile/modules/driver_documents/presentation/pages/document_submission_flow_page.dart';
-import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/document_submission_cubit.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/usecases/document_action.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/usecases/document_groups.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/document_file_cubit.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/document_submission_cubit.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/driver_compliance_cubit.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/pages/document_detail_page.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/pages/document_image_page.dart';
-import 'package:vanep_mobile/core/domain/document_type.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/usecases/document_groups.dart';
-import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/driver_compliance_cubit.dart';
-import 'package:vanep_mobile/modules/driver_documents/presentation/widgets/driver_documents_sheet.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/pages/document_submission_flow_page.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/pages/personal_documents_page.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/pages/vehicle_documents_page.dart';
-import 'package:vanep_mobile/modules/driver_service_areas/presentation/cubit/driver_service_areas_cubit.dart';
-import 'package:vanep_mobile/modules/driver_service_areas/presentation/pages/driver_service_areas_page.dart';
-import 'package:vanep_mobile/modules/driver_vans/presentation/cubit/driver_vans_cubit.dart';
-import 'package:vanep_mobile/modules/driver_van_central/presentation/cubit/van_central_cubit.dart';
-import 'package:vanep_mobile/modules/driver_vans/presentation/pages/driver_van_registration_page.dart';
-import 'package:vanep_mobile/modules/driver_vans/presentation/pages/driver_vans_page.dart';
-import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_students_cubit.dart';
-import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_van_selector_cubit.dart';
-import 'package:vanep_mobile/modules/profile/presentation/cubit/profile_summary_cubit.dart';
-import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
-import 'package:vanep_mobile/modules/push_notifications/presentation/cubit/push_navigation_cubit.dart';
-import 'package:vanep_mobile/shell/assistant_shell.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/widgets/document_source_sheet.dart';
+import 'package:vanep_mobile/modules/driver_documents/presentation/widgets/driver_documents_sheet.dart';
+import 'package:vanep_mobile/modules/driver_professional_data/presentation/cubit/professional_data_cubit.dart';
+import 'package:vanep_mobile/modules/driver_professional_data/presentation/cubit/professional_data_edit_cubit.dart';
+import 'package:vanep_mobile/modules/driver_professional_data/presentation/pages/professional_data_edit_page.dart';
+import 'package:vanep_mobile/modules/driver_professional_data/presentation/pages/professional_data_page.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_proposal_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_service_request_cubit.dart';
@@ -117,18 +108,36 @@ import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/proposal_composer_page.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_negotiation_actions.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/request_decline_sheet.dart';
-import 'package:vanep_mobile/modules/settings/domain/value_objects/theme_preference.dart';
-import 'package:vanep_mobile/modules/settings/presentation/cubit/theme_preference_cubit.dart';
-import 'package:vanep_mobile/modules/settings/presentation/mappers/theme_mode_mapper.dart';
-import 'package:vanep_mobile/shell/client_shell.dart';
-import 'package:vanep_mobile/shell/driver_shell.dart';
-import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
-import 'package:vanep_mobile/core/share/text_sharer.dart';
+import 'package:vanep_mobile/modules/driver_search/presentation/cubit/driver_search_cubit.dart';
+import 'package:vanep_mobile/modules/driver_search/presentation/pages/driver_search_page.dart';
+import 'package:vanep_mobile/modules/driver_service_areas/presentation/cubit/driver_service_areas_cubit.dart';
+import 'package:vanep_mobile/modules/driver_service_areas/presentation/pages/driver_service_areas_page.dart';
+import 'package:vanep_mobile/modules/driver_van_central/presentation/cubit/van_central_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/unlinked_passenger_form_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/pages/unlinked_passenger_form_page.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/pages/van_students_page.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
+import 'package:vanep_mobile/modules/driver_vans/domain/usecases/list_my_vans.dart';
+import 'package:vanep_mobile/modules/driver_vans/presentation/cubit/driver_vans_cubit.dart';
+import 'package:vanep_mobile/modules/driver_vans/presentation/pages/driver_van_registration_page.dart';
+import 'package:vanep_mobile/modules/driver_vans/presentation/pages/driver_vans_page.dart';
+import 'package:vanep_mobile/modules/drivers/presentation/cubit/driver_profile_cubit.dart';
+import 'package:vanep_mobile/modules/drivers/presentation/cubit/drivers_cubit.dart';
+import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_profile_page.dart';
+import 'package:vanep_mobile/modules/family_invite/presentation/cubit/family_invite_cubit.dart';
+import 'package:vanep_mobile/modules/family_invite/presentation/pages/family_invite_page.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
+import 'package:vanep_mobile/modules/profile/presentation/cubit/profile_summary_cubit.dart';
+import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
+import 'package:vanep_mobile/modules/push_notifications/presentation/cubit/push_navigation_cubit.dart';
+import 'package:vanep_mobile/modules/settings/domain/value_objects/theme_preference.dart';
+import 'package:vanep_mobile/modules/settings/presentation/cubit/theme_preference_cubit.dart';
+import 'package:vanep_mobile/modules/settings/presentation/mappers/theme_mode_mapper.dart';
+import 'package:vanep_mobile/shell/assistant_shell.dart';
+import 'package:vanep_mobile/shell/client_shell.dart';
+import 'package:vanep_mobile/shell/driver_shell.dart';
 
 class VanepApp extends StatelessWidget {
   const VanepApp({
@@ -585,22 +594,28 @@ Future<void> openProposalAccepted(
           return ProposalAcceptedPage(
             request: request,
             proposal: proposal,
-            onOpenContract: (token) => openContract(pageContext, token),
+            onOpenContract: (token) => replaceWithContract(pageContext, token),
           );
         }
         // The page follows the contract with the same automatic reads as its
         // detail, so the document step moves on once the PDF is ready (D17).
         return BlocProvider<ContractDetailCubit>(
-          create: (_) =>
-              getIt<ContractDetailCubit>(param1: contractToken)..load(),
+          create: (_) => getIt<ContractDetailCubit>(
+            param1: contractToken,
+            param2: canRequestContractSignatureLink(context),
+          )..load(),
           child: ContractDocumentLifecycle(
             child: BlocBuilder<ContractDetailCubit, ContractDetailState>(
               builder: (context, state) => ProposalAcceptedPage(
                 request: request,
                 proposal: proposal,
                 documentStep: acceptedDocumentStepOf(state),
-                onOpenContract: (token) =>
-                    openContractFromAccepted(context, token),
+                signatureHoursLeft: clientSignatureHoursLeftOf(
+                  AppLocalizations.of(context)!,
+                  state.contract,
+                  DateTime.now(),
+                ),
+                onOpenContract: (token) => replaceWithContract(context, token),
               ),
             ),
           ),
@@ -610,15 +625,14 @@ Future<void> openProposalAccepted(
   );
 }
 
-// While the contract detail is on top it does its own reads, so the page
-// below waits, and reads the contract again when it comes back.
-Future<void> openContractFromAccepted(
-  BuildContext context,
-  String contractToken,
-) async {
-  final cubit = context.read<ContractDetailCubit>()..pause();
-  await openContract(context, contractToken);
-  if (!cubit.isClosed) cubit.resume();
+// The acceptance is a step of the way, not a place to come back to: the
+// contract takes its place, and going back leads to where the family started.
+// The route is built from the navigator, which outlives the page it replaces.
+Future<void> replaceWithContract(BuildContext context, String contractToken) {
+  final navigator = Navigator.of(context);
+  return navigator.pushReplacement(
+    contractDetailRoute(navigator.context, contractToken),
+  );
 }
 
 // A contract that could not be read is shown as late: the family is told when
@@ -647,17 +661,95 @@ Future<void> openContract(
   String contractToken, {
   ContractViewer viewer = ContractViewer.client,
 }) {
+  return Navigator.of(context)
+      .push(contractDetailRoute(context, contractToken, viewer: viewer));
+}
+
+Route<void> contractDetailRoute(
+  BuildContext context,
+  String contractToken, {
+  ContractViewer viewer = ContractViewer.client,
+}) {
+  final canRequestLink = canRequestContractSignatureLink(context);
+  return rolePageRoute<void>(
+    context: context,
+    settings: const RouteSettings(name: '/contracts/detail'),
+    builder: (_) => MultiBlocProvider(
+      providers: [
+        BlocProvider<ContractDetailCubit>(
+          create: (_) => getIt<ContractDetailCubit>(
+            param1: contractToken,
+            param2: canRequestLink,
+          )..load(),
+        ),
+        BlocProvider<ContractSigningCubit>(
+          create: (_) => getIt<ContractSigningCubit>(
+            param1: contractToken,
+            param2: canRequestLink,
+          ),
+        ),
+      ],
+      child: Builder(
+        builder: (pageContext) => ContractDetailPage(
+          viewer: viewer,
+          actions: contractDetailActions(pageContext, viewer: viewer),
+        ),
+      ),
+    ),
+  );
+}
+
+ContractDetailActions contractDetailActions(
+  BuildContext context, {
+  ContractViewer viewer = ContractViewer.client,
+}) {
+  return ContractDetailActions(
+    onOpenClauses: (summary) => openContractClauses(context, summary),
+    onOpenPdf: (contract, signedVersion) =>
+        openContractPdf(context, contract, signedVersion: signedVersion),
+    onReview: (contract, summary) => openContractReview(
+      context,
+      contract: contract,
+      summary: summary,
+      viewer: viewer,
+    ),
+    onTalkToDriver: (contract) => openContractDriverChat(context, contract),
+    onSeeVanStudents: (contract) => openContractVanStudents(context, contract),
+    onRefuse: (contract) =>
+        openContractRefusal(context, contract, viewer: viewer),
+    onCancelledAction: (contract, action) =>
+        openContractCancelledAction(context, contract, action),
+    onOpenReadOnlyContract: () => openContractReadOnly(context, viewer: viewer),
+    onOpenPersonalData: () =>
+        openPersonalDataPage(context, const PersonalDataPage()),
+    onTalkToVanep: () => openVanepSupport(
+      context,
+      title: AppLocalizations.of(context)!.contractBlockedSupport,
+    ),
+  );
+}
+
+Future<void> openContractReadOnly(
+  BuildContext context, {
+  required ContractViewer viewer,
+}) {
+  final detail = context.read<ContractDetailCubit>();
   return Navigator.of(context).push(
     rolePageRoute<void>(
       context: context,
-      settings: const RouteSettings(name: '/contracts/detail'),
-      builder: (_) => BlocProvider<ContractDetailCubit>(
-        create: (_) =>
-            getIt<ContractDetailCubit>(param1: contractToken)..load(),
+      settings: const RouteSettings(name: '/contracts/read-only'),
+      builder: (_) => BlocProvider<ContractDetailCubit>.value(
+        value: detail,
         child: Builder(
-          builder: (pageContext) => ContractDetailPage(
+          builder: (pageContext) => ContractReadOnlyPage(
             viewer: viewer,
-            actions: contractDetailActions(pageContext),
+            onOpenClauses: (summary) =>
+                openContractClauses(pageContext, summary),
+            onOpenPdf: (contract, signedVersion) => openContractPdf(
+              pageContext,
+              contract,
+              signedVersion: signedVersion,
+            ),
           ),
         ),
       ),
@@ -665,21 +757,58 @@ Future<void> openContract(
   );
 }
 
-ContractDetailActions contractDetailActions(BuildContext context) {
-  final l10n = AppLocalizations.of(context)!;
-  return ContractDetailActions(
-    onOpenClauses: (summary) => openContractClauses(context, summary),
-    onOpenPdf: (contract) => openContractPdf(context, contract),
-    onReview: (contract, summary, view) => openContractReview(
-      context,
-      contract: contract,
-      summary: summary,
-      view: view,
-    ),
-    onRefuse: () => openComingSoonPage(
-      context,
-      title: l10n.contractRefuse,
-      message: l10n.comingSoon,
+Future<void> openVanepSupport(BuildContext context, {required String title}) {
+  return openComingSoonPage(
+    context,
+    title: title,
+    message: AppLocalizations.of(context)!.comingSoon,
+  );
+}
+
+void openContractCancelledAction(
+  BuildContext context,
+  Contract contract,
+  ContractCancelledAction action,
+) {
+  switch (action) {
+    case ContractCancelledAction.searchDriver ||
+        ContractCancelledAction.searchDrivers:
+      openDriverSearch(context);
+    case ContractCancelledAction.requestQuote:
+      openQuoteRequest(context, contract.driverToken);
+    // Where a contract push leads: the client's Vans tab and the driver's
+    // Propostas tab, from any screen.
+    case ContractCancelledAction.seeVans ||
+        ContractCancelledAction.seeNegotiations:
+      context.read<PushNavigationCubit>().openTarget(
+        const ContractPushTarget(),
+      );
+    case ContractCancelledAction.talkToVanep:
+      openVanepSupport(
+        context,
+        title: AppLocalizations.of(context)!.contractCancelledTalkToVanep,
+      );
+  }
+}
+
+// No drag to close: a drag would close the sheet while the refusal is on its
+// way, and its answer would be lost.
+Future<ContractRefusalOutcome?> openContractRefusal(
+  BuildContext context,
+  Contract contract, {
+  required ContractViewer viewer,
+}) {
+  return showVanepSheet<ContractRefusalOutcome>(
+    context: context,
+    enableDrag: false,
+    builder: (_) => BlocProvider<ContractRefusalCubit>(
+      create: (_) => getIt<ContractRefusalCubit>(param1: contract.token),
+      child: ContractRefusalSheet(
+        viewer: viewer,
+        otherPartyName: viewer == ContractViewer.client
+            ? contract.driverName
+            : contract.clientName,
+      ),
     ),
   );
 }
@@ -697,8 +826,14 @@ Future<void> openContractClauses(
   );
 }
 
-Future<void> openContractPdf(BuildContext context, Contract contract) async {
-  final version = contract.document?.readyVersion;
+// With both signatures the PDF is the signed one, read from its own address
+// and kept by its own version (D10).
+Future<void> openContractPdf(
+  BuildContext context,
+  Contract contract, {
+  String? signedVersion,
+}) async {
+  final version = signedVersion ?? contract.document?.readyVersion;
   if (version == null) return;
   final exit = await Navigator.of(context).push(
     rolePageRoute<ContractDocumentExit>(
@@ -706,6 +841,9 @@ Future<void> openContractPdf(BuildContext context, Contract contract) async {
       settings: const RouteSettings(name: '/contracts/pdf'),
       builder: (_) => BlocProvider<ContractDocumentCubit>(
         create: (_) => getIt<ContractDocumentCubit>(
+          instanceName: signedVersion == null
+              ? null
+              : signedContractDocumentName,
           param1: contract.token,
           param2: version,
         )..load(),
@@ -739,21 +877,26 @@ Future<bool> shareContractPdf(ContractPdf pdf) async {
   }
 }
 
+// The review shares the detail's cubits: the signature it shows and the
+// answer of the link belong to the detail, which the review closes onto (D3).
 Future<void> openContractReview(
   BuildContext context, {
   required Contract contract,
   required ContractSummary summary,
-  required ContractDetailView view,
+  required ContractViewer viewer,
 }) async {
   final version = contract.document?.readyVersion;
   if (version == null) return;
-  final l10n = AppLocalizations.of(context)!;
+  final detail = context.read<ContractDetailCubit>();
+  final signing = context.read<ContractSigningCubit>();
   final exit = await Navigator.of(context).push(
-    rolePageRoute<ContractDocumentExit>(
+    rolePageRoute<Object>(
       context: context,
       settings: const RouteSettings(name: '/contracts/review'),
       builder: (_) => MultiBlocProvider(
         providers: [
+          BlocProvider<ContractDetailCubit>.value(value: detail),
+          BlocProvider<ContractSigningCubit>.value(value: signing),
           BlocProvider<ContractDocumentCubit>(
             create: (_) => getIt<ContractDocumentCubit>(
               param1: contract.token,
@@ -766,20 +909,77 @@ Future<void> openContractReview(
         ],
         child: Builder(
           builder: (pageContext) => ContractReviewPage(
+            viewer: viewer,
             actions: ContractReviewActions(
               onOpenClauses: () => openContractClauses(pageContext, summary),
-              onSign: () => openComingSoonPage(
-                pageContext,
-                title: l10n.contractSign,
-                message: l10n.comingSoon,
-              ),
             ),
           ),
         ),
       ),
     ),
   );
-  if (context.mounted) refreshContractAfter(context, exit);
+  if (exit is ContractDocumentExit && context.mounted) {
+    refreshContractAfter(context, exit);
+  }
+}
+
+final Expando<bool> contractRouteOpening = Expando<bool>();
+
+Future<void> runSingleContractRoute(
+  BuildContext context,
+  Future<void> Function() open,
+) async {
+  final navigator = Navigator.of(context);
+  if (contractRouteOpening[navigator] == true) return;
+  contractRouteOpening[navigator] = true;
+  try {
+    await open();
+  } finally {
+    contractRouteOpening[navigator] = false;
+  }
+}
+
+// The family's chat with the driver is the one of the negotiation; without
+// it, the screen says so (D13).
+Future<void> openContractDriverChat(BuildContext context, Contract contract) {
+  return runSingleContractRoute(context, () async {
+    final result = await getIt<ListMyConversations>()();
+    if (!context.mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final conversations = result.valueOrNull;
+    if (conversations == null) {
+      VanepFeedback.showError(context, l10n.conversationFailureNetwork);
+      return;
+    }
+    final conversation = conversations
+        .where((item) => item.driverToken == contract.driverToken)
+        .firstOrNull;
+    if (conversation == null) {
+      VanepFeedback.showError(context, l10n.contractDriverChatNotFound);
+      return;
+    }
+    await openInboxConversation(
+      context,
+      conversation,
+      viewerSide: ConversationParticipant.client,
+    );
+  });
+}
+
+// The van of the contract, or the list of vans when it is not found (D13).
+Future<void> openContractVanStudents(BuildContext context, Contract contract) {
+  return runSingleContractRoute(context, () async {
+    final vans = (await getIt<ListMyVans>()()).valueOrNull;
+    if (!context.mounted) return;
+    final van = vans
+        ?.where((item) => item.token == contract.vehicleToken)
+        .firstOrNull;
+    if (van == null) {
+      await openDriverVans(context);
+      return;
+    }
+    await openDriverVanStudents(context, van);
+  });
 }
 
 /// [canRequestQuote] is false when the driver looks at their own profile.
@@ -1481,6 +1681,13 @@ class SplashScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return const VanepBrandSplash();
   }
+}
+
+bool canRequestContractSignatureLink(BuildContext context) {
+  final state = context.read<AuthCubit>().state;
+  if (state is! AuthAuthenticated) return false;
+  final type = state.session.profile.type;
+  return type == UserType.client || type == UserType.driver;
 }
 
 MaterialPageRoute<T> rolePageRoute<T>({

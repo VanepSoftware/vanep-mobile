@@ -15,6 +15,51 @@ const pdf = ContractPdf(
 );
 
 void main() {
+  group('the signed document', () {
+    late MockDownloadContractDocument original;
+    late MockDownloadSignedContractDocument signed;
+
+    setUp(() {
+      original = MockDownloadContractDocument();
+      signed = MockDownloadSignedContractDocument();
+    });
+
+    ContractDocumentCubit build() => ContractDocumentCubit(
+      contractToken: 'c1',
+      version: 'sha',
+      downloadContractDocument: original,
+      downloadSignedContractDocument: signed,
+      source: ContractDocumentSource.signed,
+    );
+
+    blocTest<ContractDocumentCubit, ContractDocumentState>(
+      'downloads the signed file of its version',
+      setUp: () =>
+          when(() => signed('c1', version: 'sha'))
+              .thenAnswer((_) async => const Ok(pdf)),
+      build: build,
+      act: (cubit) => cubit.load(),
+      expect: () => const [
+        ContractDocumentState(status: ContractDocumentStatus.loading),
+        ContractDocumentState(status: ContractDocumentStatus.ready, pdf: pdf),
+      ],
+      verify: (_) => verifyZeroInteractions(original),
+    );
+
+    blocTest<ContractDocumentCubit, ContractDocumentState>(
+      'a signed file the back has not finished is not ready',
+      setUp: () => when(() => signed('c1', version: 'sha')).thenAnswer(
+        (_) async => const Err(ContractFailure.signedDocumentNotReady),
+      ),
+      build: build,
+      act: (cubit) => cubit.load(),
+      expect: () => const [
+        ContractDocumentState(status: ContractDocumentStatus.loading),
+        ContractDocumentState(status: ContractDocumentStatus.notReady),
+      ],
+    );
+  });
+
   group('the contract document', () {
     late MockDownloadContractDocument download;
 

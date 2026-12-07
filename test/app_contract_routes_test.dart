@@ -1,38 +1,91 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/app.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
+import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
+import 'package:vanep_mobile/core/places/place_autocomplete_datasource.dart';
+import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/core/share/text_sharer.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
+import 'package:vanep_mobile/modules/auth/presentation/cubit/personal_data_cubit.dart';
+import 'package:vanep_mobile/modules/auth/presentation/cubit/personal_data_state.dart';
+import 'package:vanep_mobile/modules/auth/presentation/pages/personal_data_page.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_cubit.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_accepted_page.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/pages/quote_request_page.dart';
+import 'package:vanep_mobile/modules/contracts/contracts_container.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_send_failure_code.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_pdf_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_review_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_refusal_sheet.dart';
+import 'package:vanep_mobile/modules/conversations/domain/failures/conversation_failure.dart';
+import 'package:vanep_mobile/modules/conversations/domain/usecases/list_my_conversations.dart';
+import 'package:vanep_mobile/modules/conversations/presentation/cubit/chat_cubit.dart';
+import 'package:vanep_mobile/modules/conversations/presentation/cubit/chat_state.dart';
+import 'package:vanep_mobile/modules/conversations/presentation/cubit/negotiation_timeline_cubit.dart';
+import 'package:vanep_mobile/modules/conversations/presentation/cubit/negotiation_timeline_state.dart';
+import 'package:vanep_mobile/modules/conversations/presentation/pages/chat_page.dart';
+import 'package:vanep_mobile/modules/driver_search/presentation/cubit/driver_search_cubit.dart';
+import 'package:vanep_mobile/modules/driver_search/presentation/cubit/driver_search_state.dart';
+import 'package:vanep_mobile/modules/driver_search/presentation/pages/driver_search_page.dart';
+import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_cubit.dart';
+import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_state.dart';
+import 'package:vanep_mobile/modules/driver_van_students/presentation/pages/van_students_page.dart';
+import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
+import 'package:vanep_mobile/modules/driver_vans/domain/failures/driver_van_failure.dart';
+import 'package:vanep_mobile/modules/driver_vans/domain/usecases/list_my_vans.dart';
+import 'package:vanep_mobile/modules/driver_vans/presentation/cubit/driver_vans_cubit.dart';
+import 'package:vanep_mobile/modules/driver_vans/presentation/cubit/driver_vans_state.dart';
+import 'package:vanep_mobile/modules/driver_vans/presentation/pages/driver_vans_page.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
+import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
+import 'package:vanep_mobile/modules/push_notifications/presentation/cubit/push_navigation_cubit.dart';
 
 import 'app_negotiation_routes_test.dart' show negotiationRouteHarness;
-import 'modules/contracts/contracts_fixtures.dart';
 import 'modules/client_proposals/client_proposals_fixtures.dart';
+import 'modules/client_proposals/client_proposals_mocks.dart';
+import 'modules/contracts/contracts_fixtures.dart';
 import 'modules/contracts/contracts_mocks.dart';
+import 'modules/conversations/conversations_fixtures.dart';
+import 'modules/conversations/conversations_mocks.dart';
+import 'modules/driver_van_students/driver_van_students_mocks.dart';
+import 'modules/driver_vans/driver_vans_fixtures.dart';
+import 'modules/driver_vans/driver_vans_mocks.dart';
 import 'modules/negotiations/negotiations_fixtures.dart';
 
 void main() {
   late List<String> openedTokens;
+  late List<bool?> detailCanRequestLink;
+  late List<bool?> signingCanRequestLink;
 
   late MockContractDetailCubit cubit;
 
   setUp(() {
     openedTokens = [];
+    detailCanRequestLink = [];
+    signingCanRequestLink = [];
     cubit = MockContractDetailCubit();
     whenListen(
       cubit,
@@ -49,10 +102,28 @@ void main() {
     );
     when(cubit.load).thenAnswer((_) async {});
     when(cubit.refresh).thenAnswer((_) async {});
-    getIt.registerFactoryParam<ContractDetailCubit, String, void>((token, _) {
-      openedTokens.add(token);
-      return cubit;
-    });
+    getIt
+      ..registerFactoryParam<ContractDetailCubit, String, bool?>((
+        token,
+        canRequestLink,
+      ) {
+        openedTokens.add(token);
+        detailCanRequestLink.add(canRequestLink);
+        return cubit;
+      })
+      ..registerFactoryParam<ContractSigningCubit, String, bool?>((
+        _,
+        canRequestLink,
+      ) {
+        signingCanRequestLink.add(canRequestLink);
+        final signing = MockContractSigningCubit();
+        whenListen(
+          signing,
+          const Stream<ContractSigningState>.empty(),
+          initialState: const ContractSigningState(),
+        );
+        return signing;
+      });
   });
 
   tearDown(getIt.reset);
@@ -116,13 +187,99 @@ void main() {
     expect(find.byType(ContractClausesPage), findsOneWidget);
   });
 
-  testWidgets('refusing is coming soon and changes nothing', (tester) async {
+  testWidgets('refusing opens the sheet of the client', (tester) async {
+    whenListen(
+      cubit,
+      const Stream<ContractDetailState>.empty(),
+      initialState: ContractDetailState(
+        status: ContractDetailStatus.ready,
+        contract: TestContract(
+          token: 'c1',
+          status: ContractStatus.awaitingSignatures,
+          items: const [TestContractItem()],
+          document: const TestContractDocumentInfo(),
+          signature: TestContractSignature(
+            status: SignatureStatus.awaitingClient,
+            deadlineAt: DateTime.now().add(const Duration(hours: 30)),
+          ),
+        ),
+        summary: TestContractSummary(),
+      ),
+    );
+    getIt.registerFactoryParam<ContractRefusalCubit, String, void>(
+      (token, _) => ContractRefusalCubit(
+        contractToken: token,
+        refuseContract: MockRefuseContract(),
+      ),
+    );
     await pumpClientContract(tester);
 
     await tester.tap(find.text('Recusar contrato'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(VanepComingSoonPage), findsOneWidget);
+    expect(find.byType(ContractRefusalSheet), findsOneWidget);
+    expect(find.text('Encontrei outro transporte'), findsOneWidget);
+    expect(
+      find.textContaining('Carlos Alberto Silva recebe o aviso'),
+      findsOneWidget,
+    );
+
+    await tester.drag(
+      find.text('Encontrei outro transporte'),
+      const Offset(0, 600),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ContractRefusalSheet), findsOneWidget);
+  });
+
+  testWidgets('the driver refuses telling the client', (tester) async {
+    whenListen(
+      cubit,
+      const Stream<ContractDetailState>.empty(),
+      initialState: ContractDetailState(
+        status: ContractDetailStatus.ready,
+        contract: TestContract(
+          token: 'c1',
+          status: ContractStatus.awaitingSignatures,
+          items: const [TestContractItem()],
+          document: const TestContractDocumentInfo(),
+          signature: TestContractSignature(
+            status: SignatureStatus.awaitingClient,
+            deadlineAt: DateTime.now().add(const Duration(hours: 30)),
+          ),
+        ),
+        summary: TestContractSummary(),
+      ),
+    );
+    getIt.registerFactoryParam<ContractRefusalCubit, String, void>(
+      (token, _) => ContractRefusalCubit(
+        contractToken: token,
+        refuseContract: MockRefuseContract(),
+      ),
+    );
+    tester.view.physicalSize = const Size(430, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      negotiationRouteHarness(
+        UserType.driver,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () =>
+                openContract(context, 'c1', viewer: ContractViewer.driver),
+            child: const Text('Abrir'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Recusar contrato'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Não tenho mais vaga'), findsOneWidget);
+    expect(find.textContaining('Fernanda Dias recebe o aviso'), findsOneWidget);
   });
 
   group('"Proposta aceita" follows the contract PDF', () {
@@ -160,8 +317,12 @@ void main() {
       cubits = [];
       getIt
         ..unregister<ContractDetailCubit>()
-        ..registerFactoryParam<ContractDetailCubit, String, void>((token, _) {
+        ..registerFactoryParam<ContractDetailCubit, String, bool?>((
+          token,
+          canRequestLink,
+        ) {
           openedTokens.add(token);
+          detailCanRequestLink.add(canRequestLink);
           return cubits.removeAt(0);
         });
     });
@@ -174,14 +335,23 @@ void main() {
         negotiationRouteHarness(
           UserType.client,
           Builder(
+            // The acceptance replaces the proposal, which sits on top of
+            // where the family started.
             builder: (context) => TextButton(
-              onPressed: () => openProposalAccepted(
-                context,
-                testProposalForSiblings,
-                TestProposal(
-                  status: ProposalStatus.accepted,
-                  items: testVersion2.items,
-                  contractToken: 'c1',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (proposalContext) => TextButton(
+                    onPressed: () => openProposalAccepted(
+                      proposalContext,
+                      testProposalForSiblings,
+                      TestProposal(
+                        status: ProposalStatus.accepted,
+                        items: testVersion2.items,
+                        contractToken: 'c1',
+                      ),
+                    ),
+                    child: const Text('Aceitar'),
+                  ),
                 ),
               ),
               child: const Text('Abrir'),
@@ -190,6 +360,8 @@ void main() {
         ),
       );
       await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Aceitar'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
     }
@@ -219,24 +391,27 @@ void main() {
       expect(find.text('Gerando'), findsOneWidget);
     });
 
-    testWidgets('the page waits while the contract detail is on top', (
+    testWidgets('the contract takes the place of the acceptance', (
       tester,
     ) async {
-      final accepted = cubitWith(pending);
-      cubits.addAll([accepted, cubitWith(pending)]);
+      cubits.addAll([cubitWith(pending), cubitWith(pending)]);
       await pumpAccepted(tester);
 
       await tester.tap(find.text('Ver contrato'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      verify(accepted.pause).called(1);
-      verifyNever(accepted.resume);
+      expect(openedTokens, ['c1', 'c1']);
+      expect(find.byType(ContractDetailPage), findsOneWidget);
+      expect(
+        find.byType(ProposalAcceptedPage, skipOffstage: false),
+        findsNothing,
+      );
 
       tester.state<NavigatorState>(find.byType(Navigator).first).pop();
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      verify(accepted.resume).called(1);
-      expect(find.byType(ProposalAcceptedPage), findsOneWidget);
+      expect(find.byType(ProposalAcceptedPage), findsNothing);
+      expect(find.text('Abrir'), findsOneWidget);
     });
 
     test('each state of the contract is a step of the page', () {
@@ -355,4 +530,695 @@ void main() {
     expect(find.text('Motorista · você'), findsOneWidget);
     expect(find.text('Revisar e assinar'), findsNothing);
   });
+
+  group('a signed contract', () {
+    setUp(() {
+      whenListen(
+        cubit,
+        const Stream<ContractDetailState>.empty(),
+        initialState: ContractDetailState(
+          status: ContractDetailStatus.ready,
+          contract: TestContract(
+            token: 'c1',
+            status: ContractStatus.signed,
+            driverToken: 'driver-1',
+            items: const [TestContractItem()],
+            signature: TestContractSignature(
+              status: SignatureStatus.signed,
+              clientSignedAt: DateTime(2026, 12, 3, 15, 10),
+              driverSignedAt: DateTime(2026, 12, 4, 8, 42),
+              signedPdfSha256: 'sha-signed',
+            ),
+          ),
+          summary: TestContractSummary(),
+        ),
+      );
+    });
+
+    testWidgets('its PDF opens the signed file of its version', (tester) async {
+      final original = <String>[];
+      registerDocument(original);
+      final signed = <String>[];
+      final document = MockContractDocumentCubit();
+      whenListen(
+        document,
+        const Stream<ContractDocumentState>.empty(),
+        initialState: const ContractDocumentState(
+          status: ContractDocumentStatus.failed,
+        ),
+      );
+      when(document.load).thenAnswer((_) async {});
+      getIt.registerFactoryParam<ContractDocumentCubit, String, String>((
+        token,
+        version,
+      ) {
+        signed.add('$token $version');
+        return document;
+      }, instanceName: signedContractDocumentName);
+      await pumpClientContract(tester);
+
+      await tester.tap(find.text('Contrato assinado (PDF)'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ContractPdfPage), findsOneWidget);
+      expect(signed, ['c1 sha-signed']);
+      expect(original, isEmpty);
+    });
+
+    testWidgets('"Falar com o motorista" opens the chat with the driver', (
+      tester,
+    ) async {
+      final conversations = MockListMyConversations();
+      when(conversations.call).thenAnswer(
+        (_) async => const Ok([
+          TestConversation(token: 'other', driverToken: 'driver-2'),
+          TestConversation(token: 'chat-1', driverToken: 'driver-1'),
+        ]),
+      );
+      final chat = MockChatCubit();
+      whenListen(
+        chat,
+        const Stream<ChatState>.empty(),
+        initialState: const ChatState(status: ChatStatus.ready),
+      );
+      when(chat.start).thenAnswer((_) async {});
+      final chats = <String>[];
+      final timeline = MockNegotiationTimelineCubit();
+      whenListen(
+        timeline,
+        const Stream<NegotiationTimelineState<ClientServiceRequest>>.empty(),
+        initialState: const NegotiationTimelineState<ClientServiceRequest>(
+          status: NegotiationTimelineStatus.none,
+        ),
+      );
+      when(timeline.load).thenAnswer((_) async {});
+      getIt
+        ..registerFactory<ListMyConversations>(() => conversations)
+        ..registerFactoryParam<ChatCubit, String, void>((token, _) {
+          chats.add(token);
+          return chat;
+        })
+        ..registerFactoryParam<
+          NegotiationTimelineCubit<ClientServiceRequest>,
+          String,
+          void
+        >((_, _) => timeline);
+      await pumpClientContract(tester);
+
+      await tester.tap(find.text('Falar com o motorista'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChatPage<ClientServiceRequest>), findsOneWidget);
+      expect(chats, ['chat-1']);
+    });
+
+    testWidgets('a failed list of chats is a connection error', (tester) async {
+      final conversations = MockListMyConversations();
+      when(conversations.call)
+          .thenAnswer((_) async => const Err(ConversationNetworkFailure()));
+      getIt.registerFactory<ListMyConversations>(() => conversations);
+      await pumpClientContract(tester);
+
+      await tester.tap(find.text('Falar com o motorista'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Sem conexão com o servidor. Tente novamente.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('without the chat, the screen says so', (tester) async {
+      final conversations = MockListMyConversations();
+      when(conversations.call).thenAnswer(
+        (_) async => const Ok([
+          TestConversation(token: 'other', driverToken: 'driver-2'),
+        ]),
+      );
+      getIt.registerFactory<ListMyConversations>(() => conversations);
+      await pumpClientContract(tester);
+
+      await tester.tap(find.text('Falar com o motorista'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ContractDetailPage), findsOneWidget);
+      expect(
+        find.text('Não encontramos a conversa com o motorista.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('ignores a second tap while opening the driver chat', (
+      tester,
+    ) async {
+      final conversations = MockListMyConversations();
+      final pending =
+          Completer<Result<ConversationFailure, List<TestConversation>>>();
+      when(conversations.call).thenAnswer((_) => pending.future);
+      getIt.registerFactory<ListMyConversations>(() => conversations);
+      await pumpClientContract(tester);
+
+      await tester.tap(find.text('Falar com o motorista'));
+      await tester.tap(find.text('Falar com o motorista'));
+      await tester.pump();
+      pending.complete(const Err(ConversationNetworkFailure()));
+      await tester.pumpAndSettle();
+
+      verify(conversations.call).called(1);
+    });
+  });
+
+  testWidgets('the review shares the signing of the detail', (tester) async {
+    whenListen(
+      cubit,
+      const Stream<ContractDetailState>.empty(),
+      initialState: ContractDetailState(
+        status: ContractDetailStatus.ready,
+        contract: TestContract(
+          token: 'c1',
+          status: ContractStatus.awaitingSignatures,
+          items: const [TestContractItem()],
+          signature: TestContractSignature(
+            deadlineAt: DateTime.now().add(const Duration(hours: 40)),
+          ),
+        ),
+        summary: TestContractSummary(),
+      ),
+    );
+    registerDocument([]);
+    await pumpClientContract(tester);
+
+    await tester.tap(find.text('Revisar e assinar'));
+    await tester.pumpAndSettle();
+
+    final review = find.byType(ContractReviewPage);
+    final detailContext = tester.element(
+      find.byType(ContractDetailPage, skipOffstage: false),
+    );
+    expect(
+      BlocProvider.of<ContractSigningCubit>(tester.element(review)),
+      same(BlocProvider.of<ContractSigningCubit>(detailContext)),
+    );
+    expect(
+      BlocProvider.of<ContractDetailCubit>(tester.element(review)),
+      same(cubit),
+    );
+  });
+
+  testWidgets('opening a contract as admin disables signature link requests', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      negotiationRouteHarness(
+        UserType.admin,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => openContract(context, 'c1'),
+            child: const Text('Abrir'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+
+    expect(detailCanRequestLink, [false]);
+    expect(signingCanRequestLink, [false]);
+  });
+  testWidgets(
+    'opening a contract as assistant disables signature link requests',
+    (tester) async {
+      await tester.pumpWidget(
+        negotiationRouteHarness(
+          UserType.assistant,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => openContract(context, 'c1'),
+              child: const Text('Abrir'),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+
+      expect(detailCanRequestLink, [false]);
+      expect(signingCanRequestLink, [false]);
+    },
+  );
+
+  group('the driver', () {
+    late StreamController<ContractSigningState> signingChanges;
+
+    ContractDetailState signedFor({String? vehicleToken}) =>
+        ContractDetailState(
+          status: ContractDetailStatus.ready,
+          contract: TestContract(
+            token: 'c1',
+            status: ContractStatus.signed,
+            vehicleToken: vehicleToken,
+            items: const [TestContractItem()],
+            signature: TestContractSignature(
+              status: SignatureStatus.signed,
+              clientSignedAt: DateTime(2026, 12, 3, 15, 10),
+              driverSignedAt: DateTime(2026, 12, 4, 8, 42),
+              signedPdfSha256: 'sha-signed',
+            ),
+          ),
+          summary: TestContractSummary(),
+        );
+
+    setUp(() {
+      signingChanges = StreamController<ContractSigningState>.broadcast();
+      getIt
+        ..unregister<ContractSigningCubit>()
+        ..registerFactoryParam<ContractSigningCubit, String, bool?>((
+          _,
+          canRequestLink,
+        ) {
+          signingCanRequestLink.add(canRequestLink);
+          final signing = MockContractSigningCubit();
+          whenListen(
+            signing,
+            signingChanges.stream,
+            initialState: const ContractSigningState(),
+          );
+          when(() => signing.isClosed).thenReturn(false);
+          return signing;
+        });
+    });
+
+    tearDown(() => signingChanges.close());
+
+    Future<void> pumpDriverContract(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(430, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        negotiationRouteHarness(
+          UserType.driver,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  openContract(context, 'c1', viewer: ContractViewer.driver),
+              child: const Text('Abrir'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('signs in the same review, and already signed is said', (
+      tester,
+    ) async {
+      whenListen(
+        cubit,
+        const Stream<ContractDetailState>.empty(),
+        initialState: ContractDetailState(
+          status: ContractDetailStatus.ready,
+          contract: TestContract(
+            token: 'c1',
+            status: ContractStatus.awaitingSignatures,
+            items: const [TestContractItem()],
+            signature: TestContractSignature(
+              status: SignatureStatus.awaitingDriver,
+              clientSignedAt: DateTime(2026, 12, 3, 15, 10),
+              deadlineAt: DateTime.now().add(const Duration(hours: 40)),
+            ),
+          ),
+          summary: TestContractSummary(),
+        ),
+      );
+      registerDocument([]);
+      await pumpDriverContract(tester);
+
+      await tester.tap(find.text('Revisar e assinar'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ContractReviewPage), findsOneWidget);
+      expect(find.byType(Checkbox), findsOneWidget);
+
+      signingChanges.add(
+        const ContractSigningState(
+          status: ContractSigningStatus.failed,
+          issue: ContractSigningIssue.alreadySigned,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ContractReviewPage), findsNothing);
+      verify(cubit.refresh).called(1);
+      expect(
+        find.text(
+          'Você já assinou este contrato. Estamos finalizando; a tela se '
+          'atualiza sozinha.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the signed page opens the full contract and closes', (
+      tester,
+    ) async {
+      whenListen(
+        cubit,
+        const Stream<ContractDetailState>.empty(),
+        initialState: signedFor(),
+      );
+      await pumpDriverContract(tester);
+
+      expect(find.text('Contrato assinado!'), findsOneWidget);
+
+      await tester.tap(find.text('Ver contrato completo'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ContractReadOnlyPage), findsOneWidget);
+      expect(find.text('Resumo do contrato'), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Contrato assinado!'), findsOneWidget);
+
+      await tester.tap(find.byType(CloseButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(ContractDetailPage), findsNothing);
+      expect(find.text('Abrir'), findsOneWidget);
+    });
+
+    testWidgets('"Ver alunos da van" opens the students of the van', (
+      tester,
+    ) async {
+      whenListen(
+        cubit,
+        const Stream<ContractDetailState>.empty(),
+        initialState: signedFor(vehicleToken: testVan.token),
+      );
+      final vans = MockListMyVans();
+      when(vans.call).thenAnswer((_) async => const Ok([testVan]));
+      final students = MockVanStudentsCubit();
+      whenListen(
+        students,
+        const Stream<VanStudentsState>.empty(),
+        initialState: VanStudentsState(),
+      );
+      when(students.load).thenAnswer((_) async {});
+      final opened = <String>[];
+      getIt
+        ..registerFactory<ListMyVans>(() => vans)
+        ..registerFactory<TextSharer>(MockTextSharer.new)
+        ..registerFactoryParam<VanStudentsCubit, String, void>((token, _) {
+          opened.add(token);
+          return students;
+        });
+      await pumpDriverContract(tester);
+
+      await tester.tap(find.text('Ver alunos da van'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.byType(VanStudentsPage), findsOneWidget);
+      expect(opened, [testVan.token]);
+    });
+
+    final fallbacks = {
+      'a van not in the list': (
+        signedFor(vehicleToken: 'van-other'),
+        const Ok<DriverVanFailure, List<DriverVan>>([testVan]),
+      ),
+      'a contract without a van': (
+        signedFor(),
+        const Ok<DriverVanFailure, List<DriverVan>>([testVan]),
+      ),
+      'vans that do not load': (
+        signedFor(vehicleToken: testVan.token),
+        const Err<DriverVanFailure, List<DriverVan>>(DriverVanFailure.network),
+      ),
+    };
+    for (final MapEntry(key: name, value: (state, answer))
+        in fallbacks.entries) {
+      testWidgets('$name opens the vans', (tester) async {
+        whenListen(
+          cubit,
+          const Stream<ContractDetailState>.empty(),
+          initialState: state,
+        );
+        final vans = MockListMyVans();
+        when(vans.call).thenAnswer((_) async => answer);
+        final driverVans = MockDriverVansCubit();
+        whenListen(
+          driverVans,
+          const Stream<DriverVansState>.empty(),
+          initialState: const DriverVansState(status: DriverVansStatus.loaded),
+        );
+        when(driverVans.loadVans).thenAnswer((_) async {});
+        final students = <String>[];
+        getIt
+          ..registerFactory<ListMyVans>(() => vans)
+          ..registerFactory<DriverVansCubit>(() => driverVans)
+          ..registerFactoryParam<VanStudentsCubit, String, void>((token, _) {
+            students.add(token);
+            return MockVanStudentsCubit();
+          });
+        await pumpDriverContract(tester);
+
+        await tester.tap(find.text('Ver alunos da van'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(find.byType(DriverVansPage), findsOneWidget);
+        expect(students, isEmpty);
+      });
+    }
+  });
+
+  group('a cancelled contract', () {
+    final contract = TestContract(token: 'c1', driverToken: 'driver-1');
+
+    Future<PushNavigationCubit> act(
+      WidgetTester tester,
+      ContractCancelledAction action, {
+      UserType role = UserType.client,
+    }) async {
+      final push = PushNavigationCubit();
+      addTearDown(push.close);
+      await tester.pumpWidget(
+        BlocProvider<PushNavigationCubit>.value(
+          value: push,
+          child: negotiationRouteHarness(
+            role,
+            Builder(
+              builder: (context) => TextButton(
+                onPressed: () =>
+                    openContractCancelledAction(context, contract, action),
+                child: const Text('Agir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Agir'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      return push;
+    }
+
+    for (final action in [
+      ContractCancelledAction.searchDriver,
+      ContractCancelledAction.searchDrivers,
+    ]) {
+      testWidgets('${action.name} opens the driver search', (tester) async {
+        final search = MockDriverSearchCubit();
+        whenListen(
+          search,
+          const Stream<DriverSearchState>.empty(),
+          initialState: const DriverSearchState(),
+        );
+        when(search.loadRecommended).thenAnswer((_) async {});
+        getIt
+          ..registerFactory<DriverSearchCubit>(() => search)
+          ..registerFactory<PlaceAutocompleteController>(
+            () => PlaceAutocompleteController(
+              datasource: MockPlaceAutocompleteDataSource(),
+            ),
+          );
+
+        await act(tester, action);
+
+        expect(find.byType(DriverSearchPage), findsOneWidget);
+      });
+    }
+
+    testWidgets('a new quote goes to the driver of the contract', (
+      tester,
+    ) async {
+      final quote = MockQuoteRequestCubit();
+      whenListen(
+        quote,
+        const Stream<QuoteRequestState>.empty(),
+        initialState: const QuoteRequestState(
+          status: QuoteRequestStatus.loading,
+        ),
+      );
+      when(quote.load).thenAnswer((_) async {});
+      final drivers = <String>[];
+      getIt.registerFactoryParam<QuoteRequestCubit, String, void>((token, _) {
+        drivers.add(token);
+        return quote;
+      });
+
+      await act(tester, ContractCancelledAction.requestQuote);
+
+      expect(find.byType(QuoteRequestPage), findsOneWidget);
+      expect(drivers, ['driver-1']);
+    });
+
+    testWidgets('"Ver minhas vans" goes where a contract push goes', (
+      tester,
+    ) async {
+      final push = await act(tester, ContractCancelledAction.seeVans);
+
+      expect(push.state, isA<ContractPushTarget>());
+    });
+
+    testWidgets('"Ver negociações" goes where a contract push goes', (
+      tester,
+    ) async {
+      final push = await act(
+        tester,
+        ContractCancelledAction.seeNegotiations,
+        role: UserType.driver,
+      );
+
+      expect(push.state, isA<ContractPushTarget>());
+    });
+
+    testWidgets('"Falar com a equipe Vanep" is coming soon', (tester) async {
+      await act(tester, ContractCancelledAction.talkToVanep);
+
+      expect(find.byType(VanepComingSoonPage), findsOneWidget);
+      expect(find.text('Falar com a equipe Vanep'), findsOneWidget);
+    });
+
+    testWidgets('the detail hands its buttons to these actions', (
+      tester,
+    ) async {
+      whenListen(
+        cubit,
+        const Stream<ContractDetailState>.empty(),
+        initialState: ContractDetailState(
+          status: ContractDetailStatus.ready,
+          contract: TestContract(
+            token: 'c1',
+            status: ContractStatus.cancelled,
+            items: const [TestContractItem()],
+            signature: const TestContractSignature(
+              status: SignatureStatus.cancelled,
+              cancelReason: ContractCancelReason.adminCancelled,
+            ),
+          ),
+          summary: TestContractSummary(),
+        ),
+      );
+      await pumpClientContract(tester);
+
+      expect(find.text('Contrato cancelado'), findsOneWidget);
+      await tester.tap(find.text('Falar com a equipe Vanep'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(VanepComingSoonPage), findsOneWidget);
+    });
+  });
+
+  group('blocked contract routes', () {
+    testWidgets('opens read-only contract, Suporte Vanep and PersonalDataPage', (
+      tester,
+    ) async {
+      final personalData = MockPersonalDataCubit();
+      whenListen(
+        personalData,
+        const Stream<PersonalDataState>.empty(),
+        initialState: const PersonalDataState(
+          status: PersonalDataStatus.loading,
+        ),
+      );
+      when(personalData.load).thenAnswer((_) async {});
+      getIt.registerFactoryParam<PersonalDataCubit, SyncProfile, void>(
+        (_, _) => personalData,
+      );
+
+      whenListen(
+        cubit,
+        const Stream<ContractDetailState>.empty(),
+        initialState: ContractDetailState(
+          status: ContractDetailStatus.ready,
+          contract: TestContract(
+            token: 'c1',
+            status: ContractStatus.awaitingSignatures,
+            items: const [TestContractItem()],
+            signature: const TestContractSignature(
+              status: SignatureStatus.sendFailed,
+              sendFailureCode: SignatureSendFailureCode.invalidClientEmail,
+            ),
+          ),
+          summary: TestContractSummary(),
+        ),
+      );
+      await pumpClientContract(tester);
+
+      expect(
+        find.text('Não foi possível enviar para assinatura'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'O e-mail usado no envio deste contrato não é aceito para assinar '
+          'contratos na Vanep. Confira ou atualize em Dados pessoais e fale '
+          'com o suporte para reenviar.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Ver dados pessoais'), findsOneWidget);
+
+      await tester.tap(find.text('Ver contrato'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ContractReadOnlyPage), findsOneWidget);
+      expect(find.text('Resumo do contrato'), findsOneWidget);
+      expect(find.text('Cláusulas em destaque'), findsOneWidget);
+      expect(find.text('Revisar e assinar'), findsNothing);
+      expect(
+        find.text(
+          'Alterações de escola, endereço ou dias exigem aditivo aceito pelas '
+          'duas partes.',
+        ),
+        findsNothing,
+      );
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Suporte Vanep'));
+      await tester.pumpAndSettle();
+      expect(find.byType(VanepComingSoonPage), findsOneWidget);
+      expect(find.text('Suporte Vanep'), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Ver dados pessoais'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(PersonalDataPage), findsOneWidget);
+    });
+  });
 }
+
+class MockPersonalDataCubit extends MockCubit<PersonalDataState>
+    implements PersonalDataCubit {}
+
+class MockDriverSearchCubit extends MockCubit<DriverSearchState>
+    implements DriverSearchCubit {}
+
+class MockPlaceAutocompleteDataSource extends Mock
+    implements PlaceAutocompleteDataSource {}

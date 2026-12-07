@@ -4,8 +4,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/environment/environment.dart';
+import 'package:vanep_mobile/modules/contracts/data/datasources/contract_document_cache.dart';
 import 'package:vanep_mobile/modules/contracts/data/datasources/contract_remote_datasource.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 
 import '../../negotiations/negotiations_mocks.dart';
 import '../contracts_json_fixtures.dart';
@@ -26,7 +30,10 @@ void main() {
   late MockContractDocumentCache cache;
   late ContractRemoteDataSource remote;
 
-  setUpAll(() => registerFallbackValue(Uint8List(0)));
+  setUpAll(() {
+    registerFallbackValue(Uint8List(0));
+    registerFallbackValue(ContractDocumentVariant.original);
+  });
 
   setUp(() {
     dio = MockDio();
@@ -153,6 +160,202 @@ void main() {
         bytes: any(named: 'bytes'),
       ),
     );
+  });
+
+  group('the signature link', () {
+    test('is asked for under the token on every call', () async {
+      when(
+        () => dio.get<Map<String, dynamic>>(
+          environment.contractSignatureLinkEndpoint('c1'),
+        ),
+      ).thenAnswer(
+        (_) async => okResponse({
+          'url': 'https://painel.autentique.com.br/assinar/abc123',
+          'deadlineAt': '2026-12-05T13:10:02.418Z',
+        }),
+      );
+
+      final first = await remote.findSignatureLink('c1');
+      await remote.findSignatureLink('c1');
+
+      expect(first.url.host, 'painel.autentique.com.br');
+      expect(first.deadlineAt, DateTime.utc(2026, 12, 5, 13, 10, 2, 418));
+      verify(
+        () => dio.get<Map<String, dynamic>>(
+          environment.contractSignatureLinkEndpoint('c1'),
+        ),
+      ).called(2);
+      verifyZeroInteractions(cache);
+    });
+  });
+
+  group('the refusal', () {
+    setUp(() {
+      when(
+        () => dio.post<Map<String, dynamic>>(
+          environment.contractRefuseEndpoint('c1'),
+          data: any(named: 'data'),
+        ),
+      ).thenAnswer(
+        (_) async => okResponse(
+          contractJson(
+            token: 'c1',
+            status: 'CANCELLED',
+            signature: {
+              ...awaitingClientSignatureJson,
+              'status': 'CANCELLED',
+              'cancelReason': 'CLIENT_REFUSED',
+              'refusalReason': 'FOUND_ANOTHER_TRANSPORT',
+            },
+          ),
+        ),
+      );
+    });
+
+    Object? sentBody() => verify(
+      () => dio.post<Map<String, dynamic>>(
+        environment.contractRefuseEndpoint('c1'),
+        data: captureAny(named: 'data'),
+      ),
+    ).captured.single;
+
+    test('sends a reason of the list alone and reads the contract', () async {
+      final refusal = buildContractRefusal(
+        ContractRefusalReason.foundAnotherTransport,
+      ).valueOrNull!;
+
+      final contract = await remote.refuse('c1', refusal);
+
+      expect(sentBody(), {'reason': 'FOUND_ANOTHER_TRANSPORT'});
+      expect(contract.signature!.status, SignatureStatus.cancelled);
+    });
+
+    test('sends the trimmed note with another reason', () async {
+      final refusal = buildContractRefusal(
+        ContractRefusalReason.other,
+        note: '  A rota mudou  ',
+      ).valueOrNull!;
+
+      await remote.refuse('c1', refusal);
+
+      expect(sentBody(), {'reason': 'OTHER', 'note': 'A rota mudou'});
+    });
+
+    test('never sends a note with a reason of the list', () async {
+      await remote.refuse(
+        'c1',
+        const ContractRefusal(ContractRefusalReason.noSeats, note: 'x'),
+      );
+
+      expect(sentBody(), {'reason': 'NO_SEATS'});
+    });
+    test('never sends a blank note even if constructed directly', () async {
+      await remote.refuse(
+        'c1',
+        const ContractRefusal(ContractRefusalReason.other, note: '   '),
+      );
+
+      expect(sentBody(), {'reason': 'OTHER'});
+    });
+  });
+
+  group('the signed PDF', () {
+    test('a cached version opens without a request', () async {
+      when(
+        () => cache.find(
+          'c1',
+          version: 'def',
+          variant: ContractDocumentVariant.signed,
+        ),
+      ).thenAnswer((_) async => cachedPdf);
+
+      expect(
+        await remote.downloadSignedDocument('c1', version: 'def'),
+        cachedPdf,
+      );
+      verifyZeroInteractions(dio);
+    });
+
+    test('downloads the version with ?v= under the signed variant', () async {
+      when(
+        () => cache.find(
+          'c1',
+          version: 'def',
+          variant: ContractDocumentVariant.signed,
+        ),
+      ).thenAnswer((_) async => null);
+      when(
+        () => dio.get<List<int>>(
+          environment.contractSignedDocumentEndpoint('c1'),
+          queryParameters: {'v': 'def'},
+          options: any(named: 'options'),
+        ),
+      ).thenAnswer(
+        (_) async => Response<List<int>>(
+          requestOptions: RequestOptions(),
+          statusCode: 200,
+          data: [37, 80, 68, 70],
+          headers: Headers.fromMap({
+            'content-disposition': ['inline; filename="contrato-assinado.pdf"'],
+          }),
+        ),
+      );
+      when(
+        () => cache.save(
+          'c1',
+          version: 'def',
+          variant: ContractDocumentVariant.signed,
+          fileName: 'contrato-assinado.pdf',
+          bytes: any(named: 'bytes'),
+        ),
+      ).thenAnswer((_) async => cachedPdf);
+
+      expect(
+        await remote.downloadSignedDocument('c1', version: 'def'),
+        cachedPdf,
+      );
+      verifyNever(
+        () => cache.save(
+          'c1',
+          version: any(named: 'version'),
+          fileName: any(named: 'fileName'),
+          bytes: any(named: 'bytes'),
+        ),
+      );
+    });
+
+    test('a signed file the back does not have yet is not cached', () async {
+      when(
+        () => cache.find(
+          'c1',
+          version: 'def',
+          variant: ContractDocumentVariant.signed,
+        ),
+      ).thenAnswer((_) async => null);
+      when(
+        () => dio.get<List<int>>(
+          environment.contractSignedDocumentEndpoint('c1'),
+          queryParameters: {'v': 'def'},
+          options: any(named: 'options'),
+        ),
+      ).thenThrow(
+        dioFailure(409, body: {'code': 'contract.signature.not_signed'}),
+      );
+
+      await expectLater(
+        remote.downloadSignedDocument('c1', version: 'def'),
+        throwsA(isA<DioException>()),
+      );
+      verifyNever(
+        () => cache.save(
+          any(),
+          version: any(named: 'version'),
+          variant: any(named: 'variant'),
+          fileName: any(named: 'fileName'),
+          bytes: any(named: 'bytes'),
+        ),
+      );
+    });
   });
 
   test('without a file name the contract token names the file', () {

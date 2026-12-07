@@ -1,9 +1,14 @@
 import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract_signature.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_clause_key.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_send_failure_code.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 
 class TestContractItem implements ContractItem {
   const TestContractItem({
@@ -47,6 +52,7 @@ class TestContract implements Contract {
     this.status = ContractStatus.active,
     this.clientName = 'Fernanda Dias',
     this.driverName = 'Carlos Alberto Silva',
+    this.driverToken = 'driver-test-01',
     this.vehicleToken,
     DateTime? startsOn,
     DateTime? endsOn,
@@ -57,8 +63,11 @@ class TestContract implements Contract {
     this.dueDay = 5,
     this.items = const [],
     this.document = const TestContractDocumentInfo(),
+    this.signature,
+    DateTime? createdAt,
   }) : startsOn = startsOn ?? DateTime(2026, 2),
-       endsOn = endsOn ?? DateTime(2026, 12, 20);
+       endsOn = endsOn ?? DateTime(2026, 12, 20),
+       createdAt = createdAt ?? DateTime.utc(2026, 12, 1, 13, 12);
 
   @override
   final String token;
@@ -68,6 +77,8 @@ class TestContract implements Contract {
   final String clientName;
   @override
   final String driverName;
+  @override
+  final String driverToken;
   @override
   final String? vehicleToken;
   @override
@@ -88,6 +99,43 @@ class TestContract implements Contract {
   final List<ContractItem> items;
   @override
   final ContractDocumentInfo? document;
+  @override
+  final ContractSignature? signature;
+  @override
+  final DateTime createdAt;
+}
+
+class TestContractSignature implements ContractSignature {
+  const TestContractSignature({
+    this.status = SignatureStatus.awaitingClient,
+    this.sendFailureCode,
+    this.sentAt,
+    this.clientSignedAt,
+    this.driverSignedAt,
+    this.deadlineAt,
+    this.signedPdfSha256,
+    this.cancelReason,
+    this.refusalReason,
+  });
+
+  @override
+  final SignatureStatus? status;
+  @override
+  final SignatureSendFailureCode? sendFailureCode;
+  @override
+  final DateTime? sentAt;
+  @override
+  final DateTime? clientSignedAt;
+  @override
+  final DateTime? driverSignedAt;
+  @override
+  final DateTime? deadlineAt;
+  @override
+  final String? signedPdfSha256;
+  @override
+  final ContractCancelReason? cancelReason;
+  @override
+  final ContractRefusalReason? refusalReason;
 }
 
 class TestContractSummaryVehicle implements ContractSummaryVehicle {
@@ -165,7 +213,8 @@ class TestContractDocumentInfo implements ContractDocumentInfo {
     this.availability = ContractDocumentAvailability.ready,
     this.templateVersion = 1,
     this.pdfSha256 = 'abc',
-  });
+    DateTime? generatedAt,
+  }) : customGeneratedAt = generatedAt;
 
   const TestContractDocumentInfo.pending()
     : this(availability: ContractDocumentAvailability.pending, pdfSha256: null);
@@ -179,6 +228,8 @@ class TestContractDocumentInfo implements ContractDocumentInfo {
   final int templateVersion;
   @override
   final String? pdfSha256;
+  final DateTime? customGeneratedAt;
+
   @override
-  DateTime get generatedAt => DateTime.utc(2026, 11, 28);
+  DateTime get generatedAt => customGeneratedAt ?? DateTime.utc(2026, 11, 28);
 }

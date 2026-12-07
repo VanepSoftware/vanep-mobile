@@ -43,6 +43,7 @@ abstract final class ApiErrorCodes {
   static const userProfileFieldNull = 'user.profile.field.null';
   static const userProfilePhoneBlank = 'user.profile.phone.blank';
   static const userProfileEmailInvalid = 'user.profile.email.invalid';
+  static const userEmailPlusNotAllowed = 'user.email.plus_not_allowed';
   static const userProfileEmailRequired = 'user.profile.email.required';
   static const userProfileNameTooLong = 'user.profile.name.too_long';
   static const userProfilePhoneTooLong = 'user.profile.phone.too_long';

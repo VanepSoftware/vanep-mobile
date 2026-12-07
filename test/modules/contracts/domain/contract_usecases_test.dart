@@ -4,11 +4,19 @@ import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
+import 'package:vanep_mobile/modules/contracts/domain/failures/contract_refusal_failure.dart';
+import 'package:vanep_mobile/modules/contracts/domain/failures/signature_link_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/download_contract_document.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/download_signed_contract_document.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contracts_of_link.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/find_signature_link.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/refuse_contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_link.dart';
 
 import '../contracts_mocks.dart';
 
@@ -87,4 +95,92 @@ void main() {
       ContractFailure.network,
     );
   });
+
+  test('FindSignatureLink forwards the token and returns the link', () async {
+    final link = SignatureLink(url: Uri.parse('https://sign.example/a'));
+    when(() => repository.findSignatureLink('contract-1'))
+        .thenAnswer((_) async => Ok(link));
+
+    expect(
+      (await FindSignatureLink(repository)('contract-1')).valueOrNull,
+      link,
+    );
+  });
+
+  test('FindSignatureLink returns the failure of the repository', () async {
+    when(() => repository.findSignatureLink('contract-1'))
+        .thenAnswer((_) async => const Err(SignatureLinkFailure.notYourTurn));
+
+    expect(
+      (await FindSignatureLink(repository)('contract-1')).errorOrNull,
+      SignatureLinkFailure.notYourTurn,
+    );
+  });
+
+  test(
+    'RefuseContract forwards the refusal and returns the contract',
+    () async {
+      final contract = FakeContract();
+      const refusal = ContractRefusal(ContractRefusalReason.noSeats);
+      when(() => repository.refuse('contract-1', refusal))
+          .thenAnswer((_) async => Ok(contract));
+
+      expect(
+        (await RefuseContract(repository)('contract-1', refusal)).valueOrNull,
+        contract,
+      );
+    },
+  );
+
+  test('RefuseContract returns the failure of the repository', () async {
+    const refusal = ContractRefusal(ContractRefusalReason.noSeats);
+    when(() => repository.refuse('contract-1', refusal)).thenAnswer(
+      (_) async => const Err(ContractRefusalFailure.providerUnavailable),
+    );
+
+    expect(
+      (await RefuseContract(repository)('contract-1', refusal)).errorOrNull,
+      ContractRefusalFailure.providerUnavailable,
+    );
+  });
+
+  test(
+    'DownloadSignedContractDocument forwards the token and the version',
+    () async {
+      const pdf = ContractPdf(
+        path: '/cache/signed-c1-abc.pdf',
+        fileName: 'c.pdf',
+      );
+      when(
+        () => repository.downloadSignedDocument('contract-1', version: 'abc'),
+      ).thenAnswer((_) async => const Ok(pdf));
+
+      expect(
+        (await DownloadSignedContractDocument(repository)(
+          'contract-1',
+          version: 'abc',
+        )).valueOrNull,
+        pdf,
+      );
+    },
+  );
+
+  test(
+    'DownloadSignedContractDocument returns signedDocumentNotReady',
+    () async {
+      when(
+        () => repository.downloadSignedDocument('contract-1', version: 'abc'),
+      ).thenAnswer(
+        (_) async => const Err(ContractFailure.signedDocumentNotReady),
+      );
+
+      expect(
+        (await DownloadSignedContractDocument(repository)(
+          'contract-1',
+          version: 'abc',
+        )).errorOrNull,
+        ContractFailure.signedDocumentNotReady,
+      );
+    },
+  );
 }

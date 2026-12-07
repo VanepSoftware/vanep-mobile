@@ -7,8 +7,9 @@ import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 const double noticeIconSize = 22;
 
 // attention is the yellow notice of the design; info is the blue one, for
-// something that is still on its way and needs nothing from the person.
-enum VanepNoticeTone { attention, info }
+// something that is still on its way and needs nothing from the person;
+// danger is the red one, for what did not go through.
+enum VanepNoticeTone { attention, info, danger }
 
 class VanepNoticeColors {
   const VanepNoticeColors({
@@ -34,6 +35,13 @@ class VanepNoticeColors {
         icon: palette.action,
         title: palette.infoInk,
         message: palette.infoText,
+      ),
+      VanepNoticeTone.danger => VanepNoticeColors(
+        surface: palette.dangerSurface,
+        border: palette.dangerBorder,
+        icon: palette.danger,
+        title: palette.dangerText,
+        message: palette.dangerText,
       ),
     };
   }

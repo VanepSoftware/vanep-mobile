@@ -8,6 +8,7 @@ enum ProfileErrorCode {
   phoneBlank,
   emailSame,
   emailInvalid,
+  emailPlusNotAllowed,
   emailRequired,
   nameTooLong,
   phoneTooLong,
@@ -27,6 +28,8 @@ enum ProfileErrorCode {
       ApiErrorCodes.userProfilePhoneBlank => ProfileErrorCode.phoneBlank,
       ApiErrorCodes.userProfileEmailSame => ProfileErrorCode.emailSame,
       ApiErrorCodes.userProfileEmailInvalid => ProfileErrorCode.emailInvalid,
+      ApiErrorCodes.userEmailPlusNotAllowed =>
+        ProfileErrorCode.emailPlusNotAllowed,
       ApiErrorCodes.userProfileEmailRequired => ProfileErrorCode.emailRequired,
       ApiErrorCodes.userProfileNameTooLong => ProfileErrorCode.nameTooLong,
       ApiErrorCodes.userProfilePhoneTooLong => ProfileErrorCode.phoneTooLong,

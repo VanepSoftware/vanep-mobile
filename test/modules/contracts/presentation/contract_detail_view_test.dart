@@ -27,6 +27,8 @@ const pedro = TestContractItem(
   pickupCityName: 'Brasília',
 );
 
+final testNow = DateTime.utc(2026, 12, 4, 12);
+
 void main() {
   late AppLocalizations l10n;
 
@@ -45,6 +47,7 @@ void main() {
   }) {
     return buildContractDetailView(
       l10n,
+      now: testNow,
       isDocumentSlow: isDocumentSlow,
       contract: TestContract(
         document: document,
@@ -107,6 +110,24 @@ void main() {
     expect(valuesOf(student.rows, 'Embarque'), ['QNL 5, Conj. F, casa 12']);
   });
 
+  test('a student without a pickup address omits the pickup row', () {
+    final student = viewOf(
+      items: const [
+        TestContractItem(
+          dependentName: 'Pedro Oliveira',
+          schoolName: 'Colégio Delta',
+          pickupStreet: '',
+          pickupNumber: null,
+          pickupComplement: null,
+          pickupNeighborhood: null,
+          pickupCityName: '',
+        ),
+      ],
+    ).studentCards.single;
+
+    expect(student.rows, isEmpty);
+  });
+
   test('every student shows the table, even with the same times each day', () {
     final view = viewOf();
 
@@ -114,7 +135,6 @@ void main() {
       for (final day in ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'])
         ContractScheduleDay(day: day, outbound: '12:05', homebound: '18:00'),
     ]);
-    expect(view.boardingRows, isEmpty);
   });
 
   test('a student riding in two shifts shows only the school', () {
@@ -269,6 +289,7 @@ void main() {
   test('without the summary there is no van, fee nor clauses', () {
     final view = buildContractDetailView(
       l10n,
+      now: testNow,
       contract: TestContract(items: const [pedro]),
       summary: null,
       viewer: ContractViewer.client,
@@ -469,6 +490,7 @@ void main() {
   test('a contract without its document has no PDF and no signing', () {
     final view = buildContractDetailView(
       l10n,
+      now: testNow,
       contract: TestContract(
         status: ContractStatus.awaitingSignatures,
         items: const [pedro],
@@ -488,6 +510,7 @@ void main() {
     }) {
       return buildContractDetailView(
         l10n,
+        now: testNow,
         contract: TestContract(
           status: status,
           clientName: 'Paula Andrade',
@@ -525,26 +548,24 @@ void main() {
       );
     });
 
-    test('each student gets a line with the school and the table', () {
+    test('each student gets the same card as the guardian sees', () {
       final week = [
         for (final day in ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'])
           ContractScheduleDay(day: day, outbound: '12:05', homebound: '18:00'),
       ];
-      expect(driverViewOf().studentLines, [
-        ContractStudentLine(
-          title: 'Theo Andrade · Colégio Horizonte',
-          scheduleDays: week,
-        ),
-        ContractStudentLine(
-          title: 'Alice Andrade · Colégio Horizonte',
-          scheduleDays: week,
-        ),
-      ]);
+      final cards = driverViewOf().studentCards;
+
+      expect(
+        [for (final card in cards) card.name],
+        ['Theo Andrade', 'Alice Andrade'],
+      );
+      expect([for (final card in cards) card.scheduleDays], [week, week]);
     });
 
     test('a student whose days differ gets their own rows', () {
       final view = buildContractDetailView(
         l10n,
+        now: testNow,
         contract: TestContract(
           clientName: 'Paula Andrade',
           items: [
@@ -568,39 +589,37 @@ void main() {
         viewer: ContractViewer.driver,
       );
 
-      expect(view.studentLines.single.scheduleDays, const [
+      expect(view.studentCards.single.scheduleDays, const [
         ContractScheduleDay(day: 'Seg', outbound: '12:05'),
         ContractScheduleDay(day: 'Ter', homebound: '12:05'),
       ]);
     });
 
-    test('the pickup keeps the full address and its note', () {
-      expect(
-        [for (final row in driverViewOf().boardingRows) row.label],
-        ['Endereço'],
-      );
-      expect(driverViewOf().studentCards, isEmpty);
-      expect(
-        driverViewOf().boardingNote,
-        'O endereço completo chega só com o contrato.',
-      );
+    test('the card of each student carries the full pickup address', () {
+      final student = driverViewOf().studentCards.first;
+
+      expect([for (final row in student.rows) row.label], ['Embarque']);
+      expect(valuesOf(student.rows, 'Embarque'), [
+        'Rua das Flores, 123',
+        'Jardins · São Paulo',
+      ]);
     });
 
     test('the driver is "you" among the parties', () {
       expect(driverViewOf().parties.last.role, 'Motorista · você');
     });
 
-    test('the rows of the clauses and the PDF explain themselves', () {
+    test('the rows of the clauses and the PDF have no subtitle', () {
       final view = driverViewOf();
 
-      expect(view.clausesHint, 'O que a família lê antes de assinar');
       expect(view.pdfLabel, 'Contrato completo em PDF');
-      expect(view.pdfHint, 'Ler, baixar ou compartilhar');
+      expect(view.pdfHint, isNull);
     });
 
     test('a contract without its summary keeps only the period', () {
       final view = buildContractDetailView(
         l10n,
+        now: testNow,
         contract: TestContract(
           status: ContractStatus.awaitingSignatures,
           clientName: 'Paula Andrade',
@@ -628,10 +647,6 @@ void main() {
   test('the client side keeps its layout', () {
     final view = viewOf();
 
-    expect(view.studentLines, isEmpty);
-    expect(view.boardingRows, isEmpty);
-    expect(view.boardingNote, isNull);
-    expect(view.clausesHint, isNull);
     expect(view.pdfLabel, 'Contrato em PDF');
     expect(view.pdfHint, isNull);
     expect(view.showsWaitingIcon, isFalse);

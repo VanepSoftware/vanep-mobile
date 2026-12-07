@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/core/ui/vanep_timeline.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_accepted_page.dart';
@@ -27,6 +28,7 @@ void main() {
   Future<void> pumpAccepted(
     WidgetTester tester, {
     AcceptedDocumentStep documentStep = AcceptedDocumentStep.generating,
+    String? signatureHoursLeft,
   }) async {
     openedContracts = [];
     tester.view.physicalSize = const Size(430, 2000);
@@ -43,6 +45,7 @@ void main() {
                   proposal: accepted,
                   onOpenContract: openedContracts.add,
                   documentStep: documentStep,
+                  signatureHoursLeft: signatureHoursLeft,
                 ),
               ),
             ),
@@ -114,10 +117,13 @@ void main() {
   });
 
   bool isCurrent(WidgetTester tester, String label) {
-    final step = tester.widget<AcceptedStep>(
-      find.ancestor(of: find.text(label), matching: find.byType(AcceptedStep)),
+    final row = tester.widget<VanepTimelineRow>(
+      find.ancestor(
+        of: find.text(label),
+        matching: find.byType(VanepTimelineRow),
+      ),
     );
-    return step.state == AcceptedStepState.current;
+    return row.entry.state == VanepTimelineState.current;
   }
 
   testWidgets('a ready PDF moves on to your signature', (tester) async {
@@ -135,6 +141,24 @@ void main() {
     expect(isCurrent(tester, 'Sua assinatura'), isTrue);
     expect(find.textContaining('Falta'), findsNothing);
     expect(find.text('Ver contrato'), findsOneWidget);
+  });
+
+  testWidgets('your signature shows the hours left once they run', (
+    tester,
+  ) async {
+    await pumpAccepted(
+      tester,
+      documentStep: AcceptedDocumentStep.ready,
+      signatureHoursLeft: '47 h',
+    );
+
+    expect(find.text('Faltam 47 h'), findsOneWidget);
+  });
+
+  testWidgets('the hours wait for the PDF', (tester) async {
+    await pumpAccepted(tester, signatureHoursLeft: '47 h');
+
+    expect(find.textContaining('Faltam'), findsNothing);
   });
 
   testWidgets('a slow PDF stops spinning and says it is late', (tester) async {
