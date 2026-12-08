@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/modules/driver_service_areas/domain/usecases/find_my_service_areas.dart';
+import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_occupancy.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/usecases/change_accepting_students.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/usecases/find_driver_attendance.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/usecases/find_driver_occupancy.dart';
@@ -48,17 +49,32 @@ class VanCentralCubit extends Cubit<VanCentralState> {
       emit(const VanCentralState(status: VanCentralStatus.loadFailed));
       return;
     }
+    final vanOccupancies = await findOccupancyPerVan(vans);
     emit(
       VanCentralState(
         status: VanCentralStatus.loaded,
         vans: vans,
         selectedVanToken: keepSelectedVanToken(vans, state.selectedVanToken),
         occupancy: occupancy,
+        vanOccupancies: vanOccupancies,
         attendance: attendance,
         assistants: assistants,
         serviceAreas: serviceAreas,
       ),
     );
+  }
+
+  Future<Map<String, DriverOccupancy>> findOccupancyPerVan(
+    List<DriverVan> vans,
+  ) async {
+    if (vans.length < 2) return const {};
+    final results = await Future.wait([
+      for (final van in vans) findDriverOccupancy.ofVan(van.token),
+    ]);
+    return {
+      for (final (index, result) in results.indexed)
+        vans[index].token: ?result.valueOrNull,
+    };
   }
 
   void selectVan(String vanToken) {

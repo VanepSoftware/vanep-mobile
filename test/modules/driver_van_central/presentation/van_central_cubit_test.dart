@@ -189,13 +189,58 @@ void main() {
     );
   });
 
-  test('driver totals are not assigned to one of several vans', () {
-    expect(loadedCentral.selectedVanOccupancy, isNull);
+  test('with several vans each one shows its own occupancy', () {
+    expect(loadedCentral.selectedVanOccupancy, testOccupancy);
     expect(
-      loadedCentral.copyWith(vans: const [firstVan]).selectedVanOccupancy,
+      loadedCentral.copyWith(selectedVanToken: 'van-2').selectedVanOccupancy,
+      testNightOccupancy,
+    );
+  });
+
+  test('driver totals are never assigned to one of several vans', () {
+    expect(
+      loadedCentral.copyWith(vanOccupancies: const {}).selectedVanOccupancy,
+      isNull,
+    );
+  });
+
+  test('a single van shows the driver totals', () {
+    expect(
+      loadedCentral
+          .copyWith(vans: const [firstVan], vanOccupancies: const {})
+          .selectedVanOccupancy,
       testOccupancy,
     );
   });
+
+  blocTest<VanCentralCubit, VanCentralState>(
+    'a single van does not ask for the occupancy per van',
+    setUp: () => mocks.stubAll(vans: const [firstVan]),
+    build: buildCubit,
+    act: (cubit) => cubit.load(),
+    verify: (_) => verifyNever(() => mocks.findDriverOccupancy.ofVan(any())),
+  );
+
+  blocTest<VanCentralCubit, VanCentralState>(
+    'a van whose occupancy fails leaves the others shown',
+    setUp: () {
+      mocks.stubAll();
+      when(() => mocks.findDriverOccupancy.ofVan('van-2')).thenAnswer(
+        (_) async => const Err<VanCentralFailure, DriverOccupancy>(
+          VanCentralFailure.network,
+        ),
+      );
+    },
+    build: buildCubit,
+    act: (cubit) => cubit.load(),
+    verify: (cubit) {
+      expect(cubit.state.selectedVanOccupancy, testOccupancy);
+      expect(
+        cubit.state.copyWith(selectedVanToken: 'van-2').selectedVanOccupancy,
+        isNull,
+      );
+    },
+  );
 }
 
 const loadedCentral = VanCentralState(
@@ -203,6 +248,7 @@ const loadedCentral = VanCentralState(
   vans: [firstVan, secondVan],
   selectedVanToken: 'van-1',
   occupancy: testOccupancy,
+  vanOccupancies: {'van-1': testOccupancy, 'van-2': testNightOccupancy},
   attendance: testAttendance,
   assistants: testAssistants,
   serviceAreas: testServiceAreas,
