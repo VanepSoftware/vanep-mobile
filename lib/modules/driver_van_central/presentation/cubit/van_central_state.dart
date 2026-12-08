@@ -25,6 +25,7 @@ class VanCentralState extends Equatable {
     this.vans = const [],
     this.selectedVanToken,
     this.occupancy,
+    this.vanOccupancies = const {},
     this.attendance,
     this.assistants,
     this.serviceAreas,
@@ -36,6 +37,7 @@ class VanCentralState extends Equatable {
   final List<DriverVan> vans;
   final String? selectedVanToken;
   final DriverOccupancy? occupancy;
+  final Map<String, DriverOccupancy> vanOccupancies;
   final DriverAttendance? attendance;
   final List<VanAssistant>? assistants;
   final List<ServiceArea>? serviceAreas;
@@ -44,9 +46,8 @@ class VanCentralState extends Equatable {
 
   bool get hasVans => vans.isNotEmpty;
 
-  // The API reports totals for the driver, not for an individual vehicle.
   DriverOccupancy? get selectedVanOccupancy =>
-      vans.length == 1 ? occupancy : null;
+      vans.length == 1 ? occupancy : vanOccupancies[selectedVan?.token];
 
   DriverVan? get selectedVan {
     if (vans.isEmpty) return null;
@@ -63,6 +64,7 @@ class VanCentralState extends Equatable {
     List<DriverVan>? vans,
     String? selectedVanToken,
     DriverOccupancy? occupancy,
+    Map<String, DriverOccupancy>? vanOccupancies,
     DriverAttendance? attendance,
     List<VanAssistant>? assistants,
     List<ServiceArea>? serviceAreas,
@@ -74,6 +76,7 @@ class VanCentralState extends Equatable {
       vans: vans ?? this.vans,
       selectedVanToken: selectedVanToken ?? this.selectedVanToken,
       occupancy: occupancy ?? this.occupancy,
+      vanOccupancies: vanOccupancies ?? this.vanOccupancies,
       attendance: attendance ?? this.attendance,
       assistants: assistants ?? this.assistants,
       serviceAreas: serviceAreas ?? this.serviceAreas,
@@ -88,6 +91,7 @@ class VanCentralState extends Equatable {
     vans,
     selectedVanToken,
     occupancy,
+    vanOccupancies,
     attendance,
     assistants,
     serviceAreas,
