@@ -15,10 +15,12 @@ import '../../driver_documents/driver_documents_fixture.dart';
 import '../../driver_van_central/driver_van_central_mocks.dart'
     show MockFindDriverOccupancy;
 import '../../driver_vans/driver_vans_mocks.dart';
+import '../../negotiations/negotiations_fixtures.dart';
 import '../driver_proposals_fixtures.dart';
 import '../driver_proposals_mocks.dart';
 
 void main() {
+  final startDate = DateTime(2027, 2, 1);
   late MockFindDriverProposal findProposal;
   late MockFindDriverServiceRequest findRequest;
   late MockListDriverProposalVersions listVersions;
@@ -43,7 +45,7 @@ void main() {
     loadMyCompliance = MockLoadMyCompliance();
     findMyPersonalAddress = MockFindMyPersonalAddress();
     findOccupancy = MockFindDriverOccupancy();
-    when(() => findOccupancy())
+    when(() => findOccupancy(day: startDate))
         .thenAnswer((_) async => const Ok(afternoonOccupancy));
     when(() => loadMyCompliance()).thenAnswer((_) async => Ok(compliance));
     when(() => findMyPersonalAddress())
@@ -101,9 +103,9 @@ void main() {
     test('with several vans reads the occupancy of each one', () async {
       when(() => listMyVans())
           .thenAnswer((_) async => const Ok([masterVan, sprinterVan]));
-      when(() => findOccupancy.ofVan('van-master'))
+      when(() => findOccupancy.ofVan('van-master', day: startDate))
           .thenAnswer((_) async => const Ok(afternoonOccupancy));
-      when(() => findOccupancy.ofVan('van-sprinter'))
+      when(() => findOccupancy.ofVan('van-sprinter', day: startDate))
           .thenAnswer((_) async => const Err(VanCentralFailure.network));
 
       final setup = (await useCase()('request-adjust')).valueOrNull!;
@@ -112,8 +114,26 @@ void main() {
       verifyNever(() => findOccupancy.ofVan('van-unknown'));
     });
 
+    test('reads the seats held on the start of the current proposal', () async {
+      final march = DateTime(2027, 3, 2);
+      when(() => findRequest('request-adjust')).thenAnswer(
+        (_) async => Ok(
+          TestDriverServiceRequest(
+            token: 'request-adjust',
+            currentProposal: TestProposalSummary(startsOn: march),
+          ),
+        ),
+      );
+      when(() => findOccupancy(day: march))
+          .thenAnswer((_) async => const Ok(afternoonOccupancy));
+
+      final setup = (await useCase()('request-adjust')).valueOrNull!;
+
+      expect(setup.occupancies, {'van-master': afternoonOccupancy});
+    });
+
     test('a failed occupancy still opens the composer', () async {
-      when(() => findOccupancy())
+      when(() => findOccupancy(day: startDate))
           .thenAnswer((_) async => const Err(VanCentralFailure.network));
 
       final setup = (await useCase()('request-adjust')).valueOrNull!;

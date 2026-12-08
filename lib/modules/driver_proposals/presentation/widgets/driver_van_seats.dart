@@ -47,7 +47,7 @@ class DriverVanSeatsSection extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 6),
-          DetailNotice(text: l10n.driverSeatsTodayNotice),
+          DetailNotice(text: l10n.driverSeatsStartDateNotice),
         ],
       ),
     );

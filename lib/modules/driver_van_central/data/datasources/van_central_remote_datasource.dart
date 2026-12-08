@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:vanep_mobile/core/domain/iso_calendar_date.dart';
 import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/modules/driver_van_central/data/dtos/driver_attendance_dto.dart';
 import 'package:vanep_mobile/modules/driver_van_central/data/dtos/driver_occupancy_dto.dart';
@@ -14,19 +15,28 @@ class VanCentralRemoteDataSource {
   final Dio dio;
   final Environment environment;
 
-  Future<DriverOccupancyDto> fetchOccupancy() async {
+  Future<DriverOccupancyDto> fetchOccupancy({DateTime? day}) async {
     final response = await dio.get<Map<String, dynamic>>(
       environment.driverOccupancyEndpoint,
+      queryParameters: day == null
+          ? null
+          : {'date': formatIsoCalendarDate(day)},
     );
     return DriverOccupancyDto.fromJson(
       Map<String, Object?>.from(response.data ?? const {}),
     );
   }
 
-  Future<DriverOccupancyDto> fetchVanOccupancy(String vehicleToken) async {
+  Future<DriverOccupancyDto> fetchVanOccupancy(
+    String vehicleToken, {
+    DateTime? day,
+  }) async {
     final response = await dio.get<Map<String, dynamic>>(
       environment.driverOccupancyEndpoint,
-      queryParameters: {'vehicleToken': vehicleToken},
+      queryParameters: {
+        'vehicleToken': vehicleToken,
+        if (day != null) 'date': formatIsoCalendarDate(day),
+      },
     );
     return DriverOccupancyDto.fromJson(
       Map<String, Object?>.from(response.data ?? const {}),
