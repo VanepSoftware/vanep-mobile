@@ -483,13 +483,35 @@ void main() {
       expect(find.text('Histórico'), findsOneWidget);
     });
 
-    testWidgets('keep current opens the conversation', (tester) async {
+    testWidgets('keep current answers the adjustment and tells so', (
+      tester,
+    ) async {
+      when(() => cubit.keepCurrent()).thenAnswer((_) async => true);
       await pumpProposal(tester, adjustment);
 
-      expect(find.textContaining('avise a família no chat'), findsOneWidget);
+      expect(find.textContaining('sem mudar a proposta'), findsOneWidget);
       await tester.tap(find.text('Manter atual'));
+      await tester.pump();
 
-      expect(calls, ['chat conversation-1']);
+      verify(() => cubit.keepCurrent()).called(1);
+      expect(
+        find.text('Proposta mantida. A família foi avisada.'),
+        findsOneWidget,
+      );
+      expect(calls, isEmpty);
+    });
+
+    testWidgets('a refused keep shows no confirmation', (tester) async {
+      when(() => cubit.keepCurrent()).thenAnswer((_) async => false);
+      await pumpProposal(tester, adjustment);
+
+      await tester.tap(find.text('Manter atual'));
+      await tester.pump();
+
+      expect(
+        find.text('Proposta mantida. A família foi avisada.'),
+        findsNothing,
+      );
     });
 
     testWidgets('there are no earnings', (tester) async {

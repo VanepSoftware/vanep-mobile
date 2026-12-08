@@ -69,6 +69,16 @@ class DriverProposalPage extends StatelessWidget {
     }
   }
 
+  Future<void> keepCurrent(
+    BuildContext context,
+    DriverProposalCubit cubit,
+  ) async {
+    final message = AppLocalizations.of(context)!.driverAdjustmentKept;
+    if (await cubit.keepCurrent() && context.mounted) {
+      VanepFeedback.showInfo(context, message);
+    }
+  }
+
   Widget? contractFooterOf(DriverProposalDetail? detail) {
     final proposal = detail?.proposal;
     final contractToken = proposal?.contractToken;
@@ -135,7 +145,7 @@ class DriverProposalPage extends StatelessWidget {
           },
           bottomNavigationBar: detail != null && adjustment != null
               ? DriverAdjustmentFooter(
-                  onKeepCurrent: onChat,
+                  onKeepCurrent: () => keepCurrent(context, cubit),
                   onEndNegotiation: () => declineAndLeave(
                     context,
                     actions: actions,
@@ -192,15 +202,12 @@ class DriverAdjustmentBody extends StatelessWidget {
         NegotiationHistorySection(events: detail.history),
         const SizedBox(height: detailSectionSpacing),
         DetailNotice(text: l10n.driverAdjustmentReplacesNotice),
-        if (actions.chatWith(detail.request) != null) ...[
-          const SizedBox(height: 10),
-          DetailNotice(
-            icon: Icons.chat_bubble_outline,
-            text: l10n.driverAdjustmentKeepCurrentNotice(
-              formatDayAndMonth(l10n, detail.proposal.validUntil),
-            ),
+        const SizedBox(height: 10),
+        DetailNotice(
+          text: l10n.driverAdjustmentKeepCurrentNotice(
+            formatDayAndMonth(l10n, detail.proposal.validUntil),
           ),
-        ],
+        ),
       ],
     );
   }

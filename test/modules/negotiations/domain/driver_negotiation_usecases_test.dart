@@ -10,6 +10,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_driver_se
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/list_driver_proposal_versions.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/list_driver_service_requests.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/send_proposal.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/keep_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/withdraw_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
@@ -93,5 +94,12 @@ void main() {
     expect(await ListDriverProposalVersions(repository)('request-1'), chainOk);
     expect(await FindDriverProposal(repository)('proposal-v2'), proposalOk);
     expect(await WithdrawProposal(repository)('proposal-v2'), proposalOk);
+  });
+
+  test('KeepProposal forwards the token', () async {
+    when(() => repository.keepProposal('proposal-v2'))
+        .thenAnswer((_) async => proposalOk);
+
+    expect(await KeepProposal(repository)('proposal-v2'), proposalOk);
   });
 }

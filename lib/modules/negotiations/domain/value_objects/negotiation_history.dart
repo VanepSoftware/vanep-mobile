@@ -73,6 +73,15 @@ final class ProposalDeclinedEvent extends NegotiationEvent {
   List<Object?> get props => [at, version];
 }
 
+final class ProposalKeptEvent extends NegotiationEvent {
+  const ProposalKeptEvent({required super.at, required this.version});
+
+  final int version;
+
+  @override
+  List<Object?> get props => [at, version];
+}
+
 final class RequestDeclinedEvent extends NegotiationEvent {
   const RequestDeclinedEvent({required super.at});
 }
@@ -107,6 +116,11 @@ List<NegotiationEvent> eventsOfVersion(Proposal proposal) {
         suggestedValue: adjustment.suggestedValue,
         note: adjustment.note,
       ),
+    // One keep answers every adjustment pending at that moment.
+    for (final answeredAt in {
+      for (final adjustment in proposal.adjustments) ?adjustment.answeredAt,
+    })
+      ProposalKeptEvent(at: answeredAt, version: proposal.version),
     if (proposal.status == ProposalStatus.accepted)
       ProposalAcceptedEvent(
         at: proposal.acceptedAt ?? proposal.updatedAt,

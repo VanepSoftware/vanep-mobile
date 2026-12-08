@@ -394,7 +394,11 @@ class TestProposalAdjustment implements ProposalAdjustment {
     this.field = ProposalAdjustmentField.price,
     this.suggestedValue = 'R\$ 290',
     this.note,
+    this.answeredAt,
   });
+
+  @override
+  final DateTime? answeredAt;
 
   @override
   final ProposalAdjustmentField field;

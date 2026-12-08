@@ -70,4 +70,9 @@ class DriverNegotiationRepositoryImpl implements DriverNegotiationRepository {
   Future<Result<NegotiationFailure, Proposal>> withdrawProposal(String token) {
     return guardNegotiationCall(() => remote.withdrawProposal(token));
   }
+
+  @override
+  Future<Result<NegotiationFailure, Proposal>> keepProposal(String token) {
+    return guardNegotiationCall(() => remote.keepProposal(token));
+  }
 }
