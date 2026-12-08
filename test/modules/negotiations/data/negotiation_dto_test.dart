@@ -161,6 +161,10 @@ void main() {
         proposal.adjustments.single.createdAt,
         DateTime.utc(2026, 10, 2, 15),
       );
+      expect(
+        proposal.adjustments.single.answeredAt,
+        DateTime.utc(2026, 10, 2, 18, 30),
+      );
     });
 
     test(

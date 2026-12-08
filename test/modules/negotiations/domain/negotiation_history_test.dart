@@ -69,6 +69,27 @@ void main() {
     ]);
   });
 
+  test('a kept version shows once after the adjustments it answered', () {
+    final keptAt = DateTime.utc(2026, 10, 2, 18);
+    final history = buildNegotiationHistory(TestDriverServiceRequest(), [
+      TestProposal(
+        createdAt: versionOneSentAt,
+        adjustments: [
+          TestProposalAdjustment(createdAt: adjustmentAt, answeredAt: keptAt),
+          TestProposalAdjustment(
+            createdAt: adjustmentAt.add(const Duration(hours: 1)),
+            answeredAt: keptAt,
+          ),
+        ],
+      ),
+    ]);
+
+    expect(history.whereType<ProposalKeptEvent>(), [
+      ProposalKeptEvent(at: keptAt, version: 1),
+    ]);
+    expect(history.last, ProposalKeptEvent(at: keptAt, version: 1));
+  });
+
   test('an adjustment without a value keeps its subject', () {
     final history = buildNegotiationHistory(TestDriverServiceRequest(), [
       TestProposal(
