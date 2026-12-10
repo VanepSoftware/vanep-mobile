@@ -14,6 +14,7 @@ import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_
 import 'package:vanep_mobile/modules/client_vans/presentation/helpers/client_van_chat_launcher.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/pages/client_van_detail_page.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/conversations_inbox_cubit.dart';
+import 'package:vanep_mobile/modules/dependent_guardian/presentation/pages/dependent_guardian_page.dart';
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_detail_cubit.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_detail_state.dart';
@@ -170,6 +171,16 @@ class DependentDetailView extends StatelessWidget {
                           context,
                           dependent: dependent,
                         ),
+                      ),
+                    ),
+                    VanepMenuItem(
+                      label: l10n.dependentRowGuardian,
+                      subtitle: l10n.dependentRowGuardianHint,
+                      icon: Icons.family_restroom_outlined,
+                      onTap: () => openDependentGuardian(
+                        context,
+                        dependentToken: dependent.token,
+                        childFirstName: dependentFirstName(dependent.name),
                       ),
                     ),
                   ],
