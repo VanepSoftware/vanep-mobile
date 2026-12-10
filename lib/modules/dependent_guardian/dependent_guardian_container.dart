@@ -9,6 +9,10 @@ import 'package:vanep_mobile/modules/dependent_guardian/domain/repositories/depe
 import 'package:vanep_mobile/modules/dependent_guardian/domain/usecases/dependent_guardian_usecases.dart';
 import 'package:vanep_mobile/modules/dependent_guardian/presentation/cubit/dependent_guardian_cubit.dart';
 import 'package:vanep_mobile/modules/dependent_guardian/presentation/cubit/guardian_invite_cubit.dart';
+import 'package:vanep_mobile/modules/dependent_guardian/presentation/cubit/shared_dependent_cubit.dart';
+import 'package:vanep_mobile/modules/dependent_guardian/presentation/cubit/shared_dependents_cubit.dart';
+import 'package:vanep_mobile/modules/dependent_guardian/domain/entities/dependent_guardian.dart';
+import 'package:vanep_mobile/modules/dependents/domain/usecases/find_school_days.dart';
 
 void registerDependentGuardianDependencies(GetIt getIt) {
   getIt
@@ -39,6 +43,23 @@ void registerDependentGuardianDependencies(GetIt getIt) {
       return GuardianInviteCubit(
         previewInvite: PreviewGuardianInvite(repository),
         acceptInvite: AcceptGuardianInvite(repository),
+      );
+    })
+    ..registerFactory<SharedDependentsCubit>(
+      () => SharedDependentsCubit(
+        findShared: FindSharedDependents(getIt<DependentGuardianRepository>()),
+      ),
+    )
+    ..registerFactoryParam<SharedDependentCubit, SharedDependent, void>((
+      shared,
+      _,
+    ) {
+      final repository = getIt<DependentGuardianRepository>();
+      return SharedDependentCubit(
+        shared: shared,
+        findSchoolDays: getIt<FindSchoolDays>(),
+        findContract: FindGuardianContract(repository),
+        leaveDependent: LeaveSharedDependent(repository),
       );
     });
 }

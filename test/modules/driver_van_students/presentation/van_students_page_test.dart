@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/modules/driver_van_students/data/dtos/driver_student_dto.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/student_family_filter.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_state.dart';
@@ -223,5 +224,29 @@ void main() {
     verify(() => cubit.changeQuery('rafa')).called(1);
     await tester.tap(find.byIcon(Icons.close));
     verify(() => cubit.closeSearch()).called(1);
+  });
+
+  testWidgets('lists both guardians only when the child has two', (
+    tester,
+  ) async {
+    final shared = studentFixture(
+      guardians: const [
+        StudentGuardianDto(name: 'Ana Souza', primary: true),
+        StudentGuardianDto(name: 'Bruno Lima'),
+      ],
+    );
+    await pumpPage(
+      tester,
+      VanStudentsState(status: VanStudentsStatus.loaded, students: [shared]),
+    );
+    expect(
+      find.text('Responsáveis: Ana Souza (titular), Bruno Lima'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('shows no guardians line for a single guardian', (tester) async {
+    await pumpPage(tester, loadedState);
+    expect(find.textContaining('Responsáveis'), findsNothing);
   });
 }

@@ -62,6 +62,20 @@ void main() {
       expect(student.dependentToken, 'dep-bruno');
     });
 
+    test('reads the guardians, and none when the field is absent', () {
+      final student = DriverStudentDto.fromJson({
+        ...contractStudentJson,
+        'guardians': [
+          {'name': 'Ana Souza', 'phone': '61999990000', 'primary': true},
+          {'name': 'Bruno Lima', 'primary': false},
+        ],
+      });
+
+      expect(student.guardians.map((g) => g.name), ['Ana Souza', 'Bruno Lima']);
+      expect(student.guardians.first.primary, isTrue);
+      expect(DriverStudentDto.fromJson(contractStudentJson).guardians, isEmpty);
+    });
+
     test('an unknown family status is unreadable', () {
       expect(
         () => DriverStudentDto.fromJson({

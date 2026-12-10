@@ -4,7 +4,12 @@ import 'package:vanep_mobile/modules/dependent_guardian/domain/entities/dependen
 import 'package:vanep_mobile/modules/dependent_guardian/domain/usecases/dependent_guardian_usecases.dart';
 import 'package:vanep_mobile/modules/dependent_guardian/presentation/cubit/dependent_guardian_cubit.dart';
 import 'package:vanep_mobile/modules/dependent_guardian/presentation/cubit/guardian_invite_cubit.dart';
+import 'package:vanep_mobile/modules/dependent_guardian/presentation/cubit/shared_dependent_cubit.dart';
+import 'package:vanep_mobile/modules/dependents/data/dtos/dependent_dto.dart';
+import 'package:vanep_mobile/modules/dependents/domain/usecases/find_school_days.dart';
 
+import '../dependents/dependents_mocks.dart'
+    show MockDependentSchoolDaysRepository;
 import 'dependent_guardian_mocks.dart';
 
 DependentGuardianCubit ownerCubit(MockGuardianRepository repository) =>
@@ -95,4 +100,57 @@ DioException apiProblem(int status, {String? code, String? detail}) =>
 DioException networkProblem() => DioException(
   requestOptions: RequestOptions(),
   type: DioExceptionType.connectionError,
+);
+
+const sharedDependentJson = {
+  'token': 'dep-ana',
+  'name': 'Pedro Souza',
+  'guardianAccess': {
+    'ownerName': 'Ana Souza',
+    'canEditSchoolDays': true,
+    'canEditDetails': false,
+    'canViewContract': true,
+  },
+};
+
+const contractJson = {
+  'driverName': 'Carlos Motorista',
+  'startsOn': '2026-02-01',
+  'endsOn': '2026-12-15',
+  'item': {
+    'schoolName': 'Colégio Horizonte',
+    'pickupStreet': 'QNL 5',
+    'pickupNumber': '12',
+    'pickupCityName': 'Taguatinga',
+  },
+};
+
+SharedDependent sharedPedro({
+  GuardianPermissions permissions = const GuardianPermissions(
+    canEditSchoolDays: true,
+    canViewContract: true,
+  ),
+}) => SharedDependent(
+  dependent: const DependentDto(token: 'dep-ana', name: 'Pedro Souza'),
+  ownerName: 'Ana Souza',
+  permissions: permissions,
+);
+
+final pedroContract = GuardianContract(
+  driverName: 'Carlos Motorista',
+  startsOn: DateTime(2026, 2),
+  endsOn: DateTime(2026, 12, 15),
+  schoolName: 'Colégio Horizonte',
+  pickup: 'QNL 5, 12 · Taguatinga',
+);
+
+SharedDependentCubit sharedCubit(
+  MockGuardianRepository repository,
+  MockDependentSchoolDaysRepository days, {
+  SharedDependent? shared,
+}) => SharedDependentCubit(
+  shared: shared ?? sharedPedro(),
+  findSchoolDays: FindSchoolDays(days),
+  findContract: FindGuardianContract(repository),
+  leaveDependent: LeaveSharedDependent(repository),
 );

@@ -171,6 +171,14 @@ class Environment {
   String dependentGuardianInviteEndpoint(String dependentToken) =>
       '$dependentsEndpoint/${Uri.encodeComponent(dependentToken)}/guardian-invite';
 
+  String get sharedDependentsEndpoint => '$dependentsEndpoint/shared';
+
+  String dependentContractEndpoint(String dependentToken) =>
+      '$dependentsEndpoint/${Uri.encodeComponent(dependentToken)}/contract';
+
+  String sharedDependentLeaveEndpoint(String dependentToken) =>
+      '$clientsMeEndpoint/shared-dependents/${Uri.encodeComponent(dependentToken)}';
+
   String guardianInviteEndpoint(String code) =>
       '$authBaseUrl/api/guardian-invites/${Uri.encodeComponent(code)}';
 

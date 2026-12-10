@@ -25,18 +25,29 @@ const int maxDependentNameLength = 255;
 Future<Dependent?> openDependentPersonalData(
   BuildContext context, {
   required Dependent dependent,
+  bool documentLocked = false,
 }) {
   return Navigator.of(context).push<Dependent>(
     MaterialPageRoute<Dependent>(
-      builder: (_) => DependentPersonalDataPage(dependent: dependent),
+      builder: (_) => DependentPersonalDataPage(
+        dependent: dependent,
+        documentLocked: documentLocked,
+      ),
     ),
   );
 }
 
 class DependentPersonalDataPage extends StatelessWidget {
-  const DependentPersonalDataPage({required this.dependent, super.key});
+  const DependentPersonalDataPage({
+    required this.dependent,
+    this.documentLocked = false,
+    super.key,
+  });
 
   final Dependent dependent;
+
+  // O CPF só o titular altera; o convidado vê o campo travado.
+  final bool documentLocked;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +58,7 @@ class DependentPersonalDataPage extends StatelessWidget {
       child: DependentEditorFrame(
         title: l10n.dependentRowPersonalData,
         caption: dependentFirstName(dependent.name),
-        body: const DependentPersonalDataBody(),
+        body: DependentPersonalDataBody(documentLocked: documentLocked),
         bottomBar:
             DependentEditorSaveBar<
               DependentPersonalDataCubit,
@@ -62,7 +73,9 @@ class DependentPersonalDataPage extends StatelessWidget {
 }
 
 class DependentPersonalDataBody extends StatefulWidget {
-  const DependentPersonalDataBody({super.key});
+  const DependentPersonalDataBody({this.documentLocked = false, super.key});
+
+  final bool documentLocked;
 
   @override
   State<DependentPersonalDataBody> createState() =>
@@ -175,7 +188,7 @@ class DependentPersonalDataBodyState extends State<DependentPersonalDataBody> {
                 label: l10n.dependentFieldDocument,
                 controller: documentController,
                 onChanged: cubit.changeDocument,
-                enabled: !state.isSaving,
+                enabled: !state.isSaving && !widget.documentLocked,
                 hintText: l10n.dependentFieldDocumentHint,
                 keyboardType: TextInputType.number,
                 inputFormatters: <TextInputFormatter>[

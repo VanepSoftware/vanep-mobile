@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
 
 enum GuardianStatus {
   invited,
@@ -96,4 +97,46 @@ class GuardianInvitePreview extends Equatable {
     expiresAt,
     possibleDuplicate,
   ];
+}
+
+/// A child another parent shares with the caller, and what the caller may do.
+class SharedDependent extends Equatable {
+  const SharedDependent({
+    required this.dependent,
+    required this.ownerName,
+    required this.permissions,
+  });
+
+  final Dependent dependent;
+  final String ownerName;
+  final GuardianPermissions permissions;
+
+  SharedDependent withDependent(Dependent updated) => SharedDependent(
+    dependent: updated,
+    ownerName: ownerName,
+    permissions: permissions,
+  );
+
+  @override
+  List<Object?> get props => [dependent.token, ownerName, permissions];
+}
+
+/// The contract in force for one child; amounts stay with the owner.
+class GuardianContract extends Equatable {
+  const GuardianContract({
+    required this.driverName,
+    required this.startsOn,
+    required this.endsOn,
+    required this.schoolName,
+    required this.pickup,
+  });
+
+  final String driverName;
+  final DateTime startsOn;
+  final DateTime endsOn;
+  final String schoolName;
+  final String pickup;
+
+  @override
+  List<Object?> get props => [driverName, startsOn, endsOn, schoolName, pickup];
 }

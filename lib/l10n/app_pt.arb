@@ -2469,5 +2469,19 @@
   "guardianInviteDuplicateMessage": "Se for a mesma criança, tudo bem: o seu cadastro continua separado e nada é juntado.",
   "guardianInviteAccept": "Aceitar",
   "guardianInviteOtherCode": "Usar outro código",
-  "guardianInviteAccepted": "Pedido enviado. {owner} precisa aprovar para você começar a acompanhar."
+  "guardianInviteAccepted": "Pedido enviado. {owner} precisa aprovar para você começar a acompanhar.",
+  "sharedDependentsTitle": "Compartilhados com você",
+  "sharedDependentOwner": "Compartilhado por {owner}",
+  "sharedReadOnlyHint": "Você pode ver os dados. Para alterar algo, peça a {owner} para liberar.",
+  "sharedContractTitle": "Contrato em vigor",
+  "sharedContractNone": "Sem contrato em vigor.",
+  "sharedContractError": "Não deu para carregar o contrato.",
+  "sharedContractDriver": "Motorista: {driver}",
+  "sharedContractPeriod": "De {start} a {end}",
+  "sharedLeave": "Deixar de acompanhar",
+  "sharedLeaveTitle": "Deixar de acompanhar {child}?",
+  "sharedLeaveMessage": "{owner} recebe um aviso e {child} sai da sua lista. Para voltar, você precisa de um novo convite.",
+  "sharedLeft": "Você não acompanha mais {child}.",
+  "vanStudentGuardians": "Responsáveis: {names}",
+  "vanStudentGuardianPrimary": "{name} (titular)"
 }
