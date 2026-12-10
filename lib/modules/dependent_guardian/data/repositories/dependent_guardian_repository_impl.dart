@@ -63,6 +63,29 @@ class DependentGuardianRepositoryImpl implements DependentGuardianRepository {
   @override
   Future<Result<GuardianFailure, void>> accept(String code) =>
       guardCall(() => remote.accept(code));
+
+  @override
+  Future<Result<GuardianFailure, List<SharedDependent>>> findShared() =>
+      guardCall(remote.fetchShared);
+
+  @override
+  Future<Result<GuardianFailure, GuardianContract?>> findContract(
+    String dependentToken,
+  ) async {
+    try {
+      return Ok(await remote.fetchContract(dependentToken));
+    } on DioException catch (error) {
+      final problem = ApiProblem.fromDioException(error);
+      if (problem.matchesCode(ApiErrorCodes.dependentContractNotFound)) {
+        return const Ok(null);
+      }
+      return Err(guardianFailureFrom(error));
+    }
+  }
+
+  @override
+  Future<Result<GuardianFailure, void>> leave(String dependentToken) =>
+      guardCall(() => remote.leave(dependentToken));
 }
 
 Future<Result<GuardianFailure, T>> guardCall<T>(

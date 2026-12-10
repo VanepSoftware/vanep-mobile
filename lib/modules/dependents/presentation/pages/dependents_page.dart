@@ -8,6 +8,7 @@ import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_skeleton.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/dependent_guardian/presentation/pages/guardian_invite_page.dart';
+import 'package:vanep_mobile/modules/dependent_guardian/presentation/widgets/shared_dependents_section.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependents_cubit.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependents_state.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/formatters/dependent_labels.dart';
@@ -123,6 +124,7 @@ class DependentsBody extends StatelessWidget {
               onPressed: add,
             ),
           ],
+          const SharedDependentsSection(),
           const SizedBox(height: 8),
           Center(
             child: TextButton.icon(

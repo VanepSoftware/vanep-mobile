@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
@@ -33,11 +34,15 @@ void main() {
 
   tearDown(getIt.reset);
 
-  Future<void> openEditor(WidgetTester tester) {
+  Future<void> openEditor(WidgetTester tester, {bool documentLocked = false}) {
     return pumpAndOpen(
       tester,
       dependentsHarness(MockDependentsCubit(), (context) async {
-        result = await openDependentPersonalData(context, dependent: pedro);
+        result = await openDependentPersonalData(
+          context,
+          dependent: pedro,
+          documentLocked: documentLocked,
+        );
       }),
     );
   }
@@ -60,6 +65,18 @@ void main() {
     expect(find.text('Pedro Oliveira'), findsOneWidget);
     expect(find.text('22/03/2015'), findsOneWidget);
     expect(find.text('529.982.247-25'), findsOneWidget);
+  });
+
+  testWidgets('a locked document cannot be edited by a guardian', (
+    tester,
+  ) async {
+    await openEditor(tester, documentLocked: true);
+
+    expect(
+      tester.widget<TextField>(fieldLabeled('CPF (opcional)')).enabled,
+      isFalse,
+    );
+    expect(tester.widget<TextField>(fieldLabeled('Nome')).enabled, isTrue);
   });
 
   testWidgets('saving is disabled while nothing changed', (tester) async {

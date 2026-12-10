@@ -76,3 +76,31 @@ class AcceptGuardianInvite {
   Future<Result<GuardianFailure, void>> call(String code) =>
       repository.accept(code);
 }
+
+class FindSharedDependents {
+  const FindSharedDependents(this.repository);
+
+  final DependentGuardianRepository repository;
+
+  Future<Result<GuardianFailure, List<SharedDependent>>> call() =>
+      repository.findShared();
+}
+
+class FindGuardianContract {
+  const FindGuardianContract(this.repository);
+
+  final DependentGuardianRepository repository;
+
+  Future<Result<GuardianFailure, GuardianContract?>> call(
+    String dependentToken,
+  ) => repository.findContract(dependentToken);
+}
+
+class LeaveSharedDependent {
+  const LeaveSharedDependent(this.repository);
+
+  final DependentGuardianRepository repository;
+
+  Future<Result<GuardianFailure, void>> call(String dependentToken) =>
+      repository.leave(dependentToken);
+}

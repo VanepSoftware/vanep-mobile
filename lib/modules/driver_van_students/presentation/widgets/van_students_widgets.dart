@@ -317,6 +317,21 @@ class VanStudentRow extends StatelessWidget {
                       studentRowSubtitle(l10n, student, now),
                       style: subtitleStyle,
                     ),
+                    if (student.guardians.length > 1) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.vanStudentGuardians(
+                          student.guardians
+                              .map(
+                                (g) => g.primary
+                                    ? l10n.vanStudentGuardianPrimary(g.name)
+                                    : g.name,
+                              )
+                              .join(', '),
+                        ),
+                        style: context.typography.cardSubtitle,
+                      ),
+                    ],
                   ],
                 ),
               ),

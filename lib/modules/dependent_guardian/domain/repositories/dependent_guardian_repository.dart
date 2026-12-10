@@ -42,4 +42,13 @@ abstract class DependentGuardianRepository {
   Future<Result<GuardianFailure, GuardianInvitePreview>> preview(String code);
 
   Future<Result<GuardianFailure, void>> accept(String code);
+
+  Future<Result<GuardianFailure, List<SharedDependent>>> findShared();
+
+  /// Null when the child has no contract in force.
+  Future<Result<GuardianFailure, GuardianContract?>> findContract(
+    String dependentToken,
+  );
+
+  Future<Result<GuardianFailure, void>> leave(String dependentToken);
 }

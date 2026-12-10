@@ -36,6 +36,19 @@ abstract class FamilyMatchDto with _$FamilyMatchDto implements FamilyMatch {
 }
 
 @Freezed(toJson: false)
+abstract class StudentGuardianDto
+    with _$StudentGuardianDto
+    implements StudentGuardian {
+  const factory StudentGuardianDto({
+    @Default('') String name,
+    @Default(false) bool primary,
+  }) = _StudentGuardianDto;
+
+  factory StudentGuardianDto.fromJson(Map<String, Object?> json) =>
+      _$StudentGuardianDtoFromJson(json);
+}
+
+@Freezed(toJson: false)
 abstract class DriverStudentDto
     with _$DriverStudentDto
     implements DriverStudent {
@@ -51,6 +64,7 @@ abstract class DriverStudentDto
     @JsonKey(fromJson: readFamilyStatus) required FamilyStatus familyStatus,
     @JsonKey(fromJson: readOptionalInstant) DateTime? invitedAt,
     FamilyMatchDto? familyMatch,
+    @Default([]) List<StudentGuardianDto> guardians,
   }) = _DriverStudentDto;
 
   factory DriverStudentDto.fromJson(Map<String, Object?> json) =>

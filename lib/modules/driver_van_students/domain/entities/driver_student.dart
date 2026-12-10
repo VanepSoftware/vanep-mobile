@@ -37,4 +37,12 @@ abstract class DriverStudent {
   DateTime? get invitedAt;
 
   FamilyMatch? get familyMatch;
+
+  List<StudentGuardian> get guardians;
+}
+
+abstract class StudentGuardian {
+  String get name;
+
+  bool get primary;
 }
