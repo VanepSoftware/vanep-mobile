@@ -165,6 +165,15 @@ class Environment {
   String dependentSchoolDaysEndpoint(String dependentToken) =>
       '$dependentsEndpoint/${Uri.encodeComponent(dependentToken)}/school-days';
 
+  String dependentGuardianEndpoint(String dependentToken) =>
+      '$dependentsEndpoint/${Uri.encodeComponent(dependentToken)}/guardian';
+
+  String dependentGuardianInviteEndpoint(String dependentToken) =>
+      '$dependentsEndpoint/${Uri.encodeComponent(dependentToken)}/guardian-invite';
+
+  String guardianInviteEndpoint(String code) =>
+      '$authBaseUrl/api/guardian-invites/${Uri.encodeComponent(code)}';
+
   String get schoolResolveEndpoint => '$authBaseUrl/api/schools/resolve';
 
   String get driversMeEndpoint => '$authBaseUrl/api/drivers/me';
