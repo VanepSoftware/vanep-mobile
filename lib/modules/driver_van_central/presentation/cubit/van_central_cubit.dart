@@ -40,6 +40,8 @@ class VanCentralCubit extends Cubit<VanCentralState> {
     final areasCall = findMyServiceAreas();
 
     final vans = (await vansCall).valueOrNull;
+    // Starts as soon as the vans are known, alongside the other calls.
+    final vanOccupanciesCall = findOccupancyPerVan(vans ?? const []);
     final occupancy = (await occupancyCall).valueOrNull;
     final attendance = (await attendanceCall).valueOrNull;
     final assistants = (await assistantsCall).valueOrNull;
@@ -49,7 +51,7 @@ class VanCentralCubit extends Cubit<VanCentralState> {
       emit(const VanCentralState(status: VanCentralStatus.loadFailed));
       return;
     }
-    final vanOccupancies = await findOccupancyPerVan(vans);
+    final vanOccupancies = await vanOccupanciesCall;
     emit(
       VanCentralState(
         status: VanCentralStatus.loaded,

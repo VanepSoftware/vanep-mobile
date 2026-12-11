@@ -16,6 +16,11 @@ seats since VAN-116.
 - The students entry of the menu summarizes the selected van, like the list it
   opens.
 - The "cannot be attributed to this van" copy is removed.
+- The service section is titled "Atendimento geral": its switch and its areas
+  apply to every van. Its items show no summary, so the switch no longer
+  reads the selected van's seats as if they were the driver's.
+- The occupancy of each van is fetched as soon as the vans are known, alongside
+  the other calls.
 
 ## Out of scope
 

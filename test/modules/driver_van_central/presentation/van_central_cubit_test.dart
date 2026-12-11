@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -220,6 +222,24 @@ void main() {
     act: (cubit) => cubit.load(),
     verify: (_) => verifyNever(() => mocks.findDriverOccupancy.ofVan(any())),
   );
+
+  test('asks each van occupancy without waiting for the other calls', () async {
+    mocks.stubAll();
+    final attendance = Completer<Result<VanCentralFailure, DriverAttendance>>();
+    when(() => mocks.findDriverAttendance())
+        .thenAnswer((_) => attendance.future);
+    final cubit = buildCubit();
+
+    final loading = cubit.load();
+    await pumpEventQueue();
+    verify(() => mocks.findDriverOccupancy.ofVan('van-1')).called(1);
+    verify(() => mocks.findDriverOccupancy.ofVan('van-2')).called(1);
+
+    attendance.complete(const Ok(testAttendance));
+    await loading;
+    expect(cubit.state, loadedCentral);
+    await cubit.close();
+  });
 
   blocTest<VanCentralCubit, VanCentralState>(
     'a van whose occupancy fails leaves the others shown',
