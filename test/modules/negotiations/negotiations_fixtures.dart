@@ -95,6 +95,7 @@ class TestProposalSummary implements ProposalSummary {
     DateTime? validUntil,
     DateTime? startsOn,
     this.hasPendingAdjustment = false,
+    this.keptAt,
     this.awaitingCredentials = false,
     this.pendingCredentials,
   }) : validUntil = validUntil ?? DateTime.utc(2026, 10, 9),
@@ -132,6 +133,9 @@ class TestProposalSummary implements ProposalSummary {
 
   @override
   final bool hasPendingAdjustment;
+
+  @override
+  final DateTime? keptAt;
 
   @override
   final bool awaitingCredentials;

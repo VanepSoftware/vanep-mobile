@@ -79,6 +79,7 @@ Widget _harness(
   Future<void> Function(BuildContext, Conversation)? openConversationChat, {
   PushNavigationCubit? pushNavigationCubit,
   Future<void> Function(BuildContext, ChatPushTarget)? openPushChat,
+  Future<void> Function(BuildContext, String)? openPushProposal,
   Future<void> Function(BuildContext)? openClientProposals,
   Future<void> Function(BuildContext)? openFamilyInvite,
   Future<void> Function(BuildContext)? openClientContracts,
@@ -117,6 +118,7 @@ Widget _harness(
         openNegotiationChat: (_, _) async {},
         openPushChat: openPushChat ?? (_, _) async {},
         openContract: (_, _) async {},
+        openPushProposal: openPushProposal ?? (_, _) async {},
       ),
     ),
   );
@@ -143,6 +145,7 @@ void main() {
     Future<void> Function(BuildContext, ChatPushTarget)? openPushChat,
     Future<void> Function(BuildContext)? openClientProposals,
     Future<void> Function(BuildContext)? openFamilyInvite,
+    Future<void> Function(BuildContext, String)? openPushProposal,
   }) {
     return _harness(
       driversCubit,
@@ -158,6 +161,7 @@ void main() {
       openPushChat: openPushChat,
       openClientProposals: openClientProposals,
       openFamilyInvite: openFamilyInvite,
+      openPushProposal: openPushProposal,
     );
   }
 
@@ -525,6 +529,29 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(proposalsOpened, 1);
+    });
+
+    testWidgets('a push about one proposal opens that proposal', (
+      tester,
+    ) async {
+      final pushNavigationCubit = PushNavigationCubit();
+      addTearDown(pushNavigationCubit.close);
+      final opened = <String>[];
+      when(clientHomeCubit.loadHome).thenAnswer((_) async {});
+      when(() => clientHomeCubit.isClosed).thenReturn(false);
+      await tester.pumpWidget(
+        harness(
+          pushNavigationCubit: pushNavigationCubit,
+          openPushProposal: (_, token) async => opened.add(token),
+        ),
+      );
+
+      pushNavigationCubit.openTarget(
+        const ProposalPushTarget(proposalToken: 'proposal-1'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(opened, ['proposal-1']);
     });
 
     testWidgets('a contract push opens the Vans tab', (tester) async {

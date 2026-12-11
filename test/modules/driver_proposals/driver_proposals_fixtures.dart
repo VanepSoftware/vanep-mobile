@@ -104,6 +104,16 @@ final versionWithAdjustment = TestProposal(
   ],
 );
 
+final keptVersion = TestProposal(
+  serviceRequestToken: 'request-adjust',
+  adjustments: [
+    TestProposalAdjustment(
+      createdAt: DateTime.utc(2026, 10, 3, 10),
+      answeredAt: DateTime.utc(2026, 10, 3, 12),
+    ),
+  ],
+);
+
 final supersededVersion = TestProposal(status: ProposalStatus.superseded);
 
 final wednesdayOutboundOnly = [

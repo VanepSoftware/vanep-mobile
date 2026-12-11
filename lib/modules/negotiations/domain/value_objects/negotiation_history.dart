@@ -43,16 +43,19 @@ final class AdjustmentRequestedEvent extends NegotiationEvent {
     required this.field,
     this.suggestedValue,
     this.note,
+    this.isAnswered = false,
   });
 
   final ProposalAdjustmentField field;
+
+  final bool isAnswered;
 
   final String? suggestedValue;
 
   final String? note;
 
   @override
-  List<Object?> get props => [at, field, suggestedValue, note];
+  List<Object?> get props => [at, field, suggestedValue, note, isAnswered];
 }
 
 final class ProposalAcceptedEvent extends NegotiationEvent {
@@ -74,12 +77,18 @@ final class ProposalDeclinedEvent extends NegotiationEvent {
 }
 
 final class ProposalKeptEvent extends NegotiationEvent {
-  const ProposalKeptEvent({required super.at, required this.version});
+  const ProposalKeptEvent({
+    required super.at,
+    required this.proposalToken,
+    required this.version,
+  });
+
+  final String proposalToken;
 
   final int version;
 
   @override
-  List<Object?> get props => [at, version];
+  List<Object?> get props => [at, proposalToken, version];
 }
 
 final class RequestDeclinedEvent extends NegotiationEvent {
@@ -115,12 +124,20 @@ List<NegotiationEvent> eventsOfVersion(Proposal proposal) {
         field: adjustment.field,
         suggestedValue: adjustment.suggestedValue,
         note: adjustment.note,
+        // A newer version answers the adjustment without an answeredAt.
+        isAnswered:
+            adjustment.answeredAt != null ||
+            proposal.status == ProposalStatus.superseded,
       ),
     // One keep answers every adjustment pending at that moment.
     for (final answeredAt in {
       for (final adjustment in proposal.adjustments) ?adjustment.answeredAt,
     })
-      ProposalKeptEvent(at: answeredAt, version: proposal.version),
+      ProposalKeptEvent(
+        at: answeredAt,
+        proposalToken: proposal.token,
+        version: proposal.version,
+      ),
     if (proposal.status == ProposalStatus.accepted)
       ProposalAcceptedEvent(
         at: proposal.acceptedAt ?? proposal.updatedAt,

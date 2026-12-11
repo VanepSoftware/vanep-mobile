@@ -24,6 +24,7 @@ final class ChatPushTarget extends PushNavigationTarget {
 final class ProposalPushTarget extends PushNavigationTarget {
   const ProposalPushTarget({this.proposalToken});
 
+  /// Set when the push is about one proposal, which then opens directly.
   final String? proposalToken;
 
   @override
@@ -81,6 +82,8 @@ const pushContractTokenKey = 'contractToken';
 
 const chatPushTypes = {'chat', 'chat_message'};
 
+const proposalKeptPushType = 'proposal_kept';
+
 const proposalPushTypes = {
   'proposal',
   'proposta',
@@ -105,7 +108,7 @@ const driverStatusPushTypes = {'driver_approved', 'driver_rejected'};
 PushNavigationTarget? pushNavigationTargetFrom(Map<String, Object?> data) {
   final type = readPushString(data, pushTypeKey).toLowerCase();
   if (chatPushTypes.contains(type)) return chatPushTargetFrom(data);
-  if (proposalPushTypes.contains(type)) {
+  if (proposalPushTypes.contains(type) || type == proposalKeptPushType) {
     return ProposalPushTarget(
       proposalToken: readOptionalToken(data, pushProposalTokenKey),
     );
