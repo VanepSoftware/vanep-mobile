@@ -41,6 +41,22 @@ final testRitaProposal = NewProposalItem(
   ),
 );
 
+final testKeptProposal = NewProposalItem(
+  request: TestClientServiceRequest(
+    token: 'request-kept',
+    driverName: 'Rita Alves',
+    status: ServiceRequestStatus.answered,
+    items: [
+      TestClientRequestItem(dependentToken: 'pedro', dependentName: 'Pedro'),
+    ],
+    currentProposal: TestProposalSummary(
+      token: 'proposal-kept',
+      validUntil: DateTime(2026, 11, 10),
+      keptAt: DateTime(2026, 11, 3),
+    ),
+  ),
+);
+
 final testCarlosProposal = NewProposalItem(
   request: TestClientServiceRequest(
     token: 'request-carlos',

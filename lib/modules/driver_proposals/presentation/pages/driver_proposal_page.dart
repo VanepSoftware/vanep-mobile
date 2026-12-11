@@ -70,13 +70,13 @@ class DriverProposalPage extends StatelessWidget {
   }
 
   Future<void> keepCurrent(
-    BuildContext context,
     DriverProposalCubit cubit,
+    DriverProposalDetail detail,
   ) async {
-    final message = AppLocalizations.of(context)!.driverAdjustmentKept;
-    if (await cubit.keepCurrent() && context.mounted) {
-      VanepFeedback.showInfo(context, message);
-    }
+    final kept = await actions.onKeepCurrent(detail.request, detail.proposal);
+    if (cubit.isClosed) return;
+    if (kept != null) cubit.showKept(kept);
+    await cubit.load();
   }
 
   Widget? contractFooterOf(DriverProposalDetail? detail) {
@@ -145,7 +145,7 @@ class DriverProposalPage extends StatelessWidget {
           },
           bottomNavigationBar: detail != null && adjustment != null
               ? DriverAdjustmentFooter(
-                  onKeepCurrent: () => keepCurrent(context, cubit),
+                  onKeepCurrent: () => keepCurrent(cubit, detail),
                   onEndNegotiation: () => declineAndLeave(
                     context,
                     actions: actions,

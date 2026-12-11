@@ -7,17 +7,21 @@ sides and nothing recorded the driver's answer.
 
 ## What changes
 
-- "Manter atual" calls `POST /api/drivers/me/proposals/{token}/keep`, then
-  reloads; the adjustment screen closes and a confirmation shows.
+- "Manter atual" (proposal screen and chat adjustment card) opens a
+  confirmation sheet with value, validity and an optional message (300
+  characters), then calls `POST /api/drivers/me/proposals/{token}/keep`. The
+  message goes to the chat as a normal message after the keep.
+- Keeping gives the family at least 24 hours to answer; the sheet says so when
+  less than that is left.
+- The chat shows a card for each keep. The family's "Ver proposta" and
+  "Aceitar" move from the version card to the latest kept card.
+- Answered adjustment cards show "Respondido" and lose their buttons.
+- The family home says "Proposta mantida" when the request summary has `keptAt`.
+- A `PROPOSAL_KEPT` push opens that proposal.
 - Adjustments carry `answeredAt`; the history shows "Versão N mantida pelo
   motorista" once per keep.
-- The notice says keeping answers the request without changing the proposal,
-  and that the validity stays the same.
-- The family side needs no change: the request summary stops flagging the
-  adjustment, so the proposal is back on their turn.
 
 ## Out of scope
 
-- Renewing the validity on keep (decided: it does not renew).
 - Limiting the number of adjustment requests (decided: no limit).
-- Opening the proposal from a push notification.
+- Opening the proposal from other push notifications.

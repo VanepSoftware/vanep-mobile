@@ -257,7 +257,10 @@ class FeaturedProposalCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  l10n.clientHomeNewProposal.toUpperCase(),
+                  (item.isKept
+                          ? l10n.clientHomeKeptProposal
+                          : l10n.clientHomeNewProposal)
+                      .toUpperCase(),
                   style: context.typography.overline,
                 ),
               ),
@@ -266,7 +269,9 @@ class FeaturedProposalCard extends StatelessWidget {
                   label: l10n.clientHomeExpiresIn(
                     calendarDaysBetween(now, expiresAt.toLocal()),
                   ),
-                  isUrgent: isExpiryUrgent(now, expiresAt),
+                  isUrgent: item.isKept
+                      ? isKeptProposalExpiryUrgent(now, expiresAt)
+                      : isExpiryUrgent(now, expiresAt),
                 ),
             ],
           ),
@@ -303,6 +308,13 @@ class FeaturedProposalCard extends StatelessWidget {
               ),
             ],
           ),
+          if (item.isKept) ...[
+            const SizedBox(height: 10),
+            Text(
+              l10n.clientHomeKeptProposalNotice,
+              style: context.typography.cardSubtitle,
+            ),
+          ],
           const SizedBox(height: 14),
           Row(
             children: [
@@ -363,9 +375,12 @@ class NeedsYouRow extends StatelessWidget {
       ),
       NewProposalItem() => HomeRowTile(
         leading: VanepPersonAvatar(name: item.driverName),
-        title: l10n.clientHomeNewProposalFor(
-          joinFirstNames(l10n, item.childNames),
-        ),
+        title:
+            (item.isKept
+            ? l10n.clientHomeKeptProposalFor
+            : l10n.clientHomeNewProposalFor)(
+              joinFirstNames(l10n, item.childNames),
+            ),
         subtitle: l10n.clientHomeDriverAndInstallments(
           item.driverName,
           formatInstallments(

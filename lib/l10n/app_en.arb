@@ -4823,5 +4823,49 @@
   "contractBlockedViewContract": "View contract",
   "contractBlockedViewPersonalData": "View personal data",
   "contractBlockedSupport": "Vanep support",
-  "contractBlockedRefreshStatus": "Refresh status"
+  "contractBlockedRefreshStatus": "Refresh status",
+  "keepProposalSheetTitle": "Keep version {version}?",
+  "@keepProposalSheetTitle": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "keepProposalValue": "Amount",
+  "keepProposalValidity": "Valid",
+  "keepProposalValidUntil": "until {date}",
+  "@keepProposalValidUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "keepProposalExtraTime": "+24h",
+  "keepProposalExtraTimeSuffix": "to answer",
+  "keepProposalMessageLabel": "Message (optional)",
+  "keepProposalCancel": "Cancel",
+  "keepProposalConfirm": "Keep proposal",
+  "keepProposalMessageNotSent": "Proposal kept, but the message was not sent.",
+  "negotiationChatKeptByViewer": "You kept version {version}",
+  "@negotiationChatKeptByViewer": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "negotiationChatKept": "Proposal kept",
+  "negotiationChatAnswered": "Answered",
+  "clientHomeKeptProposal": "Proposal kept",
+  "clientHomeKeptProposalNotice": "The driver kept the proposed amount",
+  "clientHomeKeptProposalFor": "Proposal kept for {names}",
+  "@clientHomeKeptProposalFor": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  }
 }

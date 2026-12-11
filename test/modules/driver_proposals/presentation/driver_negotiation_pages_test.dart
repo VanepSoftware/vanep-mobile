@@ -17,6 +17,7 @@ import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_proposal_page.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_service_request_page.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_negotiation_actions.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
@@ -33,6 +34,7 @@ void main() {
   late List<String> calls;
   RequestDeclineOutcome? declineOutcome;
   ProposalComposerOutcome? composeOutcome;
+  Proposal? keptResult;
 
   final requestWithNotes = TestDriverServiceRequest(
     token: 'request-new',
@@ -53,12 +55,17 @@ void main() {
       return composeOutcome;
     },
     onOpenContract: (contractToken) => calls.add('contract $contractToken'),
+    onKeepCurrent: (request, proposal) async {
+      calls.add('keep ${proposal.version}');
+      return keptResult;
+    },
   );
 
   setUp(() {
     calls = [];
     declineOutcome = null;
     composeOutcome = null;
+    keptResult = null;
   });
 
   void useTallScreen(WidgetTester tester) {
@@ -483,35 +490,32 @@ void main() {
       expect(find.text('Histórico'), findsOneWidget);
     });
 
-    testWidgets('keep current answers the adjustment and tells so', (
+    testWidgets('keep current swaps in the kept version and reloads', (
       tester,
     ) async {
-      when(() => cubit.keepCurrent()).thenAnswer((_) async => true);
+      keptResult = keptVersion;
+      when(() => cubit.isClosed).thenReturn(false);
       await pumpProposal(tester, adjustment);
 
       expect(find.textContaining('sem mudar a proposta'), findsOneWidget);
       await tester.tap(find.text('Manter atual'));
       await tester.pump();
 
-      verify(() => cubit.keepCurrent()).called(1);
-      expect(
-        find.text('Proposta mantida. A família foi avisada.'),
-        findsOneWidget,
-      );
-      expect(calls, isEmpty);
+      expect(calls, ['keep 1']);
+      verify(() => cubit.showKept(keptVersion)).called(1);
+      verify(() => cubit.load()).called(1);
     });
 
-    testWidgets('a refused keep shows no confirmation', (tester) async {
-      when(() => cubit.keepCurrent()).thenAnswer((_) async => false);
+    testWidgets('closing the keep sheet changes nothing on screen', (
+      tester,
+    ) async {
+      when(() => cubit.isClosed).thenReturn(false);
       await pumpProposal(tester, adjustment);
 
       await tester.tap(find.text('Manter atual'));
       await tester.pump();
 
-      expect(
-        find.text('Proposta mantida. A família foi avisada.'),
-        findsNothing,
-      );
+      verifyNever(() => cubit.showKept(keptVersion));
     });
 
     testWidgets('there are no earnings', (tester) async {

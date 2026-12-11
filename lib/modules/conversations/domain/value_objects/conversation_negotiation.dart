@@ -8,7 +8,8 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 bool isShownInConversation(NegotiationEvent event) {
   return event is RequestSentEvent ||
       event is ProposalSentEvent ||
-      event is AdjustmentRequestedEvent;
+      event is AdjustmentRequestedEvent ||
+      event is ProposalKeptEvent;
 }
 
 class ConversationNegotiation<R extends ServiceRequest> extends Equatable {

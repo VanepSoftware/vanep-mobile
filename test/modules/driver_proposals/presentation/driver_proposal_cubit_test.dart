@@ -12,7 +12,6 @@ import '../driver_proposals_mocks.dart';
 
 void main() {
   late MockLoadDriverProposal loadProposal;
-  late MockKeepProposal keepProposal;
 
   final detail = DriverProposalDetail(
     request: adjustmentRequest,
@@ -22,14 +21,12 @@ void main() {
 
   setUp(() {
     loadProposal = MockLoadDriverProposal();
-    keepProposal = MockKeepProposal();
   });
 
   DriverProposalCubit build() => DriverProposalCubit(
     requestToken: 'request-adjust',
     proposalToken: 'proposal-v1',
     loadDriverProposal: loadProposal,
-    keepProposal: keepProposal,
   );
 
   blocTest<DriverProposalCubit, DriverProposalState>(
@@ -94,42 +91,15 @@ void main() {
   );
 
   blocTest<DriverProposalCubit, DriverProposalState>(
-    'keeping the version answers the adjustment and reloads',
-    setUp: () {
-      when(() => keepProposal('proposal-v1'))
-          .thenAnswer((_) async => Ok(versionWithAdjustment));
-      when(() => loadProposal('request-adjust', proposalToken: 'proposal-v1'))
-          .thenAnswer((_) async => Ok(detail));
-    },
+    'a kept version clears the pending adjustment before any reload',
     build: build,
     seed: () =>
         DriverProposalState(status: DriverProposalStatus.ready, detail: detail),
-    act: (cubit) async => expect(await cubit.keepCurrent(), isTrue),
-    verify: (_) {
-      verify(() => keepProposal('proposal-v1')).called(1);
-      verify(() => loadProposal('request-adjust', proposalToken: 'proposal-v1'))
-          .called(1);
+    act: (cubit) => cubit.showKept(keptVersion),
+    verify: (cubit) {
+      expect(cubit.state.detail!.pendingAdjustment, isNull);
+      expect(cubit.state.detail!.versions, [keptVersion]);
+      verifyZeroInteractions(loadProposal);
     },
-  );
-
-  blocTest<DriverProposalCubit, DriverProposalState>(
-    'a refused keep shows the failure and keeps the proposal on screen',
-    setUp: () =>
-        when(() => keepProposal('proposal-v1'))
-            .thenAnswer((_) async => const Err(NegotiationNetworkFailure())),
-    build: build,
-    seed: () =>
-        DriverProposalState(status: DriverProposalStatus.ready, detail: detail),
-    act: (cubit) async => expect(await cubit.keepCurrent(), isFalse),
-    expect: () => [
-      DriverProposalState(
-        status: DriverProposalStatus.ready,
-        detail: detail,
-        actionFailure: const NegotiationNetworkFailure(),
-      ),
-    ],
-    verify: (_) => verifyNever(
-      () => loadProposal(any(), proposalToken: any(named: 'proposalToken')),
-    ),
   );
 }

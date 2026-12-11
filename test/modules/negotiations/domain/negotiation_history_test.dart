@@ -59,6 +59,7 @@ void main() {
         at: adjustmentAt,
         field: ProposalAdjustmentField.price,
         suggestedValue: 'R\$ 290',
+        isAnswered: true,
       ),
       ProposalSentEvent(
         at: versionTwoSentAt,
@@ -85,9 +86,12 @@ void main() {
     ]);
 
     expect(history.whereType<ProposalKeptEvent>(), [
-      ProposalKeptEvent(at: keptAt, version: 1),
+      ProposalKeptEvent(at: keptAt, proposalToken: 'proposal-v1', version: 1),
     ]);
-    expect(history.last, ProposalKeptEvent(at: keptAt, version: 1));
+    expect(
+      history.last,
+      ProposalKeptEvent(at: keptAt, proposalToken: 'proposal-v1', version: 1),
+    );
   });
 
   test('an adjustment without a value keeps its subject', () {
