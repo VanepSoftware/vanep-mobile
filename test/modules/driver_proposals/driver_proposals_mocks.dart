@@ -18,6 +18,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/usecases/decline_servic
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_driver_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_driver_service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/list_driver_proposal_versions.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/keep_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/list_driver_service_requests.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/send_proposal.dart';
 
@@ -41,6 +42,8 @@ class MockLoadRequestSeats extends Mock implements LoadRequestSeats {}
 class MockSendProposal extends Mock implements SendProposal {}
 
 class MockLoadDriverProposal extends Mock implements LoadDriverProposal {}
+
+class MockKeepProposal extends Mock implements KeepProposal {}
 
 class MockLoadProposalComposer extends Mock implements LoadProposalComposer {}
 

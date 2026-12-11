@@ -50,6 +50,7 @@ class ClientShell extends StatefulWidget {
     required this.openProposalDetail,
     required this.openNegotiationChat,
     required this.openPushChat,
+    required this.openPushProposal,
     required this.openContract,
     super.key,
   });
@@ -81,6 +82,9 @@ class ClientShell extends StatefulWidget {
 
   final Future<void> Function(BuildContext context, ChatPushTarget target)
   openPushChat;
+
+  final Future<void> Function(BuildContext context, String proposalToken)
+  openPushProposal;
 
   final Future<void> Function(BuildContext context, String contractToken)
   openContract;
@@ -165,6 +169,10 @@ class ClientShellState extends State<ClientShell> {
     switch (target) {
       case ChatPushTarget():
         await widget.openPushChat(context, target);
+      case ProposalPushTarget(:final proposalToken?):
+        final homeCubit = context.read<ClientHomeCubit>();
+        await widget.openPushProposal(context, proposalToken);
+        if (!homeCubit.isClosed) await homeCubit.loadHome();
       case ProposalPushTarget():
         await widget.openClientProposals(context);
       case ContractPushTarget():

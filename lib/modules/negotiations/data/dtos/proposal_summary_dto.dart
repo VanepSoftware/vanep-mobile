@@ -26,6 +26,7 @@ abstract class ProposalSummaryDto
     @JsonKey(fromJson: readInstant) required DateTime validUntil,
     @JsonKey(fromJson: readCalendarDate) required DateTime startsOn,
     @Default(false) bool hasPendingAdjustment,
+    @JsonKey(fromJson: readOptionalInstant) DateTime? keptAt,
     @Default(false) bool awaitingCredentials,
     @JsonKey(fromJson: readPendingCredentials)
     List<PendingCredentialDto>? pendingCredentials,

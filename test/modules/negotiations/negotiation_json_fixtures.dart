@@ -166,6 +166,7 @@ Map<String, Object?> proposalJson({
         'suggestedValue': 'R\$ 290',
         'note': null,
         'createdAt': '2026-10-02T15:00:00Z',
+        'answeredAt': '2026-10-02T18:30:00Z',
       },
     ],
     'createdAt': '2026-10-03T10:00:00Z',

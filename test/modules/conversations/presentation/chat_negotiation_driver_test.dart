@@ -35,6 +35,7 @@ void main() {
 
   ConversationNegotiation<DriverServiceRequest> negotiationOf({
     required bool hasPendingAdjustment,
+    TestProposal? version,
   }) {
     return ConversationNegotiation<DriverServiceRequest>(
       request: TestDriverServiceRequest(
@@ -44,7 +45,7 @@ void main() {
         ),
         createdAt: DateTime(2026, 10, 1, 18),
       ),
-      versions: [versionWithAdjustment],
+      versions: [version ?? versionWithAdjustment],
     );
   }
 
@@ -90,6 +91,8 @@ void main() {
             clock: () => today,
             negotiationActions: NegotiationChatActions(
               onSeeProposal: (request) async => calls.add('see'),
+              onKeep: (request, proposal) async =>
+                  calls.add('keep ${proposal.version}'),
               onNewVersion: (request, proposal) async =>
                   calls.add('new version ${proposal.version}'),
             ),
@@ -112,6 +115,44 @@ void main() {
     );
   });
 
+  testWidgets('the adjustment card keeps the version and syncs the chat', (
+    tester,
+  ) async {
+    when(chat.syncMissedMessages).thenAnswer((_) async {});
+    await pumpChat(tester, negotiationOf(hasPendingAdjustment: true));
+
+    await tester.tap(find.text('Manter atual'));
+    await tester.pumpAndSettle();
+
+    expect(calls, ['keep 1']);
+    verify(chat.syncMissedMessages).called(1);
+  });
+
+  testWidgets('a kept version shows its card and answers the adjustment', (
+    tester,
+  ) async {
+    await pumpChat(
+      tester,
+      negotiationOf(
+        hasPendingAdjustment: false,
+        version: TestProposal(
+          createdAt: DateTime(2026, 10, 2, 9),
+          adjustments: [
+            TestProposalAdjustment(
+              createdAt: DateTime(2026, 10, 3, 10),
+              answeredAt: DateTime(2026, 10, 3, 12),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    expect(find.text('Você manteve a versão 1'), findsOneWidget);
+    expect(find.text('Respondido'), findsOneWidget);
+    expect(find.text('Manter atual'), findsNothing);
+    expect(find.text('Nova versão'), findsNothing);
+  });
+
   testWidgets('a pending adjustment shows the banner with respond', (
     tester,
   ) async {
@@ -122,7 +163,7 @@ void main() {
     await tester.tap(find.text('Responder'));
     await tester.pumpAndSettle();
 
-    expect(calls, ['new version 1']);
+    expect(calls, ['see']);
     verify(timeline.load).called(1);
   });
 
@@ -143,7 +184,6 @@ void main() {
     expect(find.text('Aceitar'), findsNothing);
     expect(find.text('Ver proposta'), findsNothing);
     expect(find.byTooltip('Pedir ajuste'), findsNothing);
-    expect(find.textContaining('Manter'), findsNothing);
   });
 
   testWidgets('without a pending adjustment the banner opens the proposal', (

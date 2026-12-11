@@ -13,16 +13,14 @@ class DriverAdjustmentFooter extends StatelessWidget {
     super.key,
   });
 
-  // Keeping the current version has no endpoint: the driver tells the family in
-  // the chat, so there is nothing to offer without a conversation.
-  final VoidCallback? onKeepCurrent;
+  final VoidCallback onKeepCurrent;
   final VoidCallback onNewVersion;
   final VoidCallback onEndNegotiation;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final onKeepCurrent = this.onKeepCurrent;
+
     return SafeArea(
       child: Container(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
@@ -36,15 +34,13 @@ class DriverAdjustmentFooter extends StatelessWidget {
           children: [
             Row(
               children: [
-                if (onKeepCurrent != null) ...[
-                  Expanded(
-                    child: VanepSecondaryButton(
-                      label: l10n.driverAdjustmentKeepCurrent,
-                      onPressed: onKeepCurrent,
-                    ),
+                Expanded(
+                  child: VanepSecondaryButton(
+                    label: l10n.driverAdjustmentKeepCurrent,
+                    onPressed: onKeepCurrent,
                   ),
-                  const SizedBox(width: 10),
-                ],
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: VanepPrimaryButton(
                     label: l10n.driverProposalsNewVersion,
