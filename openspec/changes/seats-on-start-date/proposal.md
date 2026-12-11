@@ -12,11 +12,13 @@ to more than one family.
 - The occupancy call takes an optional day (`GET /api/drivers/me/occupancy?date=`).
 - The request seats and the composer ask for the seats held on the start date:
   the current proposal's start, else the date the family asked for.
+- The composer counts them on the start date of its own form, and reloads them
+  when the driver changes it.
+- The composer shows capacity and seats in one strip inside the van select.
 - The notice under the seats says they are counted on the start date, including
   contracts awaiting signatures.
 
 ## Out of scope
 
-- Reloading the seats when the driver changes the start date in the composer.
 - The van central, which keeps today's occupancy.
 - Refusing an acceptance when the van is full.

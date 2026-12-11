@@ -18,4 +18,10 @@ start date of the negotiation.
 #### Scenario: Composer
 
 - **WHEN** the driver opens the composer
-- **THEN** each van's seats are those held on the same start date
+- **THEN** each van's seats are those held on the form's start date
+
+#### Scenario: Start date changed
+
+- **WHEN** the driver picks another start date in the composer
+- **THEN** the seats are reloaded for that day
+- **AND** a late answer for a date no longer chosen is ignored

@@ -68,17 +68,15 @@ class LoadProposalComposer {
     if (failure != null) return Err(failure);
     final request = requestResult.valueOrNull!;
     final vans = vansResult.valueOrNull!;
-    final occupancies = await findOccupanciesOf(vans, seatsDayOf(request));
-    return Ok(
-      ProposalComposerSetup.from(
-        request: request,
-        vans: vans,
-        previousVersion: proposalResult.valueOrNull,
-        compliance: complianceResult.valueOrNull,
-        personalAddress: personalAddressStatusOf(addressResult),
-        occupancies: occupancies,
-      ),
+    final setup = ProposalComposerSetup.from(
+      request: request,
+      vans: vans,
+      previousVersion: proposalResult.valueOrNull,
+      compliance: complianceResult.valueOrNull,
+      personalAddress: personalAddressStatusOf(addressResult),
     );
+    final day = setup.draft.startsOn ?? seatsDayOf(request);
+    return Ok(setup.withOccupancies(await findOccupanciesOf(vans, day)));
   }
 
   Future<Map<String, DriverOccupancy>> findOccupanciesOf(
