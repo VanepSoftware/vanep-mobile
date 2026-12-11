@@ -242,6 +242,10 @@ class ProposalComposerSetup extends Equatable {
   ProposalComposerSetup withDraft(ProposalDraft draft) =>
       copyWith(draft: draft);
 
+  ProposalComposerSetup withOccupancies(
+    Map<String, DriverOccupancy> occupancies,
+  ) => copyWith(occupancies: occupancies);
+
   ProposalComposerSetup withOfferableVehicle() {
     final resolved = resolveProposalVehicle(draft.vehicleToken, offerableVans);
     return copyWith(
@@ -280,6 +284,7 @@ class ProposalComposerSetup extends Equatable {
     DriverCompliance? compliance,
     PersonalAddressStatus? personalAddress,
     VanSwap? recordedVanSwap,
+    Map<String, DriverOccupancy>? occupancies,
   }) {
     return ProposalComposerSetup(
       request: request,
@@ -288,7 +293,7 @@ class ProposalComposerSetup extends Equatable {
       compliance: compliance ?? this.compliance,
       personalAddress: personalAddress ?? this.personalAddress,
       recordedVanSwap: recordedVanSwap ?? this.recordedVanSwap,
-      occupancies: occupancies,
+      occupancies: occupancies ?? this.occupancies,
     );
   }
 

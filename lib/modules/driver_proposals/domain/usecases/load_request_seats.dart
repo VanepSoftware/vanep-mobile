@@ -5,6 +5,10 @@ import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart
 import 'package:vanep_mobile/modules/driver_vans/domain/usecases/list_my_vans.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 
+// The seats that matter are the ones held when the transport would start.
+DateTime seatsDayOf(DriverServiceRequest request) =>
+    request.currentProposal?.startsOn ?? request.desiredStartDate;
+
 class LoadRequestSeats {
   const LoadRequestSeats({
     required this.listMyVans,
@@ -22,7 +26,7 @@ class LoadRequestSeats {
   Future<List<ShiftSeats>> call(DriverServiceRequest request) async {
     final (vansResult, occupancyResult, studentsResult) = await (
       listMyVans(),
-      findDriverOccupancy(),
+      findDriverOccupancy(day: seatsDayOf(request)),
       listDriverStudents(),
     ).wait;
     final vans = vansResult.valueOrNull ?? const <DriverVan>[];
@@ -47,7 +51,7 @@ class LoadRequestSeats {
     DriverServiceRequest request,
   ) async {
     final (occupancyResult, studentsResult) = await (
-      findDriverOccupancy.ofVan(van.token),
+      findDriverOccupancy.ofVan(van.token, day: seatsDayOf(request)),
       listDriverStudents(vehicleToken: van.token),
     ).wait;
     return findRequestedShiftSeats(

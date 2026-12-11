@@ -121,8 +121,19 @@ class ProposalComposerCubit extends Cubit<ProposalComposerState> {
   void changeDueDay(int? value) =>
       changeDraft((draft) => draft.withDueDay(value));
 
-  void changeStartsOn(DateTime value) {
+  Future<void> changeStartsOn(DateTime value) async {
     changeDraft((draft) => draft.withStartsOn(value));
+    final setup = state.setup;
+    if (setup == null || setup.draft.startsOn != value) return;
+    // Seats of the previous day would mislead while the new ones load.
+    emit(state.copyWith(setup: setup.withOccupancies(const {})));
+    final occupancies = await loadProposalComposer.findOccupanciesOf(
+      setup.vans,
+      value,
+    );
+    final current = state.setup;
+    if (isClosed || current == null || current.draft.startsOn != value) return;
+    emit(state.copyWith(setup: current.withOccupancies(occupancies)));
   }
 
   void changeEndsOn(DateTime value) {
