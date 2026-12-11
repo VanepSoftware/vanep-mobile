@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -189,13 +191,76 @@ void main() {
     );
   });
 
-  test('driver totals are not assigned to one of several vans', () {
-    expect(loadedCentral.selectedVanOccupancy, isNull);
+  test('with several vans each one shows its own occupancy', () {
+    expect(loadedCentral.selectedVanOccupancy, testOccupancy);
     expect(
-      loadedCentral.copyWith(vans: const [firstVan]).selectedVanOccupancy,
+      loadedCentral.copyWith(selectedVanToken: 'van-2').selectedVanOccupancy,
+      testNightOccupancy,
+    );
+  });
+
+  test('driver totals are never assigned to one of several vans', () {
+    expect(
+      loadedCentral.copyWith(vanOccupancies: const {}).selectedVanOccupancy,
+      isNull,
+    );
+  });
+
+  test('a single van shows the driver totals', () {
+    expect(
+      loadedCentral
+          .copyWith(vans: const [firstVan], vanOccupancies: const {})
+          .selectedVanOccupancy,
       testOccupancy,
     );
   });
+
+  blocTest<VanCentralCubit, VanCentralState>(
+    'a single van does not ask for the occupancy per van',
+    setUp: () => mocks.stubAll(vans: const [firstVan]),
+    build: buildCubit,
+    act: (cubit) => cubit.load(),
+    verify: (_) => verifyNever(() => mocks.findDriverOccupancy.ofVan(any())),
+  );
+
+  test('asks each van occupancy without waiting for the other calls', () async {
+    mocks.stubAll();
+    final attendance = Completer<Result<VanCentralFailure, DriverAttendance>>();
+    when(() => mocks.findDriverAttendance())
+        .thenAnswer((_) => attendance.future);
+    final cubit = buildCubit();
+
+    final loading = cubit.load();
+    await pumpEventQueue();
+    verify(() => mocks.findDriverOccupancy.ofVan('van-1')).called(1);
+    verify(() => mocks.findDriverOccupancy.ofVan('van-2')).called(1);
+
+    attendance.complete(const Ok(testAttendance));
+    await loading;
+    expect(cubit.state, loadedCentral);
+    await cubit.close();
+  });
+
+  blocTest<VanCentralCubit, VanCentralState>(
+    'a van whose occupancy fails leaves the others shown',
+    setUp: () {
+      mocks.stubAll();
+      when(() => mocks.findDriverOccupancy.ofVan('van-2')).thenAnswer(
+        (_) async => const Err<VanCentralFailure, DriverOccupancy>(
+          VanCentralFailure.network,
+        ),
+      );
+    },
+    build: buildCubit,
+    act: (cubit) => cubit.load(),
+    verify: (cubit) {
+      expect(cubit.state.selectedVanOccupancy, testOccupancy);
+      expect(
+        cubit.state.copyWith(selectedVanToken: 'van-2').selectedVanOccupancy,
+        isNull,
+      );
+    },
+  );
 }
 
 const loadedCentral = VanCentralState(
@@ -203,6 +268,7 @@ const loadedCentral = VanCentralState(
   vans: [firstVan, secondVan],
   selectedVanToken: 'van-1',
   occupancy: testOccupancy,
+  vanOccupancies: {'van-1': testOccupancy, 'van-2': testNightOccupancy},
   attendance: testAttendance,
   assistants: testAssistants,
   serviceAreas: testServiceAreas,

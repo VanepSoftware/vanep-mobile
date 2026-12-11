@@ -73,6 +73,13 @@ class VanCentralUseCaseMocks {
     when(() => findDriverOccupancy()).thenAnswer(
       (_) async => const Ok<VanCentralFailure, DriverOccupancy>(testOccupancy),
     );
+    when(() => findDriverOccupancy.ofVan('van-1')).thenAnswer(
+      (_) async => const Ok<VanCentralFailure, DriverOccupancy>(testOccupancy),
+    );
+    when(() => findDriverOccupancy.ofVan('van-2')).thenAnswer(
+      (_) async =>
+          const Ok<VanCentralFailure, DriverOccupancy>(testNightOccupancy),
+    );
     when(() => findDriverAttendance()).thenAnswer(
       (_) async =>
           const Ok<VanCentralFailure, DriverAttendance>(testAttendance),
