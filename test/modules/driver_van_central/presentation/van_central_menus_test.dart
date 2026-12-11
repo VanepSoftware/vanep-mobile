@@ -75,6 +75,17 @@ void main() {
     expect(find.textContaining('28 alunos'), findsNothing);
   });
 
+  testWidgets(
+    'the service section is the general one with any number of vans',
+    (tester) async {
+      await pump(tester, testAttendance, vans: const [firstVan]);
+      expect(find.text('Atendimento geral'), findsOneWidget);
+
+      await pump(tester, testAttendance, vans: const [firstVan, secondVan]);
+      expect(find.text('Atendimento geral'), findsOneWidget);
+    },
+  );
+
   testWidgets('an approved driver sees the new students switch', (
     tester,
   ) async {

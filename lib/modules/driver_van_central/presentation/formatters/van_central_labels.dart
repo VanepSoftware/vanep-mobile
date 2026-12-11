@@ -1,31 +1,10 @@
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_service_areas/domain/entities/service_area.dart';
-import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_attendance.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_occupancy.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/van_assistant.dart';
-import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 
 export 'package:vanep_mobile/core/formatters/schedule_labels.dart';
-
-String operationShiftWithArticle(AppLocalizations l10n, OperationShift shift) {
-  return switch (shift) {
-    OperationShift.morning => l10n.vanCentralShiftArticleMorning,
-    OperationShift.afternoon => l10n.vanCentralShiftArticleAfternoon,
-    OperationShift.night => l10n.vanCentralShiftArticleNight,
-  };
-}
-
-String operationShiftWithPreposition(
-  AppLocalizations l10n,
-  OperationShift shift,
-) {
-  return switch (shift) {
-    OperationShift.morning => l10n.vanCentralShiftPrepositionMorning,
-    OperationShift.afternoon => l10n.vanCentralShiftPrepositionAfternoon,
-    OperationShift.night => l10n.vanCentralShiftPrepositionNight,
-  };
-}
 
 String joinWithAnd(AppLocalizations l10n, List<String> parts) {
   if (parts.length <= 1) return parts.join();
@@ -74,28 +53,6 @@ String assistantsSummary(AppLocalizations l10n, List<VanAssistant> team) {
       l10n.vanCentralAssistantsPending(team.pendingCount),
   ];
   return parts.isEmpty ? l10n.vanCentralAssistantsNone : parts.join(' · ');
-}
-
-String acceptingStudentsSummary(
-  AppLocalizations l10n, {
-  required DriverAttendance attendance,
-  required DriverOccupancy? occupancy,
-  required int? capacity,
-}) {
-  if (!attendance.acceptingStudents) return l10n.vanCentralNotAccepting;
-  if (occupancy == null || capacity == null) return l10n.vanCentralAccepting;
-  final open = occupancy.shiftsWithVacanciesIn(capacity);
-  if (open.isEmpty) return l10n.vanCentralAcceptingFull;
-  if (open.length == 1) {
-    return l10n.vanCentralAcceptingOneShift(
-      operationShiftWithArticle(l10n, open.single),
-    );
-  }
-  return l10n.vanCentralAcceptingSeveralShifts(
-    joinWithAnd(l10n, [
-      for (final shift in open) operationShiftWithPreposition(l10n, shift),
-    ]),
-  );
 }
 
 String serviceAreasSummary(AppLocalizations l10n, List<ServiceArea> areas) {
