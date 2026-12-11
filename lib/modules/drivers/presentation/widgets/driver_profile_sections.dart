@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/network/api_image_provider.dart';
 import 'package:vanep_mobile/core/ui/vanep_avatar.dart';
@@ -9,6 +10,7 @@ import 'package:vanep_mobile/core/ui/vanep_section.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/drivers/domain/entities/driver_profile.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/formatters/driver_profile_formatters.dart';
+import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_photo_viewer_page.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_ratings_page.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_van_photos_page.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/widgets/driver_verification_sheet.dart';
@@ -39,76 +41,80 @@ class _DriverProfileCoverCarouselState
     final l10n = AppLocalizations.of(context)!;
     final photos = collectDriverVehiclePhotos(l10n, widget.profile);
 
-    return GestureDetector(
-      onTap: photos.isEmpty
-          ? null
-          : () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => DriverVanPhotosPage(profile: widget.profile),
+    return Semantics(
+      button: photos.isNotEmpty,
+      label: photos.isEmpty ? null : l10n.driverProfileOpenPhotos,
+      child: GestureDetector(
+        onTap: photos.isEmpty
+            ? null
+            : () => openDriverPhotoViewer(
+                  context,
+                  photos: driverVehicleViewerItems(photos),
+                  initialIndex: _index,
                 ),
-              ),
-      child: SizedBox(
-        height: 210,
-        width: double.infinity,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (photos.isEmpty)
-              const DriverVanIllustration(showLabel: true)
-            else
-              PageView.builder(
-                controller: _controller,
-                itemCount: photos.length,
-                onPageChanged: (index) => setState(() => _index = index),
-                itemBuilder: (context, index) {
-                  final entry = photos[index];
-                  final image = apiImageFor(context, entry.url);
-                  if (image == null) {
-                    return const DriverVanIllustration(showLabel: true);
-                  }
-                  return Image(
-                    image: image,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) =>
-                        const DriverVanIllustration(showLabel: true),
-                  );
-                },
-              ),
-            if (photos.isNotEmpty)
-              Positioned(
-                right: 16,
-                bottom: 12,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xCC0B2038),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.photo_library_outlined,
-                        size: 14,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        l10n.driverProfilePhotoCounter(_index + 1, photos.length),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+        child: SizedBox(
+          height: 210,
+          width: double.infinity,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (photos.isEmpty)
+                const DriverVanIllustration(showLabel: true)
+              else
+                PageView.builder(
+                  controller: _controller,
+                  itemCount: photos.length,
+                  onPageChanged: (index) => setState(() => _index = index),
+                  itemBuilder: (context, index) {
+                    final entry = photos[index];
+                    final image = apiImageFor(context, entry.url);
+                    if (image == null) {
+                      return const DriverVanIllustration(showLabel: true);
+                    }
+                    return Image(
+                      image: image,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          const DriverVanIllustration(showLabel: true),
+                    );
+                  },
+                ),
+              if (photos.isNotEmpty)
+                Positioned(
+                  right: 16,
+                  bottom: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: VanepColors.photoScrim.withValues(alpha: 0.8),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.photo_library_outlined,
+                          size: 14,
+                          color: VanepColors.onBrand,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 5),
+                        Text(
+                          l10n.driverProfilePhotoCounter(_index + 1, photos.length),
+                          style: context.typography.cardSubtitle.copyWith(
+                            color: VanepColors.onBrand,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -132,13 +138,7 @@ class DriverProfileIdentityBlock extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          VanepAvatar(
-            photoUrl: profile.photoUrl,
-            size: 56,
-            initials: vanepInitialOf(profile.name),
-            backgroundColor: tone.surface,
-            foregroundColor: tone.text,
-          ),
+          _ProfilePhotoAvatar(profile: profile, tone: tone),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -204,6 +204,45 @@ class DriverProfileIdentityBlock extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ProfilePhotoAvatar extends StatelessWidget {
+  const _ProfilePhotoAvatar({required this.profile, required this.tone});
+
+  final DriverProfile profile;
+  final ({Color surface, Color text}) tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final photoUrl = profile.photoUrl;
+    final avatar = VanepAvatar(
+      photoUrl: photoUrl,
+      size: 56,
+      initials: vanepInitialOf(profile.name),
+      backgroundColor: tone.surface,
+      foregroundColor: tone.text,
+    );
+    if (photoUrl == null || photoUrl.isEmpty) return avatar;
+
+    return Semantics(
+      button: true,
+      label: l10n.driverProfileOpenProfilePhoto,
+      child: GestureDetector(
+        onTap: () => openDriverPhotoViewer(
+          context,
+          photos: [
+            DriverPhotoViewerItem(
+              url: photoUrl,
+              title: l10n.driverProfilePhotoTitle,
+              caption: profile.name,
+            ),
+          ],
+        ),
+        child: avatar,
       ),
     );
   }
