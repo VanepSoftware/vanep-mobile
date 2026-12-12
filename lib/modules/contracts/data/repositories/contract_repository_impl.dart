@@ -11,6 +11,9 @@ import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_refusal_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/signature_link_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/repositories/contract_repository.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_counts.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_page.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_link.dart';
@@ -83,6 +86,21 @@ class ContractRepositoryImpl implements ContractRepository {
       () => remote.findContractsOfLink(clientDriverToken),
     );
   }
+
+  // TODO(VAN-63): stub so phase 1 compiles alone; phase 2 reads
+  // GET /api/contracts/me through the datasource.
+  @override
+  Future<Result<ContractFailure, ContractListPage>> findMyContracts({
+    required ContractListGroup group,
+    required int page,
+    String? query,
+  }) async => const Err(ContractFailure.unexpected);
+
+  // TODO(VAN-63): stub so phase 1 compiles alone; phase 2 reads
+  // GET /api/contracts/me/counts through the datasource.
+  @override
+  Future<Result<ContractFailure, ContractListCounts>>
+  countMyContracts() async => const Err(ContractFailure.unexpected);
 }
 
 Future<Result<ContractFailure, T>> guardContractCall<T>(

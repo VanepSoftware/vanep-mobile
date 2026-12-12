@@ -40,14 +40,14 @@ Notas sobre as regras:
 
 ## 1. Fase 1 — Domínio das listas (`feat/VAN-63-m1-contract-list-domain`)
 
-- [ ] 1.1 Criar a branch a partir da `feat/VAN-63-spec-contract-listings`
-- [ ] 1.2 Ler a `constitution.md` inteira e o `proposal.md`, o `design.md` e os specs desta change
-- [ ] 1.3 Testes primeiro para `ContractListGroup` (`apiName` dos três grupos e o grupo de cada `ContractStatus`, com `superseded` → `null`) e para `ContractListCounts` (`inProgress`, `isEmpty`); depois implementá-los em `contracts/domain/value_objects/`. Verificar com `fvm flutter test test/modules/contracts/domain`
-- [ ] 1.4 Adicionar a entidade abstrata `ContractListItem` e o value object `ContractListPage` (D1)
-- [ ] 1.5 Testes primeiro para `signatureTurnOfStatus`, com os 7 status, e para `signatureTurnOf`, que continua igual delegando a ela (D2); depois implementar em `signature_rules.dart`. Os testes atuais de `signature_rules` seguem verdes
-- [ ] 1.6 Adicionar `findMyContracts` e `countMyContracts` no contrato `ContractRepository` (D3) e atualizar os fakes de teste do repositório
-- [ ] 1.7 Testes primeiro para `ListMyContracts` e `CountMyContracts` contra um repositório falso (repassam grupo, página e busca e devolvem o `Result`); depois implementá-los
-- [ ] 1.8 Rodar `make lint` e `make test`; parar para revisão (R27a)
+- [x] 1.1 Criar a branch a partir da `feat/VAN-63-spec-contract-listings`
+- [x] 1.2 Ler a `constitution.md` inteira e o `proposal.md`, o `design.md` e os specs desta change
+- [x] 1.3 Testes primeiro para `ContractListGroup` (`apiName` dos três grupos e o grupo de cada `ContractStatus`, com `superseded` → `null`) e para `ContractListCounts` (`inProgress`, `isEmpty`); depois implementá-los em `contracts/domain/value_objects/`. Verificar com `fvm flutter test test/modules/contracts/domain`
+- [x] 1.4 Adicionar a entidade abstrata `ContractListItem` e o value object `ContractListPage` (D1)
+- [x] 1.5 Testes primeiro para `signatureTurnOfStatus`, com os 7 status, e para `signatureTurnOf`, que continua igual delegando a ela (D2); depois implementar em `signature_rules.dart`. Os testes atuais de `signature_rules` seguem verdes
+- [x] 1.6 Adicionar `findMyContracts` e `countMyContracts` no contrato `ContractRepository` (D3) e atualizar os fakes de teste do repositório
+- [x] 1.7 Testes primeiro para `ListMyContracts` e `CountMyContracts` contra um repositório falso (repassam grupo, página e busca e devolvem o `Result`); depois implementá-los
+- [x] 1.8 Rodar `make lint` e `make test`; parar para revisão (R27a)
 
 ## 2. Fase 2 — Dados das listas (`feat/VAN-63-m2-contract-list-data`)
 

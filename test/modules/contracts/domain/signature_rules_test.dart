@@ -44,6 +44,25 @@ void main() {
     });
   });
 
+  test('signatureTurnOfStatus reads the turn from the status alone', () {
+    expect(
+      {
+        for (final status in [...SignatureStatus.values, null])
+          status: signatureTurnOfStatus(status),
+      },
+      {
+        SignatureStatus.notSent: null,
+        SignatureStatus.sendFailed: null,
+        SignatureStatus.awaitingClient: ContractViewer.client,
+        SignatureStatus.awaitingDriver: ContractViewer.driver,
+        SignatureStatus.finishing: null,
+        SignatureStatus.signed: null,
+        SignatureStatus.cancelled: null,
+        null: null,
+      },
+    );
+  });
+
   test('isViewerTurn is true only for the party of the turn', () {
     const awaitingClient = TestContractSignature(
       status: SignatureStatus.awaitingClient,
