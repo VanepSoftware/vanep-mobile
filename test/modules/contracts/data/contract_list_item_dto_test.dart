@@ -76,4 +76,10 @@ void main() {
       throwsFormatException,
     );
   });
+
+  test('a signature that is not a block is unreadable', () {
+    final json = contractListItemJson()..['signature'] = 'AWAITING_DRIVER';
+
+    expect(() => ContractListItemDto.fromJson(json), throwsFormatException);
+  });
 }

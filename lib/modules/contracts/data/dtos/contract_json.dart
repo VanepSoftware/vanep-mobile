@@ -25,7 +25,11 @@ const signatureFieldOfListKey = {
 // contract has no document yet.
 Object? readSignatureField(Map<dynamic, dynamic> json, String key) {
   final signature = json['signature'];
-  return signature is Map ? signature[signatureFieldOfListKey[key]] : null;
+  if (signature == null) return null;
+  if (signature is! Map) {
+    throw FormatException('Unreadable signature.', signature);
+  }
+  return signature[signatureFieldOfListKey[key]];
 }
 
 List<String> readTexts(Object? raw) {
