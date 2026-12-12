@@ -171,7 +171,7 @@ void main() {
     await tester.pumpWidget(harness(cubit, loader));
 
     expect(find.text('1 de 1'), findsNothing);
-    expect(find.byType(DriverVanIllustration), findsWidgets);
+    expect(find.byType(DriverVanPhotoPlaceholder), findsWidgets);
   });
 
   testWidgets('verification card opens verified documents sheet', (

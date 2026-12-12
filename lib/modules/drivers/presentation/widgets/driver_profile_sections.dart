@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 
+import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/network/api_image_provider.dart';
 import 'package:vanep_mobile/core/ui/vanep_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_initial_avatar.dart';
+import 'package:vanep_mobile/core/ui/vanep_photo_slot.dart';
 import 'package:vanep_mobile/core/ui/vanep_section.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/drivers/domain/entities/driver_profile.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/formatters/driver_profile_formatters.dart';
+import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_photo_viewer_page.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_ratings_page.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_van_photos_page.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/widgets/driver_verification_sheet.dart';
@@ -39,76 +42,78 @@ class _DriverProfileCoverCarouselState
     final l10n = AppLocalizations.of(context)!;
     final photos = collectDriverVehiclePhotos(l10n, widget.profile);
 
-    return GestureDetector(
-      onTap: photos.isEmpty
-          ? null
-          : () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => DriverVanPhotosPage(profile: widget.profile),
+    return Semantics(
+      button: photos.isNotEmpty,
+      label: photos.isEmpty ? null : l10n.driverProfileOpenPhotos,
+      child: GestureDetector(
+        onTap: photos.isEmpty
+            ? null
+            : () => openDriverPhotoViewer(
+                  context,
+                  photos: driverVehicleViewerItems(photos),
+                  initialIndex: _index,
                 ),
-              ),
-      child: SizedBox(
-        height: 210,
-        width: double.infinity,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (photos.isEmpty)
-              const DriverVanIllustration(showLabel: true)
-            else
-              PageView.builder(
-                controller: _controller,
-                itemCount: photos.length,
-                onPageChanged: (index) => setState(() => _index = index),
-                itemBuilder: (context, index) {
-                  final entry = photos[index];
-                  final image = apiImageFor(context, entry.url);
-                  if (image == null) {
-                    return const DriverVanIllustration(showLabel: true);
-                  }
-                  return Image(
-                    image: image,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) =>
-                        const DriverVanIllustration(showLabel: true),
-                  );
-                },
-              ),
-            if (photos.isNotEmpty)
-              Positioned(
-                right: 16,
-                bottom: 12,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xCC0B2038),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.photo_library_outlined,
-                        size: 14,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        l10n.driverProfilePhotoCounter(_index + 1, photos.length),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+        child: SizedBox(
+          height: 210,
+          width: double.infinity,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (photos.isEmpty)
+                const DriverVanPhotoPlaceholder()
+              else
+                PageView.builder(
+                  controller: _controller,
+                  itemCount: photos.length,
+                  onPageChanged: (index) => setState(() => _index = index),
+                  itemBuilder: (context, index) {
+                    final entry = photos[index];
+                    final image = apiImageFor(context, entry.url);
+                    if (image == null) {
+                      return const DriverVanPhotoPlaceholder();
+                    }
+                    return Image(
+                      image: image,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          const DriverVanPhotoPlaceholder(),
+                    );
+                  },
+                ),
+              if (photos.isNotEmpty)
+                Positioned(
+                  right: 16,
+                  bottom: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: VanepColors.photoScrim.withValues(alpha: 0.8),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.photo_library_outlined,
+                          size: 14,
+                          color: VanepColors.onBrand,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 5),
+                        Text(
+                          l10n.driverProfilePhotoCounter(_index + 1, photos.length),
+                          style: context.typography.ratingLabel.copyWith(
+                            color: VanepColors.onBrand,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -132,13 +137,7 @@ class DriverProfileIdentityBlock extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          VanepAvatar(
-            photoUrl: profile.photoUrl,
-            size: 56,
-            initials: vanepInitialOf(profile.name),
-            backgroundColor: tone.surface,
-            foregroundColor: tone.text,
-          ),
+          _ProfilePhotoAvatar(profile: profile, tone: tone),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -204,6 +203,45 @@ class DriverProfileIdentityBlock extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ProfilePhotoAvatar extends StatelessWidget {
+  const _ProfilePhotoAvatar({required this.profile, required this.tone});
+
+  final DriverProfile profile;
+  final ({Color surface, Color text}) tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final photoUrl = profile.photoUrl;
+    final avatar = VanepAvatar(
+      photoUrl: photoUrl,
+      size: 56,
+      initials: vanepInitialOf(profile.name),
+      backgroundColor: tone.surface,
+      foregroundColor: tone.text,
+    );
+    if (photoUrl == null || photoUrl.isEmpty) return avatar;
+
+    return Semantics(
+      button: true,
+      label: l10n.driverProfileOpenProfilePhoto,
+      child: GestureDetector(
+        onTap: () => openDriverPhotoViewer(
+          context,
+          photos: [
+            DriverPhotoViewerItem(
+              url: photoUrl,
+              title: l10n.driverProfilePhotoTitle,
+              caption: profile.name,
+            ),
+          ],
+        ),
+        child: avatar,
       ),
     );
   }
@@ -406,12 +444,12 @@ class _VehicleThumbnail extends StatelessWidget {
         width: 64,
         height: 42,
         child: image == null
-            ? const DriverVanIllustration(showLabel: false)
+            ? const DriverVanPhotoPlaceholder()
             : Image(
                 image: image,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) =>
-                    const DriverVanIllustration(showLabel: false),
+                    const DriverVanPhotoPlaceholder(),
               ),
       ),
     );
@@ -708,198 +746,14 @@ class _StarRatingRow extends StatelessWidget {
   }
 }
 
-class DriverVanIllustration extends StatelessWidget {
-  const DriverVanIllustration({required this.showLabel, super.key});
-
-  final bool showLabel;
+class DriverVanPhotoPlaceholder extends StatelessWidget {
+  const DriverVanPhotoPlaceholder({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final fontFamily =
-        DefaultTextStyle.of(context).style.fontFamily ??
-        Theme.of(context).textTheme.bodyMedium?.fontFamily;
-    return CustomPaint(
-      painter: _DriverVanIllustrationPainter(
-        skyColor: isDark ? const Color(0xFF1C2A3A) : const Color(0xFFDDE6F0),
-        groundColor: isDark ? const Color(0xFF152232) : const Color(0xFFCBD5E1),
-        bodyColor: isDark ? const Color(0xFFE8EEF5) : const Color(0xFFFFFFFF),
-        outlineColor: isDark ? const Color(0xFF475569) : const Color(0xFFB8C4D0),
-        windowColor: isDark ? const Color(0xFF5D7FA0) : const Color(0xFF93B0C8),
-        stripeColor: const Color(0xFFF5C518),
-        wheelColor: const Color(0xFF1E293B),
-        hubColor: const Color(0xFF94A3B8),
-        signalColor: const Color(0xFFF59E0B),
-        fontFamily: fontFamily,
-        showLabel: showLabel,
-      ),
-      child: const SizedBox.expand(),
+    return ColoredBox(
+      color: context.palette.avatarPlaceholder,
+      child: const VanepPhotoPlaceholder(icon: Icons.directions_bus_outlined),
     );
   }
-}
-
-class _DriverVanIllustrationPainter extends CustomPainter {
-  const _DriverVanIllustrationPainter({
-    required this.skyColor,
-    required this.groundColor,
-    required this.bodyColor,
-    required this.outlineColor,
-    required this.windowColor,
-    required this.stripeColor,
-    required this.wheelColor,
-    required this.hubColor,
-    required this.signalColor,
-    required this.fontFamily,
-    required this.showLabel,
-  });
-
-  final Color skyColor;
-  final Color groundColor;
-  final Color bodyColor;
-  final Color outlineColor;
-  final Color windowColor;
-  final Color stripeColor;
-  final Color wheelColor;
-  final Color hubColor;
-  final Color signalColor;
-  final String? fontFamily;
-  final bool showLabel;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final groundY = h * 0.78;
-
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, w, groundY),
-      Paint()..color = skyColor,
-    );
-    canvas.drawRect(
-      Rect.fromLTWH(0, groundY, w, h - groundY),
-      Paint()..color = groundColor,
-    );
-
-    final vanW = showLabel ? w * 0.70 : w * 0.78;
-    final vanH = showLabel ? h * 0.43 : h * 0.60;
-    final left = (w - vanW) / 2;
-    final bottom = groundY - vanH * 0.06;
-    final top = bottom - vanH;
-    final right = left + vanW;
-
-    final bodyPath = Path()
-      ..moveTo(left + vanW * 0.04, top)
-      ..lineTo(left + vanW * 0.73, top)
-      ..quadraticBezierTo(
-        left + vanW * 0.79,
-        top,
-        left + vanW * 0.83,
-        top + vanH * 0.09,
-      )
-      ..lineTo(left + vanW * 0.96, top + vanH * 0.50)
-      ..quadraticBezierTo(
-        right,
-        top + vanH * 0.56,
-        right,
-        top + vanH * 0.65,
-      )
-      ..lineTo(right, bottom - vanH * 0.08)
-      ..quadraticBezierTo(right, bottom, right - vanW * 0.04, bottom)
-      ..lineTo(left + vanW * 0.04, bottom)
-      ..quadraticBezierTo(left, bottom, left, bottom - vanH * 0.08)
-      ..lineTo(left, top + vanH * 0.08)
-      ..quadraticBezierTo(left, top, left + vanW * 0.04, top)
-      ..close();
-
-    canvas.drawPath(bodyPath, Paint()..color = bodyColor);
-    canvas.drawPath(
-      bodyPath,
-      Paint()
-        ..color = outlineColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = showLabel ? 1.2 : 0.8,
-    );
-
-    final winPaint = Paint()..color = windowColor;
-    final winTop = top + vanH * 0.14;
-    final winH = vanH * 0.31;
-    final winRadius = Radius.circular(vanH * 0.04);
-
-    for (var i = 0; i < 3; i++) {
-      final winLeft = left + vanW * (0.06 + i * 0.19);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(winLeft, winTop, vanW * 0.155, winH),
-          winRadius,
-        ),
-        winPaint,
-      );
-    }
-
-    final windshield = Path()
-      ..moveTo(left + vanW * 0.64, winTop)
-      ..lineTo(left + vanW * 0.78, winTop)
-      ..lineTo(left + vanW * 0.89, winTop + winH)
-      ..lineTo(left + vanW * 0.64, winTop + winH)
-      ..close();
-    canvas.drawPath(windshield, winPaint);
-
-    final stripeTop = top + vanH * 0.55;
-    final stripeH = vanH * 0.14;
-    canvas.drawRect(
-      Rect.fromLTWH(left + 1, stripeTop, vanW - 2, stripeH),
-      Paint()..color = stripeColor,
-    );
-
-    if (showLabel) {
-      final tp = TextPainter(
-        text: TextSpan(
-          text: 'ESCOLAR',
-          style: TextStyle(
-            fontFamily: fontFamily,
-            color: wheelColor,
-            fontSize: (stripeH * 0.62).clamp(7.0, 10.0),
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.6,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(
-        canvas,
-        Offset(
-          left + (vanW - tp.width) / 2,
-          stripeTop + (stripeH - tp.height) / 2,
-        ),
-      );
-    }
-
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          right - vanW * 0.055,
-          top + vanH * 0.67,
-          vanW * 0.04,
-          vanH * 0.11,
-        ),
-        Radius.circular(vanH * 0.02),
-      ),
-      Paint()..color = signalColor,
-    );
-
-    final wheelRadius = vanH * 0.16;
-    final wheelY = bottom + vanH * 0.02;
-    for (final centerX in [left + vanW * 0.21, left + vanW * 0.78]) {
-      final center = Offset(centerX, wheelY);
-      canvas.drawCircle(center, wheelRadius, Paint()..color = wheelColor);
-      canvas.drawCircle(center, wheelRadius * 0.44, Paint()..color = hubColor);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DriverVanIllustrationPainter oldDelegate) =>
-      oldDelegate.skyColor != skyColor ||
-      oldDelegate.groundColor != groundColor ||
-      oldDelegate.fontFamily != fontFamily ||
-      oldDelegate.showLabel != showLabel;
 }
