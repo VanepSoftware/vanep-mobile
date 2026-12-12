@@ -4828,9 +4828,9 @@
   "contractListClosedEmpty": "No closed contracts",
   "contractListSearchEmpty": "No guardian found",
   "contractListLoadError": "Could not load the contracts.",
-  "contractListSeeAllPending": "{count, plural, =1{See the pending one} other{See all {count} pending}}",
+  "contractListSeeAllPending": "See all {count} pending",
   "@contractListSeeAllPending": {"placeholders": {"count": {"type": "int"}}},
-  "contractListSeeAllActive": "{count, plural, =1{See the active one} other{See all {count} active}}",
+  "contractListSeeAllActive": "See all {count} active",
   "@contractListSeeAllActive": {"placeholders": {"count": {"type": "int"}}},
   "contractListEmpty": "No contracts yet"
 }

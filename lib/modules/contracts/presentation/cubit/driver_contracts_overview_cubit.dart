@@ -29,15 +29,24 @@ class DriverContractsOverviewCubit extends Cubit<DriverContractsOverviewState> {
   }
 
   Future<void> load() async {
+    // A reload awaited after a screen closes may land on a disposed cubit.
+    if (isClosed) return;
     final generation = ++requestGeneration;
     final keepsRows = state.status == DriverContractsOverviewStatus.ready;
-    if (!keepsRows) {
-      emit(
-        const DriverContractsOverviewState(
-          status: DriverContractsOverviewStatus.loading,
-        ),
-      );
-    }
+    // A warning still on the state would make the same failure, if it
+    // happens again, an equal state that is never emitted nor shown.
+    emit(
+      keepsRows
+          ? DriverContractsOverviewState(
+              status: state.status,
+              counts: state.counts,
+              pending: state.pending,
+              active: state.active,
+            )
+          : const DriverContractsOverviewState(
+              status: DriverContractsOverviewStatus.loading,
+            ),
+    );
     final result = await loadOverview();
     if (isClosed || generation != requestGeneration) return;
     switch (result) {

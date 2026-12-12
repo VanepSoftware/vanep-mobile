@@ -2430,7 +2430,7 @@
   "contractListClosedEmpty": "Nenhum contrato encerrado",
   "contractListSearchEmpty": "Nenhum responsável encontrado",
   "contractListLoadError": "Não foi possível carregar os contratos.",
-  "contractListSeeAllPending": "{count, plural, =1{Ver o pendente} other{Ver todos os {count} pendentes}}",
-  "contractListSeeAllActive": "{count, plural, =1{Ver o ativo} other{Ver todos os {count} ativos}}",
+  "contractListSeeAllPending": "Ver todos os {count} pendentes",
+  "contractListSeeAllActive": "Ver todos os {count} ativos",
   "contractListEmpty": "Nenhum contrato ainda"
 }

@@ -84,7 +84,6 @@ void main() {
                 listMyContracts: listMyContracts,
               )..loadOnce(),
               child: DriverContractsSegment(
-                now: () => DateTime.utc(2026, 12, 12),
                 onOpenContract: (token) async => opened.add(token),
                 onOpenGroup: (group) async => opened.add(group.name),
               ),
@@ -128,6 +127,27 @@ void main() {
 
   testWidgets('without pending the section is hidden', (tester) async {
     answer(pending: 0, active: 5, closed: 1);
+
+    await pumpSegment(tester);
+
+    expect(find.text('Pendentes'), findsNothing);
+    expect(find.text('Ativos'), findsOneWidget);
+  });
+
+  testWidgets('a group whose rows are gone by the time they load is hidden', (
+    tester,
+  ) async {
+    answer(pending: 0, active: 2, closed: 0);
+    when(() => countMyContracts()).thenAnswer(
+      (_) async =>
+          const Ok(ContractListCounts(pending: 1, active: 2, closed: 0)),
+    );
+    when(
+      () => listMyContracts(group: ContractListGroup.pending, page: 0),
+    ).thenAnswer(
+      (_) async =>
+          const Ok(ContractListPage(items: [], isLast: true, totalElements: 0)),
+    );
 
     await pumpSegment(tester);
 

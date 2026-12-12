@@ -25,13 +25,11 @@ class DriverContractsSegment extends StatelessWidget {
   const DriverContractsSegment({
     required this.onOpenContract,
     required this.onOpenGroup,
-    this.now = DateTime.now,
     super.key,
   });
 
   final OpenContractCallback onOpenContract;
   final OpenContractGroupCallback onOpenGroup;
-  final DateTime Function() now;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +57,6 @@ class DriverContractsSegment extends StatelessWidget {
             VanepEmptyMessage(text: l10n.contractListEmpty),
           DriverContractsOverviewStatus.ready => DriverContractsOverview(
             state: state,
-            now: now(),
             onOpenContract: (token) async {
               await onOpenContract(token);
               await cubit.load();
@@ -78,14 +75,12 @@ class DriverContractsSegment extends StatelessWidget {
 class DriverContractsOverview extends StatelessWidget {
   const DriverContractsOverview({
     required this.state,
-    required this.now,
     required this.onOpenContract,
     required this.onOpenGroup,
     super.key,
   });
 
   final DriverContractsOverviewState state;
-  final DateTime now;
   final OpenContractCallback onOpenContract;
   final OpenContractGroupCallback onOpenGroup;
 
@@ -110,12 +105,11 @@ class DriverContractsOverview extends StatelessWidget {
             l10n.contractListSeeAllActive(counts.active),
           ),
         ])
-          if (total > 0)
+          if (items.isNotEmpty)
             DriverContractsPreview(
               title: contractListGroupTitle(l10n, group),
               total: total,
               items: items,
-              now: now,
               seeAllLabel: seeAll,
               onOpenContract: onOpenContract,
               onSeeAll: () => onOpenGroup(group),
@@ -140,7 +134,6 @@ class DriverContractsPreview extends StatelessWidget {
     required this.title,
     required this.total,
     required this.items,
-    required this.now,
     required this.seeAllLabel,
     required this.onOpenContract,
     required this.onSeeAll,
@@ -150,7 +143,6 @@ class DriverContractsPreview extends StatelessWidget {
   final String title;
   final int total;
   final List<ContractListItem> items;
-  final DateTime now;
   final String seeAllLabel;
   final OpenContractCallback onOpenContract;
   final VoidCallback onSeeAll;
@@ -166,12 +158,7 @@ class DriverContractsPreview extends StatelessWidget {
         child: ContractListCard(
           rows: [
             for (final item in items)
-              contractListRowViewOf(
-                l10n,
-                item,
-                viewer: ContractViewer.driver,
-                now: now,
-              ),
+              contractListRowViewOf(l10n, item, viewer: ContractViewer.driver),
           ],
           onRowTapped: (row) => onOpenContract(row.token),
           footer: total > contractPreviewSize

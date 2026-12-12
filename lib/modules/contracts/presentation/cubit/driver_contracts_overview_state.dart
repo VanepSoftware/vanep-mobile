@@ -19,7 +19,6 @@ class DriverContractsOverviewState extends Equatable {
 
   final ContractListCounts counts;
 
-  // At most contractPreviewSize rows of each group, in the back's order.
   final List<ContractListItem> pending;
 
   final List<ContractListItem> active;

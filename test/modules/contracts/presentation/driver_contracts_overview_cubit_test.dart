@@ -199,6 +199,26 @@ void main() {
   );
 
   blocTest<DriverContractsOverviewCubit, DriverContractsOverviewState>(
+    'a reload that fails again warns again',
+    setUp: () => answerCounts(const Err(ContractFailure.network)),
+    build: build,
+    seed: () => shown,
+    act: (cubit) async {
+      await cubit.load();
+      await cubit.load();
+    },
+    expect: () {
+      final warned = DriverContractsOverviewState(
+        status: DriverContractsOverviewStatus.ready,
+        counts: shown.counts,
+        active: shown.active,
+        actionFailure: ContractFailure.network,
+      );
+      return [warned, shown, warned];
+    },
+  );
+
+  blocTest<DriverContractsOverviewCubit, DriverContractsOverviewState>(
     'loads only the first time the segment is chosen',
     setUp: () => answerCounts(
       const Ok(ContractListCounts(pending: 0, active: 0, closed: 0)),

@@ -92,6 +92,7 @@ class DriverProposalsTab extends StatelessWidget {
                 return false;
               },
               child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
                 children: [
                   VanepSegmentedControl<DriverProposalsSegment>(
