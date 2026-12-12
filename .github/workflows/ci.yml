@@ -51,7 +51,7 @@ jobs:
           set -euo pipefail
           code="$CODE"
           if [ "$code" = "true" ] && [ "${PR_AUTHOR:-}" = "dependabot[bot]" ]; then
-            other="$(printf '%s' "$FILES" | jq -r '.[] | select((test("^\\.github/workflows/|^ios/.*Package\\.resolved$")) | not)')"
+            other="$(printf '%s' "$FILES" | jq -r '.[] | select((test("^\\.github/workflows/|^ios/.*Package\\.resolved$|^pubspec\\.(yaml|lock)$")) | not)')"
             if [ -z "$other" ]; then code=false; fi
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
