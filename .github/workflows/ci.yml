@@ -23,9 +23,6 @@ permissions:
   contents: read
   pull-requests: read
 
-env:
-  TEST_SHARDS: 4
-
 jobs:
   changes:
     name: Detecta mudanças de código
@@ -75,12 +72,15 @@ jobs:
             echo "code=false" >> "$GITHUB_OUTPUT"
           fi
 
-  analyze:
-    name: Lint
+  # Um job só, de propósito: cada job cobra no mínimo 1 minuto arredondado para
+  # cima e repete o setup (Flutter, pub get, build_runner). Dividir em lint +
+  # partes de teste deixava a CI mais rápida, mas mais cara.
+  ci:
     needs: changes
+    # Pulado (PR sem código) conta como sucesso no check obrigatório "ci".
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
 
@@ -108,114 +108,18 @@ jobs:
       - name: Lint
         run: flutter analyze --fatal-infos
 
-  test:
-    # O flutter test compila um arquivo de teste por vez, e com ~500 arquivos a
-    # compilação domina. Cada parte roda e compila só os seus arquivos, em
-    # paralelo (veja scripts/ci-test-shard.sh).
-    name: Testes (parte ${{ matrix.shard }})
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: true
-      matrix:
-        # Manter em sincronia com TEST_SHARDS (0 .. TEST_SHARDS-1).
-        shard: [0, 1, 2, 3]
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Read FVM config
-        id: fvm
-        uses: kuhnroyal/flutter-fvm-config-action@v3
-        with:
-          path: .fvmrc
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ steps.fvm.outputs.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Generate code (build_runner)
-        run: dart run build_runner build --delete-conflicting-outputs
-
-      - name: Setup env
-        run: cp .env.example .env
-
+      # O flutter test compila cada arquivo de teste separadamente, e com ~500
+      # arquivos a compilação dominava o job (~9 min). Juntando tudo num arquivo
+      # gerado, compila uma vez só (veja scripts/ci-bundle-tests.sh).
       - name: Test with coverage
-        env:
-          SHARD: ${{ matrix.shard }}
         run: |
-          set -euo pipefail
-          mapfile -t files < <(bash scripts/ci-test-shard.sh "$SHARD" "$TEST_SHARDS")
-          echo "Parte $SHARD de $TEST_SHARDS: ${#files[@]} arquivos de teste"
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "Nenhum arquivo nesta parte."
-            exit 0
-          fi
-          flutter test --coverage "${files[@]}"
+          bash scripts/ci-bundle-tests.sh
+          flutter test --coverage test/_ci_bundle_test.dart
 
-      - name: Upload coverage
-        uses: actions/upload-artifact@v7
-        with:
-          name: coverage-${{ matrix.shard }}
-          path: coverage/lcov.info
-          if-no-files-found: ignore
-          retention-days: 1
-
-  # Check obrigatório da main ("ci"). Junta a cobertura das partes e confere o
-  # mínimo. Passa quando os jobs acima passaram ou foram pulados (PR sem código) e
-  # falha se algum falhou ou foi cancelado.
-  ci:
-    needs: [changes, analyze, test]
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Resultado dos jobs
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: |
-          echo "::error::Algum job da CI falhou ou foi cancelado: ${{ toJSON(needs.*.result) }}"
-          exit 1
-
-      - name: Baixa a cobertura das partes
-        if: needs.test.result == 'success'
-        uses: actions/download-artifact@v8
-        with:
-          pattern: coverage-*
-          path: coverage-parts
-
-      - name: Install lcov
-        if: needs.test.result == 'success'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lcov
-
-      # O mesmo arquivo de lib aparece em várias partes: o lcov soma as linhas
-      # cobertas, e o resultado é o mesmo de uma execução única.
-      - name: Junta e filtra a cobertura
-        if: needs.test.result == 'success'
-        run: |
-          set -euo pipefail
-          mkdir -p coverage
-          args=()
-          for f in coverage-parts/*/lcov.info; do args+=(-a "$f"); done
-          # "empty": o lcov do Flutter não traz cobertura de funções.
-          lcov --ignore-errors unused,empty "${args[@]}" -o coverage/lcov.info
-          lcov --ignore-errors unused \
-            --remove coverage/lcov.info \
-            'lib/main.dart' \
-            'lib/**/generated/**' \
-            'lib/**/*.g.dart' \
-            'lib/**/*.freezed.dart' \
-            'lib/l10n/*.dart' \
-            -o coverage/lcov.info
-
+      # O exclude da action substitui o lcov --remove (sem instalar lcov via apt).
       - name: Check coverage >= 85%
-        if: needs.test.result == 'success'
         uses: VeryGoodOpenSource/very_good_coverage@v3
         with:
-          path: ${{ github.workspace }}/coverage/lcov.info
+          path: coverage/lcov.info
           min_coverage: 85
+          exclude: "lib/main.dart lib/**/generated/** lib/**/*.g.dart lib/**/*.freezed.dart lib/l10n/*.dart"
