@@ -43,26 +43,11 @@ class DriverVanPhotosPage extends StatelessWidget {
                 final vehicle = profile.vehicles[index];
                 return _VehiclePhotosCard(
                   vehicle: vehicle,
-                  onPhotoTap: (url) => _openViewer(context, l10n, url),
+                  onPhotoTap: (url) =>
+                      openVehiclePhotoViewer(context, profile, url),
                 );
               },
             ),
-    );
-  }
-
-  void _openViewer(
-    BuildContext context,
-    AppLocalizations l10n,
-    String url,
-  ) {
-    final photos = driverVehicleViewerItems(
-      collectDriverVehiclePhotos(l10n, profile),
-    );
-    final index = photos.indexWhere((photo) => photo.url == url);
-    openDriverPhotoViewer(
-      context,
-      photos: photos,
-      initialIndex: index < 0 ? 0 : index,
     );
   }
 }
@@ -76,7 +61,8 @@ class _VehiclePhotosCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final capacityMeta = '${vehicle.color} · ${l10n.driverProfileVanCapacity(vehicle.capacity)}';
+    final capacityMeta =
+        '${vehicle.color} · ${l10n.driverProfileVanCapacity(vehicle.capacity)}';
 
     return VanepCard(
       child: Column(
@@ -148,4 +134,21 @@ class _ViewablePhotoSlot extends StatelessWidget {
       child: GestureDetector(onTap: () => onTap(url), child: slot),
     );
   }
+}
+
+void openVehiclePhotoViewer(
+  BuildContext context,
+  DriverProfile profile,
+  String url,
+) {
+  final l10n = AppLocalizations.of(context)!;
+  final photos = driverVehicleViewerItems(
+    collectDriverVehiclePhotos(l10n, profile),
+  );
+  final index = photos.indexWhere((photo) => photo.url == url);
+  openDriverPhotoViewer(
+    context,
+    photos: photos,
+    initialIndex: index < 0 ? 0 : index,
+  );
 }

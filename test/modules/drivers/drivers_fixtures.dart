@@ -82,3 +82,21 @@ const testDriverProfileWithoutVan = DriverProfileDto(
   token: 'driver-2',
   name: 'Ana Pereira',
 );
+
+const testDriverProfileWithPhotos = DriverProfileDto(
+  token: 'driver-1',
+  name: 'Carlos Souza',
+  photoUrl: '/api/drivers/driver-1/photo',
+  vehicles: [
+    DriverProfileVehicleDto(
+      token: 'van-1',
+      brand: 'Mercedes-Benz',
+      model: 'Sprinter',
+      manufactureYear: 2021,
+      color: 'Branca',
+      capacity: 15,
+      photoFrontUrl: '/api/vehicles/van-1/photo-front',
+      photoSideUrl: '/api/vehicles/van-1/photo-side',
+    ),
+  ],
+);

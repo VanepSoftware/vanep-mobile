@@ -7,7 +7,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/network/api_image_loader.dart';
 import 'package:vanep_mobile/core/ui/vanep_avatar.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
-import 'package:vanep_mobile/modules/drivers/data/dtos/driver_profile_dto.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/cubit/driver_profile_cubit.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/cubit/driver_profile_state.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_photo_viewer_page.dart';
@@ -15,27 +14,10 @@ import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_profile_p
 import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_van_photos_page.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/widgets/driver_profile_sections.dart';
 
+import '../drivers_fixtures.dart';
 import 'drivers_presentation_mocks.dart';
 
 class MockApiImageLoader extends Mock implements ApiImageLoader {}
-
-const _profileWithPhotos = DriverProfileDto(
-  token: 'driver-1',
-  name: 'Carlos Souza',
-  photoUrl: '/api/drivers/driver-1/photo',
-  vehicles: [
-    DriverProfileVehicleDto(
-      token: 'van-1',
-      brand: 'Mercedes-Benz',
-      model: 'Sprinter',
-      manufactureYear: 2021,
-      color: 'Branca',
-      capacity: 15,
-      photoFrontUrl: '/api/vehicles/van-1/photo-front',
-      photoSideUrl: '/api/vehicles/van-1/photo-side',
-    ),
-  ],
-);
 
 Widget _app(ApiImageLoader loader, Widget home) {
   return RepositoryProvider<ApiImageLoader>.value(
@@ -72,7 +54,7 @@ void main() {
       const Stream<DriverProfileState>.empty(),
       initialState: const DriverProfileState(
         status: DriverProfileStatus.loaded,
-        profile: _profileWithPhotos,
+        profile: testDriverProfileWithPhotos,
       ),
     );
   });
@@ -156,7 +138,10 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _app(loader, const DriverVanPhotosPage(profile: _profileWithPhotos)),
+      _app(
+        loader,
+        const DriverVanPhotosPage(profile: testDriverProfileWithPhotos),
+      ),
     );
     await tester.pump();
 

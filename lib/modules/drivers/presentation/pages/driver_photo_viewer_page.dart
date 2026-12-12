@@ -76,7 +76,7 @@ class _DriverPhotoViewerPageState extends State<DriverPhotoViewerPage> {
     super.dispose();
   }
 
-  void _goTo(int index) {
+  void goToPhoto(int index) {
     _controller.animateToPage(
       index,
       duration: const Duration(milliseconds: 250),
@@ -89,9 +89,7 @@ class _DriverPhotoViewerPageState extends State<DriverPhotoViewerPage> {
     final l10n = AppLocalizations.of(context)!;
     final photos = widget.photos;
     final current = photos[_index];
-    final onPhoto = context.typography.body.copyWith(
-      color: VanepColors.onBrand,
-    );
+    final mutedOnPhoto = VanepColors.onBrand.withValues(alpha: 0.72);
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -109,12 +107,11 @@ class _DriverPhotoViewerPageState extends State<DriverPhotoViewerPage> {
                   ),
                   Expanded(
                     child: Text(
-                      l10n.driverProfilePhotoCounter(
-                        _index + 1,
-                        photos.length,
-                      ),
+                      l10n.driverProfilePhotoCounter(_index + 1, photos.length),
                       textAlign: TextAlign.center,
-                      style: onPhoto.copyWith(fontWeight: FontWeight.w700),
+                      style: context.typography.sectionTitle.copyWith(
+                        color: VanepColors.onBrand,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 48),
@@ -148,16 +145,15 @@ class _DriverPhotoViewerPageState extends State<DriverPhotoViewerPage> {
                 children: [
                   Text(
                     current.title,
-                    style: onPhoto.copyWith(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
+                    style: context.typography.cardTitle.copyWith(
+                      color: VanepColors.onBrand,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     current.caption,
-                    style: onPhoto.copyWith(
-                      color: VanepColors.onBrand.withValues(alpha: 0.72),
+                    style: context.typography.cardSubtitle.copyWith(
+                      color: mutedOnPhoto,
                     ),
                   ),
                 ],
@@ -179,7 +175,7 @@ class _DriverPhotoViewerPageState extends State<DriverPhotoViewerPage> {
                     url: photos[index].url,
                     selected: index == _index,
                     semanticLabel: photos[index].title,
-                    onTap: () => _goTo(index),
+                    onTap: () => goToPhoto(index),
                   ),
                 ),
               ),
@@ -188,9 +184,8 @@ class _DriverPhotoViewerPageState extends State<DriverPhotoViewerPage> {
               child: Text(
                 l10n.driverPhotoViewerZoomHint,
                 textAlign: TextAlign.center,
-                style: onPhoto.copyWith(
-                  fontSize: 12,
-                  color: VanepColors.onBrand.withValues(alpha: 0.72),
+                style: context.typography.cardSubtitle.copyWith(
+                  color: mutedOnPhoto,
                 ),
               ),
             ),
@@ -238,9 +233,8 @@ class _ZoomablePhotoState extends State<_ZoomablePhoto> {
     return InteractiveViewer(
       transformationController: _transformation,
       maxScale: 5,
-      onInteractionEnd: (_) => widget.onZoomChanged(
-        _transformation.value.getMaxScaleOnAxis() > 1,
-      ),
+      onInteractionEnd: (_) =>
+          widget.onZoomChanged(_transformation.value.getMaxScaleOnAxis() > 1),
       child: Center(
         child: image == null
             ? broken
