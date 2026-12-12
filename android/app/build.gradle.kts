@@ -19,6 +19,19 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+// App Links host (manifest placeholder). Read from the same .env the app loads, so the
+// verified host and the links the app accepts never diverge. The build fails without it.
+fun deeplinkHostFromEnvFile(): String {
+    val envFile = rootProject.file("../.env")
+    check(envFile.exists()) { ".env not found: copy .env.example to .env and set DEEPLINK_HOST" }
+    val host = envFile.readLines()
+        .map { it.trim() }
+        .firstOrNull { it.startsWith("DEEPLINK_HOST=") }
+        ?.substringAfter("=")
+        ?.trim()
+    return checkNotNull(host?.takeIf { it.isNotEmpty() }) { "DEEPLINK_HOST is missing or empty in .env" }
+}
+
 android {
     namespace = "com.vanep.vanep_mobile"
     compileSdk = flutter.compileSdkVersion
@@ -40,6 +53,7 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["deeplinkHost"] = deeplinkHostFromEnvFile()
     }
 
     signingConfigs {

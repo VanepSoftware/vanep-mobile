@@ -19,6 +19,7 @@ class Environment {
     this.placesAndroidCertSha1 = '',
     this.placesIosBundleId = '',
     this.clientHomeScenario = '',
+    this.deeplinkHost = '',
   });
 
   factory Environment.fromDotEnv(DotEnv env) {
@@ -34,6 +35,7 @@ class Environment {
           env.maybeGet('GOOGLE_PLACES_ANDROID_CERT_SHA1') ?? '',
       placesIosBundleId: env.maybeGet('GOOGLE_PLACES_IOS_BUNDLE_ID') ?? '',
       clientHomeScenario: env.maybeGet('CLIENT_HOME_SCENARIO') ?? '',
+      deeplinkHost: _require(env, 'DEEPLINK_HOST'),
     );
   }
 
@@ -56,6 +58,9 @@ class Environment {
   final String placesIosBundleId;
 
   final String clientHomeScenario;
+
+  /// Host of the app's https links (`https://<host>/deeplink/...`), without scheme.
+  final String deeplinkHost;
 
   String get tokenEndpoint => '$authBaseUrl/oauth2/token';
 

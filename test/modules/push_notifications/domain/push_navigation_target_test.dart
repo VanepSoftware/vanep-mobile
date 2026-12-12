@@ -40,6 +40,41 @@ void main() {
     }
   });
 
+  test('API enum names map to their targets with the tokens they carry', () {
+    expect(
+      pushNavigationTargetFrom(const {
+        'type': 'CHAT_MESSAGE',
+        'conversationToken': 'conv-1',
+        'counterpartName': 'Carlos',
+      }),
+      chatPushTarget,
+    );
+    for (final type in ['PROPOSAL_RECEIVED', 'PROPOSAL_DECLINED']) {
+      expect(
+        pushNavigationTargetFrom({'type': type, 'proposalToken': 'prop-1'}),
+        const ProposalPushTarget(proposalToken: 'prop-1'),
+      );
+    }
+    for (final type in [
+      'PROPOSAL_ACCEPTED',
+      'CONTRACT_DOCUMENT_READY',
+      'CONTRACT_AWAITING_DRIVER_SIGNATURE',
+      'CONTRACT_SIGNED',
+      'CONTRACT_CANCELLED',
+    ]) {
+      expect(
+        pushNavigationTargetFrom({'type': type, 'contractToken': 'contract-1'}),
+        const ContractPushTarget(contractToken: 'contract-1'),
+      );
+    }
+    for (final type in ['DRIVER_APPROVED', 'DRIVER_REJECTED']) {
+      expect(
+        pushNavigationTargetFrom({'type': type}),
+        const DriverStatusPushTarget(),
+      );
+    }
+  });
+
   test('unknown, missing or non-text types have no target', () {
     expect(pushNavigationTargetFrom(const {'type': 'promo'}), isNull);
     expect(pushNavigationTargetFrom(const {}), isNull);

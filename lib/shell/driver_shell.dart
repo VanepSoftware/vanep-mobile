@@ -25,6 +25,8 @@ import 'package:vanep_mobile/shell/driver_bottom_nav.dart';
 import 'package:vanep_mobile/shell/shell_account_drawer.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
+const driverShellHomeTabIndex = 0;
+
 const driverShellProposalsTabIndex = 2;
 
 const driverShellConversationsTabIndex = 3;
@@ -185,10 +187,22 @@ class DriverShellState extends State<DriverShell> {
     switch (target) {
       case ChatPushTarget():
         await widget.openPushChat(context, target);
-      case ProposalPushTarget() || ContractPushTarget():
-        Navigator.of(context).popUntil((route) => route.isFirst);
-        selectShellTab(driverShellProposalsTabIndex);
+      case ProposalPushTarget() ||
+          ContractPushTarget() ||
+          ServiceRequestPushTarget():
+        showShellTab(context, driverShellProposalsTabIndex);
+      case DriverStatusPushTarget() ||
+          DriverDocumentsPushTarget() ||
+          FamilyInvitePushTarget() ||
+          AssistantInvitePushTarget() ||
+          HomePushTarget():
+        showShellTab(context, driverShellHomeTabIndex);
     }
+  }
+
+  void showShellTab(BuildContext context, int index) {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    selectShellTab(index);
   }
 
   Future<void> openServiceAreasAndRefreshProfile(BuildContext context) async {

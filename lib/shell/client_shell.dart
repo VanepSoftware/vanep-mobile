@@ -156,12 +156,24 @@ class ClientShellState extends State<ClientShell> {
     switch (target) {
       case ChatPushTarget():
         await widget.openPushChat(context, target);
-      case ProposalPushTarget():
+      case ProposalPushTarget() || ServiceRequestPushTarget():
         await widget.openClientProposals(context);
       case ContractPushTarget():
-        Navigator.of(context).popUntil((route) => route.isFirst);
-        selectShellTab(clientShellVansTabIndex);
+        showShellTab(context, clientShellVansTabIndex);
+      case FamilyInvitePushTarget():
+        // TODO(VAN-142): open the invite with the link's code filled in.
+        await _openFamilyInvite(context);
+      case AssistantInvitePushTarget() ||
+          DriverStatusPushTarget() ||
+          DriverDocumentsPushTarget() ||
+          HomePushTarget():
+        showShellTab(context, clientShellHomeTabIndex);
     }
+  }
+
+  void showShellTab(BuildContext context, int index) {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    selectShellTab(index);
   }
 
   void selectShellTab(int index) {
