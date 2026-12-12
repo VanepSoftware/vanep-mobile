@@ -97,4 +97,7 @@ abstract class ProposalAdjustment {
   String? get note;
 
   DateTime get createdAt;
+
+  /// When the driver kept the version as it is.
+  DateTime? get answeredAt;
 }

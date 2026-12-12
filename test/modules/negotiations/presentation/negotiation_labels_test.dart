@@ -209,6 +209,13 @@ void main() {
       'Proposta recusada',
     );
     expect(
+      negotiationEventTitle(
+        l10n,
+        ProposalKeptEvent(at: at, proposalToken: 'proposal-v2', version: 2),
+      ),
+      'Versão 2 mantida pelo motorista',
+    );
+    expect(
       negotiationEventTitle(l10n, RequestDeclinedEvent(at: at)),
       'Pedido recusado pelo motorista',
     );

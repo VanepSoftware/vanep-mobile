@@ -22,6 +22,8 @@ abstract class ProposalSummary {
 
   bool get hasPendingAdjustment;
 
+  DateTime? get keptAt;
+
   bool get awaitingCredentials;
 
   List<PendingCredential>? get pendingCredentials;

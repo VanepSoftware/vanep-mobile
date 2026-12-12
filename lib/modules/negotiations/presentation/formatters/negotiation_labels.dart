@@ -124,6 +124,7 @@ String negotiationEventTitle(AppLocalizations l10n, NegotiationEvent event) {
       ),
     ProposalAcceptedEvent() => l10n.negotiationHistoryAccepted,
     ProposalDeclinedEvent() => l10n.negotiationHistoryDeclined,
+    ProposalKeptEvent(:final version) => l10n.negotiationHistoryKept(version),
     RequestDeclinedEvent() => l10n.negotiationHistoryRequestDeclined,
   };
 }

@@ -105,6 +105,19 @@ void main() {
     ).called(1);
   });
 
+  test('keeps the current proposal', () async {
+    answerPost(proposalJson());
+
+    await remote.keepProposal('proposal-v2');
+
+    verify(
+      () => dio.post<Map<String, dynamic>>(
+        '$proposalsUrl/proposal-v2/keep',
+        data: any(named: 'data'),
+      ),
+    ).called(1);
+  });
+
   test('finds a request and a proposal by token', () async {
     when(
       () => dio.get<Map<String, dynamic>>(

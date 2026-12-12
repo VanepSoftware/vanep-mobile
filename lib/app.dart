@@ -3,6 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_client_service_request.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_client_proposal.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/keep_proposal_sheet.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/keep_proposal_cubit.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
@@ -329,6 +333,7 @@ class AuthGate extends StatelessWidget {
                       viewerSide: ConversationParticipant.client,
                     ),
                 openClientProposals: openClientProposals,
+                openPushProposal: openPushProposal,
                 openFamilyInvite: openFamilyInvite,
                 openProposalDetail: openProposalDetail,
                 openNegotiationChat: openClientNegotiationChat,
@@ -525,6 +530,22 @@ Future<void> openProposalDetail(
       proposalToken: request.currentProposal?.token,
     ),
   );
+}
+
+/// Falls back to the list when the proposal cannot be read.
+Future<void> openPushProposal(
+  BuildContext context,
+  String proposalToken,
+) async {
+  final proposal = (await getIt<FindClientProposal>()(proposalToken))
+      .valueOrNull;
+  final request = proposal == null
+      ? null
+      : (await getIt<FindClientServiceRequest>()(proposal.serviceRequestToken))
+            .valueOrNull;
+  if (!context.mounted) return;
+  if (request == null) return openClientProposals(context);
+  return openProposalDetail(context, request);
 }
 
 Future<void> openProposalAcceptance(
@@ -1152,6 +1173,27 @@ DriverNegotiationActions driverNegotiationActions(BuildContext context) {
     ),
     onOpenContract: (contractToken) =>
         openContract(context, contractToken, viewer: ContractViewer.driver),
+    onKeepCurrent: (request, proposal) =>
+        showKeepProposal(context, request, proposal),
+  );
+}
+
+// No drag to close: it would close the sheet while the keep is on its way.
+Future<Proposal?> showKeepProposal(
+  BuildContext context,
+  DriverServiceRequest request,
+  Proposal proposal,
+) {
+  return showVanepSheet<Proposal>(
+    context: context,
+    enableDrag: false,
+    builder: (_) => BlocProvider<KeepProposalCubit>(
+      create: (_) => getIt<KeepProposalCubit>(
+        param1: proposal.token,
+        param2: request.conversationToken,
+      ),
+      child: KeepProposalSheet(proposal: proposal),
+    ),
   );
 }
 
@@ -1248,6 +1290,9 @@ NegotiationChatActions<DriverServiceRequest> driverNegotiationChatActions(
     onSeeProposal: (request) => openDriverProposal(context, request),
     onNewVersion: (request, proposal) async {
       await openProposalComposer(context, request, previousVersion: proposal);
+    },
+    onKeep: (request, proposal) async {
+      await showKeepProposal(context, request, proposal);
     },
   );
 }

@@ -53,6 +53,7 @@ abstract class ProposalAdjustmentDto
     String? suggestedValue,
     String? note,
     @JsonKey(fromJson: readInstant) required DateTime createdAt,
+    @JsonKey(fromJson: readOptionalInstant) DateTime? answeredAt,
   }) = _ProposalAdjustmentDto;
 
   factory ProposalAdjustmentDto.fromJson(Map<String, Object?> json) =>

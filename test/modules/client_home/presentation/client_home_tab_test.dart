@@ -279,6 +279,20 @@ void main() {
     expect(callbacks.findVan, 1);
   });
 
+  testWidgets('a kept proposal says so on the card', (tester) async {
+    await pumpReady(
+      tester,
+      testClientHome(
+        today: testNegotiatingSection,
+        needsYou: prioritized([testKeptProposal]),
+      ),
+    );
+
+    expect(find.text('PROPOSTA MANTIDA'), findsOneWidget);
+    expect(find.text('PROPOSTA NOVA'), findsNothing);
+    expect(find.text('O motorista manteve o valor proposto'), findsOneWidget);
+  });
+
   testWidgets('a new proposal row shows the installments and opens it', (
     tester,
   ) async {

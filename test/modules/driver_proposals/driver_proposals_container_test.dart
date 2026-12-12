@@ -14,6 +14,7 @@ import 'package:vanep_mobile/modules/driver_vans/domain/usecases/list_my_vans.da
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/decline_service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_driver_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_driver_service_request.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/keep_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/list_driver_proposal_versions.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/list_driver_service_requests.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/send_proposal.dart';
@@ -43,6 +44,7 @@ void main() {
       )
       ..registerFactory<DeclineServiceRequest>(MockDeclineServiceRequest.new)
       ..registerFactory<SendProposal>(MockSendProposal.new)
+      ..registerFactory<KeepProposal>(MockKeepProposal.new)
       ..registerFactory<ListMyVans>(MockListMyVans.new)
       ..registerFactory<LoadMyCompliance>(MockLoadMyCompliance.new)
       ..registerFactory<FindMyPersonalAddress>(MockFindMyPersonalAddress.new)

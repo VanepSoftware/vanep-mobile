@@ -1797,6 +1797,13 @@
   },
   "negotiationHistoryAccepted": "Proposal accepted",
   "negotiationHistoryDeclined": "Proposal declined",
+  "negotiationHistoryKept": "Version {version} kept by the driver",
+  "@negotiationHistoryKept": {
+    "description": "History entry when the driver kept a version after an adjustment request",
+    "placeholders": {
+      "version": { "type": "int" }
+    }
+  },
   "negotiationHistoryCurrent": "Current version",
   "negotiationChatChildWithAge": "{name}, {age}",
   "@negotiationChatChildWithAge": {
@@ -2359,12 +2366,16 @@
   "@driverAdjustmentKeepCurrent": {
     "description": "Keep the current proposal"
   },
-  "driverAdjustmentKeepCurrentNotice": "To keep this version, tell the family in the chat. It stays valid until {date}.",
+  "driverAdjustmentKeepCurrentNotice": "Keep current answers the request without changing the proposal. It stays valid until {date}.",
   "@driverAdjustmentKeepCurrentNotice": {
     "description": "How to keep the current version",
     "placeholders": {
       "date": { "type": "String" }
     }
+  },
+  "driverAdjustmentKept": "Proposal kept. The family was told.",
+  "@driverAdjustmentKept": {
+    "description": "Confirmation after keeping the current version"
   },
   "driverAdjustmentEndNegotiation": "End negotiation",
   "@driverAdjustmentEndNegotiation": {
@@ -4812,5 +4823,49 @@
   "contractBlockedViewContract": "View contract",
   "contractBlockedViewPersonalData": "View personal data",
   "contractBlockedSupport": "Vanep support",
-  "contractBlockedRefreshStatus": "Refresh status"
+  "contractBlockedRefreshStatus": "Refresh status",
+  "keepProposalSheetTitle": "Keep version {version}?",
+  "@keepProposalSheetTitle": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "keepProposalValue": "Amount",
+  "keepProposalValidity": "Valid",
+  "keepProposalValidUntil": "until {date}",
+  "@keepProposalValidUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "keepProposalExtraTime": "+24h",
+  "keepProposalExtraTimeSuffix": "to answer",
+  "keepProposalMessageLabel": "Message (optional)",
+  "keepProposalCancel": "Cancel",
+  "keepProposalConfirm": "Keep proposal",
+  "keepProposalMessageNotSent": "Proposal kept, but the message was not sent.",
+  "negotiationChatKeptByViewer": "You kept version {version}",
+  "@negotiationChatKeptByViewer": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "negotiationChatKept": "Proposal kept",
+  "negotiationChatAnswered": "Answered",
+  "clientHomeKeptProposal": "Proposal kept",
+  "clientHomeKeptProposalNotice": "The driver kept the proposed amount",
+  "clientHomeKeptProposalFor": "Proposal kept for {names}",
+  "@clientHomeKeptProposalFor": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  }
 }
