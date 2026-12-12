@@ -30,9 +30,9 @@ void main() {
 
   blocTest<DriverServiceAreasCubit, DriverServiceAreasState>(
     'loads the saved areas into editable drafts',
-    setUp: () => when(findMyServiceAreas.call).thenAnswer(
-      (_) async => const Ok([testQnl5Area]),
-    ),
+    setUp: () =>
+        when(findMyServiceAreas.call)
+            .thenAnswer((_) async => const Ok([testQnl5Area])),
     build: buildCubit,
     act: (cubit) => cubit.loadMyAreas(),
     expect: () => [
@@ -46,9 +46,9 @@ void main() {
 
   blocTest<DriverServiceAreasCubit, DriverServiceAreasState>(
     'a saved area comes back identified by its token, never as a placeId',
-    setUp: () => when(findMyServiceAreas.call).thenAnswer(
-      (_) async => const Ok([testQnl5Area]),
-    ),
+    setUp: () =>
+        when(findMyServiceAreas.call)
+            .thenAnswer((_) async => const Ok([testQnl5Area])),
     build: buildCubit,
     act: (cubit) => cubit.loadMyAreas(),
     verify: (cubit) {
@@ -60,9 +60,8 @@ void main() {
 
   blocTest<DriverServiceAreasCubit, DriverServiceAreasState>(
     'keeps distinct saved areas apart',
-    setUp: () => when(findMyServiceAreas.call).thenAnswer(
-      (_) async => const Ok([testQnl5Area, testAguasClarasArea]),
-    ),
+    setUp: () => when(findMyServiceAreas.call)
+        .thenAnswer((_) async => const Ok([testQnl5Area, testAguasClarasArea])),
     build: buildCubit,
     act: (cubit) => cubit.loadMyAreas(),
     verify: (cubit) => expect(cubit.state.drafts, hasLength(2)),
@@ -70,9 +69,9 @@ void main() {
 
   blocTest<DriverServiceAreasCubit, DriverServiceAreasState>(
     'adding a new place next to a saved one keeps both',
-    setUp: () => when(findMyServiceAreas.call).thenAnswer(
-      (_) async => const Ok([testQnl5Area]),
-    ),
+    setUp: () =>
+        when(findMyServiceAreas.call)
+            .thenAnswer((_) async => const Ok([testQnl5Area])),
     build: buildCubit,
     act: (cubit) async {
       await cubit.loadMyAreas();
@@ -86,11 +85,9 @@ void main() {
     build: buildCubit,
     act: (cubit) => cubit.addDraft(testQnl5Draft),
     expect: () => [
-      isA<DriverServiceAreasState>().having(
-        (s) => s.drafts,
-        'drafts',
-        [testQnl5Draft],
-      ),
+      isA<DriverServiceAreasState>().having((s) => s.drafts, 'drafts', [
+        testQnl5Draft,
+      ]),
     ],
   );
 
@@ -101,7 +98,11 @@ void main() {
       ..addDraft(testQnl5Draft)
       ..addDraft(testQnl5Draft),
     expect: () => [
-      isA<DriverServiceAreasState>().having((s) => s.drafts, 'drafts', hasLength(1)),
+      isA<DriverServiceAreasState>().having(
+        (s) => s.drafts,
+        'drafts',
+        hasLength(1),
+      ),
     ],
   );
 
@@ -113,11 +114,9 @@ void main() {
     ),
     act: (cubit) => cubit.removeDraft(testQnl5Draft.identity),
     expect: () => [
-      isA<DriverServiceAreasState>().having(
-        (s) => s.drafts,
-        'drafts',
-        [testAguasClarasDraft],
-      ),
+      isA<DriverServiceAreasState>().having((s) => s.drafts, 'drafts', [
+        testAguasClarasDraft,
+      ]),
     ],
   );
 
@@ -140,9 +139,8 @@ void main() {
 
   blocTest<DriverServiceAreasCubit, DriverServiceAreasState>(
     'saving replaces the set and reports success',
-    setUp: () => when(() => replaceMyServiceAreas.call(any())).thenAnswer(
-      (_) async => const Ok([testQnl5Area, testAguasClarasArea]),
-    ),
+    setUp: () => when(() => replaceMyServiceAreas.call(any()))
+        .thenAnswer((_) async => const Ok([testQnl5Area, testAguasClarasArea])),
     build: buildCubit,
     seed: () => const DriverServiceAreasState(drafts: [testQnl5Draft]),
     act: (cubit) => cubit.saveAreas(),
@@ -160,9 +158,9 @@ void main() {
 
   blocTest<DriverServiceAreasCubit, DriverServiceAreasState>(
     'a rejected save keeps the drafts on screen',
-    setUp: () => when(() => replaceMyServiceAreas.call(any())).thenAnswer(
-      (_) async => const Err(ServiceAreaFailure.districtRequired),
-    ),
+    setUp: () => when(
+      () => replaceMyServiceAreas.call(any()),
+    ).thenAnswer((_) async => const Err(ServiceAreaFailure.districtRequired)),
     build: buildCubit,
     seed: () => const DriverServiceAreasState(drafts: [testQnl5Draft]),
     act: (cubit) => cubit.saveAreas(),
@@ -174,24 +172,38 @@ void main() {
       ),
       isA<DriverServiceAreasState>()
           .having((s) => s.status, 'status', DriverServiceAreasStatus.ready)
-          .having((s) => s.failure, 'failure', ServiceAreaFailure.districtRequired)
+          .having(
+            (s) => s.failure,
+            'failure',
+            ServiceAreaFailure.districtRequired,
+          )
           .having((s) => s.drafts, 'drafts', [testQnl5Draft]),
     ],
   );
 
   blocTest<DriverServiceAreasCubit, DriverServiceAreasState>(
-    'a failed load leaves the screen usable with a failure',
-    setUp: () => when(findMyServiceAreas.call).thenAnswer(
-      (_) async => const Err(ServiceAreaFailure.network),
-    ),
+    'a failed load blocks editing, since saving replaces every area',
+    setUp: () =>
+        when(findMyServiceAreas.call)
+            .thenAnswer((_) async => const Err(ServiceAreaFailure.network)),
     build: buildCubit,
     act: (cubit) => cubit.loadMyAreas(),
     expect: () => [
       const DriverServiceAreasState(status: DriverServiceAreasStatus.loading),
       const DriverServiceAreasState(
-        status: DriverServiceAreasStatus.ready,
+        status: DriverServiceAreasStatus.loadFailed,
         failure: ServiceAreaFailure.network,
       ),
     ],
+  );
+
+  blocTest<DriverServiceAreasCubit, DriverServiceAreasState>(
+    'saving without changes does nothing',
+    build: buildCubit,
+    seed: () =>
+        const DriverServiceAreasState(status: DriverServiceAreasStatus.ready),
+    act: (cubit) => cubit.saveAreas(),
+    expect: () => <DriverServiceAreasState>[],
+    verify: (_) => verifyNever(() => replaceMyServiceAreas.call(any())),
   );
 }

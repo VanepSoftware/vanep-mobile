@@ -1,4 +1,5 @@
 import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/pending_credential.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_policy.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_cancellation_policy.dart';
@@ -46,6 +47,12 @@ abstract class Proposal {
   String? get declineReason;
 
   DateTime? get acceptedAt;
+
+  String? get contractToken;
+
+  bool get awaitingCredentials;
+
+  List<PendingCredential>? get pendingCredentials;
 
   List<ProposalItem> get items;
 

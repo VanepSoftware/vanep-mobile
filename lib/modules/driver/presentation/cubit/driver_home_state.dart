@@ -10,6 +10,7 @@ class DriverHomeState extends Equatable {
     this.loading = false,
     this.busy = false,
     this.error,
+    this.errorDetail,
     this.sharingLocation = false,
     this.shiftStartTime = '',
     this.confirmedStop,
@@ -19,6 +20,9 @@ class DriverHomeState extends Equatable {
   final bool loading;
   final bool busy;
   final DriverHomeMessage? error;
+
+  /// Reason the back gave for refusing a command, shown instead of [error].
+  final String? errorDetail;
   final bool sharingLocation;
   final String shiftStartTime;
 
@@ -34,6 +38,7 @@ class DriverHomeState extends Equatable {
     bool? loading,
     bool? busy,
     DriverHomeMessage? error,
+    String? errorDetail,
     bool clearError = false,
     bool? sharingLocation,
     String? shiftStartTime,
@@ -44,6 +49,7 @@ class DriverHomeState extends Equatable {
     loading: loading ?? this.loading,
     busy: busy ?? this.busy,
     error: clearError ? null : error ?? this.error,
+    errorDetail: clearError ? null : errorDetail ?? this.errorDetail,
     sharingLocation: sharingLocation ?? this.sharingLocation,
     shiftStartTime: shiftStartTime ?? this.shiftStartTime,
     confirmedStop: clearConfirmedStop
@@ -57,6 +63,7 @@ class DriverHomeState extends Equatable {
     loading,
     busy,
     error,
+    errorDetail,
     sharingLocation,
     shiftStartTime,
     confirmedStop,

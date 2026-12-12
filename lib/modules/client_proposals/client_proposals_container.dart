@@ -65,6 +65,7 @@ void registerClientProposalsDependencies(GetIt getIt) {
         loadProposalDetail: getIt<LoadProposalDetail>(),
         acceptProposal: getIt<AcceptProposal>(),
         withdrawServiceRequest: getIt<WithdrawServiceRequest>(),
+        findContractReadiness: getIt<FindContractReadiness>(),
       ),
     )
     ..registerFactoryParam<ProposalAdjustmentCubit, String, void>(

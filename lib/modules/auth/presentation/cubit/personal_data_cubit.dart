@@ -17,6 +17,7 @@ import 'package:vanep_mobile/modules/auth/domain/usecases/find_my_personal_addre
 import 'package:vanep_mobile/modules/auth/domain/usecases/patch_user_profile.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/refresh_user_profile.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/request_email_change.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_form.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/upsert_my_personal_address.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/personal_address_write.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/profile_patch_request.dart';
@@ -280,6 +281,20 @@ class PersonalDataCubit extends Cubit<PersonalDataState>
   Future<void> requestEmailChange(String email) async {
     if (state.isEmailSubmitting) return;
 
+    final trimmed = email.trim();
+    if (isValidEmail(trimmed) && hasUnsupportedEmailPlus(trimmed)) {
+      emit(
+        state.copyWith(
+          fieldErrors: {
+            ...state.fieldErrors,
+            'email': ProfileErrorCode.emailPlusNotAllowed,
+          },
+          clearFeedback: true,
+        ),
+      );
+      return;
+    }
+
     emit(
       state.copyWith(
         status: PersonalDataStatus.emailSubmitting,
@@ -288,7 +303,7 @@ class PersonalDataCubit extends Cubit<PersonalDataState>
       ),
     );
 
-    final result = await _requestEmailChange(email.trim());
+    final result = await _requestEmailChange(trimmed);
     result.fold(
       (failure) {
         emit(

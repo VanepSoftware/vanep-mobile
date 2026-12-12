@@ -18,6 +18,11 @@ class VanCentralRepositoryImpl implements VanCentralRepository {
       guardVanCentralCall(remote.fetchOccupancy);
 
   @override
+  Future<Result<VanCentralFailure, DriverOccupancy>> findVanOccupancy(
+    String vehicleToken,
+  ) => guardVanCentralCall(() => remote.fetchVanOccupancy(vehicleToken));
+
+  @override
   Future<Result<VanCentralFailure, DriverAttendance>> findAttendance() =>
       guardVanCentralCall(remote.fetchAttendance);
 

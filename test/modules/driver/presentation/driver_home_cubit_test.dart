@@ -12,6 +12,8 @@ class HomeRepository implements DriverHomeRepository {
   );
   int starts = 0;
   int confirmations = 0;
+  int submissions = 0;
+  Object? submitError;
   bool failLoad = false;
   Completer<void>? startGate;
   @override
@@ -38,7 +40,20 @@ class HomeRepository implements DriverHomeRepository {
   Future<void> confirmStop(StopConfirmation confirmation) async {
     confirmations++;
   }
+
+  @override
+  Future<void> submitRegistration() async {
+    submissions++;
+    if (submitError case final Object error) throw error;
+    data = const DriverHomeData(registration: RegistrationStatus.underReview);
+  }
 }
+
+const readyProgress = RegistrationProgress(
+  hasVan: true,
+  documentsSent: true,
+  hasServiceArea: true,
+);
 
 void main() {
   late HomeRepository repository;
@@ -164,5 +179,68 @@ void main() {
     expect(unavailable.state.onShift, isFalse);
     expect(unavailable.state.error, isNotNull);
     await unavailable.close();
+  });
+
+  group('submitRegistration', () {
+    setUp(() {
+      repository.data = const DriverHomeData(
+        registration: RegistrationStatus.incomplete,
+        progress: readyProgress,
+      );
+    });
+
+    test('sends with every step done and reloads the home', () async {
+      await cubit.submitRegistration();
+
+      expect(repository.submissions, 1);
+      expect(cubit.state.data?.registration, RegistrationStatus.underReview);
+      expect(cubit.state.error, isNull);
+    });
+
+    test(
+      'never sends while a step is pending, service areas included',
+      () async {
+        repository.data = const DriverHomeData(
+          registration: RegistrationStatus.incomplete,
+          progress: RegistrationProgress(hasVan: true, documentsSent: true),
+        );
+
+        await cubit.submitRegistration();
+
+        expect(repository.submissions, 0);
+        expect(cubit.state.error, DriverHomeMessage.registrationIncomplete);
+      },
+    );
+
+    test('shows the reason the back gave for refusing', () async {
+      repository.submitError = const RegistrationSubmitRefused(
+        'Envie os documentos que faltam: CRLV',
+      );
+
+      await cubit.submitRegistration();
+
+      expect(cubit.state.error, DriverHomeMessage.submitFailed);
+      expect(cubit.state.errorDetail, 'Envie os documentos que faltam: CRLV');
+    });
+
+    test('an unexpected failure says the registration was not sent', () async {
+      repository.submitError = StateError('offline');
+
+      await cubit.submitRegistration();
+
+      expect(cubit.state.error, DriverHomeMessage.submitFailed);
+      expect(cubit.state.errorDetail, isNull);
+    });
+
+    test('the next command clears the back reason', () async {
+      repository.submitError = const RegistrationSubmitRefused('Recusado');
+      await cubit.submitRegistration();
+      repository.submitError = null;
+
+      await cubit.submitRegistration();
+
+      expect(cubit.state.errorDetail, isNull);
+      expect(cubit.state.error, isNull);
+    });
   });
 }

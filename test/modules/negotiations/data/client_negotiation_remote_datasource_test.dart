@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/negotiations/data/datasources/client_negotiation_remote_datasource.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_data_consent.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_draft.dart';
@@ -147,7 +148,10 @@ void main() {
     answerPost(proposalJson());
 
     await remote.findProposal('proposal-v2');
-    await remote.acceptProposal('proposal-v2');
+    await remote.acceptProposal(
+      'proposal-v2',
+      const ChildDataConsent.granted(),
+    );
     await remote.declineProposal('proposal-v2', reason: 'Escolhi outra van.');
 
     verify(
@@ -159,7 +163,7 @@ void main() {
     verify(
       () => dio.post<Map<String, dynamic>>(
         '$proposalsUrl/proposal-v2/accept',
-        data: any(named: 'data'),
+        data: {'childDataConsent': true},
       ),
     ).called(1);
     verify(
@@ -193,6 +197,12 @@ void main() {
     when(() => dio.post<Map<String, dynamic>>(any(), data: any(named: 'data')))
         .thenAnswer((_) async => okResponse<Map<String, dynamic>>(null));
 
-    expect(() => remote.acceptProposal('proposal-v2'), throwsFormatException);
+    expect(
+      () => remote.acceptProposal(
+        'proposal-v2',
+        const ChildDataConsent.granted(),
+      ),
+      throwsFormatException,
+    );
   });
 }

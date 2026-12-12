@@ -11,24 +11,20 @@ void main() {
   group('isValidEmail', () {
     test('accepts a common address and rejects malformed ones', () {
       expect(isValidEmail('ana@vanep.com.br'), isTrue);
+      expect(isValidEmail('ana+legacy@vanep.com.br'), isTrue);
       expect(isValidEmail('ana@vanep'), isFalse);
       expect(isValidEmail('ana vanep.com'), isFalse);
     });
   });
 
-  group('parsed values', () {
-    test('reads Brazilian and dotted decimal base prices', () {
-      expect(validDriverSignupForm.basePriceValue, 1250.5);
-      expect(
-        validDriverSignupForm.copyWith(basePrice: '99.9').basePriceValue,
-        99.9,
-      );
-      expect(
-        validDriverSignupForm.copyWith(basePrice: 'abc').basePriceValue,
-        isNull,
-      );
+  group('hasUnsupportedEmailPlus', () {
+    test('detects plus addressing in account emails', () {
+      expect(hasUnsupportedEmailPlus('ana+vanep@gmail.com'), isTrue);
+      expect(hasUnsupportedEmailPlus('ana@gmail.com'), isFalse);
     });
+  });
 
+  group('parsed values', () {
     test('keeps only digits of document, phone and CNPJ', () {
       expect(validDriverSignupForm.documentDigits, '52998224725');
       expect(validDriverSignupForm.phoneDigits, '11999990000');
@@ -56,7 +52,6 @@ void main() {
         AccountField.passwordConfirmation: AccountFieldIssue.required,
         AccountField.document: AccountFieldIssue.required,
         AccountField.acceptTerms: AccountFieldIssue.notAccepted,
-        AccountField.basePrice: AccountFieldIssue.required,
       });
     });
 
@@ -66,7 +61,6 @@ void main() {
         password: '12345',
         passwordConfirmation: '12345',
         document: '52998224726',
-        basePrice: '0',
         experienceYears: 'dez',
       );
 
@@ -74,13 +68,22 @@ void main() {
         AccountField.email: AccountFieldIssue.invalid,
         AccountField.password: AccountFieldIssue.tooShort,
         AccountField.document: AccountFieldIssue.invalid,
-        AccountField.basePrice: AccountFieldIssue.notPositive,
         AccountField.experienceYears: AccountFieldIssue.invalid,
       });
     });
 
+    test('rejects signup email containing plus sign', () {
+      final form = validClientSignupForm.copyWith(
+        email: 'ana+vanep@gmail.com',
+      );
+
+      expect(form.validate(), {
+        AccountField.email: AccountFieldIssue.emailPlusNotAllowed,
+      });
+    });
+
     test('driver fields are ignored for other account types', () {
-      final form = validClientSignupForm.copyWith(basePrice: 'abc');
+      final form = validClientSignupForm.copyWith(experienceYears: 'abc');
 
       expect(form.validate(), isEmpty);
     });
@@ -100,10 +103,8 @@ void main() {
     test('maps API field names, including aliases', () {
       expect(AccountField.fromApi('document'), AccountField.document);
       expect(AccountField.fromApi('newPassword'), AccountField.password);
-      expect(
-        AccountField.fromApi('driverFieldsComplete'),
-        AccountField.basePrice,
-      );
+      expect(AccountField.fromApi('basePrice'), isNull);
+      expect(AccountField.fromApi('driverFieldsComplete'), isNull);
       expect(AccountField.fromApi('unknown'), isNull);
       expect(AccountField.fromApi(null), isNull);
     });

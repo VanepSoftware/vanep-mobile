@@ -97,22 +97,31 @@ class PdfWithoutPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.picture_as_pdf_outlined,
-            size: 64,
-            color: context.palette.textSecondary,
+    // The whole area opens the PDF; the button only makes it obvious.
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: onOpen,
+        excludeFromSemantics: true,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.picture_as_pdf_outlined,
+                size: 56,
+                color: context.palette.textSecondary,
+              ),
+              const SizedBox(height: 16),
+              VanepSecondaryButton(
+                label: l10n.documentConfirmOpenPdf,
+                icon: Icons.open_in_new,
+                compact: true,
+                onPressed: onOpen,
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          VanepSecondaryButton(
-            label: l10n.documentConfirmOpenPdf,
-            icon: Icons.open_in_new,
-            onPressed: onOpen,
-          ),
-        ],
+        ),
       ),
     );
   }

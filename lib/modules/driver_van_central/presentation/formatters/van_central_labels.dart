@@ -1,4 +1,3 @@
-import 'package:vanep_mobile/core/formatters/money_formatter.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_service_areas/domain/entities/service_area.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_attendance.dart';
@@ -104,10 +103,4 @@ String serviceAreasSummary(AppLocalizations l10n, List<ServiceArea> areas) {
   return joinWithAnd(l10n, [
     for (final area in areas) area.coversWholeCity ? area.cityName : area.name,
   ]);
-}
-
-String basePriceSummary(AppLocalizations l10n, DriverAttendance attendance) {
-  final cents = attendance.basePriceCents;
-  if (cents == null || cents == 0) return l10n.vanCentralBasePriceNone;
-  return l10n.vanCentralBasePriceValue(formatMoney(l10n, cents));
 }

@@ -134,7 +134,7 @@ void main() {
         'Informe seu CEP e complete os dados do endereço.',
       );
       expect(find.text(header.title), findsOneWidget);
-      expect(find.text(header.subtitle), findsOneWidget);
+      expect(find.text(header.subtitle!), findsOneWidget);
     });
 
     testWidgets('shows the edit title when a house is saved', (tester) async {

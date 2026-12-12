@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
+import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation_message.dart';
 import 'package:vanep_mobile/modules/conversations/domain/value_objects/conversation_negotiation.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/chat_cubit.dart';
@@ -270,6 +271,38 @@ void main() {
     await tester.pump();
 
     expect(calls, ['see', 'accept 2']);
+  });
+
+  testWidgets('a version held by the driver documents cannot be accepted', (
+    tester,
+  ) async {
+    final held = TestProposal(
+      token: 'proposal-v2',
+      version: 2,
+      installmentAmountCents: 30000,
+      validUntil: DateTime(2026, 10, 31, 12),
+      createdAt: DateTime(2026, 10, 23, 9),
+      awaitingCredentials: true,
+    );
+    await pumpChat(
+      tester,
+      NegotiationTimelineState<ClientServiceRequest>(
+        status: NegotiationTimelineStatus.ready,
+        negotiation: ConversationNegotiation<ClientServiceRequest>(
+          request: request,
+          versions: [version1, held],
+        ),
+      ),
+    );
+
+    final accept = tester.widget<VanepPrimaryButton>(
+      find.widgetWithText(VanepPrimaryButton, 'Aceitar'),
+    );
+    expect(accept.onPressed, isNull);
+    await tester.tap(find.text('Ver proposta'));
+    await tester.pump();
+
+    expect(calls, ['see']);
   });
 
   testWidgets('the adjustment card shows the subject and the note', (

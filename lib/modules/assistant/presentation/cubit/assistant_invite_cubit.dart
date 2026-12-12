@@ -4,6 +4,7 @@ import 'package:vanep_mobile/modules/assistant/domain/usecases/register_assistan
 import 'package:vanep_mobile/modules/assistant/domain/usecases/validate_assistant_invite.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_invite_state.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/password_policy.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_form.dart';
 
 class AssistantInviteCubit extends Cubit<AssistantInviteState> {
   AssistantInviteCubit({
@@ -133,6 +134,9 @@ class AssistantInviteCubit extends Cubit<AssistantInviteState> {
       errors[AssistantSignupField.email] = AssistantSignupFieldError.required;
     } else if (!email.contains('@') || !email.contains('.')) {
       errors[AssistantSignupField.email] = AssistantSignupFieldError.invalid;
+    } else if (hasUnsupportedEmailPlus(email)) {
+      errors[AssistantSignupField.email] =
+          AssistantSignupFieldError.emailPlusNotAllowed;
     }
 
     final cpfDigits = state.cpf.replaceAll(RegExp(r'\D'), '');

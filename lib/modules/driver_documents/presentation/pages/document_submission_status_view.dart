@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/core/formatters/document_type_label.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -10,7 +11,6 @@ import 'package:vanep_mobile/modules/driver_documents/domain/failures/document_s
 import 'package:vanep_mobile/modules/driver_documents/domain/usecases/document_groups.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/document_submission_cubit.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/driver_compliance_cubit.dart';
-import 'package:vanep_mobile/modules/driver_documents/presentation/formatters/document_labels.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/formatters/document_submission_labels.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/widgets/document_source_sheet.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/widgets/document_status_card.dart';

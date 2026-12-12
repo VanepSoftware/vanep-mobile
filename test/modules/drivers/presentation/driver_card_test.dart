@@ -50,7 +50,7 @@ void main() {
     expect(tapped, isTrue);
   });
 
-  testWidgets('offers to request a quote with the base price', (tester) async {
+  testWidgets('offers to request a quote', (tester) async {
     var requested = false;
     await tester.pumpWidget(
       MaterialApp(
@@ -65,14 +65,13 @@ void main() {
         home: Scaffold(
           body: DriverCard(
             driver: testDriverDto,
-            basePriceCents: 32000,
             onQuoteRequested: () => requested = true,
           ),
         ),
       ),
     );
 
-    expect(find.text('a partir de R\$\u00a0320'), findsOneWidget);
+    expect(find.textContaining('a partir de'), findsNothing);
     expect(find.textContaining('x de'), findsNothing);
 
     await tester.tap(find.text('Pedir orçamento'));

@@ -1,23 +1,34 @@
 import 'package:dio/dio.dart';
 
-import 'package:vanep_mobile/core/network/city_unmatched_problem.dart';
+import 'package:vanep_mobile/core/network/api_error_codes.dart';
+import 'package:vanep_mobile/core/network/api_problem.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/driver_search/domain/entities/driver_search_page.dart';
 import 'package:vanep_mobile/modules/driver_search/domain/failures/driver_search_failure.dart';
 import 'package:vanep_mobile/modules/driver_search/domain/repositories/driver_search_repository.dart';
 import 'package:vanep_mobile/modules/driver_search/data/datasources/driver_search_remote_datasource.dart';
 
+const Map<String, DriverSearchFailure> _failuresByCode = {
+  ApiErrorCodes.locationCityUnmatched: DriverSearchFailure.cityUnmatched,
+  ApiErrorCodes.locationPlaceRateLimited: DriverSearchFailure.rateLimited,
+  ApiErrorCodes.requestRateLimited: DriverSearchFailure.rateLimited,
+  ApiErrorCodes.locationPlaceNotResolvable:
+      DriverSearchFailure.placeNotResolved,
+  ApiErrorCodes.locationPlaceNotFound: DriverSearchFailure.placeNotResolved,
+  ApiErrorCodes.locationCountryUnsupported:
+      DriverSearchFailure.placeNotResolved,
+  ApiErrorCodes.locationStateUnsupported: DriverSearchFailure.placeNotResolved,
+  ApiErrorCodes.locationComponentUnknownType:
+      DriverSearchFailure.placeNotResolved,
+  ApiErrorCodes.validationFailed: DriverSearchFailure.placeNotResolved,
+  ApiErrorCodes.requestParameterInvalid: DriverSearchFailure.placeNotResolved,
+};
+
 DriverSearchFailure driverSearchFailureFrom(DioException exception) {
-  final status = exception.response?.statusCode;
-  if (status == 400 && isIbgeCityUnmatchedProblem(exception.response?.data)) {
-    return DriverSearchFailure.cityUnmatched;
-  }
-  return switch (status) {
-    null => DriverSearchFailure.network,
-    400 => DriverSearchFailure.placeNotResolved,
-    429 => DriverSearchFailure.rateLimited,
-    _ => DriverSearchFailure.unexpected,
-  };
+  final problem = ApiProblem.fromDioException(exception);
+  if (problem.isNetworkFailure) return DriverSearchFailure.network;
+  return problem.resolveByCode(_failuresByCode) ??
+      DriverSearchFailure.unexpected;
 }
 
 class DriverSearchRepositoryImpl implements DriverSearchRepository {

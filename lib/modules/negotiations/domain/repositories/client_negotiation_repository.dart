@@ -2,6 +2,7 @@ import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_data_consent.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_draft.dart';
@@ -32,7 +33,10 @@ abstract class ClientNegotiationRepository {
 
   Future<Result<NegotiationFailure, Proposal>> findProposal(String token);
 
-  Future<Result<NegotiationFailure, Proposal>> acceptProposal(String token);
+  Future<Result<NegotiationFailure, Proposal>> acceptProposal(
+    String token,
+    ChildDataConsent consent,
+  );
 
   Future<Result<NegotiationFailure, Proposal>> declineProposal(
     String token, {

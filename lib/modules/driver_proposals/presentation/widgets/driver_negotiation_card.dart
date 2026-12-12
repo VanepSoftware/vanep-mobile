@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
+import 'package:vanep_mobile/core/ui/vanep_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_person_avatar.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/credential_hold.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/formatters/driver_proposals_labels.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
@@ -26,6 +29,7 @@ class DriverNegotiationCard extends StatelessWidget {
     final deadline = formatDriverTurnDeadline(l10n, request, now);
     final startsOn =
         request.currentProposal?.startsOn ?? request.desiredStartDate;
+    final hold = credentialHoldOf(request.currentProposal);
 
     return VanepCard(
       onTap: onTap,
@@ -40,6 +44,24 @@ class DriverNegotiationCard extends StatelessWidget {
                 ? null
                 : ProposalStatusText(text: deadline),
           ),
+          if (hold != null) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: VanepChip(
+                label: credentialHoldLabel(l10n, hold),
+                icon: hold.dependsOnDriver
+                    ? Icons.error_outline
+                    : Icons.hourglass_empty,
+                background: hold.dependsOnDriver
+                    ? context.palette.warningSurface
+                    : context.palette.actionSurface,
+                foreground: hold.dependsOnDriver
+                    ? context.palette.warningText
+                    : context.palette.action,
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           ProposalTermsBox(
             lines: [

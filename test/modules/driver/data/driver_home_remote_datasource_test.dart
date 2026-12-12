@@ -5,6 +5,7 @@ import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/modules/driver/data/datasources/driver_home_remote_datasource.dart';
 import 'package:vanep_mobile/modules/driver/data/repositories/driver_home_repository_impl.dart';
 import 'package:vanep_mobile/modules/driver/domain/entities/driver_home_data.dart';
+import 'package:vanep_mobile/modules/driver/domain/repositories/driver_home_repository.dart';
 
 class MockDio extends Mock implements Dio {}
 
@@ -59,7 +60,6 @@ void main() {
           data: {
             'driverToken': 'driver-1',
             'approvalStatus': 'PENDING',
-            'canSubmit': false,
             'cnhStep': {
               'completed': false,
               'pendingItems': ['cnh_expired'],
@@ -91,7 +91,6 @@ void main() {
         data: {
           'driverToken': 'driver-1',
           'approvalStatus': 'APPROVED',
-          'canSubmit': false,
           'cnhStep': {'completed': true, 'pendingItems': <String>[]},
         },
       ),
@@ -240,4 +239,190 @@ void main() {
       expect(data.familiesInApp, isNull);
     },
   );
+
+  group('registration steps', () {
+    void answerOnboarding(Map<String, Object?> body) {
+      when(
+        () => dio.get<Map<String, dynamic>>(
+          testEnvironment.driverOnboardingEndpoint,
+        ),
+      ).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(),
+          statusCode: 200,
+          data: {'approvalStatus': 'PENDING', ...body},
+        ),
+      );
+    }
+
+    void answerAreas(List<dynamic> areas) {
+      when(
+        () =>
+            dio.get<List<dynamic>>(testEnvironment.driverServiceAreasEndpoint),
+      ).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(),
+          statusCode: 200,
+          data: areas,
+        ),
+      );
+    }
+
+    test('maps what is missing in each step', () async {
+      answerOnboarding({
+        'submittedAt': '2026-11-29T17:30:00Z',
+        'profileStep': {
+          'completed': false,
+          'pendingItems': ['city'],
+        },
+        'vehicleStep': {'completed': true, 'pendingItems': <String>[]},
+        'cnhStep': {
+          'completed': false,
+          'pendingItems': ['cnh_rejected'],
+        },
+        'documentsStep': {
+          'completed': false,
+          'missingDriverTypes': ['CRIMINAL_RECORD'],
+          'vehicles': [
+            {
+              'plate': 'SDF4E21',
+              'completed': false,
+              'missingTypes': ['CRLV', 'VEHICLE_INSPECTION'],
+            },
+            {
+              'plate': 'RTA3B45',
+              'completed': false,
+              'missingTypes': ['CRLV'],
+            },
+          ],
+        },
+      });
+      answerAreas([
+        {'token': 'area-1'},
+      ]);
+
+      final progress = (await repository.load()).progress;
+
+      expect(progress.personalDataGaps, [PersonalDataGap.address]);
+      expect(progress.hasVan, isTrue);
+      expect(progress.licenseGap, DriverLicenseGap.rejected);
+      expect(progress.documentsSent, isFalse);
+      expect(progress.pendingDocumentCount, 3);
+      expect(progress.hasServiceArea, isTrue);
+      expect(
+        progress.submittedAt?.isAtSameMomentAs(
+          DateTime.utc(2026, 11, 29, 17, 30),
+        ),
+        isTrue,
+      );
+      expect(progress.currentStep, RegistrationStep.personalData);
+    });
+
+    test('completed steps leave nothing to do', () async {
+      answerOnboarding({
+        'profileStep': {'completed': true, 'pendingItems': <String>[]},
+        'vehicleStep': {'completed': true, 'pendingItems': <String>[]},
+        'cnhStep': {'completed': true, 'pendingItems': <String>[]},
+        'documentsStep': {
+          'completed': true,
+          'missingDriverTypes': <String>[],
+          'vehicles': <Object>[],
+        },
+      });
+      answerAreas([
+        {'token': 'area-1'},
+      ]);
+
+      final progress = (await repository.load()).progress;
+
+      expect(progress.readyToSubmit, isTrue);
+      expect(progress.pendingDocumentCount, 0);
+    });
+
+    test('a failed service areas read keeps that step pending', () async {
+      answerOnboarding({
+        'profileStep': {'completed': true, 'pendingItems': <String>[]},
+      });
+      when(
+        () =>
+            dio.get<List<dynamic>>(testEnvironment.driverServiceAreasEndpoint),
+      ).thenThrow(
+        DioException(requestOptions: RequestOptions(), message: 'offline'),
+      );
+
+      final data = await repository.load();
+
+      expect(data.progress.hasServiceArea, isFalse);
+      expect(data.registration, RegistrationStatus.incomplete);
+    });
+  });
+
+  group('submitRegistration', () {
+    test('posts to submit-onboarding', () async {
+      when(
+        () => dio.post<Map<String, dynamic>>(
+          testEnvironment.driverSubmitOnboardingEndpoint,
+        ),
+      ).thenAnswer(
+        (_) async =>
+            Response(requestOptions: RequestOptions(), statusCode: 200),
+      );
+
+      await repository.submitRegistration();
+
+      verify(
+        () => dio.post<Map<String, dynamic>>(
+          testEnvironment.driverSubmitOnboardingEndpoint,
+        ),
+      ).called(1);
+    });
+
+    test('a refusal carries the reason the back gave', () async {
+      final options = RequestOptions();
+      when(
+        () => dio.post<Map<String, dynamic>>(
+          testEnvironment.driverSubmitOnboardingEndpoint,
+        ),
+      ).thenThrow(
+        DioException(
+          requestOptions: options,
+          response: Response(
+            requestOptions: options,
+            statusCode: 422,
+            data: {'detail': 'Envie os documentos que faltam: CRLV'},
+          ),
+        ),
+      );
+
+      await expectLater(
+        repository.submitRegistration(),
+        throwsA(
+          isA<RegistrationSubmitRefused>().having(
+            (refusal) => refusal.detail,
+            'detail',
+            'Envie os documentos que faltam: CRLV',
+          ),
+        ),
+      );
+    });
+
+    test('a server failure is not a refusal', () async {
+      final options = RequestOptions();
+      when(
+        () => dio.post<Map<String, dynamic>>(
+          testEnvironment.driverSubmitOnboardingEndpoint,
+        ),
+      ).thenThrow(
+        DioException(
+          requestOptions: options,
+          response: Response(requestOptions: options, statusCode: 500),
+        ),
+      );
+
+      await expectLater(
+        repository.submitRegistration(),
+        throwsA(isA<DioException>()),
+      );
+    });
+  });
 }

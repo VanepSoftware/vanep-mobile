@@ -18,7 +18,6 @@ enum DriverSearchStatus {
 enum DriverSearchSortOrder {
   nearest,
   highestRating,
-  lowestPrice,
   mostExperienced,
 }
 
@@ -101,10 +100,6 @@ class DriverSearchState extends Equatable {
           DriverSearchSortOrder.nearest => null,
           DriverSearchSortOrder.highestRating => (a, b) =>
               (b.rating ?? -1).compareTo(a.rating ?? -1),
-          DriverSearchSortOrder.lowestPrice => (a, b) =>
-              (a.basePrice ?? double.infinity).compareTo(
-                b.basePrice ?? double.infinity,
-              ),
           DriverSearchSortOrder.mostExperienced => (a, b) =>
               (b.experienceYears ?? -1).compareTo(a.experienceYears ?? -1),
         };

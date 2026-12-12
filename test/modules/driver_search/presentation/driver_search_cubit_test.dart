@@ -280,7 +280,6 @@ void main() {
                 token: 'd1',
                 name: 'Alpha',
                 rating: 4.5,
-                basePrice: 350,
                 experienceYears: 5,
                 available: true,
               ),
@@ -288,7 +287,6 @@ void main() {
                 token: 'd2',
                 name: 'Beta',
                 rating: 4.9,
-                basePrice: 300,
                 experienceYears: 10,
                 available: false,
               ),
@@ -301,11 +299,11 @@ void main() {
     build: buildCubit,
     act: (cubit) async {
       await cubit.loadRecommended();
-      cubit.setSortOrder(DriverSearchSortOrder.lowestPrice);
+      cubit.setSortOrder(DriverSearchSortOrder.highestRating);
       cubit.swapRoute();
     },
     verify: (cubit) {
-      expect(cubit.state.sortOrder, DriverSearchSortOrder.lowestPrice);
+      expect(cubit.state.sortOrder, DriverSearchSortOrder.highestRating);
       expect(cubit.state.routeSwapped, isTrue);
       expect(cubit.state.displayedResults.map((d) => d.token), ['d1', 'd2']);
     },

@@ -2,7 +2,7 @@ import 'package:vanep_mobile/modules/driver_documents/domain/entities/driver_com
 import 'package:vanep_mobile/modules/driver_documents/domain/entities/requirement_status.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/entities/vehicle_compliance.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_display_state.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_type.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 
 enum DocumentAction { send, resend, sendNew, sendUpdated }
 

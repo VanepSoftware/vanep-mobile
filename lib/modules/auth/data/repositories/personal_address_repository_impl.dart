@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import 'package:vanep_mobile/core/network/api_error_codes.dart';
+import 'package:vanep_mobile/core/network/api_problem.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/auth/domain/entities/personal_address.dart';
 import 'package:vanep_mobile/modules/auth/domain/failures/personal_address_failure.dart';
@@ -8,14 +10,24 @@ import 'package:vanep_mobile/modules/auth/domain/value_objects/personal_address_
 import 'package:vanep_mobile/modules/auth/data/datasources/personal_address_remote_datasource.dart';
 import 'package:vanep_mobile/modules/auth/data/dtos/personal_address_dto.dart';
 
+const Map<String, PersonalAddressFailure> _upsertFailuresByCode = {
+  ApiErrorCodes.cityNotFound: PersonalAddressFailure.cityNotFound,
+  ApiErrorCodes.validationFailed: PersonalAddressFailure.validation,
+  ApiErrorCodes.locationAddressStreetRequired:
+      PersonalAddressFailure.validation,
+  ApiErrorCodes.requestBodyUnreadable: PersonalAddressFailure.validation,
+  ApiErrorCodes.requestParameterInvalid: PersonalAddressFailure.validation,
+};
+
 bool isPersonalAddressAbsent(DioException exception) {
-  return exception.response?.statusCode == 404;
+  return ApiProblem.fromDioException(exception)
+      .matchesCode(ApiErrorCodes.locationAddressNotSet);
 }
 
 PersonalAddressFailure personalAddressTransportFailureFrom(
   DioException exception,
 ) {
-  if (exception.response?.statusCode == null) {
+  if (ApiProblem.fromDioException(exception).isNetworkFailure) {
     return PersonalAddressFailure.network;
   }
   return PersonalAddressFailure.unexpected;
@@ -24,11 +36,10 @@ PersonalAddressFailure personalAddressTransportFailureFrom(
 PersonalAddressFailure personalAddressUpsertFailureFrom(
   DioException exception,
 ) {
-  final status = exception.response?.statusCode;
-  if (status == null) return PersonalAddressFailure.network;
-  if (status == 404) return PersonalAddressFailure.cityNotFound;
-  if (status == 400) return PersonalAddressFailure.validation;
-  return PersonalAddressFailure.unexpected;
+  final problem = ApiProblem.fromDioException(exception);
+  if (problem.isNetworkFailure) return PersonalAddressFailure.network;
+  return problem.resolveByCode(_upsertFailuresByCode) ??
+      PersonalAddressFailure.unexpected;
 }
 
 class PersonalAddressRepositoryImpl implements PersonalAddressRepository {

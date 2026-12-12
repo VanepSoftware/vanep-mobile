@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/core/formatters/document_type_label.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
@@ -14,11 +15,10 @@ import 'package:vanep_mobile/modules/driver_documents/domain/entities/vehicle_co
 import 'package:vanep_mobile/modules/driver_documents/domain/usecases/document_action.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/usecases/resolve_document_display_state.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_display_state.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_type.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/document_file_cubit.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/driver_compliance_cubit.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/formatters/document_detail_labels.dart';
-import 'package:vanep_mobile/modules/driver_documents/presentation/formatters/document_labels.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/widgets/compliance_state_view.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/widgets/document_detail_sections.dart';
 
@@ -27,6 +27,7 @@ class DocumentDetailPage extends StatelessWidget {
     required this.type,
     required this.onSend,
     required this.onOpenImage,
+    required this.onOpenPdf,
     this.vehicleToken,
     super.key,
   });
@@ -35,6 +36,7 @@ class DocumentDetailPage extends StatelessWidget {
   final String? vehicleToken;
   final VoidCallback onSend;
   final ValueChanged<String> onOpenImage;
+  final ValueChanged<String> onOpenPdf;
 
   @override
   Widget build(BuildContext context) {
@@ -43,14 +45,19 @@ class DocumentDetailPage extends StatelessWidget {
     return BlocListener<DocumentFileCubit, DocumentFileState>(
       listenWhen: (previous, current) =>
           current.imageUrl != previous.imageUrl ||
+          current.pdfPath != previous.pdfPath ||
           current.failed != previous.failed,
       listener: (context, state) {
         final imageUrl = state.imageUrl;
+        final pdfPath = state.pdfPath;
         if (imageUrl != null) onOpenImage(imageUrl);
+        if (pdfPath != null) onOpenPdf(pdfPath);
         if (state.failed) {
           VanepFeedback.showError(context, l10n.documentFileOpenError);
         }
-        if (imageUrl != null || state.failed) fileCubit.clear();
+        if (imageUrl != null || pdfPath != null || state.failed) {
+          fileCubit.clear();
+        }
       },
       child: BlocBuilder<DriverComplianceCubit, DriverComplianceState>(
         builder: (context, state) {

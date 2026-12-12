@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/modules/driver_documents/data/dtos/driver_compliance_dto.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/compliance_state.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_file.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_type.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/rejection_reason.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/submission_status.dart';
 
@@ -87,5 +87,14 @@ void main() {
     });
 
     expect(newer.driverRequirements, hasLength(3));
+  });
+
+  test('reads whether each requirement is satisfied', () {
+    final compliance = DriverComplianceDto.fromJson(complianceJson);
+
+    expect(
+      compliance.driverRequirements.map((requirement) => requirement.satisfied),
+      [true, false, false],
+    );
   });
 }

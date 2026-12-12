@@ -47,6 +47,8 @@ String profileErrorCodeMessage(
     ProfileErrorCode.phoneBlank => l10n.profileEditErrorPhoneBlank,
     ProfileErrorCode.emailSame => l10n.profileEditErrorEmailSame,
     ProfileErrorCode.emailInvalid => l10n.profileEditErrorEmailInvalid,
+    ProfileErrorCode.emailPlusNotAllowed =>
+      l10n.accountIssueEmailPlusNotAllowed,
     ProfileErrorCode.emailRequired => l10n.profileEditErrorEmailRequired,
     ProfileErrorCode.nameTooLong => l10n.profileEditErrorNameTooLong(
       ProfileFieldLimits.nameMaxLength,

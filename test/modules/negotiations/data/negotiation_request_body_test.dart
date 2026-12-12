@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/negotiations/data/dtos/negotiation_request_body.dart';
 import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_data_consent.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
@@ -145,5 +146,11 @@ void main() {
     });
     expect(declineToJson('  '), isEmpty);
     expect(declineToJson(null), isEmpty);
+  });
+
+  test('an accept sends the granted child data consent', () {
+    expect(acceptToJson(const ChildDataConsent.granted()), {
+      'childDataConsent': true,
+    });
   });
 }

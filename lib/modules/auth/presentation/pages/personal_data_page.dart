@@ -5,6 +5,7 @@ import 'package:skeletonizer/skeletonizer.dart';
 import 'package:vanep_mobile/core/formatters/birth_date_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_gender_select.dart';
+import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_read_only_field.dart';
@@ -420,32 +421,9 @@ class PendingEmailBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Container(
-      decoration: BoxDecoration(
-        color: context.palette.warningSurface,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.mark_email_unread_outlined,
-            color: context.palette.warning,
-            size: 20,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              l10n.profilePendingEmailBanner(email),
-              style: context.typography.cardSubtitle.copyWith(
-                color: context.palette.textPrimary,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ],
-      ),
+    return VanepNoticeBanner(
+      icon: Icons.mark_email_unread_outlined,
+      message: l10n.profilePendingEmailBanner(email),
     );
   }
 }

@@ -8,13 +8,17 @@ import 'package:vanep_mobile/modules/conversations/domain/value_objects/conversa
 import '../conversations_fixtures.dart';
 import '../conversations_mocks.dart';
 
-DioException dioFailure(int? status) {
+DioException dioFailure(int? status, {Object? body}) {
   final requestOptions = RequestOptions(path: '/api/conversations');
   return DioException(
     requestOptions: requestOptions,
     response: status == null
         ? null
-        : Response<Object?>(requestOptions: requestOptions, statusCode: status),
+        : Response<Object?>(
+            requestOptions: requestOptions,
+            statusCode: status,
+            data: body,
+          ),
   );
 }
 
@@ -29,26 +33,35 @@ void main() {
     repository = ConversationRepositoryImpl(remote: remote, realtime: realtime);
   });
 
-  final failuresByStatus = <int?, ConversationFailure>{
-    null: const ConversationNetworkFailure(),
-    400: const ConversationMessageRejectedFailure(),
-    403: const ConversationForbiddenFailure(),
-    404: const ConversationNotFoundFailure(),
-    500: const ConversationUnexpectedFailure(),
-  };
-  for (final entry in failuresByStatus.entries) {
-    test('status ${entry.key} maps to ${entry.value.runtimeType}', () async {
+  final failuresByError = <(int?, Object?, ConversationFailure)>[
+    (null, null, const ConversationNetworkFailure()),
+    (
+      400,
+      {'code': 'validation.failed'},
+      const ConversationMessageRejectedFailure(),
+    ),
+    (403, {'code': 'auth.forbidden'}, const ConversationForbiddenFailure()),
+    (
+      404,
+      {'code': 'conversation.not_found'},
+      const ConversationNotFoundFailure(),
+    ),
+    (500, {'code': 'internal.error'}, const ConversationUnexpectedFailure()),
+    (404, {'code': 'unknown.code'}, const ConversationUnexpectedFailure()),
+  ];
+  for (final (status, body, expected) in failuresByError) {
+    test('($status, $body) maps to ${expected.runtimeType}', () async {
       when(
         () =>
             remote.sendMessage(conversationToken: 'conversation-1', body: 'Oi'),
-      ).thenThrow(dioFailure(entry.key));
+      ).thenThrow(dioFailure(status, body: body));
 
       final result = await repository.sendMessage(
         conversationToken: 'conversation-1',
         body: 'Oi',
       );
 
-      expect(result.errorOrNull, entry.value);
+      expect(result.errorOrNull, expected);
     });
   }
 
@@ -125,7 +138,7 @@ void main() {
         conversationToken: 'conversation-1',
         afterMessageToken: 'gone',
       ),
-    ).thenThrow(dioFailure(404));
+    ).thenThrow(dioFailure(404, body: {'code': 'conversation.not_found'}));
 
     final result = await repository.listMessagesAfter(
       conversationToken: 'conversation-1',

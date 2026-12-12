@@ -13,6 +13,7 @@ class VanepTextField extends StatefulWidget {
     this.isRequired = false,
     this.errorText,
     this.hintText,
+    this.supportText,
     this.prefixIcon,
     this.keyboardType,
     this.textInputAction,
@@ -39,6 +40,7 @@ class VanepTextField extends StatefulWidget {
   final bool isRequired;
   final String? errorText;
   final String? hintText;
+  final String? supportText;
   final IconData? prefixIcon;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
@@ -100,6 +102,7 @@ class _VanepTextFieldState extends State<VanepTextField> {
           decoration: vanepInputDecoration(
             context,
             hintText: widget.hintText,
+            supportText: widget.supportText,
             errorText: widget.errorText,
             prefixIcon: widget.prefixIcon,
             suffixIcon: widget.obscureText
@@ -120,6 +123,7 @@ class _VanepTextFieldState extends State<VanepTextField> {
 InputDecoration vanepInputDecoration(
   BuildContext context, {
   String? hintText,
+  String? supportText,
   String? errorText,
   IconData? prefixIcon,
   Widget? suffixIcon,
@@ -140,6 +144,8 @@ InputDecoration vanepInputDecoration(
       color: context.palette.placeholder,
     ),
     counterText: '',
+    helperText: supportText,
+    helperStyle: context.typography.cardSubtitle.copyWith(fontSize: 12),
     errorText: errorText,
     errorStyle: context.typography.cardSubtitle.copyWith(
       color: context.palette.danger,

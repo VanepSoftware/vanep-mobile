@@ -178,7 +178,7 @@ void main() {
         'Confira e atualize os dados da sua conta e o endereço da sua casa.',
       );
       expect(find.text(header.title), findsOneWidget);
-      expect(find.text(header.subtitle), findsOneWidget);
+      expect(find.text(header.subtitle!), findsOneWidget);
     });
 
     testWidgets('the app bar carries no title of its own', (tester) async {

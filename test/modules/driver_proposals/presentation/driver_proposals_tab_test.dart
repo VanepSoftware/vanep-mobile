@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_proposals_tab.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 
 import '../../../core/ui/localized_harness.dart';
+import '../../negotiations/negotiations_fixtures.dart';
 import '../driver_proposals_fixtures.dart';
 import '../driver_proposals_mocks.dart';
 
@@ -103,6 +105,38 @@ void main() {
 
     expect(find.text('R\$${nbsp}340/mês · 12x'), findsOneWidget);
     expect(find.text('Expira em 5 dias'), findsOneWidget);
+  });
+
+  testWidgets('a proposal held by the driver is pending, asking to resend', (
+    tester,
+  ) async {
+    await pumpTab(
+      tester,
+      readyWith([
+        heldRequest(const [TestPendingCredential(DocumentType.criminalRecord)]),
+      ]),
+    );
+
+    expect(find.text('Pendentes'), findsOneWidget);
+    expect(find.text('Aguardando resposta'), findsNothing);
+    expect(find.text('Certidão criminal · reenvie'), findsOneWidget);
+  });
+
+  testWidgets('a proposal waiting for Vanep says what is in review', (
+    tester,
+  ) async {
+    await pumpTab(
+      tester,
+      readyWith([
+        heldRequest(const [
+          TestPendingCredential(DocumentType.vehicleInspection, inReview: true),
+          TestPendingCredential(DocumentType.driverLicense, inReview: true),
+        ]),
+      ]),
+    );
+
+    expect(find.text('Aguardando resposta'), findsOneWidget);
+    expect(find.text('Vistoria em análise +1'), findsOneWidget);
   });
 
   testWidgets('a new request opens the request, the others the proposal', (

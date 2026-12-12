@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_display_state.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_type.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 
 class DocumentStatusStyle {
   const DocumentStatusStyle({
@@ -19,20 +19,6 @@ class DocumentStatusStyle {
   final Color color;
   final String? detail;
   final Color? detailColor;
-}
-
-String documentTypeLabel(AppLocalizations l10n, DocumentType type) {
-  return switch (type) {
-    DocumentType.driverLicense => l10n.documentTypeDriverLicense,
-    DocumentType.schoolDriverCourse => l10n.documentTypeSchoolDriverCourse,
-    DocumentType.criminalRecord => l10n.documentTypeCriminalRecord,
-    DocumentType.municipalAuthorization =>
-      l10n.documentTypeMunicipalAuthorization,
-    DocumentType.vehicleRegistration => l10n.documentTypeVehicleRegistration,
-    DocumentType.vehicleInspection => l10n.documentTypeVehicleInspection,
-    DocumentType.schoolVehicleAuthorization =>
-      l10n.documentTypeSchoolVehicleAuthorization,
-  };
 }
 
 IconData documentTypeIcon(DocumentType type) {

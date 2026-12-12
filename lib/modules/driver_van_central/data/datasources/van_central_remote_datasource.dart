@@ -23,6 +23,16 @@ class VanCentralRemoteDataSource {
     );
   }
 
+  Future<DriverOccupancyDto> fetchVanOccupancy(String vehicleToken) async {
+    final response = await dio.get<Map<String, dynamic>>(
+      environment.driverOccupancyEndpoint,
+      queryParameters: {'vehicleToken': vehicleToken},
+    );
+    return DriverOccupancyDto.fromJson(
+      Map<String, Object?>.from(response.data ?? const {}),
+    );
+  }
+
   Future<DriverAttendanceDto> fetchAttendance() async {
     final response = await dio.get<Map<String, dynamic>>(
       environment.driversMeEndpoint,

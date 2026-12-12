@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:vanep_mobile/core/ui/vanep_brand_surface.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
@@ -31,10 +32,7 @@ class LiveVanCard extends StatelessWidget {
     final present = van.presentRiders.map((rider) => rider.name).toList();
 
     return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: brandCardGradient,
-        borderRadius: BorderRadius.circular(VanepTheme.cardRadius + 4),
-      ),
+      decoration: vanepBrandSurfaceDecoration(),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

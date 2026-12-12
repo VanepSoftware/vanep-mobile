@@ -239,3 +239,15 @@ const testClientWithoutPhone = ContractReadiness(
     ),
   ],
 );
+
+const testClientReady = ContractReadiness(ready: true, gaps: []);
+
+const testClientWithoutAddress = ContractReadiness(
+  ready: false,
+  gaps: [
+    ReadinessGap(
+      subject: ContractReadinessSubject.client,
+      field: ContractReadinessField.address,
+    ),
+  ],
+);

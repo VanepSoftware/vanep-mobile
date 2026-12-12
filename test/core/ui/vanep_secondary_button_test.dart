@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/ui/google_logo.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
@@ -107,5 +108,51 @@ void main() {
     final size = tester.getSize(find.byType(VanepSecondaryButton));
     expect(size.height, 40);
     expect(size.width, lessThan(200));
+  });
+
+  testWidgets('side by side on a phone, the label stays on one line', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Expanded(
+                  child: VanepSecondaryButton(
+                    label: 'Compartilhar',
+                    icon: Icons.share_outlined,
+                    onPressed: () {},
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: VanepSecondaryButton(
+                    label: 'Baixar',
+                    icon: Icons.download_outlined,
+                    onPressed: () {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final label = tester.renderObject<RenderParagraph>(
+      find.text('Compartilhar'),
+    );
+    expect(
+      label.size.height,
+      lessThanOrEqualTo(label.text.style!.fontSize! * 1.5),
+    );
+    expect(tester.takeException(), isNull);
   });
 }

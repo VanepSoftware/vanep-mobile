@@ -11,6 +11,7 @@ import 'package:vanep_mobile/modules/driver/presentation/cubit/driver_home_state
 import 'package:vanep_mobile/modules/driver/presentation/driver_home_localizations.dart';
 import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_companion_sections.dart';
 import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_main_card.dart';
+import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_onboarding_cards.dart';
 import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_primitives.dart';
 import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_shortcuts.dart';
 
@@ -78,8 +79,8 @@ class DriverHomeTabState extends State<DriverHomeTab> {
                   const LinearProgressIndicator(),
                 if (state.error case final DriverHomeMessage error)
                   DriverHomeNoticeBanner(
-                    error.localize(l10n),
-                    onRetry: cubit.refresh,
+                    state.errorDetail ?? error.localize(l10n),
+                    onRetry: state.errorDetail == null ? cubit.refresh : null,
                   ),
                 if (resolved?.blockBanner case final DriverHomeMessage banner)
                   DriverHomeNoticeBanner(banner.localize(l10n)),
@@ -95,6 +96,7 @@ class DriverHomeTabState extends State<DriverHomeTab> {
                     onLocationSharingChanged: cubit.setLocationSharing,
                     onStartRoute: cubit.startRoute,
                     onConfirmStop: cubit.confirmBySlide,
+                    onSubmitRegistration: cubit.submitRegistration,
                   ),
                   DriverHomeCompanionSections(
                     phase: resolved.phase,
@@ -310,7 +312,7 @@ class DriverHomeNoticeBanner extends StatelessWidget {
 }
 
 // TODO(VAN-66): Replace pending navigation as destination screens become available;
-// DriverShell must inject DriverHomeNavigation for documents, checklist and contact.
+// DriverShell injects the real one for documents and the registration steps.
 class PendingDriverHomeNavigation implements DriverHomeNavigation {
   const PendingDriverHomeNavigation(this.context);
 
@@ -339,7 +341,12 @@ class PendingDriverHomeNavigation implements DriverHomeNavigation {
       openPage(AppLocalizations.of(context)!.driverHomeRegularization);
 
   @override
-  void correctAndResubmit() => openShortcut(Shortcut.documents);
+  void openRegistrationStep(
+    RegistrationStep step,
+    RegistrationProgress progress,
+  ) => step == RegistrationStep.documents
+      ? openShortcut(Shortcut.documents)
+      : openPage(registrationStepTitle(AppLocalizations.of(context)!, step));
 
   @override
   void openChecklist(String tripId) =>

@@ -59,7 +59,7 @@ class VanepSecondaryButton extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
-          padding: compact ? const EdgeInsets.symmetric(horizontal: 12) : null,
+          padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16),
         ),
         child: isLoading
             ? SizedBox(
@@ -78,11 +78,17 @@ class VanepSecondaryButton extends StatelessWidget {
                     leading ?? Icon(icon, size: compact ? 18 : 20),
                     SizedBox(width: compact ? 6 : 10),
                   ],
+                  // A label never breaks mid-word: side by side buttons are
+                  // narrow, so it shrinks to fit on one line instead.
                   Flexible(
-                    child: Text(
-                      label,
-                      style: context.typography.button,
-                      textAlign: TextAlign.center,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        style: context.typography.button,
+                        maxLines: 1,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
                 ],

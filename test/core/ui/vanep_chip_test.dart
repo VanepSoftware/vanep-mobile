@@ -34,4 +34,33 @@ void main() {
       VanepPalette.light.avatarGraySurface,
     );
   });
+
+  testWidgets('a label wider than the space is cut with an ellipsis', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 120,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: VanepChip(
+                label: 'Certidão criminal · reenvie',
+                icon: Icons.error_outline,
+                background: Colors.white,
+                foreground: Colors.black,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.widget<Text>(find.text('Certidão criminal · reenvie')).overflow,
+      TextOverflow.ellipsis,
+    );
+  });
 }

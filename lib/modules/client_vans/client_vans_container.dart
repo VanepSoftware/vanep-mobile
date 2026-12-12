@@ -9,6 +9,7 @@ import 'package:vanep_mobile/modules/client_vans/data/repositories/client_vans_r
 import 'package:vanep_mobile/modules/client_vans/domain/repositories/client_vans_repository.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/usecases/find_my_client_vans.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contracts_of_link.dart';
 
 void registerClientVansDependencies(GetIt getIt) {
   final environment = getIt<Environment>();
@@ -19,6 +20,7 @@ void registerClientVansDependencies(GetIt getIt) {
       ClientVansRemoteDataSource(
         dio: authenticatedDio,
         environment: environment,
+        findContractsOfLink: getIt<FindContractsOfLink>(),
       ),
     )
     ..registerSingleton<ClientVansRepository>(

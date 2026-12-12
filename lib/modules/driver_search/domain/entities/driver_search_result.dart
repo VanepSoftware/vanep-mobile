@@ -9,7 +9,6 @@ class DriverSearchResult extends Equatable implements Driver {
     this.photoUrl,
     this.rating,
     this.ratingCount,
-    this.basePrice,
     this.experienceYears,
     this.available = false,
     this.serviceAreas = const [],
@@ -32,8 +31,6 @@ class DriverSearchResult extends Equatable implements Driver {
   @override
   final int? experienceYears;
 
-  final double? basePrice;
-
   final bool available;
 
   final List<String> serviceAreas;
@@ -48,7 +45,6 @@ class DriverSearchResult extends Equatable implements Driver {
     photoUrl,
     rating,
     ratingCount,
-    basePrice,
     experienceYears,
     available,
     serviceAreas,

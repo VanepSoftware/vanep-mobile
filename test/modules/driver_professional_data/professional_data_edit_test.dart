@@ -20,7 +20,6 @@ const stored = DriverProfessionalData(
   bio: 'Van escolar há anos',
   cnpj: '12345678000190',
   experienceYears: 8,
-  basePrice: 320,
   workStartTime: '06:30',
   workEndTime: '18:00',
   workDays: ['MONDAY', 'FRIDAY'],
@@ -38,7 +37,6 @@ void main() {
         'bio': 'Van escolar há anos',
         'cnpj': '12345678000190',
         'experienceYears': 8,
-        'basePrice': 320,
         'workStartTime': '06:30:00',
         'workEndTime': '18:00:00',
         'workDays': ['monday', 'FRIDAY'],
@@ -54,7 +52,6 @@ void main() {
         'bio': 'Van escolar há anos',
         'cnpj': '12345678000190',
         'experienceYears': 8,
-        'basePrice': 320.0,
         'workStartTime': '06:30',
         'workEndTime': '18:00',
         'workDays': ['MONDAY', 'FRIDAY'],
@@ -63,13 +60,9 @@ void main() {
       });
       expect(
         professionalDataToJson(
-          const DriverProfessionalData(
-            token: 'd',
-            basePrice: 0,
-            available: false,
-          ),
+          const DriverProfessionalData(token: 'd', available: false),
         ).keys,
-        hasLength(9),
+        hasLength(8),
       );
     });
   });
@@ -183,17 +176,14 @@ void main() {
     ) async {
       await pump(tester);
 
-      await tester.enterText(
-        find.widgetWithText(TextField, '320,00'),
-        '350,50',
-      );
+      await tester.enterText(find.widgetWithText(TextField, '8'), '12');
       await tester.tap(find.text('Salvar'));
       await tester.pump();
 
       final sent =
           verify(() => repository.save(captureAny())).captured.single
               as DriverProfessionalData;
-      expect(sent.basePrice, 350.5);
+      expect(sent.experienceYears, 12);
       expect(sent.bio, stored.bio);
       expect(sent.cnpj, stored.cnpj);
       expect(sent.workStartTime, '06:30');
@@ -202,15 +192,11 @@ void main() {
       expect(sent.available, isTrue);
     });
 
-    testWidgets('does not send an invalid price', (tester) async {
+    testWidgets('does not ask the driver for a price', (tester) async {
       await pump(tester);
 
-      await tester.enterText(find.widgetWithText(TextField, '320,00'), 'abc');
-      await tester.tap(find.text('Salvar'));
-      await tester.pump();
-
-      verifyNever(() => repository.save(any()));
-      expect(find.text('Informe um preço válido'), findsOneWidget);
+      expect(find.textContaining('a partir de'), findsNothing);
+      expect(find.text('Anos de experiência'), findsOneWidget);
     });
 
     testWidgets('does not send a CNPJ without 14 digits', (tester) async {

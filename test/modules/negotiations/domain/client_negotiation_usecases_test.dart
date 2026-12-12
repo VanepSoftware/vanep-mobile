@@ -13,6 +13,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/usecases/list_client_se
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/request_proposal_adjustment.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/send_service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/withdraw_service_request.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_data_consent.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_draft.dart';
@@ -90,14 +91,24 @@ void main() {
     () async {
       when(() => repository.findProposal('proposal-v2'))
           .thenAnswer((_) async => proposalOk);
-      when(() => repository.acceptProposal('proposal-v2'))
-          .thenAnswer((_) async => proposalOk);
+      when(
+        () => repository.acceptProposal(
+          'proposal-v2',
+          const ChildDataConsent.granted(),
+        ),
+      ).thenAnswer((_) async => proposalOk);
       when(
         () => repository.declineProposal('proposal-v2', reason: 'Outra van.'),
       ).thenAnswer((_) async => proposalOk);
 
       expect(await FindClientProposal(repository)('proposal-v2'), proposalOk);
-      expect(await AcceptProposal(repository)('proposal-v2'), proposalOk);
+      expect(
+        await AcceptProposal(repository)(
+          'proposal-v2',
+          consent: const ChildDataConsent.granted(),
+        ),
+        proposalOk,
+      );
       expect(
         await DeclineProposal(repository)('proposal-v2', reason: 'Outra van.'),
         proposalOk,

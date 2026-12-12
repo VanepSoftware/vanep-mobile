@@ -11,4 +11,10 @@ class FindDriverOccupancy {
   Future<Result<VanCentralFailure, DriverOccupancy>> call() {
     return repository.findOccupancy();
   }
+
+  Future<Result<VanCentralFailure, DriverOccupancy>> ofVan(
+    String vehicleToken,
+  ) {
+    return repository.findVanOccupancy(vehicleToken);
+  }
 }

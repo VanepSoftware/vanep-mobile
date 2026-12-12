@@ -8,6 +8,7 @@ import 'package:vanep_mobile/core/formatters/birth_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/cpf_input_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_gender_select.dart';
+import 'package:vanep_mobile/core/ui/vanep_legal_consent_text.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -20,7 +21,6 @@ import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_steps.dart';
 import 'package:vanep_mobile/modules/auth/presentation/formatters/profile_field_formatters.dart';
-import 'package:vanep_mobile/modules/auth/presentation/formatters/signup_input_formatters.dart';
 import 'package:vanep_mobile/modules/auth/presentation/mappers/account_failure_l10n.dart';
 import 'package:vanep_mobile/modules/auth/presentation/widgets/account_text_field.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
@@ -400,31 +400,15 @@ class SignupProfessionalFields extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: withSpacing([
-        VanepFieldRow(
-          children: [
-            AccountTextField(
-              label: l10n.signupFieldBasePrice,
-              initialValue: form.basePrice,
-              onChanged: cubit.updateBasePrice,
-              errorText: issueOf(AccountField.basePrice),
-              hintText: l10n.signupBasePriceHint,
-              prefixIcon: Icons.payments_outlined,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              inputFormatters: decimalInputFormatters,
-            ),
-            AccountTextField(
-              label: l10n.signupFieldExperienceYears,
-              initialValue: form.experienceYears,
-              onChanged: cubit.updateExperienceYears,
-              errorText: issueOf(AccountField.experienceYears),
-              hintText: l10n.signupExperienceYearsHint,
-              prefixIcon: Icons.work_history_outlined,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            ),
-          ],
+        AccountTextField(
+          label: l10n.signupFieldExperienceYears,
+          initialValue: form.experienceYears,
+          onChanged: cubit.updateExperienceYears,
+          errorText: issueOf(AccountField.experienceYears),
+          hintText: l10n.signupExperienceYearsHint,
+          prefixIcon: Icons.work_history_outlined,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         ),
         AccountTextField(
           label: l10n.signupFieldCnpj,
@@ -598,7 +582,6 @@ class SignupTermsField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final errorText = this.errorText;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -625,8 +608,7 @@ class SignupTermsField extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  l10n.signupAcceptTerms,
+                child: VanepLegalConsentText(
                   style: context.typography.fieldValue,
                 ),
               ),

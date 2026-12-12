@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/shift_seats.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_service_request_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_service_request_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request_decline_cubit.dart';
@@ -16,12 +19,19 @@ import '../driver_proposals_mocks.dart';
 void main() {
   group('DriverServiceRequestCubit', () {
     late MockFindDriverServiceRequest findRequest;
+    late MockLoadRequestSeats loadSeats;
 
-    setUp(() => findRequest = MockFindDriverServiceRequest());
+    setUp(() {
+      findRequest = MockFindDriverServiceRequest();
+      loadSeats = MockLoadRequestSeats();
+      when(() => loadSeats(newRequestForSiblings))
+          .thenAnswer((_) async => const []);
+    });
 
     DriverServiceRequestCubit build() => DriverServiceRequestCubit(
       requestToken: 'request-new',
       findServiceRequest: findRequest,
+      loadRequestSeats: loadSeats,
     );
 
     blocTest<DriverServiceRequestCubit, DriverServiceRequestState>(
@@ -44,6 +54,65 @@ void main() {
     );
 
     blocTest<DriverServiceRequestCubit, DriverServiceRequestState>(
+      'shows the van seats after the request',
+      setUp: () {
+        when(() => findRequest('request-new'))
+            .thenAnswer((_) async => Ok(newRequestForSiblings));
+        when(() => loadSeats(newRequestForSiblings))
+            .thenAnswer((_) async => const [afternoonSeats]);
+      },
+      build: build,
+      act: (cubit) => cubit.load(),
+      skip: 2,
+      expect: () => [
+        DriverServiceRequestState(
+          status: DriverServiceRequestStatus.ready,
+          request: newRequestForSiblings,
+          seats: const [afternoonSeats],
+        ),
+      ],
+    );
+
+    group('a late answer of the seats', () {
+      final answered = TestDriverServiceRequest(
+        status: ServiceRequestStatus.answered,
+      );
+
+      test('does not bring back an older request', () async {
+        final pending = Completer<List<ShiftSeats>>();
+        when(() => loadSeats(newRequestForSiblings))
+            .thenAnswer((_) => pending.future);
+        final cubit = build();
+
+        final firstLoad = cubit.showRequest(newRequestForSiblings);
+        await cubit.showRequest(answered);
+        pending.complete(const [afternoonSeats]);
+        await firstLoad;
+
+        expect(cubit.state.request, answered);
+        expect(cubit.state.canAnswer, isFalse);
+        expect(cubit.state.seats, isEmpty);
+        await cubit.close();
+      });
+
+      test('keeps a failure that arrived meanwhile', () async {
+        final pending = Completer<List<ShiftSeats>>();
+        when(() => loadSeats(newRequestForSiblings))
+            .thenAnswer((_) => pending.future);
+        final cubit = build();
+
+        final load = cubit.showRequest(newRequestForSiblings);
+        cubit.showLoadFailure(const NegotiationNetworkFailure());
+        pending.complete(const [afternoonSeats]);
+        await load;
+
+        expect(cubit.state.actionFailure, const NegotiationNetworkFailure());
+        expect(cubit.state.seats, const [afternoonSeats]);
+        await cubit.close();
+      });
+    });
+
+    blocTest<DriverServiceRequestCubit, DriverServiceRequestState>(
       'a request already answered cannot be answered again',
       setUp: () => when(() => findRequest('request-new')).thenAnswer(
         (_) async =>
@@ -51,7 +120,10 @@ void main() {
       ),
       build: build,
       act: (cubit) => cubit.load(),
-      verify: (cubit) => expect(cubit.state.canAnswer, isFalse),
+      verify: (cubit) {
+        expect(cubit.state.canAnswer, isFalse);
+        verifyZeroInteractions(loadSeats);
+      },
     );
 
     blocTest<DriverServiceRequestCubit, DriverServiceRequestState>(

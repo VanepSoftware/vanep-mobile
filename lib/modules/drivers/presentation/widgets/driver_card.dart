@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
-import 'package:vanep_mobile/core/formatters/money_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
@@ -15,7 +14,6 @@ class DriverCard extends StatelessWidget {
     required this.driver,
     this.onTap,
     this.coverage = const [],
-    this.basePriceCents,
     this.onQuoteRequested,
     super.key,
   });
@@ -25,15 +23,12 @@ class DriverCard extends StatelessWidget {
 
   final List<String> coverage;
 
-  final int? basePriceCents;
-
   final VoidCallback? onQuoteRequested;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    final basePriceCents = this.basePriceCents;
     final onQuoteRequested = this.onQuoteRequested;
     final summary = Row(
       children: [
@@ -71,37 +66,22 @@ class DriverCard extends StatelessWidget {
 
     return VanepCard(
       onTap: onTap,
-      child: basePriceCents == null && onQuoteRequested == null
+      child: onQuoteRequested == null
           ? summary
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 summary,
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: basePriceCents == null
-                          ? const SizedBox.shrink()
-                          : Text(
-                              l10n.driverBasePriceFrom(
-                                formatMoney(l10n, basePriceCents),
-                              ),
-                              style: context.typography.cardSubtitle.copyWith(
-                                color: context.palette.textPrimary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: SizedBox(
+                    width: 168,
+                    child: VanepSecondaryButton(
+                      label: l10n.driverRequestQuoteButton,
+                      onPressed: onQuoteRequested,
                     ),
-                    if (onQuoteRequested != null)
-                      SizedBox(
-                        width: 168,
-                        child: VanepSecondaryButton(
-                          label: l10n.driverRequestQuoteButton,
-                          onPressed: onQuoteRequested,
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
               ],
             ),

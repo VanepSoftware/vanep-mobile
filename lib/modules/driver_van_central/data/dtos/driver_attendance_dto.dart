@@ -19,12 +19,6 @@ abstract class DriverAttendanceDto
     )
     @Default(false)
     bool approved,
-    @JsonKey(
-      name: 'basePrice',
-      fromJson: centsFromPrice,
-      toJson: priceFromCents,
-    )
-    int? basePriceCents,
   }) = _DriverAttendanceDto;
 
   factory DriverAttendanceDto.fromJson(Map<String, Object?> json) =>
@@ -37,7 +31,3 @@ bool approvedFromStatus(Object? status) =>
 String? statusFromApproved(bool approved) => DriverApprovalStatus.toApi(
   approved ? DriverApprovalStatus.approved : DriverApprovalStatus.pending,
 );
-
-int? centsFromPrice(num? price) => price == null ? null : (price * 100).round();
-
-double? priceFromCents(int? cents) => cents == null ? null : cents / 100;

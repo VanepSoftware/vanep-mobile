@@ -54,13 +54,28 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
         return null;
       });
 
+  // O app só envia com as quatro etapas prontas; o back confere de novo.
+  Future<void> submitRegistration() => _command((source, fresh) async {
+    if (!fresh.progress.readyToSubmit) {
+      return DriverHomeMessage.registrationIncomplete;
+    }
+    try {
+      await source.submitRegistration();
+    } on RegistrationSubmitRefused catch (refusal) {
+      if (!isClosed) emit(state.copyWith(errorDetail: refusal.detail));
+      return DriverHomeMessage.submitFailed;
+    }
+    return null;
+  }, failure: DriverHomeMessage.submitFailed);
+
   Future<void> _command(
     Future<DriverHomeMessage?> Function(
       DriverHomeRepository source,
       DriverHomeData fresh,
     )
-    action,
-  ) async {
+    action, {
+    DriverHomeMessage failure = DriverHomeMessage.actionFailed,
+  }) async {
     if (state.busy || state.loading || isClosed) return;
     final source = repository;
     if (source == null) {
@@ -90,7 +105,7 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
       }
     } catch (_) {
       if (!isClosed) {
-        emit(state.copyWith(error: DriverHomeMessage.actionFailed));
+        emit(state.copyWith(error: failure));
       }
     } finally {
       if (!isClosed) emit(state.copyWith(busy: false));

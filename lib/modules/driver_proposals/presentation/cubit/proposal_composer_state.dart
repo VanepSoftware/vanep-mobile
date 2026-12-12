@@ -25,6 +25,7 @@ class ProposalComposerState extends Equatable {
     this.isSending = false,
     this.failure,
     this.sentProposal,
+    this.blockedCredentials,
   });
 
   final DateTime today;
@@ -38,6 +39,8 @@ class ProposalComposerState extends Equatable {
   final NegotiationFailure? failure;
 
   final Proposal? sentProposal;
+
+  final List<BlockedCredential>? blockedCredentials;
 
   ProposalDraft? get draft => setup?.draft;
 
@@ -62,7 +65,11 @@ class ProposalComposerState extends Equatable {
     };
   }
 
-  bool get canSend => isReady && !isSending && errors.isEmpty;
+  bool get canSend =>
+      isReady &&
+      !isSending &&
+      errors.isEmpty &&
+      !(setup?.lacksPersonalAddress ?? false);
 
   int? get previewInstallmentCents {
     final total = draft?.totalAmountCents;
@@ -83,6 +90,7 @@ class ProposalComposerState extends Equatable {
     bool? isSending,
     NegotiationFailure? failure,
     Proposal? sentProposal,
+    List<BlockedCredential>? blockedCredentials,
   }) {
     return ProposalComposerState(
       today: today,
@@ -91,6 +99,7 @@ class ProposalComposerState extends Equatable {
       isSending: isSending ?? false,
       failure: failure,
       sentProposal: sentProposal,
+      blockedCredentials: blockedCredentials,
     );
   }
 
@@ -102,5 +111,6 @@ class ProposalComposerState extends Equatable {
     isSending,
     failure,
     sentProposal,
+    blockedCredentials,
   ];
 }

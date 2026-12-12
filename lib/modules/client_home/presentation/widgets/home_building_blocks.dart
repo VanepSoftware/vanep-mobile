@@ -10,12 +10,6 @@ const homeBlockSpacing = 24.0;
 
 const homeCardSpacing = 10.0;
 
-const brandCardGradient = LinearGradient(
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-  colors: [VanepColors.brandNavyBright, VanepColors.brandNavyDeep],
-);
-
 final onBrandMuted = VanepColors.onBrand.withValues(alpha: 0.75);
 
 final onBrandFaint = VanepColors.onBrand.withValues(alpha: 0.14);

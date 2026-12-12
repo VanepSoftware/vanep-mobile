@@ -50,8 +50,10 @@ void main() {
         .called(1);
   });
 
-  test('404 maps to not found', () async {
-    when(() => remote.fetchSchoolDays(any())).thenThrow(dioFailure(404));
+  test('dependent.not_found maps to not found', () async {
+    when(
+      () => remote.fetchSchoolDays(any()),
+    ).thenThrow(dioFailure(404, body: const {'code': 'dependent.not_found'}));
 
     final result = await repository.findSchoolDays('dep-pedro');
 
@@ -66,19 +68,30 @@ void main() {
     expect(result.errorOrNull, const DependentNetworkFailure());
   });
 
-  test('400 maps to a validation failure', () async {
-    when(
-      () => remote.replaceSchoolDays(
-        token: any(named: 'token'),
-        week: any(named: 'week'),
-      ),
-    ).thenThrow(dioFailure(400, body: const {'detail': 'Dia repetido.'}));
+  test(
+    'dependent.school_days.weekday_duplicate maps to a validation failure',
+    () async {
+      when(
+        () => remote.replaceSchoolDays(
+          token: any(named: 'token'),
+          week: any(named: 'week'),
+        ),
+      ).thenThrow(
+        dioFailure(
+          400,
+          body: const {
+            'code': 'dependent.school_days.weekday_duplicate',
+            'detail': 'Dia repetido.',
+          },
+        ),
+      );
 
-    final result = await repository.replaceSchoolDays(
-      dependentToken: 'dep-pedro',
-      week: week,
-    );
+      final result = await repository.replaceSchoolDays(
+        dependentToken: 'dep-pedro',
+        week: week,
+      );
 
-    expect(result.errorOrNull, const DependentValidationFailure());
-  });
+      expect(result.errorOrNull, const DependentValidationFailure());
+    },
+  );
 }

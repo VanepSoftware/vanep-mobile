@@ -236,6 +236,50 @@ void main() {
     );
 
     blocTest<AssistantInviteCubit, AssistantInviteState>(
+      'submitSignup rejects email containing plus sign',
+      build: () => AssistantInviteCubit(
+        validateInvite: mockValidateInvite,
+        registerWithInvite: mockRegisterWithInvite,
+      ),
+      seed: () => AssistantInviteState(
+        step: AssistantInviteStep.signup,
+        invite: testInvite,
+        code: 'ABC123',
+        name: 'Ana Costa',
+        birthDate: DateTime(1995, 5, 10),
+        email: 'ana+vanep@gmail.com',
+        cpf: '123.456.789-00',
+        password: 'Password123!',
+        passwordConfirmation: 'Password123!',
+        acceptTerms: true,
+      ),
+      act: (cubit) => cubit.submitSignup(),
+      expect: () => [
+        isA<AssistantInviteState>().having(
+          (s) => s.fieldErrors,
+          'fieldErrors',
+          {
+            AssistantSignupField.email:
+                AssistantSignupFieldError.emailPlusNotAllowed,
+          },
+        ),
+      ],
+      verify: (_) {
+        verifyNever(
+          () => mockRegisterWithInvite(
+            inviteToken: any(named: 'inviteToken'),
+            name: any(named: 'name'),
+            birthDate: any(named: 'birthDate'),
+            email: any(named: 'email'),
+            cpf: any(named: 'cpf'),
+            password: any(named: 'password'),
+            acceptTerms: any(named: 'acceptTerms'),
+          ),
+        );
+      },
+    );
+
+    blocTest<AssistantInviteCubit, AssistantInviteState>(
       'submitSignup succeeds when all fields are valid',
       setUp: () {
         when(

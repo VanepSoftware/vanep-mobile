@@ -133,5 +133,6 @@ String _failureMessage(AppLocalizations l10n, FamilyInviteFailure failure) {
     FamilyInviteFailure.notFound => l10n.familyInviteNotFound,
     FamilyInviteFailure.conflict => l10n.familyInviteConflict,
     FamilyInviteFailure.network => l10n.familyInviteNetwork,
+    FamilyInviteFailure.unexpected => l10n.familyInviteUnexpected,
   };
 }

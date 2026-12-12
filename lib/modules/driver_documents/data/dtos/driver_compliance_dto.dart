@@ -8,7 +8,7 @@ import 'package:vanep_mobile/modules/driver_documents/domain/entities/requiremen
 import 'package:vanep_mobile/modules/driver_documents/domain/entities/vehicle_compliance.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/compliance_state.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_file.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_type.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/rejection_reason.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/submission_status.dart';
 
@@ -54,6 +54,7 @@ abstract class RequirementStatusDto
     @JsonKey(name: 'requirement', fromJson: readRequirementType)
     required DocumentType type,
     required bool optional,
+    required bool satisfied,
     @JsonKey(fromJson: readComplianceState) required ComplianceState state,
     bool? expiringSoon,
     DocumentSubmissionDto? current,

@@ -68,4 +68,7 @@ class DriverHomeFixtureRepository implements DriverHomeRepository {
   Future<void> confirmStop(StopConfirmation confirmation) async {
     confirmations++;
   }
+
+  @override
+  Future<void> submitRegistration() async {}
 }

@@ -1,34 +1,35 @@
 import 'package:dio/dio.dart';
 
+import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/environment/environment.dart';
+import 'package:vanep_mobile/core/formatters/schedule_labels.dart';
+import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/client_vans/data/datasources/client_vans_datasource.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
+import 'package:vanep_mobile/modules/client_vans/domain/value_objects/van_contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contracts_of_link.dart';
 import 'package:vanep_mobile/modules/negotiations/data/datasources/negotiation_payloads.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 
-const _contractStatusPriority = [
-  'ACTIVE',
-  'SIGNED',
-  'AWAITING_SIGNATURES',
-  'SUSPENDED',
-];
+class ContractsOfLinkUnavailable implements Exception {
+  const ContractsOfLinkUnavailable(this.failure);
 
-const _inProgressContractStatuses = {
-  'AWAITING_SIGNATURES',
-  'SIGNED',
-  'ACTIVE',
-  'SUSPENDED',
-};
+  final ContractFailure failure;
+}
 
 class ClientVansRemoteDataSource implements ClientVansDataSource {
   const ClientVansRemoteDataSource({
     required this.dio,
     required this.environment,
+    required this.findContractsOfLink,
   });
 
   final Dio dio;
   final Environment environment;
+  final FindContractsOfLink findContractsOfLink;
 
   @override
   Future<List<ClientVan>> fetchMyVans() async {
@@ -60,95 +61,11 @@ class ClientVansRemoteDataSource implements ClientVansDataSource {
       final linkStatus = link['status'] as String? ?? '';
       final normalizedLinkStatus = linkStatus.toUpperCase();
 
-      // 1. Fetch contracts first to know whether this link has an active/pending contract
-      ClientVanContract? contract;
-      final dependents = <ClientVanDependent>[];
-
-      final contractsRes = await dio.get<List<dynamic>>(
-        environment.clientDriverContractsEndpoint(linkToken),
-      );
-      final rawContracts = (contractsRes.data ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .toList();
-      final selectedContract = _selectPrimaryContract(rawContracts);
-      if (selectedContract != null) {
-        final contractToken = selectedContract['token'] as String? ?? '';
-        final contractStatus = selectedContract['status'] as String? ?? '';
-        final startsOnRaw = selectedContract['startsOn'];
-        final endsOnRaw = selectedContract['endsOn'];
-        final startsOn = startsOnRaw is String
-            ? DateTime.tryParse(startsOnRaw)
-            : null;
-        final endsOn = endsOnRaw is String
-            ? DateTime.tryParse(endsOnRaw)
-            : null;
-        final totalAmount =
-            (selectedContract['totalAmount'] as num?)?.toDouble();
-        final installments =
-            (selectedContract['installments'] as num?)?.toInt();
-        final rawInstallmentAmount =
-            (selectedContract['installmentAmount'] as num?)?.toDouble();
-        final installmentAmount = rawInstallmentAmount ??
-            (totalAmount != null && installments != null && installments > 0
-                ? totalAmount / installments
-                : null);
-        final dueDay = (selectedContract['dueDay'] as num?)?.toInt();
-
-        contract = ClientVanContract(
-          token: contractToken,
-          status: contractStatus,
-          startsOn: startsOn,
-          endsOn: endsOn,
-          totalAmount: totalAmount,
-          installments: installments,
-          installmentAmount: installmentAmount,
-          dueDay: dueDay,
-        );
-
-        final rawItems = selectedContract['items'] as List<dynamic>? ?? const [];
-        for (final rawItem in rawItems.whereType<Map<String, dynamic>>()) {
-          final dependentToken = rawItem['dependentToken'] as String? ?? '';
-          final dependentName = rawItem['dependentName'] as String? ?? '';
-          final schoolName = rawItem['schoolName'] as String? ?? '';
-          final street = rawItem['pickupStreet'] as String? ?? '';
-          final number = rawItem['pickupNumber'] as String? ?? '';
-          final neighborhood = rawItem['pickupNeighborhood'] as String? ?? '';
-          final address = [
-            street,
-            number,
-            neighborhood,
-          ].where((s) => s.isNotEmpty).join(', ');
-
-          String? pickupTime;
-          String? returnTime;
-          SchoolShift? shift;
-
-          final rawSlots = rawItem['slots'] as List<dynamic>? ?? const [];
-          for (final slot in rawSlots.whereType<Map<String, dynamic>>()) {
-            final leg = slot['leg'] as String? ?? '';
-            final time = slot['pickupTime'] as String?;
-            shift ??= SchoolShift.fromApi(slot['shift']);
-            if (leg == 'OUTBOUND' && time != null) {
-              pickupTime = time;
-            } else if ((leg == 'RETURN' || leg == 'HOMEBOUND') &&
-                time != null) {
-              returnTime = time;
-            }
-          }
-
-          dependents.add(
-            ClientVanDependent(
-              token: dependentToken,
-              name: dependentName,
-              schoolName: schoolName,
-              pickupAddress: address,
-              shift: shift,
-              pickupTime: pickupTime,
-              returnTime: returnTime,
-            ),
-          );
-        }
-      }
+      final contract = selectVanContract(await contractsOfLink(linkToken));
+      final dependents = [
+        for (final item in contract?.items ?? const <ContractItem>[])
+          clientVanDependentOf(item),
+      ];
 
       if (!_shouldDisplayLink(
         normalizedLinkStatus: normalizedLinkStatus,
@@ -169,9 +86,10 @@ class ClientVansRemoteDataSource implements ClientVansDataSource {
       final driverPhoto = profileData['photo'] as String?;
       final driverRating = (profileData['rating'] as num?)?.toDouble();
 
-      final rawVehicles = (profileData['vehicles'] as List<dynamic>? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .toList();
+      final rawVehicles =
+          (profileData['vehicles'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .toList();
       final vehicle = _parsePrimaryVehicle(rawVehicles);
 
       final driver = ClientVanDriver(
@@ -197,17 +115,11 @@ class ClientVansRemoteDataSource implements ClientVansDataSource {
     return vans;
   }
 
-  Map<String, dynamic>? _selectPrimaryContract(
-    List<Map<String, dynamic>> contracts,
-  ) {
-    if (contracts.isEmpty) return null;
-    for (final priorityStatus in _contractStatusPriority) {
-      for (final contract in contracts) {
-        final status = (contract['status'] as String? ?? '').toUpperCase();
-        if (status == priorityStatus) return contract;
-      }
-    }
-    return contracts.first;
+  Future<List<Contract>> contractsOfLink(String linkToken) async {
+    return switch (await findContractsOfLink(linkToken)) {
+      Ok(:final value) => value,
+      Err(:final error) => throw ContractsOfLinkUnavailable(error),
+    };
   }
 
   ClientVanVehicle? _parsePrimaryVehicle(
@@ -264,14 +176,13 @@ class ClientVansRemoteDataSource implements ClientVansDataSource {
     required String normalizedLinkStatus,
     required String linkToken,
     required String driverToken,
-    required ClientVanContract? contract,
+    required Contract? contract,
     required Set<String>? openNegotiationKeys,
   }) {
     if (normalizedLinkStatus == 'ACTIVE' || normalizedLinkStatus == 'ATIVA') {
       return true;
     }
-    if (contract != null &&
-        _inProgressContractStatuses.contains(contract.status.toUpperCase())) {
+    if (contract != null && isContractInProgress(contract)) {
       return true;
     }
     if (normalizedLinkStatus != 'PENDING' &&
@@ -286,4 +197,32 @@ class ClientVansRemoteDataSource implements ClientVansDataSource {
     return openNegotiationKeys.contains(linkToken) ||
         openNegotiationKeys.contains(driverToken);
   }
+}
+
+ClientVanDependent clientVanDependentOf(ContractItem item) {
+  String? pickupTime;
+  String? returnTime;
+  SchoolShift? shift;
+  for (final slot in item.slots) {
+    shift ??= SchoolShift.fromApi(slot.shift.apiName);
+    switch (slot.leg) {
+      case RouteLeg.outbound:
+        pickupTime = formatClockTime(slot.pickupTime);
+      case RouteLeg.homebound:
+        returnTime = formatClockTime(slot.pickupTime);
+    }
+  }
+  return ClientVanDependent(
+    token: item.dependentToken,
+    name: item.dependentName,
+    schoolName: item.schoolName,
+    pickupAddress: [
+      item.pickupStreet,
+      item.pickupNumber ?? '',
+      item.pickupNeighborhood ?? '',
+    ].where((part) => part.isNotEmpty).join(', '),
+    shift: shift,
+    pickupTime: pickupTime,
+    returnTime: returnTime,
+  );
 }

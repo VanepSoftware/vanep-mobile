@@ -7,6 +7,8 @@ class VanepAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.caption,
     this.actions,
     this.titleWidget,
+    this.leading,
+    this.backgroundColor,
     super.key,
   });
 
@@ -14,6 +16,8 @@ class VanepAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? titleWidget;
   final String? caption;
   final List<Widget>? actions;
+  final Widget? leading;
+  final Color? backgroundColor;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -22,7 +26,8 @@ class VanepAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final title = this.title;
     return AppBar(
-      backgroundColor: context.palette.card,
+      backgroundColor: backgroundColor ?? context.palette.card,
+      leading: leading,
       foregroundColor: context.palette.textPrimary,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -68,13 +73,13 @@ class VanepAppBarTitle extends StatelessWidget {
 class VanepPageHeader extends StatelessWidget {
   const VanepPageHeader({
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     this.icon,
     super.key,
   });
 
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final IconData? icon;
 
   @override
@@ -90,14 +95,16 @@ class VanepPageHeader extends StatelessWidget {
             const SizedBox(height: 20),
           ],
           Text(title, style: context.typography.loginTitle),
-          const SizedBox(height: 8),
-          Text(
-            subtitle,
-            style: context.typography.cardSubtitle.copyWith(
-              fontSize: 15,
-              height: 1.4,
+          if (subtitle case final String subtitle) ...[
+            const SizedBox(height: 8),
+            Text(
+              subtitle,
+              style: context.typography.cardSubtitle.copyWith(
+                fontSize: 15,
+                height: 1.4,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

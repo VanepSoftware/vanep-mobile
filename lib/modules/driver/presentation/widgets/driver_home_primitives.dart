@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:vanep_mobile/core/ui/vanep_brand_surface.dart';
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 
 class DriverHomeTokens {
   const DriverHomeTokens();
 
   static const Color brand = VanepColors.brandNavy;
-  static const Color brandSheen = VanepColors.brandSheen;
   static const Color brandMeter = VanepColors.brandMeter;
   static const Color surface = Color(0xFFFFFFFF);
   static const Color border = Color(0xFFE4E5E7);
@@ -34,14 +34,8 @@ class DriverNavyCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(
-      color: DriverHomeTokens.brand,
+    decoration: vanepBrandSurfaceDecoration(
       borderRadius: BorderRadius.circular(DriverHomeTokens.radiusLg),
-      gradient: const RadialGradient(
-        center: Alignment(0.85, -1.0),
-        radius: 1.35,
-        colors: [DriverHomeTokens.brandSheen, DriverHomeTokens.brand],
-      ),
     ),
     child: child,
   );

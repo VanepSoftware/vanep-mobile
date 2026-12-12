@@ -12,6 +12,7 @@ import 'package:vanep_mobile/modules/conversations/presentation/formatters/negot
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_history.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_acceptance.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
@@ -308,7 +309,7 @@ class NegotiationVersionCard extends StatelessWidget {
                 Expanded(
                   child: VanepPrimaryButton(
                     label: l10n.proposalDetailAccept,
-                    onPressed: onAccept,
+                    onPressed: proposal.canBeAccepted ? onAccept : null,
                   ),
                 ),
             ],

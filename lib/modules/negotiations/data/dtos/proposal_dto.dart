@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'package:vanep_mobile/modules/negotiations/data/dtos/negotiation_json.dart';
+import 'package:vanep_mobile/modules/negotiations/data/dtos/pending_credential_dto.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_policy.dart';
@@ -87,6 +88,10 @@ abstract class ProposalDto with _$ProposalDto implements Proposal {
     String? message,
     String? declineReason,
     @JsonKey(fromJson: readOptionalInstant) DateTime? acceptedAt,
+    String? contractToken,
+    @Default(false) bool awaitingCredentials,
+    @JsonKey(fromJson: readPendingCredentials)
+    List<PendingCredentialDto>? pendingCredentials,
     @Default([]) List<ProposalItemDto> items,
     @Default([]) List<ProposalAdjustmentDto> adjustments,
     @JsonKey(fromJson: readInstant) required DateTime createdAt,

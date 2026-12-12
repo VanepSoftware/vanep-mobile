@@ -19,6 +19,7 @@ class Environment {
     this.placesAndroidCertSha1 = '',
     this.placesIosBundleId = '',
     this.clientHomeScenario = '',
+    this.assistantHomeScenario = '',
     this.deeplinkHost = '',
   });
 
@@ -35,6 +36,7 @@ class Environment {
           env.maybeGet('GOOGLE_PLACES_ANDROID_CERT_SHA1') ?? '',
       placesIosBundleId: env.maybeGet('GOOGLE_PLACES_IOS_BUNDLE_ID') ?? '',
       clientHomeScenario: env.maybeGet('CLIENT_HOME_SCENARIO') ?? '',
+      assistantHomeScenario: env.maybeGet('ASSISTANT_HOME_SCENARIO') ?? '',
       deeplinkHost: _require(env, 'DEEPLINK_HOST'),
     );
   }
@@ -58,6 +60,8 @@ class Environment {
   final String placesIosBundleId;
 
   final String clientHomeScenario;
+
+  final String assistantHomeScenario;
 
   /// Host of the app's https links (`https://<host>/deeplink/...`), without scheme.
   final String deeplinkHost;
@@ -127,6 +131,26 @@ class Environment {
   String clientDriverContractsEndpoint(String clientDriverToken) =>
       '$clientDriversEndpoint/${Uri.encodeComponent(clientDriverToken)}/contracts';
 
+  String get contractsEndpoint => '$authBaseUrl/api/contracts';
+
+  String contractEndpoint(String contractToken) =>
+      '$contractsEndpoint/${Uri.encodeComponent(contractToken)}';
+
+  String contractSummaryEndpoint(String contractToken) =>
+      '${contractEndpoint(contractToken)}/summary';
+
+  String contractDocumentEndpoint(String contractToken) =>
+      '${contractEndpoint(contractToken)}/document';
+
+  String contractSignedDocumentEndpoint(String contractToken) =>
+      '${contractDocumentEndpoint(contractToken)}/signed';
+
+  String contractSignatureLinkEndpoint(String contractToken) =>
+      '${contractEndpoint(contractToken)}/signature-link';
+
+  String contractRefuseEndpoint(String contractToken) =>
+      '${contractEndpoint(contractToken)}/refuse';
+
   String get clientsEndpoint => '$authBaseUrl/api/clients';
 
   String get clientsMeEndpoint => '$clientsEndpoint/me';
@@ -151,6 +175,11 @@ class Environment {
   String get driversMeEndpoint => '$authBaseUrl/api/drivers/me';
 
   String get driverOnboardingEndpoint => '$driversMeEndpoint/onboarding';
+
+  String get driverSubmitOnboardingEndpoint =>
+      '$driversMeEndpoint/submit-onboarding';
+
+  String get driverServiceAreasEndpoint => '$driversMeEndpoint/service-areas';
 
   String get driverTripsTodayEndpoint => '$driversMeEndpoint/trips/today';
 

@@ -20,6 +20,8 @@ class RequestDeclineSheet extends StatefulWidget {
 
   final DriverServiceRequest request;
 
+  bool get endsNegotiation => request.currentProposal != null;
+
   @override
   State<RequestDeclineSheet> createState() => RequestDeclineSheetState();
 }
@@ -37,7 +39,12 @@ class RequestDeclineSheetState extends State<RequestDeclineSheet> {
     final l10n = AppLocalizations.of(context)!;
     final failure = state.failure;
     if (state.declinedRequest != null) {
-      VanepFeedback.showInfo(context, l10n.driverRequestDeclined);
+      VanepFeedback.showInfo(
+        context,
+        widget.endsNegotiation
+            ? l10n.driverNegotiationEnded
+            : l10n.driverRequestDeclined,
+      );
       Navigator.of(context).pop(RequestDeclineOutcome.declined);
     } else if (failure != null) {
       VanepFeedback.showError(
@@ -74,7 +81,9 @@ class RequestDeclineSheetState extends State<RequestDeclineSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  l10n.driverRequestDeclineTitle,
+                  widget.endsNegotiation
+                      ? l10n.driverNegotiationEndTitle
+                      : l10n.driverRequestDeclineTitle,
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
@@ -83,9 +92,13 @@ class RequestDeclineSheetState extends State<RequestDeclineSheet> {
                 ),
                 const SizedBox(height: 12),
                 DetailNotice(
-                  text: l10n.driverRequestDeclineMessage(
-                    widget.request.clientFirstName,
-                  ),
+                  text: widget.endsNegotiation
+                      ? l10n.driverNegotiationEndMessage(
+                          widget.request.clientFirstName,
+                        )
+                      : l10n.driverRequestDeclineMessage(
+                          widget.request.clientFirstName,
+                        ),
                 ),
                 const SizedBox(height: detailSectionSpacing),
                 VanepTextField(
@@ -99,7 +112,9 @@ class RequestDeclineSheetState extends State<RequestDeclineSheet> {
                 ),
                 const SizedBox(height: detailSectionSpacing),
                 VanepPrimaryButton(
-                  label: l10n.driverRequestDeclineConfirm,
+                  label: widget.endsNegotiation
+                      ? l10n.driverNegotiationEndConfirm
+                      : l10n.driverRequestDeclineConfirm,
                   isLoading: state.isSending,
                   onPressed: state.canSend ? cubit.send : null,
                 ),

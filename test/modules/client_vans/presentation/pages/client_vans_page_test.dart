@@ -16,7 +16,9 @@ import 'package:vanep_mobile/modules/client_vans/presentation/pages/client_vans_
 import 'package:vanep_mobile/modules/client_vans/presentation/widgets/client_van_card.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/widgets/client_vans_empty_view.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/widgets/client_vans_skeleton.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 
+import '../../../contracts/contracts_fixtures.dart';
 import '../../fixtures/client_vans_fixture.dart';
 
 class MockClientVansCubit extends MockCubit<ClientVansState>
@@ -40,14 +42,14 @@ final _secondClientVan = ClientVan(
     capacity: 15,
     plate: 'XYZ-9A88',
   ),
-  contract: ClientVanContract(
+  contract: TestContract(
     token: 'contract-test-02',
-    status: 'PENDING',
+    status: ContractStatus.awaitingSignatures,
     startsOn: DateTime(2026, 3, 1),
     endsOn: DateTime(2026, 12, 20),
-    totalAmount: 3600.00,
+    totalAmountCents: 360000,
     installments: 12,
-    installmentAmount: 300.00,
+    installmentAmountCents: 30000,
     dueDay: 10,
   ),
   dependents: const [
@@ -126,7 +128,9 @@ void main() {
     expect(find.text('Renault Master'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Carlos Alberto Silva')).dy,
-      lessThan(tester.getTopLeft(find.text('Mercedes-Benz Sprinter 415 CDI')).dy),
+      lessThan(
+        tester.getTopLeft(find.text('Mercedes-Benz Sprinter 415 CDI')).dy,
+      ),
     );
     expect(
       tester.getTopLeft(find.text('Mariana Costa')).dy,
@@ -146,10 +150,7 @@ void main() {
     var searchTapped = false;
     await pumpPage(
       tester,
-      const ClientVansState(
-        status: ClientVansStatus.loaded,
-        vans: [],
-      ),
+      const ClientVansState(status: ClientVansStatus.loaded, vans: []),
       onSearchTapped: () => searchTapped = true,
     );
 

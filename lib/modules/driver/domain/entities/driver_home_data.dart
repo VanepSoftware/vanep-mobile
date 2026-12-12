@@ -1,8 +1,10 @@
+import 'package:vanep_mobile/modules/driver/domain/entities/registration_progress.dart';
 import 'package:vanep_mobile/modules/driver/domain/value_objects/home_phase.dart';
 import 'package:vanep_mobile/modules/driver/domain/value_objects/registration_status.dart';
 import 'package:vanep_mobile/modules/driver/domain/value_objects/stop_action.dart';
 import 'package:vanep_mobile/modules/driver/domain/value_objects/trip_status.dart';
 
+export 'registration_progress.dart';
 export '../value_objects/home_phase.dart';
 export '../value_objects/registration_status.dart';
 export '../value_objects/shortcut.dart';
@@ -43,6 +45,7 @@ class DriverHomeData {
     this.subscriptionBlocked = false,
     this.expiredDocument = false,
     this.rejectionReason,
+    this.progress = const RegistrationProgress(),
     this.todayTrip,
     this.laterShiftLabel,
     this.studentCount = 0,
@@ -56,6 +59,7 @@ class DriverHomeData {
   final bool subscriptionBlocked;
   final bool expiredDocument;
   final String? rejectionReason;
+  final RegistrationProgress progress;
   // The adapter supplies the current day's trip using the business timezone.
   final Trip? todayTrip;
   final String? laterShiftLabel;
@@ -88,6 +92,8 @@ enum DriverHomeMessage {
   actionFailed,
   approvalRequired,
   noPendingRoute,
+  registrationIncomplete,
+  submitFailed,
   subscription,
   documents,
   bothBlocked,

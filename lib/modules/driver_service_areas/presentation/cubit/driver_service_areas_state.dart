@@ -5,7 +5,14 @@ import 'package:vanep_mobile/modules/driver_service_areas/domain/entities/servic
 import 'package:vanep_mobile/modules/driver_service_areas/domain/failures/service_area_failure.dart';
 import 'package:vanep_mobile/modules/driver_service_areas/domain/usecases/replace_my_service_areas.dart';
 
-enum DriverServiceAreasStatus { initial, loading, ready, saving, saved }
+enum DriverServiceAreasStatus {
+  initial,
+  loading,
+  loadFailed,
+  ready,
+  saving,
+  saved,
+}
 
 class DriverServiceAreasState extends Equatable {
   const DriverServiceAreasState({
@@ -30,6 +37,18 @@ class DriverServiceAreasState extends Equatable {
   bool get canAddMore => drafts.length < maxServiceAreas;
 
   bool get isEmpty => drafts.isEmpty;
+
+  bool get isSaving => status == DriverServiceAreasStatus.saving;
+
+  /// The list differs from what the back has, so there is something to save.
+  bool get hasChanges {
+    final current = [for (final draft in drafts) draft.identity];
+    final stored = [for (final area in saved) area.token];
+    return current.length != stored.length ||
+        current.any((identity) => !stored.contains(identity));
+  }
+
+  bool get canSave => !isEmpty && hasChanges && !isSaving;
 
   DriverServiceAreasState copyWith({
     DriverServiceAreasStatus? status,

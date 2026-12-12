@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -5,12 +7,18 @@ import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/usecases/load_proposal_detail.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_state.dart';
+import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
+import 'package:vanep_mobile/modules/contract_readiness/domain/failures/contract_readiness_failure.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/accept_rejection.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_data_consent.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 
 import '../../negotiations/negotiations_fixtures.dart';
 import '../client_proposals_fixtures.dart';
+import '../../negotiations/negotiations_mocks.dart';
 import '../client_proposals_mocks.dart';
 
 void main() {
@@ -19,6 +27,8 @@ void main() {
   late MockListClientProposalVersions listVersions;
   late MockAcceptProposal acceptProposal;
   late MockWithdrawServiceRequest withdrawServiceRequest;
+  late MockFindContractReadiness findReadiness;
+  late Completer<Result<ContractReadinessFailure, ContractReadiness>> readiness;
 
   final requestToken = testProposalForSiblings.token;
   final accepted = TestProposal(
@@ -26,6 +36,12 @@ void main() {
     version: 2,
     status: ProposalStatus.accepted,
     acceptedAt: DateTime.utc(2026, 10, 25, 13),
+  );
+  final heldVersion2 = TestProposal(
+    token: testVersion2.token,
+    version: 2,
+    items: testVersion2.items,
+    awaitingCredentials: true,
   );
 
   ProposalDetailState readyState({String? proposalToken}) {
@@ -38,12 +54,17 @@ void main() {
     );
   }
 
+  setUpAll(registerNegotiationFallbackValues);
+
   setUp(() {
     findProposal = MockFindClientProposal();
     findServiceRequest = MockFindClientServiceRequest();
     listVersions = MockListClientProposalVersions();
     acceptProposal = MockAcceptProposal();
     withdrawServiceRequest = MockWithdrawServiceRequest();
+    findReadiness = MockFindContractReadiness();
+    when(() => findReadiness(any()))
+        .thenAnswer((_) async => const Ok(testClientReady));
     when(() => findServiceRequest(requestToken))
         .thenAnswer((_) async => Ok(testProposalForSiblings));
     when(() => findProposal(testVersion2.token))
@@ -63,6 +84,7 @@ void main() {
       ),
       acceptProposal: acceptProposal,
       withdrawServiceRequest: withdrawServiceRequest,
+      findContractReadiness: findReadiness,
     );
   }
 
@@ -152,30 +174,243 @@ void main() {
     );
   });
 
-  group('accepting', () {
+  group('asking to accept', () {
     blocTest<ProposalDetailCubit, ProposalDetailState>(
-      'accepts the open version',
-      setUp: () =>
-          when(() => acceptProposal(testVersion2.token))
-              .thenAnswer((_) async => Ok(accepted)),
+      'checks the readiness and opens the consent',
       build: () => buildCubit(proposalToken: testVersion2.token),
       seed: readyState,
-      act: (cubit) => cubit.accept(),
+      act: (cubit) => cubit.requestAccept(),
+      expect: () => [
+        readyState().copyWith(isCheckingAcceptance: true),
+        readyState().copyWith(acceptPrompt: const AcceptConsentPrompt()),
+      ],
+      verify: (_) =>
+          verify(() => findReadiness([testAna.token, testPedro.token]))
+              .called(1),
+    );
+
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'a client without an address goes straight to the address sheet',
+      setUp: () =>
+          when(() => findReadiness(any()))
+              .thenAnswer((_) async => const Ok(testClientWithoutAddress)),
+      build: () => buildCubit(proposalToken: testVersion2.token),
+      seed: readyState,
+      act: (cubit) => cubit.requestAccept(),
+      skip: 1,
+      expect: () => [
+        readyState().copyWith(
+          acceptPrompt: const AcceptRejectionPrompt(
+            AcceptRejection.clientAddressRequired,
+          ),
+        ),
+      ],
+      verify: (_) => verifyNever(
+        () => acceptProposal(any(), consent: any(named: 'consent')),
+      ),
+    );
+
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'an unavailable readiness lets the back decide',
+      setUp: () => when(() => findReadiness(any()))
+          .thenAnswer((_) async => const Err(ContractReadinessFailure.network)),
+      build: () => buildCubit(proposalToken: testVersion2.token),
+      seed: readyState,
+      act: (cubit) => cubit.requestAccept(),
+      skip: 1,
+      expect: () => [
+        readyState().copyWith(acceptPrompt: const AcceptConsentPrompt()),
+      ],
+    );
+
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'a reload during the readiness check opens no sheet',
+      setUp: () {
+        readiness = Completer();
+        when(() => findReadiness(any())).thenAnswer((_) => readiness.future);
+      },
+      build: () => buildCubit(proposalToken: testVersion2.token),
+      seed: readyState,
+      act: (cubit) async {
+        final asking = cubit.requestAccept();
+        await cubit.load();
+        readiness.complete(const Ok(testClientReady));
+        await asking;
+      },
+      expect: () => [
+        readyState().copyWith(isCheckingAcceptance: true),
+        readyState(),
+      ],
+    );
+
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'opening another version during the readiness check opens no sheet',
+      setUp: () {
+        readiness = Completer();
+        when(() => findReadiness(any())).thenAnswer((_) => readiness.future);
+        when(() => findProposal(testVersion1.token))
+            .thenAnswer((_) async => Ok(testVersion1));
+      },
+      build: () => buildCubit(proposalToken: testVersion2.token),
+      seed: readyState,
+      act: (cubit) async {
+        final asking = cubit.requestAccept();
+        await cubit.showVersion(testVersion1.token);
+        readiness.complete(const Ok(testClientReady));
+        await asking;
+      },
+      skip: 1,
+      expect: () => [
+        readyState().copyWith(proposalToken: testVersion1.token),
+        readyState(proposalToken: testVersion1.token)
+            .copyWith(proposal: testVersion1),
+      ],
+    );
+
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'a version held by the driver documents cannot be accepted',
+      build: () => buildCubit(proposalToken: testVersion2.token),
+      seed: () => readyState().copyWith(proposal: heldVersion2),
+      act: (cubit) => cubit.requestAccept(),
+      expect: () => <ProposalDetailState>[],
+      verify: (_) => verifyNever(() => findReadiness(any())),
+    );
+
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'a version that is not open cannot be accepted',
+      build: () => buildCubit(proposalToken: testVersion1.token),
+      seed: () =>
+          readyState(proposalToken: testVersion1.token)
+              .copyWith(proposal: testVersion1),
+      act: (cubit) => cubit.requestAccept(),
+      expect: () => <ProposalDetailState>[],
+    );
+
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'from the chat, loads the version and opens the consent without accepting',
+      build: () => buildCubit(proposalToken: testVersion2.token),
+      act: (cubit) => cubit.loadAndRequestAccept(),
+      expect: () => [
+        ProposalDetailState(
+          status: ProposalDetailStatus.loading,
+          proposalToken: testVersion2.token,
+        ),
+        readyState(),
+        readyState().copyWith(isCheckingAcceptance: true),
+        readyState().copyWith(acceptPrompt: const AcceptConsentPrompt()),
+      ],
+      verify: (_) => verifyNever(
+        () => acceptProposal(any(), consent: any(named: 'consent')),
+      ),
+    );
+  });
+
+  group('accepting with the consent', () {
+    void answerAccept(Object result) {
+      when(
+        () => acceptProposal(
+          testVersion2.token,
+          consent: const ChildDataConsent.granted(),
+        ),
+      ).thenAnswer(
+        (_) async => switch (result) {
+          final NegotiationFailure failure => Err(failure),
+          _ => Ok(result as Proposal),
+        },
+      );
+    }
+
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'accepts the open version',
+      setUp: () => answerAccept(accepted),
+      build: () => buildCubit(proposalToken: testVersion2.token),
+      seed: readyState,
+      act: (cubit) => cubit.accept(const ChildDataConsent.granted()),
       expect: () => [
         readyState().copyWith(isAccepting: true),
         readyState().copyWith(proposal: accepted, acceptedProposal: accepted),
       ],
     );
 
+    for (final (code, rejection, failure) in [
+      (
+        'proposal.accept.slot_taken',
+        AcceptRejection.slotTaken,
+        const NegotiationConflictFailure(
+          detail: 'Já contratado.',
+          code: 'proposal.accept.slot_taken',
+        ),
+      ),
+      (
+        'proposal.accept.stale',
+        AcceptRejection.stale,
+        const NegotiationConflictFailure(
+          detail: 'Mudou.',
+          code: 'proposal.accept.stale',
+        ),
+      ),
+      (
+        'proposal.expired',
+        AcceptRejection.expired,
+        const NegotiationConflictFailure(
+          detail: 'Venceu.',
+          code: 'proposal.expired',
+        ),
+      ),
+      (
+        'proposal.accept.client_address_required',
+        AcceptRejection.clientAddressRequired,
+        const NegotiationRejectedFailure(
+          detail: 'Sem endereço.',
+          code: 'proposal.accept.client_address_required',
+        ),
+      ),
+      (
+        'proposal.accept.driver_pending',
+        AcceptRejection.driverPending,
+        const NegotiationConflictFailure(
+          detail: 'Regularizando.',
+          code: 'proposal.accept.driver_pending',
+        ),
+      ),
+    ]) {
+      blocTest<ProposalDetailCubit, ProposalDetailState>(
+        '$code opens its own sheet',
+        setUp: () => answerAccept(failure),
+        build: () => buildCubit(proposalToken: testVersion2.token),
+        seed: readyState,
+        act: (cubit) => cubit.accept(const ChildDataConsent.granted()),
+        expect: () => [
+          readyState().copyWith(isAccepting: true),
+          readyState().copyWith(acceptPrompt: AcceptRejectionPrompt(rejection)),
+        ],
+      );
+    }
+
     blocTest<ProposalDetailCubit, ProposalDetailState>(
-      'a version that changed on the other side shows why and reloads',
-      setUp: () => when(() => acceptProposal(testVersion2.token)).thenAnswer(
-        (_) async =>
-            const Err(NegotiationConflictFailure(detail: 'A versão 3 chegou.')),
+      'a consent the back did not get opens the consent again',
+      setUp: () => answerAccept(
+        const NegotiationInvalidFailure(
+          code: 'proposal.accept.consent_required',
+        ),
       ),
       build: () => buildCubit(proposalToken: testVersion2.token),
       seed: readyState,
-      act: (cubit) => cubit.accept(),
+      act: (cubit) => cubit.accept(const ChildDataConsent.granted()),
+      expect: () => [
+        readyState().copyWith(isAccepting: true),
+        readyState().copyWith(acceptPrompt: const AcceptConsentPrompt()),
+      ],
+    );
+
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'an unknown conflict shows the detail of the back and reloads',
+      setUp: () => answerAccept(
+        const NegotiationConflictFailure(detail: 'A versão 3 chegou.'),
+      ),
+      build: () => buildCubit(proposalToken: testVersion2.token),
+      seed: readyState,
+      act: (cubit) => cubit.accept(const ChildDataConsent.granted()),
       expect: () => [
         readyState().copyWith(isAccepting: true),
         readyState().copyWith(
@@ -190,12 +425,10 @@ void main() {
 
     blocTest<ProposalDetailCubit, ProposalDetailState>(
       'a proposal that no longer exists leaves the screen',
-      setUp: () =>
-          when(() => acceptProposal(testVersion2.token))
-              .thenAnswer((_) async => const Err(NegotiationNotFoundFailure())),
+      setUp: () => answerAccept(const NegotiationNotFoundFailure()),
       build: () => buildCubit(proposalToken: testVersion2.token),
       seed: readyState,
-      act: (cubit) => cubit.accept(),
+      act: (cubit) => cubit.accept(const ChildDataConsent.granted()),
       skip: 1,
       expect: () => [
         readyState().copyWith(status: ProposalDetailStatus.notFound),
@@ -203,34 +436,22 @@ void main() {
     );
 
     blocTest<ProposalDetailCubit, ProposalDetailState>(
-      'a version that is not open cannot be accepted',
-      build: () => buildCubit(proposalToken: testVersion1.token),
-      seed: () =>
-          readyState(proposalToken: testVersion1.token)
-              .copyWith(proposal: testVersion1),
-      act: (cubit) => cubit.accept(),
+      'a version held by the driver documents is not sent',
+      build: () => buildCubit(proposalToken: testVersion2.token),
+      seed: () => readyState().copyWith(proposal: heldVersion2),
+      act: (cubit) => cubit.accept(const ChildDataConsent.granted()),
       expect: () => <ProposalDetailState>[],
-      verify: (_) => verifyNever(() => acceptProposal(any())),
+      verify: (_) => verifyNever(
+        () => acceptProposal(any(), consent: any(named: 'consent')),
+      ),
     );
   });
 
-  blocTest<ProposalDetailCubit, ProposalDetailState>(
-    'accepting from the chat loads the version and accepts it',
-    setUp: () =>
-        when(() => acceptProposal(testVersion2.token))
-            .thenAnswer((_) async => Ok(accepted)),
-    build: () => buildCubit(proposalToken: testVersion2.token),
-    act: (cubit) => cubit.loadAndAccept(),
-    expect: () => [
-      ProposalDetailState(
-        status: ProposalDetailStatus.loading,
-        proposalToken: testVersion2.token,
-      ),
-      readyState(),
-      readyState().copyWith(isAccepting: true),
-      readyState().copyWith(proposal: accepted, acceptedProposal: accepted),
-    ],
-  );
+  test('the state can accept only an open version not held', () {
+    expect(readyState().canAccept, isTrue);
+    expect(readyState().copyWith(proposal: heldVersion2).canAccept, isFalse);
+    expect(readyState().copyWith(proposal: testVersion1).canAccept, isFalse);
+  });
 
   group('cancelling the request', () {
     final requestState = ProposalDetailState(

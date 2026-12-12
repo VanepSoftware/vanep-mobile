@@ -16,6 +16,7 @@ class ComposerMoneyField extends StatefulWidget {
     required this.onChanged,
     this.isRequired = false,
     this.hintText,
+    this.supportText,
     this.errorText,
     super.key,
   });
@@ -25,6 +26,7 @@ class ComposerMoneyField extends StatefulWidget {
   final ValueChanged<int?> onChanged;
   final bool isRequired;
   final String? hintText;
+  final String? supportText;
   final String? errorText;
 
   @override
@@ -64,6 +66,7 @@ class ComposerMoneyFieldState extends State<ComposerMoneyField> {
       controller: controller,
       isRequired: widget.isRequired,
       hintText: widget.hintText,
+      supportText: widget.supportText,
       errorText: widget.errorText,
       keyboardType: TextInputType.number,
       inputFormatters: [MoneyInputFormatter(localeName: l10n.localeName)],

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:vanep_mobile/modules/driver_documents/domain/entities/driver_compliance.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/entities/requirement_status.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/usecases/resolve_document_display_state.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_display_state.dart';
@@ -41,4 +42,16 @@ bool countsAsPending(DocumentDisplayState state) {
     DocumentNotSent() || DocumentRejected() || DocumentExpired() => true,
     _ => false,
   };
+}
+
+DocumentsSummary? personalSummaryOf(DriverCompliance? compliance) {
+  if (compliance == null) return null;
+  return summarizeDocuments(compliance.driverRequirements, compliance.asOf);
+}
+
+DocumentsSummary? vehiclesSummaryOf(DriverCompliance? compliance) {
+  if (compliance == null || compliance.vehicles.isEmpty) return null;
+  return summarizeDocuments([
+    for (final vehicle in compliance.vehicles) ...vehicle.requirements,
+  ], compliance.asOf);
 }

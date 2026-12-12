@@ -7,7 +7,6 @@ DriverProfessionalData professionalDataFromJson(Map<String, dynamic> json) {
     bio: json['bio'] as String?,
     cnpj: json['cnpj'] as String?,
     experienceYears: (json['experienceYears'] as num?)?.toInt(),
-    basePrice: (json['basePrice'] as num?)?.toDouble() ?? 0,
     workStartTime: _hourAndMinute(json['workStartTime']),
     workEndTime: _hourAndMinute(json['workEndTime']),
     workDays: days is List
@@ -26,7 +25,6 @@ Map<String, Object?> professionalDataToJson(DriverProfessionalData data) => {
   'bio': data.bio,
   'cnpj': data.cnpj,
   'experienceYears': data.experienceYears,
-  'basePrice': data.basePrice,
   'workStartTime': data.workStartTime,
   'workEndTime': data.workEndTime,
   'workDays': data.workDays,

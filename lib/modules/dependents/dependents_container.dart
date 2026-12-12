@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 
 import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/core/network/dio_client.dart';
+import 'package:vanep_mobile/core/location/device_location_source.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_datasource.dart';
 import 'package:vanep_mobile/core/places/school_place_types.dart';
@@ -21,6 +22,7 @@ import 'package:vanep_mobile/modules/dependents/domain/usecases/create_dependent
 import 'package:vanep_mobile/modules/dependents/domain/usecases/find_my_dependents.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/find_school_days.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/remove_dependent.dart';
+import 'package:vanep_mobile/modules/dependents/domain/usecases/find_school_search_center.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/replace_school_days.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/update_dependent.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_detail_cubit.dart';
@@ -75,6 +77,12 @@ void registerDependentsDependencies(GetIt getIt) {
         findContractReadiness: getIt<FindContractReadiness>(),
       ),
     )
+    ..registerFactory<FindSchoolSearchCenter>(
+      () => FindSchoolSearchCenter(
+        findMyPersonalAddress: getIt<FindMyPersonalAddress>(),
+        deviceLocation: getIt<DeviceLocationSource>(),
+      ),
+    )
     ..registerFactoryParam<DependentDetailCubit, String, void>(
       (dependentToken, _) => DependentDetailCubit(
         dependentToken: dependentToken,
@@ -95,6 +103,7 @@ void registerDependentsDependencies(GetIt getIt) {
           datasource: getIt<PlaceAutocompleteDataSource>(),
           includedPrimaryTypes: schoolPlacePrimaryTypes,
         ),
+        findSchoolSearchCenter: getIt<FindSchoolSearchCenter>(),
         resolveSchool: getIt<ResolveSchool>(),
         updateDependent: getIt<UpdateDependent>(),
       ),

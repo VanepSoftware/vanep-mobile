@@ -7,6 +7,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart'
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/repositories/client_negotiation_repository.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/repositories/driver_negotiation_repository.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_data_consent.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_draft.dart';
@@ -62,4 +63,5 @@ void registerNegotiationFallbackValues() {
   registerFallbackValue(const ServiceRequestDraft(driverToken: 'driver'));
   registerFallbackValue(const ProposalDraft(serviceRequestToken: 'request'));
   registerFallbackValue(const ProposalAdjustmentDraft());
+  registerFallbackValue(const ChildDataConsent.granted());
 }

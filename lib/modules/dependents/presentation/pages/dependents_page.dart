@@ -16,7 +16,9 @@ import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependents_
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
 class DependentsPage extends StatelessWidget {
-  const DependentsPage({super.key});
+  const DependentsPage({this.onOpenContract, super.key});
+
+  final ValueChanged<String>? onOpenContract;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +37,10 @@ class DependentsPage extends StatelessWidget {
       builder: (context, state) {
         return Scaffold(
           backgroundColor: context.palette.surface,
-          body: SafeArea(bottom: false, child: DependentsBody(state: state)),
+          body: SafeArea(
+            bottom: false,
+            child: DependentsBody(state: state, onOpenContract: onOpenContract),
+          ),
         );
       },
     );
@@ -43,9 +48,10 @@ class DependentsPage extends StatelessWidget {
 }
 
 class DependentsBody extends StatelessWidget {
-  const DependentsBody({required this.state, super.key});
+  const DependentsBody({required this.state, this.onOpenContract, super.key});
 
   final DependentsState state;
+  final ValueChanged<String>? onOpenContract;
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +107,11 @@ class DependentsBody extends StatelessWidget {
                   DependentListRow(
                     dependent: dependent,
                     isIncomplete: state.isIncomplete(dependent.token),
-                    onTap: () => openDependentDetail(context, dependent.token),
+                    onTap: () => openDependentDetail(
+                      context,
+                      dependent.token,
+                      onOpenContract: onOpenContract,
+                    ),
                   ),
               ],
             ),

@@ -36,6 +36,10 @@ void main() {
       profileErrorCodeMessage(l10n, ProfileErrorCode.emailTooLong),
       'Email must be at most 255 characters.',
     );
+    expect(
+      profileErrorCodeMessage(l10n, ProfileErrorCode.emailPlusNotAllowed),
+      'Emails containing "+" aren\'t accepted.',
+    );
   });
 
   test('maps network and unexpected failures', () {

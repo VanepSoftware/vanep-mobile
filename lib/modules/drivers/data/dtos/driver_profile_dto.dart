@@ -80,7 +80,6 @@ abstract class DriverProfileDto
     int? ratingCount,
     String? bio,
     int? experienceYears,
-    double? basePrice,
     @Default(false) bool available,
     @Default(false) bool verified,
     String? workStartTime,

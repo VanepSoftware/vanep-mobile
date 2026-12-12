@@ -1,11 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/modules/auth/domain/failures/personal_address_failure.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/failures/compliance_failure.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/usecases/load_driver_proposal.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/usecases/load_proposal_composer.dart';
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/proposal_composer_setup.dart';
+import 'package:vanep_mobile/modules/driver_van_central/domain/failures/van_central_failure.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/failures/driver_van_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 
+import '../../auth/presentation/auth_presentation_mocks.dart';
+import '../../driver_documents/driver_documents_fixture.dart';
+import '../../driver_van_central/driver_van_central_mocks.dart'
+    show MockFindDriverOccupancy;
 import '../../driver_vans/driver_vans_mocks.dart';
 import '../driver_proposals_fixtures.dart';
 import '../driver_proposals_mocks.dart';
@@ -15,6 +23,10 @@ void main() {
   late MockFindDriverServiceRequest findRequest;
   late MockListDriverProposalVersions listVersions;
   late MockListMyVans listMyVans;
+  late MockLoadMyCompliance loadMyCompliance;
+  late MockFindMyPersonalAddress findMyPersonalAddress;
+  late MockFindDriverOccupancy findOccupancy;
+  final compliance = TestCompliance();
 
   setUp(() {
     findProposal = MockFindDriverProposal();
@@ -28,6 +40,14 @@ void main() {
     when(() => listVersions('request-adjust'))
         .thenAnswer((_) async => Ok([versionWithAdjustment]));
     when(() => listMyVans()).thenAnswer((_) async => const Ok([masterVan]));
+    loadMyCompliance = MockLoadMyCompliance();
+    findMyPersonalAddress = MockFindMyPersonalAddress();
+    findOccupancy = MockFindDriverOccupancy();
+    when(() => findOccupancy())
+        .thenAnswer((_) async => const Ok(afternoonOccupancy));
+    when(() => loadMyCompliance()).thenAnswer((_) async => Ok(compliance));
+    when(() => findMyPersonalAddress())
+        .thenAnswer((_) async => const Ok(testPersonalAddress));
   });
 
   group('LoadDriverProposal', () {
@@ -67,6 +87,70 @@ void main() {
       findServiceRequest: findRequest,
       findProposal: findProposal,
       listMyVans: listMyVans,
+      loadMyCompliance: loadMyCompliance,
+      findMyPersonalAddress: findMyPersonalAddress,
+      findDriverOccupancy: findOccupancy,
+    );
+
+    test('reads the occupancy for the vacancies', () async {
+      final setup = (await useCase()('request-adjust')).valueOrNull!;
+
+      expect(setup.occupancies, {'van-master': afternoonOccupancy});
+    });
+
+    test('with several vans reads the occupancy of each one', () async {
+      when(() => listMyVans())
+          .thenAnswer((_) async => const Ok([masterVan, sprinterVan]));
+      when(() => findOccupancy.ofVan('van-master'))
+          .thenAnswer((_) async => const Ok(afternoonOccupancy));
+      when(() => findOccupancy.ofVan('van-sprinter'))
+          .thenAnswer((_) async => const Err(VanCentralFailure.network));
+
+      final setup = (await useCase()('request-adjust')).valueOrNull!;
+
+      expect(setup.occupancies, {'van-master': afternoonOccupancy});
+      verifyNever(() => findOccupancy.ofVan('van-unknown'));
+    });
+
+    test('a failed occupancy still opens the composer', () async {
+      when(() => findOccupancy())
+          .thenAnswer((_) async => const Err(VanCentralFailure.network));
+
+      final setup = (await useCase()('request-adjust')).valueOrNull!;
+
+      expect(setup.occupancies, isEmpty);
+      expect(setup.requestedShiftSeats, isEmpty);
+    });
+
+    test('reads the compliance and the personal address', () async {
+      final setup = (await useCase()('request-adjust')).valueOrNull!;
+
+      expect(setup.compliance, same(compliance));
+      expect(setup.personalAddress, PersonalAddressStatus.present);
+    });
+
+    test('a driver without an address is told so', () async {
+      when(() => findMyPersonalAddress())
+          .thenAnswer((_) async => const Ok(null));
+
+      final setup = (await useCase()('request-adjust')).valueOrNull!;
+
+      expect(setup.personalAddress, PersonalAddressStatus.missing);
+    });
+
+    test(
+      'the compliance or the address failing does not fail the load',
+      () async {
+        when(() => loadMyCompliance())
+            .thenAnswer((_) async => const Err(ComplianceFailure.network));
+        when(() => findMyPersonalAddress())
+            .thenAnswer((_) async => const Err(PersonalAddressFailure.network));
+
+        final setup = (await useCase()('request-adjust')).valueOrNull!;
+
+        expect(setup.compliance, isNull);
+        expect(setup.personalAddress, PersonalAddressStatus.unknown);
+      },
     );
 
     test('a first proposal reads only the request and the vans', () async {

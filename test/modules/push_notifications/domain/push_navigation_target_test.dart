@@ -80,4 +80,19 @@ void main() {
     expect(pushNavigationTargetFrom(const {}), isNull);
     expect(pushNavigationTargetFrom(const {'type': 1}), isNull);
   });
+
+  test('the contract document and signature pushes open the contract', () {
+    for (final type in [
+      'CONTRACT_DOCUMENT_READY',
+      'CONTRACT_AWAITING_DRIVER_SIGNATURE',
+      'CONTRACT_SIGNED',
+      'CONTRACT_CANCELLED',
+    ]) {
+      expect(
+        pushNavigationTargetFrom({'type': type, 'contractToken': 'c1'}),
+        const ContractPushTarget(contractToken: 'c1'),
+        reason: type,
+      );
+    }
+  });
 }

@@ -1,6 +1,7 @@
 import 'package:vanep_mobile/core/domain/iso_calendar_date.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/negotiations/data/dtos/negotiation_json.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_data_consent.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/draft_text.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
@@ -79,6 +80,10 @@ Map<String, Object?> proposalAdjustmentDraftToJson(
     'suggestedValue': ?draft.suggestedValueToSend,
     'note': ?draft.noteToSend,
   };
+}
+
+Map<String, Object?> acceptToJson(ChildDataConsent consent) {
+  return {'childDataConsent': true};
 }
 
 Map<String, Object?> declineToJson(String? reason) {

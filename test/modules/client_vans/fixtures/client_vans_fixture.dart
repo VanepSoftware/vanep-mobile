@@ -1,6 +1,8 @@
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
 
+import '../../contracts/contracts_fixtures.dart';
+
 final testClientVan = ClientVan(
   token: 'link-van-test-01',
   status: 'ACTIVE',
@@ -19,14 +21,12 @@ final testClientVan = ClientVan(
     capacity: 15,
     plate: 'ABC-4E21',
   ),
-  contract: ClientVanContract(
-    token: 'contract-test-01',
-    status: 'ACTIVE',
+  contract: TestContract(
     startsOn: DateTime(2026, 2, 1),
     endsOn: DateTime(2026, 12, 20),
-    totalAmount: 4200.00,
+    totalAmountCents: 420000,
     installments: 12,
-    installmentAmount: 350.00,
+    installmentAmountCents: 35000,
     dueDay: 5,
   ),
   dependents: const [

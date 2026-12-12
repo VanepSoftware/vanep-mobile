@@ -1,7 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:vanep_mobile/core/media/file_opener.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/failures/document_submission_failure.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/usecases/download_document_file.dart';
@@ -9,8 +8,6 @@ import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/docum
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/document_file_cubit.dart';
 
 import '../driver_documents_mocks.dart';
-
-class MockFileOpener extends Mock implements FileOpener {}
 
 const pdf = DocumentFile(
   mimeType: 'application/pdf',
@@ -22,17 +19,13 @@ const photo = DocumentFile(mimeType: 'image/jpeg', sizeBytes: 300);
 
 void main() {
   late MockDocumentSubmissionRepository repository;
-  late MockFileOpener opener;
 
   setUp(() {
     repository = MockDocumentSubmissionRepository();
-    opener = MockFileOpener();
   });
 
-  DocumentFileCubit build() => DocumentFileCubit(
-    downloadDocumentFile: DownloadDocumentFile(repository),
-    fileOpener: opener,
-  );
+  DocumentFileCubit build() =>
+      DocumentFileCubit(downloadDocumentFile: DownloadDocumentFile(repository));
 
   blocTest<DocumentFileCubit, DocumentFileState>(
     'an image opens inside the app from its private route',
@@ -47,26 +40,23 @@ void main() {
   );
 
   blocTest<DocumentFileCubit, DocumentFileState>(
-    'a PDF is downloaded and opened in the system viewer',
-    setUp: () {
-      when(
-        () => repository.downloadFile(
-          '/api/driver-cnhs/cnh-1/file',
-          fileName: 'cnh.pdf',
-        ),
-      ).thenAnswer((_) async => const Ok('/tmp/cnh.pdf'));
-      when(() => opener.open('/tmp/cnh.pdf')).thenAnswer((_) async => true);
-    },
+    'a PDF is downloaded with the access of the driver to open in the app',
+    setUp: () => when(
+      () => repository.downloadFile(
+        '/api/driver-cnhs/cnh-1/file',
+        fileName: 'cnh.pdf',
+      ),
+    ).thenAnswer((_) async => const Ok('/tmp/cnh.pdf')),
     build: build,
     act: (cubit) => cubit.open('/api/driver-cnhs/cnh-1/file', pdf),
     expect: () => const [
       DocumentFileState(isOpening: true),
-      DocumentFileState(),
+      DocumentFileState(pdfPath: '/tmp/cnh.pdf'),
     ],
   );
 
   blocTest<DocumentFileCubit, DocumentFileState>(
-    'a failed download or viewer tells the driver',
+    'a failed download tells the driver',
     setUp: () => when(
       () => repository.downloadFile(any(), fileName: any(named: 'fileName')),
     ).thenAnswer((_) async => const Err(NetworkSubmissionFailure())),
@@ -80,11 +70,9 @@ void main() {
 
   blocTest<DocumentFileCubit, DocumentFileState>(
     'a PDF without a name is saved with the pdf extension',
-    setUp: () {
-      when(() => repository.downloadFile(any(), fileName: 'documento.pdf'))
-          .thenAnswer((_) async => const Ok('/tmp/documento.pdf'));
-      when(() => opener.open(any())).thenAnswer((_) async => false);
-    },
+    setUp: () =>
+        when(() => repository.downloadFile(any(), fileName: 'documento.pdf'))
+            .thenAnswer((_) async => const Ok('/tmp/documento.pdf')),
     build: build,
     act: (cubit) => cubit.open(
       '/x/file',
@@ -92,14 +80,14 @@ void main() {
     ),
     expect: () => const [
       DocumentFileState(isOpening: true),
-      DocumentFileState(failed: true),
+      DocumentFileState(pdfPath: '/tmp/documento.pdf'),
     ],
   );
 
   blocTest<DocumentFileCubit, DocumentFileState>(
     'the page clears what it already handled',
     build: build,
-    seed: () => const DocumentFileState(imageUrl: '/x', failed: true),
+    seed: () => const DocumentFileState(pdfPath: '/x.pdf', failed: true),
     act: (cubit) => cubit.clear(),
     expect: () => const [DocumentFileState()],
   );

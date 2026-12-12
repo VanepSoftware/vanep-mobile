@@ -3,6 +3,4 @@ abstract class DriverAttendance {
 
   // Only an approved driver can start accepting new students.
   bool get approved;
-
-  int? get basePriceCents;
 }

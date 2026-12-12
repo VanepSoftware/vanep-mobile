@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/core/media/picked_document.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/failures/document_submission_failure.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/usecases/submit_document.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_type.dart';
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/document_upload.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/document_submission_cubit.dart';
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/driver_compliance_cubit.dart';
@@ -70,7 +71,6 @@ void main() {
     WidgetTester tester,
     DocumentSubmissionCubit cubit, {
     String? vehicleCaption,
-    bool pdfOpens = true,
   }) async {
     final openedPdfs = <String>[];
     await tester.pumpWidget(
@@ -80,10 +80,7 @@ void main() {
           value: cubit,
           child: DocumentConfirmPage(
             vehicleCaption: vehicleCaption,
-            onOpenPdf: (path) async {
-              openedPdfs.add(path);
-              return pdfOpens;
-            },
+            onOpenPdf: (path) async => openedPdfs.add(path),
           ),
         ),
       ),
@@ -139,9 +136,7 @@ void main() {
     expect(find.text('1 de 1'), findsNothing);
   });
 
-  testWidgets('a PDF from the phone opens in the system viewer', (
-    tester,
-  ) async {
+  testWidgets('a PDF from the phone opens inside the app', (tester) async {
     final opened = await pumpConfirm(
       tester,
       cubitFor(DocumentType.criminalRecord, file: pickedPdf),
@@ -153,17 +148,21 @@ void main() {
     expect(opened, ['/tmp/vanep_documents/1-crlv.pdf']);
   });
 
-  testWidgets('a PDF that does not open says so', (tester) async {
-    await pumpConfirm(
+  testWidgets('the PDF area opens too, with a compact button', (tester) async {
+    final opened = await pumpConfirm(
       tester,
       cubitFor(DocumentType.criminalRecord, file: pickedPdf),
-      pdfOpens: false,
     );
 
-    await tester.tap(find.text('Abrir PDF'));
+    final button = tester.widget<VanepSecondaryButton>(
+      find.byType(VanepSecondaryButton),
+    );
+    expect(button.compact, isTrue);
+
+    await tester.tap(find.byIcon(Icons.picture_as_pdf_outlined));
     await tester.pumpAndSettle();
 
-    expect(find.text('Não deu para abrir o arquivo.'), findsOneWidget);
+    expect(opened, ['/tmp/vanep_documents/1-crlv.pdf']);
   });
 
   testWidgets('a van document shows its van under the title', (tester) async {

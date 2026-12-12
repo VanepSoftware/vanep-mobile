@@ -39,10 +39,10 @@ void main() {
       final nav = tester.widget<VanepBottomNav>(find.byType(VanepBottomNav));
       final labels = [for (final item in nav.items) item.label];
 
-      expect(labels, equals(['Rota', 'Alunos', 'Meu perfil']));
-      expect(labels.contains('Início'), isFalse);
+      expect(labels, equals(['Início', 'Vans', 'Alunos']));
+      expect(labels.contains('Meu perfil'), isFalse);
       expect(labels.contains('Propostas'), isFalse);
-      expect(labels.contains('Vans'), isFalse);
+      expect(labels.contains('Rota'), isFalse);
     });
 
     testWidgets('calls onDestinationSelected when an item is tapped', (
@@ -60,12 +60,12 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Alunos'));
       await tester.pump();
 
-      expect(tappedIndex, equals(1));
+      expect(tappedIndex, equals(2));
 
-      await tester.tap(find.bySemanticsLabel('Meu perfil'));
+      await tester.tap(find.bySemanticsLabel('Vans'));
       await tester.pump();
 
-      expect(tappedIndex, equals(2));
+      expect(tappedIndex, equals(1));
     });
 
     testWidgets('provides semantic labels for accessibility', (tester) async {
@@ -73,9 +73,9 @@ void main() {
         buildTestableWidget(currentIndex: 0, onDestinationSelected: (_) {}),
       );
 
-      expect(find.bySemanticsLabel('Rota'), findsOneWidget);
+      expect(find.bySemanticsLabel('Início'), findsOneWidget);
       expect(find.bySemanticsLabel('Alunos'), findsOneWidget);
-      expect(find.bySemanticsLabel('Meu perfil'), findsOneWidget);
+      expect(find.bySemanticsLabel('Vans'), findsOneWidget);
     });
   });
 }

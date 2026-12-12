@@ -91,12 +91,17 @@ void main() {
     );
   }
 
-  Future<void> openDetail(WidgetTester tester, String token) {
+  Future<void> openDetail(
+    WidgetTester tester,
+    String token, {
+    ValueChanged<String>? onOpenContract,
+  }) {
     return pumpAndOpen(
       tester,
       dependentsHarness(
         dependents,
-        (context) => openDependentDetail(context, token),
+        (context) =>
+            openDependentDetail(context, token, onOpenContract: onOpenContract),
       ),
     );
   }
@@ -320,6 +325,38 @@ void main() {
 
     expect(find.byType(ClientVanDetailPage), findsOneWidget);
     expect(find.text('ABC-4E21'), findsOneWidget);
+  });
+
+  testWidgets('the contract of the linked van opens from the dependent', (
+    tester,
+  ) async {
+    final vansCubit = MockClientVansCubit();
+    whenListen(
+      vansCubit,
+      const Stream<ClientVansState>.empty(),
+      initialState: ClientVansState(
+        status: ClientVansStatus.loaded,
+        vans: [testClientVan],
+      ),
+    );
+    when(() => vansCubit.loadVans()).thenAnswer((_) async {});
+    getIt.registerSingleton<ClientVansCubit>(vansCubit);
+    final opened = <String>[];
+
+    const lucas = TestDependent(token: 'dep-test-01', name: 'Lucas Silva');
+    seed(readyWith([lucas]));
+    await openDetail(tester, 'dep-test-01', onOpenContract: opened.add);
+    await tester.tap(find.text('Van'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Contrato'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Contrato'));
+    await tester.pumpAndSettle();
+
+    expect(opened, [testClientVan.contract!.token]);
   });
 
   testWidgets('shows feedback when dependent has no linked van', (

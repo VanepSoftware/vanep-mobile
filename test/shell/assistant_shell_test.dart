@@ -1,15 +1,14 @@
-import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_checklist_cubit.dart';
-import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_checklist_state.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_students_cubit.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_students_state.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/pages/assistant_students_page.dart';
-import 'package:vanep_mobile/modules/assistant/presentation/pages/assistant_today_route_page.dart';
+import 'package:vanep_mobile/modules/assistant/presentation/pages/assistant_vans_page.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/ui/vanep_bottom_nav.dart';
 import 'package:vanep_mobile/modules/assistant/domain/failures/assistant_failure.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -21,18 +20,16 @@ import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_cubit.dart';
 import 'package:vanep_mobile/modules/profile/presentation/cubit/profile_summary_cubit.dart';
 import 'package:vanep_mobile/shell/assistant_shell.dart';
-import 'package:vanep_mobile/modules/auth/presentation/widgets/account_drawer.dart';
-import 'package:vanep_mobile/shell/shell_account_drawer.dart';
 
+import 'package:vanep_mobile/modules/assistant/presentation/pages/assistant_home_tab.dart';
+
+import '../modules/assistant/mocks/assistant_mocks.dart';
 import '../modules/auth/auth_fixtures.dart';
 import '../modules/auth/presentation/auth_presentation_mocks.dart';
 import '../modules/profile/profile_mocks.dart';
 
 class MockAssistantVanSelectorCubit extends MockCubit<AssistantVanSelectorState>
     implements AssistantVanSelectorCubit {}
-
-class MockAssistantChecklistCubit extends MockCubit<AssistantChecklistState>
-    implements AssistantChecklistCubit {}
 
 class MockAssistantStudentsCubit extends MockCubit<AssistantStudentsState>
     implements AssistantStudentsCubit {}
@@ -68,7 +65,6 @@ const tVan2 = AssistantVan(
 
 Widget buildTestHarness({
   required AssistantVanSelectorCubit vanSelectorCubit,
-  required AssistantChecklistCubit checklistCubit,
   required AuthCubit authCubit,
   required ProfileSummaryCubit profileSummaryCubit,
   AssistantStudentsCubit? studentsCubit,
@@ -86,7 +82,6 @@ Widget buildTestHarness({
       providers: [
         BlocProvider<AuthCubit>.value(value: authCubit),
         BlocProvider<AssistantVanSelectorCubit>.value(value: vanSelectorCubit),
-        BlocProvider<AssistantChecklistCubit>.value(value: checklistCubit),
         BlocProvider<ProfileSummaryCubit>.value(value: profileSummaryCubit),
         BlocProvider<AssistantStudentsCubit>.value(
           value: studentsCubit ?? idleStudentsCubit(),
@@ -105,19 +100,11 @@ Widget buildTestHarness({
 void main() {
   late MockAssistantVanSelectorCubit vanSelectorCubit;
   late MockAuthCubit authCubit;
-  late MockAssistantChecklistCubit checklistCubit;
   late MockProfileSummaryCubit profileSummaryCubit;
 
   setUp(() {
     vanSelectorCubit = MockAssistantVanSelectorCubit();
     authCubit = MockAuthCubit();
-    checklistCubit = MockAssistantChecklistCubit();
-    whenListen(
-      checklistCubit,
-      const Stream<AssistantChecklistState>.empty(),
-      initialState: const AssistantChecklistState(),
-    );
-    when(() => checklistCubit.loadRoute(any())).thenAnswer((_) async {});
     profileSummaryCubit = MockProfileSummaryCubit();
 
     whenListen(
@@ -127,9 +114,11 @@ void main() {
     );
     when(() => authCubit.refreshSessionProfile()).thenAnswer((_) async {});
     when(() => profileSummaryCubit.refresh(any())).thenAnswer((_) async {});
+    registerFakeAssistantTabs(getIt);
+    addTearDown(getIt.reset);
   });
 
-  testWidgets('starts on Rota tab and bottom bar has Rota, Alunos, Perfil', (
+  testWidgets('starts on Início and the bottom bar has Início, Vans, Alunos', (
     tester,
   ) async {
     whenListen(
@@ -144,21 +133,20 @@ void main() {
     await tester.pumpWidget(
       buildTestHarness(
         vanSelectorCubit: vanSelectorCubit,
-        checklistCubit: checklistCubit,
         authCubit: authCubit,
         profileSummaryCubit: profileSummaryCubit,
       ),
     );
 
-    expect(find.byType(AssistantTodayRoutePage), findsOneWidget);
+    expect(find.byType(AssistantHomeTab), findsOneWidget);
 
     final nav = tester.widget<VanepBottomNav>(find.byType(VanepBottomNav));
     expect([
       for (final i in nav.items) i.label,
-    ], equals(['Rota', 'Alunos', 'Meu perfil']));
+    ], equals(['Início', 'Vans', 'Alunos']));
   });
 
-  testWidgets('switching tabs shows students and then the profile', (
+  testWidgets('switching tabs shows the vans and the students tabs', (
     tester,
   ) async {
     whenListen(
@@ -174,7 +162,6 @@ void main() {
     await tester.pumpWidget(
       buildTestHarness(
         vanSelectorCubit: vanSelectorCubit,
-        checklistCubit: checklistCubit,
         authCubit: authCubit,
         profileSummaryCubit: profileSummaryCubit,
         studentsCubit: studentsCubit,
@@ -188,15 +175,10 @@ void main() {
     expect(find.text('Renault Master • ABC-1234'), findsNothing);
     verify(studentsCubit.loadStudents).called(1);
 
-    await tester.tap(find.bySemanticsLabel('Meu perfil'));
+    await tester.tap(find.bySemanticsLabel('Vans'));
     await tester.pump();
 
-    expect(find.byType(ShellAccountProfileTab), findsOneWidget);
-    expect(find.byType(AccountProfileView), findsOneWidget);
-    expect(find.text('Lucas Assistente'), findsOneWidget);
-    expect(find.text('Em breve'), findsNothing);
-    verify(() => authCubit.refreshSessionProfile()).called(1);
-    verify(() => profileSummaryCubit.refresh(UserType.assistant)).called(1);
+    expect(find.byType(AssistantVansPage), findsOneWidget);
   });
 
   testWidgets('shows loading indicator when van selector is loading', (
@@ -211,7 +193,6 @@ void main() {
     await tester.pumpWidget(
       buildTestHarness(
         vanSelectorCubit: vanSelectorCubit,
-        checklistCubit: checklistCubit,
         authCubit: authCubit,
         profileSummaryCubit: profileSummaryCubit,
       ),
@@ -232,7 +213,6 @@ void main() {
     await tester.pumpWidget(
       buildTestHarness(
         vanSelectorCubit: vanSelectorCubit,
-        checklistCubit: checklistCubit,
         authCubit: authCubit,
         profileSummaryCubit: profileSummaryCubit,
       ),
@@ -242,7 +222,7 @@ void main() {
   });
 
   testWidgets(
-    'shows active van details without switch button when only 1 van exists',
+    'shows selected van details without switch button when only 1 van exists',
     (tester) async {
       whenListen(
         vanSelectorCubit,
@@ -256,14 +236,13 @@ void main() {
       await tester.pumpWidget(
         buildTestHarness(
           vanSelectorCubit: vanSelectorCubit,
-          checklistCubit: checklistCubit,
           authCubit: authCubit,
           profileSummaryCubit: profileSummaryCubit,
         ),
       );
 
       expect(find.text('Renault Master • ABC-1234'), findsOneWidget);
-      expect(find.text('Van ativa • manhã'), findsOneWidget);
+      expect(find.text('Van selecionada • manhã'), findsOneWidget);
       expect(find.text('Trocar van'), findsNothing);
     },
   );
@@ -283,7 +262,6 @@ void main() {
       await tester.pumpWidget(
         buildTestHarness(
           vanSelectorCubit: vanSelectorCubit,
-          checklistCubit: checklistCubit,
           authCubit: authCubit,
           profileSummaryCubit: profileSummaryCubit,
         ),
@@ -314,7 +292,6 @@ void main() {
     await tester.pumpWidget(
       buildTestHarness(
         vanSelectorCubit: vanSelectorCubit,
-        checklistCubit: checklistCubit,
         authCubit: authCubit,
         profileSummaryCubit: profileSummaryCubit,
       ),
@@ -338,7 +315,6 @@ void main() {
     await tester.pumpWidget(
       buildTestHarness(
         vanSelectorCubit: vanSelectorCubit,
-        checklistCubit: checklistCubit,
         authCubit: authCubit,
         profileSummaryCubit: profileSummaryCubit,
       ),

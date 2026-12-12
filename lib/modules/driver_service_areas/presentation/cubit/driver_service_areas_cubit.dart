@@ -31,10 +31,13 @@ class DriverServiceAreasCubit extends Cubit<DriverServiceAreasState> {
       ),
     );
     final result = await findMyServiceAreas();
+    if (isClosed) return;
     emit(
       result.fold(
+        // Saving replaces every area, so the list is never edited without
+        // knowing what the back already has.
         (failure) => state.copyWith(
-          status: DriverServiceAreasStatus.ready,
+          status: DriverServiceAreasStatus.loadFailed,
           failure: failure,
         ),
         (areas) => state.copyWith(
@@ -67,6 +70,7 @@ class DriverServiceAreasCubit extends Cubit<DriverServiceAreasState> {
   }
 
   Future<void> saveAreas() async {
+    if (!state.canSave) return;
     emit(
       state.copyWith(
         status: DriverServiceAreasStatus.saving,
@@ -74,6 +78,7 @@ class DriverServiceAreasCubit extends Cubit<DriverServiceAreasState> {
       ),
     );
     final result = await replaceMyServiceAreas(state.drafts);
+    if (isClosed) return;
     emit(
       result.fold(
         (failure) => state.copyWith(

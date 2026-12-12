@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
-import 'package:vanep_mobile/core/formatters/money_formatter.dart';
 import 'package:vanep_mobile/core/network/api_image_provider.dart';
 import 'package:vanep_mobile/core/ui/vanep_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
@@ -218,7 +217,6 @@ class DriverProfileVacanciesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final price = profile.basePrice;
     final vacancies = profile.shiftVacancies;
 
     final rows = <Widget>[
@@ -255,36 +253,6 @@ class DriverProfileVacanciesCard extends StatelessWidget {
             ],
           ),
         ),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-        child: price != null
-            ? Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    l10n.driverProfileStartingFromLabel,
-                    style: context.typography.body.copyWith(
-                      fontSize: 14,
-                      color: context.palette.textSecondary,
-                    ),
-                  ),
-                  Text(
-                    formatMoney(l10n, (price * 100).round()),
-                    style: context.typography.body.copyWith(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
-                      color: context.palette.textPrimary,
-                    ),
-                  ),
-                ],
-              )
-            : Text(
-                l10n.findVanPriceOnRequest,
-                style: context.typography.cardSubtitle.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-      ),
     ];
 
     return VanepSection(

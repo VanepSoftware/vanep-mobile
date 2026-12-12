@@ -104,4 +104,24 @@ void main() {
 
     expect(first, second);
   });
+
+  group('lacksClientField', () {
+    test('finds a gap of the client', () {
+      expect(
+        readinessWithGaps.lacksClientField(ContractReadinessField.phone),
+        isTrue,
+      );
+    });
+
+    test('a field missing only for a dependent is not a client gap', () {
+      expect(
+        readinessWithGaps.lacksClientField(ContractReadinessField.school),
+        isFalse,
+      );
+      expect(
+        readinessWithGaps.lacksClientField(ContractReadinessField.address),
+        isFalse,
+      );
+    });
+  });
 }

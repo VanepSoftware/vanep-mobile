@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:vanep_mobile/core/ui/vanep_card.dart';
+import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_vans/presentation/cubit/driver_vans_cubit.dart';
 import 'package:vanep_mobile/modules/driver_vans/presentation/cubit/driver_vans_state.dart';
 import 'package:vanep_mobile/modules/driver_vans/presentation/widgets/driver_vans_section.dart';
 import 'package:vanep_mobile/modules/driver_vans/presentation/widgets/van_registration_form.dart';
-import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
 class DriverVanRegistrationPage extends StatelessWidget {
   const DriverVanRegistrationPage({super.key});
@@ -25,15 +25,20 @@ class DriverVanRegistrationPage extends StatelessWidget {
         if (registered) Navigator.of(context).pop();
       },
       child: Scaffold(
-        backgroundColor: context.palette.surface,
-        appBar: AppBar(title: Text(l10n.vanCentralRegisterAction)),
+        backgroundColor: context.palette.card,
+        appBar: const VanepAppBar(),
+        bottomNavigationBar: VanepBottomBar(
+          child: BlocBuilder<DriverVansCubit, DriverVansState>(
+            buildWhen: (previous, current) =>
+                previous.isRegistering != current.isRegistering,
+            builder: (context, state) => VanRegisterButton(state: state),
+          ),
+        ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          children: const [
-            VanepCard(
-              padding: EdgeInsets.all(20),
-              child: VanRegistrationForm(),
-            ),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: [
+            VanepPageHeader(title: l10n.vanCentralRegisterAction),
+            const VanRegistrationForm(showSubmitButton: false),
           ],
         ),
       ),
