@@ -21,13 +21,11 @@ class ClientContractsPage extends StatelessWidget {
   const ClientContractsPage({
     required this.onOpenContract,
     required this.onOpenGroup,
-    this.now = DateTime.now,
     super.key,
   });
 
   final OpenContractCallback onOpenContract;
   final OpenContractGroupCallback onOpenGroup;
-  final DateTime Function() now;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +57,6 @@ class ClientContractsPage extends StatelessWidget {
                 children: [
                   ClientContractsBody(
                     state: state,
-                    now: now(),
                     onOpenContract: (token) async {
                       await onOpenContract(token);
                       await cubit.load();
@@ -82,14 +79,12 @@ class ClientContractsPage extends StatelessWidget {
 class ClientContractsBody extends StatelessWidget {
   const ClientContractsBody({
     required this.state,
-    required this.now,
     required this.onOpenContract,
     required this.onOpenClosed,
     super.key,
   });
 
   final ClientContractsState state;
-  final DateTime now;
   final OpenContractCallback onOpenContract;
   final VoidCallback onOpenClosed;
 
@@ -110,7 +105,7 @@ class ClientContractsBody extends StatelessWidget {
       ClientContractsStatus.ready => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (counts.inProgress > 0) ...[
+          if (state.items.isNotEmpty) ...[
             VanepSection(
               title: l10n.contractListInProgressTitle,
               note: '${counts.inProgress}',
@@ -121,7 +116,6 @@ class ClientContractsBody extends StatelessWidget {
                       l10n,
                       item,
                       viewer: ContractViewer.client,
-                      now: now,
                     ),
                 ],
                 onRowTapped: (row) => onOpenContract(row.token),

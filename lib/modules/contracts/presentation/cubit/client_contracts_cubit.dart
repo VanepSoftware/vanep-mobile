@@ -27,6 +27,8 @@ class ClientContractsCubit extends Cubit<ClientContractsState> {
   int settledGeneration = 0;
 
   Future<void> load() async {
+    // A reload awaited after a screen closes may land on a disposed cubit.
+    if (isClosed) return;
     final generation = ++requestGeneration;
     final keepsRows = state.status == ClientContractsStatus.ready;
     // A warning still on the state would make the same failure, if it

@@ -250,6 +250,15 @@ void main() {
             .called(1),
   );
 
+  test('a reload after the screen closed does nothing', () async {
+    final cubit = build();
+    await cubit.close();
+
+    await cubit.load();
+
+    verifyNever(() => countMyContracts());
+  });
+
   test('no next page is asked while the screen reloads', () async {
     final counts = Completer<Result<ContractFailure, ContractListCounts>>();
     when(() => countMyContracts()).thenAnswer((_) => counts.future);

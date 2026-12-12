@@ -16,15 +16,12 @@ import '../../../core/ui/localized_harness.dart';
 import '../contracts_fixtures.dart';
 import '../contracts_mocks.dart';
 
-final now = DateTime.utc(2026, 12, 12, 12);
-
 final pedro = TestContractListItem(
   token: 'pedro',
   status: ContractStatus.awaitingSignatures,
   driverName: 'João Pedro',
   dependentNames: const ['Pedro Lima'],
   signatureStatus: SignatureStatus.awaitingClient,
-  signatureDeadlineAt: now.add(const Duration(hours: 41)),
 );
 
 final ana = TestContractListItem(
@@ -75,7 +72,6 @@ void main() {
             listMyContracts: listMyContracts,
           )..load(),
           child: ClientContractsPage(
-            now: () => now,
             onOpenContract: (token) async => opened.add(token),
             onOpenGroup: (group) async => opened.add(group.name),
           ),
@@ -97,7 +93,7 @@ void main() {
     expect(find.text('Contratos'), findsOneWidget);
     expect(find.text('Em andamento'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
-    expect(find.text('João Pedro · faltam 41 h'), findsOneWidget);
+    expect(find.text('João Pedro'), findsOneWidget);
     expect(find.text('Assinar'), findsOneWidget);
     expect(find.text('Carlos Souza'), findsOneWidget);
     expect(find.text('Ativo'), findsOneWidget);
