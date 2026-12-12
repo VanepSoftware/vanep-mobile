@@ -21,6 +21,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_lis
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_group_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/driver_contracts_overview_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
@@ -64,6 +65,12 @@ void registerContractsDependencies(GetIt getIt) {
     )
     ..registerFactory<DownloadSignedContractDocument>(
       () => DownloadSignedContractDocument(getIt<ContractRepository>()),
+    )
+    ..registerFactory<DriverContractsOverviewCubit>(
+      () => DriverContractsOverviewCubit(
+        countMyContracts: getIt<CountMyContracts>(),
+        listMyContracts: getIt<ListMyContracts>(),
+      ),
     )
     ..registerFactoryParam<ContractGroupCubit, ContractListGroup, void>(
       (group, _) => ContractGroupCubit(

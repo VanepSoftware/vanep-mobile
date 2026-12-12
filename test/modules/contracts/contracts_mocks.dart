@@ -7,12 +7,15 @@ import 'package:vanep_mobile/modules/contracts/domain/usecases/download_contract
 import 'package:vanep_mobile/modules/contracts/domain/usecases/download_signed_contract_document.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract_summary.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/count_my_contracts.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_signature_link.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/list_my_contracts.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/refuse_contract.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/driver_contracts_overview_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/driver_contracts_overview_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 
 class MockContractRepository extends Mock implements ContractRepository {}
@@ -46,3 +49,9 @@ class MockContractSigningCubit extends MockCubit<ContractSigningState>
     implements ContractSigningCubit {}
 
 class MockListMyContracts extends Mock implements ListMyContracts {}
+
+class MockCountMyContracts extends Mock implements CountMyContracts {}
+
+class MockDriverContractsOverviewCubit
+    extends MockCubit<DriverContractsOverviewState>
+    implements DriverContractsOverviewCubit {}

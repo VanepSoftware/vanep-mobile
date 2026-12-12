@@ -113,8 +113,8 @@ Notas sobre as regras:
 
 ## 4. Fase 4 — Segmento "Contratos" do motorista (`feat/VAN-63-m4-driver-contracts-segment`)
 
-- [ ] 4.1 Criar a branch a partir da `feat/VAN-63-m3-contract-group-page`
-- [ ] 4.2 Testes primeiro (`bloc_test`) para o `DriverContractsOverviewCubit` (D6):
+- [x] 4.1 Criar a branch a partir da `feat/VAN-63-m3-contract-group-page`
+- [x] 4.2 Testes primeiro (`bloc_test`) para o `DriverContractsOverviewCubit` (D6):
   - pede `counts` e as primeiras páginas de `PENDING` e `ACTIVE`;
   - pula o grupo com total zero;
   - os três zerados → vazio;
@@ -122,7 +122,7 @@ Notas sobre as regras:
   - `refresh`.
 
   Depois implementar
-- [ ] 4.3 Trocar o `VanepComingSoon` do segmento "Contratos" no `DriverProposalsTab`:
+- [x] 4.3 Trocar o `VanepComingSoon` do segmento "Contratos" no `DriverProposalsTab`:
   - seções "Pendentes" e "Ativos" com total e até 5 linhas, escondidas com zero;
   - "Ver todos os {n} pendentes/ativos" com mais de 5;
   - card "Encerrados" só com `closed > 0`;
@@ -132,8 +132,8 @@ Notas sobre as regras:
   - recarga ao voltar de um contrato ou de uma tela de grupo.
 
   Negociações não perde o estado ao trocar de segmento
-- [ ] 4.4 Testes de widget do segmento, com os cenários de `driver-contracts-segment`: 2 pendentes, 3 ativos e encerrados; 19 ativos com "Ver todos"; sem pendentes; tudo zerado
-- [ ] 4.5 Rodar `make lint` e `make test`; parar para o teste no aparelho (R27a): segmento, "Ver todos os ativos" com busca por responsável, "Encerrados", assinar a partir da lista e voltar com a lista atualizada
+- [x] 4.4 Testes de widget do segmento, com os cenários de `driver-contracts-segment`: 2 pendentes, 3 ativos e encerrados; 19 ativos com "Ver todos"; sem pendentes; tudo zerado
+- [x] 4.5 Rodar `make lint` e `make test`; parar para o teste no aparelho (R27a): segmento, "Ver todos os ativos" com busca por responsável, "Encerrados", assinar a partir da lista e voltar com a lista atualizada
 
 ## 5. Fase 5 — Tela "Contratos" do responsável (`feat/VAN-63-m5-client-contracts-screen`)
 

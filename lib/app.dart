@@ -58,6 +58,7 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detai
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_group_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/driver_contracts_overview_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
@@ -250,6 +251,9 @@ class AuthGate extends StatelessWidget {
                 BlocProvider<DriverNegotiationsCubit>(
                   create: (_) => getIt<DriverNegotiationsCubit>(),
                 ),
+                BlocProvider<DriverContractsOverviewCubit>(
+                  create: (_) => getIt<DriverContractsOverviewCubit>(),
+                ),
               ],
               child: DriverShell(
                 profile: session.profile,
@@ -275,6 +279,16 @@ class AuthGate extends StatelessWidget {
                       openDriverServiceRequest(context, request),
                   onOpenProposal: (request) =>
                       openDriverProposal(context, request),
+                  onOpenContract: (token) => openContract(
+                    context,
+                    token,
+                    viewer: ContractViewer.driver,
+                  ),
+                  onOpenContractGroup: (group) => openContractGroup(
+                    context,
+                    group,
+                    viewer: ContractViewer.driver,
+                  ),
                 ),
                 openPushChat: (context, target) => openPushChatTarget(
                   context,

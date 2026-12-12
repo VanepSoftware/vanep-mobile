@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:vanep_mobile/core/ui/vanep_coming_soon.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_segmented_control.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/driver_contracts_overview_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_group_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/driver_contracts_segment.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_negotiations.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_state.dart';
@@ -25,10 +27,14 @@ class DriverProposalsTabActions {
   const DriverProposalsTabActions({
     required this.onOpenRequest,
     required this.onOpenProposal,
+    required this.onOpenContract,
+    required this.onOpenContractGroup,
   });
 
   final DriverRequestCallback onOpenRequest;
   final DriverRequestCallback onOpenProposal;
+  final OpenContractCallback onOpenContract;
+  final OpenContractGroupCallback onOpenContractGroup;
 
   DriverRequestCallback openerOf(DriverServiceRequest request) {
     return driverTurnOf(request) == DriverTurn.newRequest
@@ -73,7 +79,9 @@ class DriverProposalsTab extends StatelessWidget {
           final isNegotiations =
               state.segment == DriverProposalsSegment.negotiations;
           return RefreshIndicator(
-            onRefresh: cubit.load,
+            onRefresh: () => isNegotiations
+                ? cubit.load()
+                : context.read<DriverContractsOverviewCubit>().load(),
             child: NotificationListener<ScrollNotification>(
               onNotification: (notification) {
                 if (isNegotiations &&
@@ -99,13 +107,18 @@ class DriverProposalsTab extends StatelessWidget {
                       ),
                     ],
                     selected: state.segment,
-                    onSelected: cubit.selectSegment,
+                    onSelected: (segment) {
+                      cubit.selectSegment(segment);
+                      if (segment == DriverProposalsSegment.contracts) {
+                        context.read<DriverContractsOverviewCubit>().loadOnce();
+                      }
+                    },
                   ),
                   const SizedBox(height: proposalsSectionSpacing),
                   if (!isNegotiations)
-                    VanepComingSoon(
-                      title: l10n.driverProposalsTabContracts,
-                      message: l10n.comingSoon,
+                    DriverContractsSegment(
+                      onOpenContract: actions.onOpenContract,
+                      onOpenGroup: actions.onOpenContractGroup,
                     )
                   else if (negotiations != null)
                     DriverNegotiationsList(
