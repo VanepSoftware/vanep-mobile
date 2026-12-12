@@ -29,26 +29,37 @@ class ContractGroupCubit extends Cubit<ContractGroupState> {
   // that arrives late is dropped.
   int requestGeneration = 0;
 
+  // The generation whose first page has arrived. A next page is asked only
+  // when it matches, so none is appended to a list being reloaded.
+  int settledGeneration = 0;
+
   Future<void> load() => loadFirstPage(state.query);
 
   void search(String text) {
     searchTimer?.cancel();
     final query = text.trim();
-    if (query == state.query) return;
+    if (query == state.query && state.status == ContractGroupStatus.ready) {
+      return;
+    }
     searchTimer = Timer(searchDelay, () => loadFirstPage(query));
   }
 
   Future<void> loadFirstPage(String query) async {
+    // A reload awaited after a screen closes may land on a disposed cubit.
+    if (isClosed) return;
     final generation = ++requestGeneration;
     final keepsItems =
         state.status == ContractGroupStatus.ready && query == state.query;
-    if (!keepsItems) emit(ContractGroupState(query: query));
+    // A warning still on the state would make the same failure, if it
+    // happens again, an equal state that is never emitted nor shown.
+    emit(keepsItems ? state.copyWith() : ContractGroupState(query: query));
     final result = await listMyContracts(
       group: group,
       page: 0,
       query: query.isEmpty ? null : query,
     );
     if (isClosed || generation != requestGeneration) return;
+    settledGeneration = generation;
     switch (result) {
       case Ok(value: final page):
         emit(
@@ -63,7 +74,7 @@ class ContractGroupCubit extends Cubit<ContractGroupState> {
         );
         await skipEmptyPage(page);
       case Err(error: final failure) when keepsItems:
-        emit(state.copyWith(actionFailure: failure));
+        emit(state.copyWith(isLoadingMore: false, actionFailure: failure));
       case Err():
         emit(
           ContractGroupState(
@@ -75,7 +86,7 @@ class ContractGroupCubit extends Cubit<ContractGroupState> {
   }
 
   Future<void> loadMore() async {
-    if (!state.canLoadMore) return;
+    if (!state.canLoadMore || settledGeneration != requestGeneration) return;
     final generation = requestGeneration;
     emit(state.copyWith(isLoadingMore: true));
     final result = await listMyContracts(
@@ -96,7 +107,13 @@ class ContractGroupCubit extends Cubit<ContractGroupState> {
         );
         await skipEmptyPage(page);
       case Err(error: final failure):
-        emit(state.copyWith(isLoadingMore: false, actionFailure: failure));
+        emit(
+          state.copyWith(
+            isLoadingMore: false,
+            loadMoreFailed: true,
+            actionFailure: failure,
+          ),
+        );
     }
   }
 

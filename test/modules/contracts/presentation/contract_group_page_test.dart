@@ -163,7 +163,7 @@ void main() {
       findsOneWidget,
     );
     answer(ContractListGroup.closed, pageOf([TestContractListItem()]));
-    await tester.tap(find.text('Tentar novamente'));
+    await tester.tap(find.text('Tentar de novo'));
     await tester.pumpAndSettle();
 
     expect(find.text('João Pedro'), findsOneWidget);

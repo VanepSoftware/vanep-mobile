@@ -136,9 +136,73 @@ void main() {
     act: (cubit) => cubit.loadMore(),
     expect: () => [
       readyWith([first], isLast: false).copyWith(isLoadingMore: true),
-      readyWith([
-        first,
-      ], isLast: false).copyWith(actionFailure: ContractFailure.network),
+      readyWith(
+        [first],
+        isLast: false,
+      ).copyWith(loadMoreFailed: true, actionFailure: ContractFailure.network),
+    ],
+  );
+
+  blocTest<ContractGroupCubit, ContractGroupState>(
+    'after a failed next page scrolling asks no more pages',
+    build: build,
+    seed: () =>
+        readyWith([first], isLast: false).copyWith(loadMoreFailed: true),
+    act: (cubit) => cubit.loadMore(),
+    expect: () => <ContractGroupState>[],
+  );
+
+  test('a failed refresh during a next page stops the spinner', () async {
+    final nextPage = Completer<PageResult>();
+    when(() => listMyContracts(group: ContractListGroup.active, page: 1))
+        .thenAnswer((_) => nextPage.future);
+    answer(0, const Err(ContractFailure.network));
+    final cubit = build()..emit(readyWith([first], isLast: false));
+
+    unawaited(cubit.loadMore());
+    await cubit.load();
+    nextPage.complete(Ok(pageOf([second])));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(cubit.state.isLoadingMore, isFalse);
+    expect(cubit.state.items, [first]);
+    expect(cubit.state.actionFailure, ContractFailure.network);
+    await cubit.close();
+  });
+
+  test('no next page is asked while the list reloads', () async {
+    final refreshed = Completer<PageResult>();
+    when(() => listMyContracts(group: ContractListGroup.active, page: 0))
+        .thenAnswer((_) => refreshed.future);
+    final cubit = build()..emit(readyWith([first], isLast: false, nextPage: 2));
+
+    final reload = cubit.load();
+    await cubit.loadMore();
+    refreshed.complete(Ok(pageOf([second], isLast: false)));
+    await reload;
+
+    verifyNever(
+      () => listMyContracts(group: ContractListGroup.active, page: 2),
+    );
+    expect(cubit.state, readyWith([second], isLast: false));
+    await cubit.close();
+  });
+
+  blocTest<ContractGroupCubit, ContractGroupState>(
+    'searching again after a failed search asks again',
+    setUp: () => answer(0, Ok(pageOf([second])), query: 'maria'),
+    build: build,
+    seed: () => const ContractGroupState(
+      status: ContractGroupStatus.loadFailed,
+      query: 'maria',
+    ),
+    act: (cubit) async {
+      cubit.search('maria');
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+    },
+    expect: () => [
+      const ContractGroupState(query: 'maria'),
+      readyWith([second], query: 'maria'),
     ],
   );
 
@@ -160,6 +224,22 @@ void main() {
     seed: () => readyWith([first]),
     act: (cubit) => cubit.load(),
     expect: () => [
+      readyWith([first]).copyWith(actionFailure: ContractFailure.network),
+    ],
+  );
+
+  blocTest<ContractGroupCubit, ContractGroupState>(
+    'a refresh that fails again warns again',
+    setUp: () => answer(0, const Err(ContractFailure.network)),
+    build: build,
+    seed: () => readyWith([first]),
+    act: (cubit) async {
+      await cubit.load();
+      await cubit.load();
+    },
+    expect: () => [
+      readyWith([first]).copyWith(actionFailure: ContractFailure.network),
+      readyWith([first]),
       readyWith([first]).copyWith(actionFailure: ContractFailure.network),
     ],
   );

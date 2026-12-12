@@ -14,6 +14,7 @@ class ContractGroupState extends Equatable {
     this.nextPage = 0,
     this.query = '',
     this.isLoadingMore = false,
+    this.loadMoreFailed = false,
     this.actionFailure,
   });
 
@@ -31,16 +32,24 @@ class ContractGroupState extends Equatable {
 
   final bool isLoadingMore;
 
+  // Set when a next page fails, so scrolling stops asking for it again until
+  // the list is reloaded.
+  final bool loadMoreFailed;
+
   final ContractFailure? actionFailure;
 
   bool get canLoadMore =>
-      status == ContractGroupStatus.ready && !isLast && !isLoadingMore;
+      status == ContractGroupStatus.ready &&
+      !isLast &&
+      !isLoadingMore &&
+      !loadMoreFailed;
 
   ContractGroupState copyWith({
     List<ContractListItem>? items,
     bool? isLast,
     int? nextPage,
     bool? isLoadingMore,
+    bool? loadMoreFailed,
     ContractFailure? actionFailure,
   }) {
     return ContractGroupState(
@@ -51,6 +60,7 @@ class ContractGroupState extends Equatable {
       nextPage: nextPage ?? this.nextPage,
       query: query,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      loadMoreFailed: loadMoreFailed ?? this.loadMoreFailed,
       actionFailure: actionFailure,
     );
   }
@@ -64,6 +74,7 @@ class ContractGroupState extends Equatable {
     nextPage,
     query,
     isLoadingMore,
+    loadMoreFailed,
     actionFailure,
   ];
 }

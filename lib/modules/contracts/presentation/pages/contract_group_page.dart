@@ -118,7 +118,7 @@ class ContractGroupBody extends StatelessWidget {
       ContractGroupStatus.loading => const ContractListSkeleton(),
       ContractGroupStatus.loadFailed => VanepErrorView(
         message: l10n.contractListLoadError,
-        retryLabel: l10n.clientProposalsRetry,
+        retryLabel: l10n.contractRetry,
         onRetry: context.read<ContractGroupCubit>().load,
       ),
       ContractGroupStatus.ready when state.items.isEmpty => VanepEmptyMessage(
