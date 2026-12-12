@@ -2415,5 +2415,21 @@
   "contractBlockedViewContract": "Ver contrato",
   "contractBlockedViewPersonalData": "Ver dados pessoais",
   "contractBlockedSupport": "Suporte Vanep",
-  "contractBlockedRefreshStatus": "Atualizar status"
+  "contractBlockedRefreshStatus": "Atualizar status",
+  "contractListSign": "Assinar",
+  "contractListWaiting": "Aguardando",
+  "contractListActive": "Ativo",
+  "contractListSuspended": "Suspenso",
+  "contractListSubtitleWithDeadline": "{subtitle} · faltam {hoursLeft}",
+  "contractListDeadline": "Faltam {hoursLeft}",
+  "contractListPendingTitle": "Pendentes",
+  "contractListActiveTitle": "Ativos",
+  "contractListClosedTitle": "Encerrados",
+  "contractListActiveTotal": "{count, plural, =1{1 contrato ativo} other{{count} contratos ativos}}",
+  "contractListSearchHint": "Buscar responsável",
+  "contractListPendingEmpty": "Nenhum contrato pendente",
+  "contractListActiveEmpty": "Nenhum contrato ativo",
+  "contractListClosedEmpty": "Nenhum contrato encerrado",
+  "contractListSearchEmpty": "Nenhum responsável encontrado",
+  "contractListLoadError": "Não foi possível carregar os contratos."
 }

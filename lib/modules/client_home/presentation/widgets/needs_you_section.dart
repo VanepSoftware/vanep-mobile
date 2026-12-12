@@ -5,6 +5,7 @@ import 'package:vanep_mobile/core/formatters/installments_formatter.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/domain/calendar_days.dart';
 import 'package:vanep_mobile/core/formatters/money_formatter.dart';
+import 'package:vanep_mobile/core/ui/vanep_status_text.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_expiry_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_installment_price.dart';
@@ -119,7 +120,7 @@ class ContractToSignCard extends StatelessWidget {
                   ],
                 ),
               ),
-              HomeBadgeText(
+              VanepStatusText(
                 text: signatureDeadlineLabel(l10n, item.signBy, now),
               ),
             ],
@@ -355,7 +356,7 @@ class NeedsYouRow extends StatelessWidget {
           item.driverName,
           formatMoney(l10n, item.monthlyFeeCents),
         ),
-        trailing: HomeBadgeText(
+        trailing: VanepStatusText(
           text: signatureDeadlineLabel(l10n, item.signBy, now),
         ),
         onTap: () =>
@@ -445,7 +446,7 @@ class PaymentRow extends StatelessWidget {
           : amount,
       trailing: confirmingDriver != null
           ? null
-          : HomeBadgeText(
+          : VanepStatusText(
               text: daysLeft < 0
                   ? l10n.clientHomeOverdue
                   : l10n.clientHomeDueIn(daysLeft),

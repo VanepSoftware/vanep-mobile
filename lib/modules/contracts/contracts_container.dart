@@ -17,8 +17,10 @@ import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contracts_of
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_signature_link.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/list_my_contracts.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/refuse_contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_group_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
@@ -62,6 +64,12 @@ void registerContractsDependencies(GetIt getIt) {
     )
     ..registerFactory<DownloadSignedContractDocument>(
       () => DownloadSignedContractDocument(getIt<ContractRepository>()),
+    )
+    ..registerFactoryParam<ContractGroupCubit, ContractListGroup, void>(
+      (group, _) => ContractGroupCubit(
+        listMyContracts: getIt<ListMyContracts>(),
+        group: group,
+      ),
     )
     ..registerFactoryParam<ContractDetailCubit, String, bool?>(
       (contractToken, canRequestSignatureLink) => ContractDetailCubit(

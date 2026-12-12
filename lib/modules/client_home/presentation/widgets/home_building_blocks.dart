@@ -183,21 +183,3 @@ class HomeRowsCard extends StatelessWidget {
     );
   }
 }
-
-class HomeBadgeText extends StatelessWidget {
-  const HomeBadgeText({required this.text, this.color, super.key});
-
-  final String text;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: context.typography.cardSubtitle.copyWith(
-        color: color ?? context.palette.warning,
-        fontWeight: FontWeight.w700,
-      ),
-    );
-  }
-}

@@ -7,11 +7,13 @@ class VanepSearchField extends StatefulWidget {
   const VanepSearchField({
     required this.hintText,
     required this.onChanged,
+    this.maxLength,
     super.key,
   });
 
   final String hintText;
   final ValueChanged<String> onChanged;
+  final int? maxLength;
 
   @override
   State<VanepSearchField> createState() => VanepSearchFieldState();
@@ -38,10 +40,12 @@ class VanepSearchFieldState extends State<VanepSearchField> {
     return TextField(
       controller: controller,
       onChanged: widget.onChanged,
+      maxLength: widget.maxLength,
       textInputAction: TextInputAction.search,
       style: typography.fieldValue,
       decoration: InputDecoration(
         hintText: widget.hintText,
+        counterText: '',
         hintStyle: typography.fieldValue.copyWith(color: palette.textMuted),
         prefixIcon: Icon(Icons.search_rounded, color: palette.textSecondary),
         filled: true,

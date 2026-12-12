@@ -73,8 +73,8 @@ Notas sobre as regras:
 
 ## 3. Fase 3 — Linha de contrato e tela de grupo (`feat/VAN-63-m3-contract-group-page`)
 
-- [ ] 3.1 Criar a branch a partir da `feat/VAN-63-m2-contract-list-data`
-- [ ] 3.2 Testes primeiro para `contractListRowViewOf` (D5), cobrindo cada cenário do spec `contract-list-row`:
+- [x] 3.1 Criar a branch a partir da `feat/VAN-63-m2-contract-list-data`
+- [x] 3.2 Testes primeiro para `contractListRowViewOf` (D5), cobrindo cada cenário do spec `contract-list-row`:
   - título e subtítulo por papel, com nomes juntados e sem alunos;
   - "Assinar" na vez de quem vê, sem prazo;
   - "Aguardando" para `NOT_SENT`, `SEND_FAILED`, `FINISHING`, vez da outra parte e `signature` nulo;
@@ -82,7 +82,7 @@ Notas sobre as regras:
   - encerrado neutro e sem rótulo.
 
   Depois implementá-lo em `contracts/presentation/formatters/`
-- [ ] 3.3 Adicionar os textos em `app_pt.arb` e `app_en.arb`:
+- [x] 3.3 Adicionar os textos em `app_pt.arb` e `app_en.arb`:
   - rótulos "Assinar", "Aguardando", "Ativo" e "Suspenso";
   - títulos dos grupos;
   - "{n} contratos ativos" no plural;
@@ -90,8 +90,8 @@ Notas sobre as regras:
   - vazios por grupo e busca sem resultado.
 
   Rodar `fvm flutter gen-l10n`
-- [ ] 3.4 Widget `ContractListRow`, com avatar com inicial, título, subtítulo, rótulo e chevron, só com tokens do design system (R10a/R10b). Teste de widget que confere os textos de uma linha "Assinar" e de uma encerrada
-- [ ] 3.5 Testes primeiro (`bloc_test`) para o `ContractGroupCubit` (D6):
+- [x] 3.4 Widget `ContractListRow`, com avatar com inicial, título, subtítulo, rótulo e chevron, só com tokens do design system (R10a/R10b). Teste de widget que confere os textos de uma linha "Assinar" e de uma encerrada
+- [x] 3.5 Testes primeiro (`bloc_test`) para o `ContractGroupCubit` (D6):
   - primeira carga, vazio e erro;
   - `loadMore` com `last`, sem pedido duplo e falha que mantém os itens;
   - `refresh` mantendo a busca;
@@ -100,7 +100,7 @@ Notas sobre as regras:
   - busca limpa volta à lista sem `q`.
 
   Depois implementar
-- [ ] 3.6 `ContractGroupPage`:
+- [x] 3.6 `ContractGroupPage`:
   - cabeçalho do grupo;
   - total "{n} contratos ativos" em "Ativos";
   - campo de busca só em "Ativos" do motorista;
@@ -109,7 +109,7 @@ Notas sobre as regras:
   - toque que abre `openContract` com o papel e recarrega ao voltar (D7).
 
   Adicionar a rota `openContractGroup` em `app.dart` e o `registerFactoryParam` do cubit. Testes de widget cobrem a busca visível só em "Ativos" do motorista e o vazio
-- [ ] 3.7 Rodar `make lint` e `make test`; parar para revisão (R27a). Nesta fase a tela de grupo só é testada no aparelho pela fase 4
+- [x] 3.7 Rodar `make lint` e `make test`; parar para revisão (R27a). Nesta fase a tela de grupo só é testada no aparelho pela fase 4
 
 ## 4. Fase 4 — Segmento "Contratos" do motorista (`feat/VAN-63-m4-driver-contracts-segment`)
 
