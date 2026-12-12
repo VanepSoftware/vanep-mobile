@@ -51,9 +51,9 @@ Notas sobre as regras:
 
 ## 2. Fase 2 — Dados das listas (`feat/VAN-63-m2-contract-list-data`)
 
-- [ ] 2.1 Criar a branch a partir da `feat/VAN-63-m1-contract-list-domain`
-- [ ] 2.2 Testes primeiro para o `Environment`: `myContractsEndpoint` termina em `/api/contracts/me`, e `myContractCountsEndpoint` em `/api/contracts/me/counts`; depois implementar
-- [ ] 2.3 Testes primeiro para `ContractListItemDto.fromJson`, com fixtures de JSON do back:
+- [x] 2.1 Criar a branch a partir da `feat/VAN-63-m1-contract-list-domain`
+- [x] 2.2 Testes primeiro para o `Environment`: `myContractsEndpoint` termina em `/api/contracts/me`, e `myContractCountsEndpoint` em `/api/contracts/me/counts`; depois implementar
+- [x] 2.3 Testes primeiro para `ContractListItemDto.fromJson`, com fixtures de JSON do back:
   - item com `signature` e sem `signature`;
   - `dependentNames` vazio;
   - `closedAt` em `CLOSED`;
@@ -61,15 +61,15 @@ Notas sobre as regras:
   - `cancelReason` lido.
 
   Depois implementar o DTO (R04) e rodar `dart run build_runner build --delete-conflicting-outputs` (R15)
-- [ ] 2.4 Testes primeiro para o datasource com `Dio` falso:
+- [x] 2.4 Testes primeiro para o datasource com `Dio` falso:
   - a query leva `group`, `page`, `size=20` e `q` só quando não está vazio;
   - lê `content`, `last` e `totalElements`;
   - descarta o item com status de contrato desconhecido;
   - lê `{pending, active, closed}`.
 
   Depois implementar `findMyContracts` e `countMyContracts` no `ContractRemoteDataSource`
-- [ ] 2.5 Testes primeiro para o `ContractRepositoryImpl`: sucesso, sem conexão → `network`, 403 → `forbidden` e resto → `unexpected`; depois implementar e registrar os use cases novos no `contracts_container.dart`
-- [ ] 2.6 Rodar `make lint` e `make test`; parar para revisão (R27a), conferindo com o back local que as duas rotas respondem como os fixtures
+- [x] 2.5 Testes primeiro para o `ContractRepositoryImpl`: sucesso, sem conexão → `network`, 403 → `forbidden` e resto → `unexpected`; depois implementar e registrar os use cases novos no `contracts_container.dart`
+- [x] 2.6 Rodar `make lint` e `make test`; parar para revisão (R27a), conferindo com o back local que as duas rotas respondem como os fixtures
 
 ## 3. Fase 3 — Linha de contrato e tela de grupo (`feat/VAN-63-m3-contract-group-page`)
 

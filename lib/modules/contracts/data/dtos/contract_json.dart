@@ -12,6 +12,27 @@ export 'package:vanep_mobile/core/data/json_readers.dart';
 
 ContractStatus? readContractStatus(Object? raw) => ContractStatus.fromApi(raw);
 
+ContractStatus readKnownContractStatus(Object? raw) =>
+    requireRead(ContractStatus.fromApi(raw), 'contract status', raw);
+
+const signatureFieldOfListKey = {
+  'signatureStatus': 'status',
+  'signatureDeadlineAt': 'deadlineAt',
+  'signatureCancelReason': 'cancelReason',
+};
+
+// The list sends the signature as a nested block that is null when the
+// contract has no document yet.
+Object? readSignatureField(Map<dynamic, dynamic> json, String key) {
+  final signature = json['signature'];
+  return signature is Map ? signature[signatureFieldOfListKey[key]] : null;
+}
+
+List<String> readTexts(Object? raw) {
+  final entries = raw is List ? raw : const <Object?>[];
+  return [for (final entry in entries) readText(entry)];
+}
+
 SignatureStatus? readSignatureStatus(Object? raw) =>
     SignatureStatus.fromApi(raw);
 

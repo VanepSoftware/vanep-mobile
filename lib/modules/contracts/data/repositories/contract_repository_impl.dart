@@ -87,20 +87,21 @@ class ContractRepositoryImpl implements ContractRepository {
     );
   }
 
-  // TODO(VAN-63): stub so phase 1 compiles alone; phase 2 reads
-  // GET /api/contracts/me through the datasource.
   @override
   Future<Result<ContractFailure, ContractListPage>> findMyContracts({
     required ContractListGroup group,
     required int page,
     String? query,
-  }) async => const Err(ContractFailure.unexpected);
+  }) {
+    return guardContractCall(
+      () => remote.findMyContracts(group: group, page: page, query: query),
+    );
+  }
 
-  // TODO(VAN-63): stub so phase 1 compiles alone; phase 2 reads
-  // GET /api/contracts/me/counts through the datasource.
   @override
-  Future<Result<ContractFailure, ContractListCounts>>
-  countMyContracts() async => const Err(ContractFailure.unexpected);
+  Future<Result<ContractFailure, ContractListCounts>> countMyContracts() {
+    return guardContractCall(remote.countMyContracts);
+  }
 }
 
 Future<Result<ContractFailure, T>> guardContractCall<T>(

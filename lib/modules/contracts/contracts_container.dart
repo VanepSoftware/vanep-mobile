@@ -8,12 +8,14 @@ import 'package:vanep_mobile/modules/contracts/data/datasources/contract_documen
 import 'package:vanep_mobile/modules/contracts/data/datasources/contract_remote_datasource.dart';
 import 'package:vanep_mobile/modules/contracts/data/repositories/contract_repository_impl.dart';
 import 'package:vanep_mobile/modules/contracts/domain/repositories/contract_repository.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/count_my_contracts.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/download_contract_document.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/download_signed_contract_document.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contracts_of_link.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_signature_link.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/list_my_contracts.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/refuse_contract.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
@@ -45,6 +47,12 @@ void registerContractsDependencies(GetIt getIt) {
     )
     ..registerFactory<FindContractsOfLink>(
       () => FindContractsOfLink(getIt<ContractRepository>()),
+    )
+    ..registerFactory<ListMyContracts>(
+      () => ListMyContracts(getIt<ContractRepository>()),
+    )
+    ..registerFactory<CountMyContracts>(
+      () => CountMyContracts(getIt<ContractRepository>()),
     )
     ..registerFactory<FindSignatureLink>(
       () => FindSignatureLink(getIt<ContractRepository>()),
