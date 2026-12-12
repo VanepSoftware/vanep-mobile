@@ -1,9 +1,21 @@
 name: CD — teste interno (Google Play)
 
+# O push da main só recebe merge de PR (ruleset) com a branch atualizada: o código
+# já passou pela CI no PR. Commits que não mudam o app (docs, testes, configs do
+# GitHub) não geram build; mudanças neste arquivo geram, para o próprio CD ser
+# exercitado. "[skip ci]" na mensagem do commit é respeitado pelo GitHub.
 on:
   push:
     branches:
       - main
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "!docs/**"
+      - "!openspec/**"
+      - "!test/**"
+      - "!.github/**"
+      - ".github/workflows/cd-internal.yml"
   workflow_dispatch:
     inputs:
       tracks:
@@ -22,33 +34,8 @@ permissions:
   contents: read
 
 jobs:
-  changes:
-    name: Detecta mudanças de código
-    if: ${{ github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip ci]') }}
-    runs-on: ubuntu-slim
-    outputs:
-      code: ${{ steps.filter.outputs.code }}
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Filtra caminhos
-        id: filter
-        uses: dorny/paths-filter@v4
-        with:
-          # Mesma regra do ci.yml: commits só de docs não publicam.
-          predicate-quantifier: "some-with-excludes"
-          filters: |
-            code:
-              - '**'
-              - '!**/*.md'
-              - '!docs/**'
-              - '!openspec/**'
-
   deploy:
     name: Publica no Google Play (interno / fechado)
-    needs: changes
-    # No push, respeita o filtro de caminhos; no dispatch, o filtro não se aplica.
-    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || (needs.changes.result == 'success' && needs.changes.outputs.code == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Um deploy no Play por vez (internal e produção compartilham o grupo),
@@ -162,7 +149,7 @@ jobs:
 
   notify:
     name: Avisa no Slack
-    needs: [changes, deploy]
+    needs: [deploy]
     if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

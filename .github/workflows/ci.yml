@@ -1,14 +1,23 @@
 name: CI
 
+# Roda no PR. A main exige branch atualizada antes do merge (strict), então o
+# commit que chega na main tem exatamente o código que esta CI já testou: o push
+# da main dispara só o CD (cd-internal.yml), sem CI repetida.
+# Exceção: o PR do Dependabot que só mexe em dependências pula os testes; depois
+# do merge, esse bump (e só ele) roda a CI completa na main.
 on:
   pull_request:
   push:
     branches:
       - main
+    paths:
+      - pubspec.yaml
+      - pubspec.lock
+      - "ios/**/Package.resolved"
 
 concurrency:
-  group: ci-${{ github.head_ref || github.sha }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -18,108 +27,99 @@ jobs:
   changes:
     name: Detecta mudanças de código
     runs-on: ubuntu-slim
+    timeout-minutes: 5
     outputs:
-      code: ${{ steps.final.outputs.code }}
+      code: ${{ steps.filter.outputs.code }}
     steps:
-      - uses: actions/checkout@v7
-
+      # Sem checkout: a lista de arquivos vem da API do PR.
       - name: Filtra caminhos
         id: filter
-        uses: dorny/paths-filter@v4
-        with:
-          # 'some-with-excludes': o arquivo entra se casar com algum padrao positivo
-          # e com nenhum negado. Sem isso os '!' viram apenas mais uma clausula OR
-          # e o filtro casaria com praticamente tudo.
-          predicate-quantifier: "some-with-excludes"
-          list-files: json
-          filters: |
-            code:
-              - '**'
-              - '!**/*.md'
-              - '!docs/**'
-              - '!openspec/**'
-
-      # Bump do Dependabot que so mexe em workflows (Actions) ou Package.resolved do iOS nao tem codigo
-      # para testar. Bump de pacotes de dependencias continua rodando a CI completa.
-      - name: Ignora bump do Dependabot sem codigo
-        id: final
         env:
-          CODE: ${{ steps.filter.outputs.code }}
-          FILES: ${{ steps.filter.outputs.code_files }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           set -euo pipefail
-          code="$CODE"
-          if [ "$code" = "true" ] && [ "${PR_AUTHOR:-}" = "dependabot[bot]" ]; then
-            other="$(printf '%s' "$FILES" | jq -r '.[] | select((test("^\\.github/workflows/|^ios/.*Package\\.resolved$|^pubspec\\.(yaml|lock)$")) | not)')"
-            if [ -z "$other" ]; then code=false; fi
-          fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"
 
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            # O push já filtra os manifests. Só roda se o PR mergeado era do
+            # Dependabot, o único caso em que a CI do PR pulou os testes.
+            author="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].user.login // ""' 2>/dev/null)" || author="dependabot[bot]"
+            echo "Autor do PR mergeado: ${author:-(nenhum)}"
+            if [ "$author" = "dependabot[bot]" ]; then code=true; else code=false; fi
+            echo "code=$code" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # previous_filename entra junto: renomear lib/ para docs/ ainda conta como código.
+          files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)')"
+          echo "Arquivos alterados:"
+          echo "${files:-(nenhum)}"
+
+          ignore='(\.md$|^docs/|^openspec/)'
+          # Bump do Dependabot que só mexe em workflows, Package.resolved do iOS ou
+          # pubspec pula os testes aqui (o push da main cobre o bump de pacotes).
+          if [ "${PR_AUTHOR:-}" = "dependabot[bot]" ]; then
+            ignore='(\.md$|^docs/|^openspec/|^\.github/workflows/|^ios/.*Package\.resolved$|^pubspec\.(yaml|lock)$)'
+          fi
+          code_files="$(printf '%s\n' "$files" | grep -vE "$ignore" || true)"
+
+          if [ -n "$code_files" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Sem código para testar."
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Um job só, de propósito: cada job cobra no mínimo 1 minuto arredondado para
+  # cima e repete o setup (Flutter, pub get, build_runner). Dividir em lint +
+  # partes de teste deixava a CI mais rápida, mas mais cara.
   ci:
     needs: changes
+    # Pulado (PR sem código) conta como sucesso no check obrigatório "ci".
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
-      - name: Docs-only PR — skip
-        if: needs.changes.outputs.code != 'true'
-        run: echo "No code changes — skipping CI"
-
-      - if: needs.changes.outputs.code == 'true'
-        uses: actions/checkout@v7
-
-      - name: Install lcov
-        if: needs.changes.outputs.code == 'true'
-        run: sudo apt-get update && sudo apt-get install -y lcov
+      - uses: actions/checkout@v7
 
       - name: Read FVM config
         id: fvm
-        if: needs.changes.outputs.code == 'true'
         uses: kuhnroyal/flutter-fvm-config-action@v3
         with:
           path: .fvmrc
 
-      - if: needs.changes.outputs.code == 'true'
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ steps.fvm.outputs.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
       - name: Install dependencies
-        if: needs.changes.outputs.code == 'true'
         run: flutter pub get
 
       - name: Generate code (build_runner)
-        if: needs.changes.outputs.code == 'true'
         run: dart run build_runner build --delete-conflicting-outputs
 
       - name: Setup env
-        if: needs.changes.outputs.code == 'true'
         run: cp .env.example .env
 
       - name: Lint
-        if: needs.changes.outputs.code == 'true'
         run: flutter analyze --fatal-infos
 
+      # O flutter test compila cada arquivo de teste separadamente, e com ~500
+      # arquivos a compilação dominava o job (~9 min). Juntando tudo num arquivo
+      # gerado, compila uma vez só (veja scripts/ci-bundle-tests.sh).
       - name: Test with coverage
-        if: needs.changes.outputs.code == 'true'
-        run: flutter test --coverage
-
-      - name: Filter coverage
-        if: needs.changes.outputs.code == 'true'
         run: |
-          lcov --ignore-errors unused \
-            --remove coverage/lcov.info \
-            'lib/main.dart' \
-            'lib/**/generated/**' \
-            'lib/**/*.g.dart' \
-            'lib/**/*.freezed.dart' \
-            'lib/l10n/*.dart' \
-            -o coverage/lcov.info
+          bash scripts/ci-bundle-tests.sh
+          flutter test --coverage test/_ci_bundle_test.dart
 
+      # O exclude da action substitui o lcov --remove (sem instalar lcov via apt).
       - name: Check coverage >= 85%
-        if: needs.changes.outputs.code == 'true'
         uses: VeryGoodOpenSource/very_good_coverage@v3
         with:
-          path: ${{ github.workspace }}/coverage/lcov.info
+          path: coverage/lcov.info
           min_coverage: 85
+          exclude: "lib/main.dart lib/**/generated/** lib/**/*.g.dart lib/**/*.freezed.dart lib/l10n/*.dart"
