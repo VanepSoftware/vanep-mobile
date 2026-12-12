@@ -141,13 +141,7 @@ class ContractGroupBody extends StatelessWidget {
             ],
             onRowTapped: (row) => onOpenContract(row.token),
           ),
-          if (state.isLoadingMore)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: CircularProgressIndicator(color: context.palette.action),
-              ),
-            ),
+          if (state.isLoadingMore) const ContractLoadingMore(),
         ],
       ),
     };

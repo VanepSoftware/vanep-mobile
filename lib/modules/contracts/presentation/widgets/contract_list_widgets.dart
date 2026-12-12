@@ -112,3 +112,36 @@ class ContractListSkeleton extends StatelessWidget {
     );
   }
 }
+
+class ContractClosedCard extends StatelessWidget {
+  const ContractClosedCard({required this.onTap, super.key});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return VanepMenuCard(
+      items: [
+        VanepMenuItem(
+          icon: Icons.inventory_2_outlined,
+          label: AppLocalizations.of(context)!.contractListClosedTitle,
+          onTap: onTap,
+        ),
+      ],
+    );
+  }
+}
+
+class ContractLoadingMore extends StatelessWidget {
+  const ContractLoadingMore({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: CircularProgressIndicator(color: context.palette.action),
+      ),
+    );
+  }
+}

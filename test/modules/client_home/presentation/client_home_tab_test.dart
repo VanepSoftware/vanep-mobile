@@ -33,6 +33,7 @@ class HomeCallbacks {
   int addAddress = 0;
   int addDependent = 0;
   int proposals = 0;
+  int contracts = 0;
   int driverInvite = 0;
   final openedRequests = <String>[];
   final chats = <String>[];
@@ -51,6 +52,7 @@ Widget clientHomeHarness(ClientHomeCubit cubit, HomeCallbacks callbacks) {
           onAddAddressTapped: () => callbacks.addAddress++,
           onAddDependentTapped: () => callbacks.addDependent++,
           onProposalsTapped: () => callbacks.proposals++,
+          onContractsTapped: () => callbacks.contracts++,
           onDriverInviteTapped: () => callbacks.driverInvite++,
           onProposalTapped: (request) =>
               callbacks.openedRequests.add(request.token),
@@ -551,6 +553,21 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(callbacks.proposals, 1);
+      expect(find.byType(VanepComingSoonPage), findsNothing);
+    });
+
+    testWidgets('the contracts shortcut opens the contracts screen', (
+      tester,
+    ) async {
+      await pumpReady(
+        tester,
+        testClientHome(enabledShortcuts: {HomeShortcut.contracts}),
+      );
+
+      await tester.tap(find.text('Contratos'));
+      await tester.pumpAndSettle();
+
+      expect(callbacks.contracts, 1);
       expect(find.byType(VanepComingSoonPage), findsNothing);
     });
   });

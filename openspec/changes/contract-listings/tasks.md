@@ -137,15 +137,15 @@ Notas sobre as regras:
 
 ## 5. Fase 5 — Tela "Contratos" do responsável (`feat/VAN-63-m5-client-contracts-screen`)
 
-- [ ] 5.1 Criar a branch a partir da `feat/VAN-63-m4-driver-contracts-segment`
-- [ ] 5.2 Renomear o `DriverContractsOverviewCubit`, seu estado e os widgets do segmento para `ContractsOverview*` e passar o `ContractViewer` para a prévia (D6). O segmento do motorista passa `driver`. Os testes da fase 4 seguem valendo com os nomes novos
-- [ ] 5.3 `ClientContractsPage`:
+- [x] 5.1 Criar a branch a partir da `feat/VAN-63-m4-driver-contracts-segment`
+- [x] 5.2 Renomear o `DriverContractsOverviewCubit`, seu estado e os widgets do segmento para `ContractsOverview*` e passar o `ContractViewer` para a prévia (D6). O segmento do motorista passa `driver`. Os testes da fase 4 seguem valendo com os nomes novos
+- [x] 5.3 `ClientContractsPage`:
   - cabeçalho "Contratos";
   - `ContractsOverviewSection` com `viewer: client`: "Pendentes", "Ativos", "Ver todos" e card "Encerrados", que abrem `openContractGroup(group, client)`;
   - vazio, erro e puxar para atualizar;
   - recarga ao voltar.
 
   Rota `openClientContracts` em `app.dart`
-- [ ] 5.4 Ligar `HomeShortcut.contracts` no `client_home_tab.dart` a um callback `onContractsTapped`, que abre a tela, como o de propostas (D8). A regra de atalho aceso (`ResolveEnabledShortcuts`) não muda. Teste de widget: o toque em "Contratos" chama o callback e não abre mais "Em breve"
-- [ ] 5.5 Testes de widget da tela, com os cenários de `client-contracts-screen`: um pendente e um ativo; muitos ativos; só encerrados; recusou e voltou
-- [ ] 5.6 Rodar `make lint` e `make test`; parar para o teste no aparelho (R27a): atalho da Início, "Pendentes", "Ativos", "Ver todos", "Encerrados" e recusar a partir da lista com a lista atualizada
+- [x] 5.4 Ligar `HomeShortcut.contracts` no `client_home_tab.dart` a um callback `onContractsTapped`, que abre a tela, como o de propostas (D8). A regra de atalho aceso (`ResolveEnabledShortcuts`) não muda. Teste de widget: o toque em "Contratos" chama o callback e não abre mais "Em breve"
+- [x] 5.5 Testes de widget da tela, com os cenários de `client-contracts-screen`: um pendente e um ativo; muitos ativos; só encerrados; recusou e voltou
+- [x] 5.6 Rodar `make lint` e `make test`; parar para o teste no aparelho (R27a): atalho da Início, "Pendentes", "Ativos", "Ver todos", "Encerrados" e recusar a partir da lista com a lista atualizada

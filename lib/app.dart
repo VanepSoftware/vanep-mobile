@@ -54,6 +54,7 @@ import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/client_contracts_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
@@ -65,6 +66,7 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signi
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/client_contracts_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_group_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
@@ -346,6 +348,7 @@ class AuthGate extends StatelessWidget {
                       viewerSide: ConversationParticipant.client,
                     ),
                 openClientProposals: openClientProposals,
+                openClientContracts: openClientContracts,
                 openFamilyInvite: openFamilyInvite,
                 openProposalDetail: openProposalDetail,
                 openNegotiationChat: openClientNegotiationChat,
@@ -671,6 +674,23 @@ AcceptedDocumentStep acceptedDocumentStepOf(ContractDetailState state) {
       ContractDocumentView.unavailable => AcceptedDocumentStep.unavailable,
     },
   };
+}
+
+Future<void> openClientContracts(BuildContext context) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/client/contracts'),
+      builder: (_) => BlocProvider<ClientContractsCubit>(
+        create: (_) => getIt<ClientContractsCubit>()..load(),
+        child: ClientContractsPage(
+          onOpenContract: (token) => openContract(context, token),
+          onOpenGroup: (group) =>
+              openContractGroup(context, group, viewer: ContractViewer.client),
+        ),
+      ),
+    ),
+  );
 }
 
 Future<void> openContractGroup(

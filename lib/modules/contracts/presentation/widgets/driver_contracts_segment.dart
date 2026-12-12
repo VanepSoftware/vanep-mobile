@@ -5,7 +5,6 @@ import 'package:vanep_mobile/core/ui/vanep_empty_message.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_link_button.dart';
-import 'package:vanep_mobile/core/ui/vanep_menu_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_section.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_list_item.dart';
@@ -115,14 +114,8 @@ class DriverContractsOverview extends StatelessWidget {
               onSeeAll: () => onOpenGroup(group),
             ),
         if (counts.closed > 0)
-          VanepMenuCard(
-            items: [
-              VanepMenuItem(
-                icon: Icons.inventory_2_outlined,
-                label: l10n.contractListClosedTitle,
-                onTap: () => onOpenGroup(ContractListGroup.closed),
-              ),
-            ],
+          ContractClosedCard(
+            onTap: () => onOpenGroup(ContractListGroup.closed),
           ),
       ],
     );

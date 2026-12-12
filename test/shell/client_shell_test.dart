@@ -59,9 +59,8 @@ class MockPlaceAutocompleteDataSource extends Mock
 
 PlaceAutocompleteController buildAutocomplete() {
   final datasource = MockPlaceAutocompleteDataSource();
-  when(
-    () => datasource.findSuggestions(any(), any()),
-  ).thenAnswer((_) async => const Ok([]));
+  when(() => datasource.findSuggestions(any(), any()))
+      .thenAnswer((_) async => const Ok([]));
   return PlaceAutocompleteController(datasource: datasource);
 }
 
@@ -81,6 +80,7 @@ Widget _harness(
   PushNavigationCubit? pushNavigationCubit,
   Future<void> Function(BuildContext, ChatPushTarget)? openPushChat,
   Future<void> Function(BuildContext)? openClientProposals,
+  Future<void> Function(BuildContext)? openClientContracts,
 }) {
   return MaterialApp(
     localizationsDelegates: const [
@@ -110,6 +110,7 @@ Widget _harness(
         openDriverSearch: openDriverSearch ?? (_) async {},
         openConversationChat: openConversationChat ?? (_, _) async {},
         openClientProposals: openClientProposals ?? (_) async {},
+        openClientContracts: openClientContracts ?? (_) async {},
         openFamilyInvite: (_) async {},
         openProposalDetail: (_, _) async {},
         openNegotiationChat: (_, _) async {},

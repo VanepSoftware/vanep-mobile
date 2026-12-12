@@ -4832,5 +4832,7 @@
   "@contractListSeeAllPending": {"placeholders": {"count": {"type": "int"}}},
   "contractListSeeAllActive": "See all {count} active",
   "@contractListSeeAllActive": {"placeholders": {"count": {"type": "int"}}},
-  "contractListEmpty": "No contracts yet"
+  "contractListEmpty": "No contracts yet",
+  "contractListTitle": "Contracts",
+  "contractListInProgressTitle": "In progress"
 }
