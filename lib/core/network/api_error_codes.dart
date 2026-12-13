@@ -127,6 +127,7 @@ abstract final class ApiErrorCodes {
   static const dependentFieldNull = 'dependent.field.null';
   static const dependentSchoolTokenBlank = 'dependent.school_token.blank';
   static const dependentClientTokenRequired = 'dependent.client_token.required';
+  static const dependentGuardianNotFound = 'dependent_guardian.not_found';
   static const addressNotFound = 'address.not_found';
   static const addressAlreadyOwned = 'address.already_owned';
   static const clientNotFound = 'client.not_found';
