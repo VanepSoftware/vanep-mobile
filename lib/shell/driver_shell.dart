@@ -156,25 +156,22 @@ class DriverShellState extends State<DriverShell> {
     BuildContext context,
     PushNavigationTarget target,
   ) async {
+    // Every target opens from the shell's root, so a link to the chat that is
+    // already open does not stack it again.
+    Navigator.of(context).popUntil((route) => route.isFirst);
     switch (target) {
       case ChatPushTarget():
         await widget.openPushChat(context, target);
       case ProposalPushTarget() ||
           ContractPushTarget() ||
           ServiceRequestPushTarget():
-        showShellTab(context, driverShellProposalsTabIndex);
+        selectShellTab(driverShellProposalsTabIndex);
       case DriverStatusPushTarget() ||
           DriverDocumentsPushTarget() ||
           FamilyInvitePushTarget() ||
-          AssistantInvitePushTarget() ||
           HomePushTarget():
-        showShellTab(context, driverShellHomeTabIndex);
+        selectShellTab(driverShellHomeTabIndex);
     }
-  }
-
-  void showShellTab(BuildContext context, int index) {
-    Navigator.of(context).popUntil((route) => route.isFirst);
-    selectShellTab(index);
   }
 
   ShellDriverHomeNavigation linkedHomeNavigation(BuildContext context) =>

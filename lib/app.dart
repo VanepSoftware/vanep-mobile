@@ -1093,16 +1093,41 @@ Future<void> openConversationChat(
   );
 }
 
+/// A chat opened by an App Link has no counterpart name (only the push sends
+/// it): the name then comes from the user's conversations.
 Future<void> openPushChatTarget(
   BuildContext context,
   ChatPushTarget target, {
   required ConversationParticipant viewerSide,
-}) {
-  return openConversationChat(
+}) async {
+  final conversation = target.counterpartName.isEmpty
+      ? await findMyConversation(
+          getIt<ListMyConversations>(),
+          target.conversationToken,
+        )
+      : null;
+  if (!context.mounted) return;
+  await openConversationChat(
     context,
     conversationToken: target.conversationToken,
-    counterpartName: target.counterpartName,
+    counterpartName: conversation == null
+        ? target.counterpartName
+        : conversationCounterpartName(conversation, viewerSide),
     viewerSide: viewerSide,
+    driverToken: conversation?.driverToken,
+  );
+}
+
+Future<Conversation?> findMyConversation(
+  ListMyConversations listMyConversations,
+  String conversationToken,
+) async {
+  final result = await listMyConversations();
+  return result.fold(
+    (_) => null,
+    (conversations) => conversations
+        .where((conversation) => conversation.token == conversationToken)
+        .firstOrNull,
   );
 }
 

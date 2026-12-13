@@ -25,6 +25,7 @@ void main() {
     WidgetTester tester, {
     required List<AppNotification> items,
     double textScale = 1,
+    ValueChanged<AppNotification>? onOpen,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(375, 800);
@@ -36,11 +37,12 @@ void main() {
       NotificationsState(status: NotificationsStatus.loaded, items: items),
     );
     when(cubit.markAllRead).thenAnswer((_) async {});
+    when(() => cubit.markRead(any())).thenAnswer((_) async {});
     await tester.pumpWidget(
       localizedHarness(
         BlocProvider<NotificationsCubit>.value(
           value: cubit,
-          child: const NotificationsPage(),
+          child: NotificationsPage(onOpen: onOpen),
         ),
       ),
     );
@@ -74,6 +76,18 @@ void main() {
     await tester.tap(find.text('Marcar todas como lidas'));
 
     verify(cubit.markAllRead).called(1);
+  });
+
+  testWidgets('tapping a notification marks it read and opens it', (
+    tester,
+  ) async {
+    final opened = <AppNotification>[];
+    await pump(tester, items: [unreadNotification], onOpen: opened.add);
+
+    await tester.tap(find.text('Nova proposta'));
+
+    verify(() => cubit.markRead('n1')).called(1);
+    expect(opened, [unreadNotification]);
   });
 
   testWidgets('there is no action without unread items', (tester) async {

@@ -19,6 +19,8 @@ import 'package:vanep_mobile/modules/assistant/presentation/widgets/assistant_va
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_cubit.dart';
 import 'package:vanep_mobile/modules/profile/presentation/cubit/profile_summary_cubit.dart';
+import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
+import 'package:vanep_mobile/modules/push_notifications/presentation/cubit/push_navigation_cubit.dart';
 import 'package:vanep_mobile/shell/assistant_shell.dart';
 
 import 'package:vanep_mobile/modules/assistant/presentation/pages/assistant_home_tab.dart';
@@ -68,6 +70,7 @@ Widget buildTestHarness({
   required AuthCubit authCubit,
   required ProfileSummaryCubit profileSummaryCubit,
   AssistantStudentsCubit? studentsCubit,
+  PushNavigationCubit? pushNavigationCubit,
 }) {
   return MaterialApp(
     localizationsDelegates: const [
@@ -85,6 +88,9 @@ Widget buildTestHarness({
         BlocProvider<ProfileSummaryCubit>.value(value: profileSummaryCubit),
         BlocProvider<AssistantStudentsCubit>.value(
           value: studentsCubit ?? idleStudentsCubit(),
+        ),
+        BlocProvider<PushNavigationCubit>.value(
+          value: pushNavigationCubit ?? PushNavigationCubit(),
         ),
       ],
       child: const AssistantShell(
@@ -324,5 +330,39 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Lucas Assistente'), findsOneWidget);
+  });
+
+  // Without a listener here, a link opened as an assistant stayed pending and
+  // fired later, in whatever account signed in next on the same device.
+  testWidgets('a link or push opens the home and is consumed', (tester) async {
+    whenListen(
+      vanSelectorCubit,
+      const Stream<AssistantVanSelectorState>.empty(),
+      initialState: const AssistantVanSelectorState(
+        vans: [tVan1],
+        selectedVan: tVan1,
+      ),
+    );
+    final pushNavigationCubit = PushNavigationCubit();
+    addTearDown(pushNavigationCubit.close);
+    await tester.pumpWidget(
+      buildTestHarness(
+        vanSelectorCubit: vanSelectorCubit,
+        authCubit: authCubit,
+        profileSummaryCubit: profileSummaryCubit,
+        pushNavigationCubit: pushNavigationCubit,
+      ),
+    );
+    await tester.tap(find.bySemanticsLabel('Vans'));
+    await tester.pump();
+
+    pushNavigationCubit.openTarget(const HomePushTarget());
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<VanepBottomNav>(find.byType(VanepBottomNav)).currentIndex,
+      assistantHomeTabIndex,
+    );
+    expect(pushNavigationCubit.state, isNull);
   });
 }

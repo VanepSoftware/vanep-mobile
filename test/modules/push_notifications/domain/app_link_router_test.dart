@@ -9,15 +9,12 @@ import '../push_notifications_fixtures.dart';
 void main() {
   late StreamController<Uri> links;
   late List<PushNavigationTarget> openedTargets;
-  late Uri? initialLink;
   late AppLinkRouter router;
 
   setUp(() {
     links = StreamController<Uri>.broadcast();
     openedTargets = [];
-    initialLink = null;
     router = AppLinkRouter(
-      readInitialLink: () async => initialLink,
       links: links.stream,
       resolveTarget: deeplinkTargetResolver.targetFromUri,
       openTarget: openedTargets.add,
@@ -29,16 +26,18 @@ void main() {
     await links.close();
   });
 
-  test('opens the link that launched the app', () async {
-    initialLink = deeplinkUri('/deeplink/propostas/prop-1');
+  // app_links 6.x sends the link that launched the app through the stream.
+  test('opens the link that launched the app only once', () async {
+    router.start();
 
-    await router.start();
+    links.add(deeplinkUri('/deeplink/propostas/prop-1'));
+    await pumpEventQueue();
 
     expect(openedTargets, [const ProposalPushTarget(proposalToken: 'prop-1')]);
   });
 
   test('opens a link received while the app is running', () async {
-    await router.start();
+    router.start();
 
     links.add(deeplinkUri('/deeplink/convite/ABC123'));
     await pumpEventQueue();
@@ -47,17 +46,18 @@ void main() {
   });
 
   test('ignores links it cannot resolve', () async {
-    initialLink = Uri.parse('https://evil.com/deeplink/home');
+    router.start();
 
-    await router.start();
-    links.add(deeplinkUri('/termos'));
+    links
+      ..add(Uri.parse('https://evil.com/deeplink/home'))
+      ..add(deeplinkUri('/termos'));
     await pumpEventQueue();
 
     expect(openedTargets, isEmpty);
   });
 
   test('stops listening after stop', () async {
-    await router.start();
+    router.start();
     await router.stop();
 
     links.add(deeplinkUri('/deeplink/home'));

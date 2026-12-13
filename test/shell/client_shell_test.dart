@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -59,9 +61,8 @@ class MockPlaceAutocompleteDataSource extends Mock
 
 PlaceAutocompleteController buildAutocomplete() {
   final datasource = MockPlaceAutocompleteDataSource();
-  when(
-    () => datasource.findSuggestions(any(), any()),
-  ).thenAnswer((_) async => const Ok([]));
+  when(() => datasource.findSuggestions(any(), any()))
+      .thenAnswer((_) async => const Ok([]));
   return PlaceAutocompleteController(datasource: datasource);
 }
 
@@ -81,6 +82,7 @@ Widget _harness(
   PushNavigationCubit? pushNavigationCubit,
   Future<void> Function(BuildContext, ChatPushTarget)? openPushChat,
   Future<void> Function(BuildContext)? openClientProposals,
+  Future<void> Function(BuildContext)? openFamilyInvite,
 }) {
   return MaterialApp(
     localizationsDelegates: const [
@@ -110,7 +112,7 @@ Widget _harness(
         openDriverSearch: openDriverSearch ?? (_) async {},
         openConversationChat: openConversationChat ?? (_, _) async {},
         openClientProposals: openClientProposals ?? (_) async {},
-        openFamilyInvite: (_) async {},
+        openFamilyInvite: openFamilyInvite ?? (_) async {},
         openProposalDetail: (_, _) async {},
         openNegotiationChat: (_, _) async {},
         openPushChat: openPushChat ?? (_, _) async {},
@@ -140,6 +142,7 @@ void main() {
     PushNavigationCubit? pushNavigationCubit,
     Future<void> Function(BuildContext, ChatPushTarget)? openPushChat,
     Future<void> Function(BuildContext)? openClientProposals,
+    Future<void> Function(BuildContext)? openFamilyInvite,
   }) {
     return _harness(
       driversCubit,
@@ -154,6 +157,7 @@ void main() {
       pushNavigationCubit: pushNavigationCubit,
       openPushChat: openPushChat,
       openClientProposals: openClientProposals,
+      openFamilyInvite: openFamilyInvite,
     );
   }
 
@@ -580,6 +584,106 @@ void main() {
         tester.widget<VanepBottomNav>(find.byType(VanepBottomNav)).currentIndex,
         clientShellVansTabIndex,
       );
+    });
+
+    testWidgets('a service request push opens the proposals list', (
+      tester,
+    ) async {
+      final pushNavigationCubit = PushNavigationCubit();
+      addTearDown(pushNavigationCubit.close);
+      var proposalsOpened = 0;
+      var invitesOpened = 0;
+      await tester.pumpWidget(
+        harness(
+          pushNavigationCubit: pushNavigationCubit,
+          openClientProposals: (_) async => proposalsOpened++,
+          openFamilyInvite: (_) async => invitesOpened++,
+        ),
+      );
+
+      pushNavigationCubit.openTarget(
+        const ServiceRequestPushTarget(requestToken: 'req-1'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(proposalsOpened, 1);
+      expect(invitesOpened, 0);
+    });
+
+    testWidgets('a family invite link opens the family invite', (tester) async {
+      final pushNavigationCubit = PushNavigationCubit();
+      addTearDown(pushNavigationCubit.close);
+      var proposalsOpened = 0;
+      var invitesOpened = 0;
+      await tester.pumpWidget(
+        harness(
+          pushNavigationCubit: pushNavigationCubit,
+          openClientProposals: (_) async => proposalsOpened++,
+          openFamilyInvite: (_) async => invitesOpened++,
+        ),
+      );
+
+      pushNavigationCubit.openTarget(
+        const FamilyInvitePushTarget(code: 'ABCDEFGHJKMN'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(invitesOpened, 1);
+      expect(proposalsOpened, 0);
+      verify(clientHomeCubit.loadHome).called(greaterThanOrEqualTo(1));
+    });
+
+    for (final target in const [
+      DriverStatusPushTarget(),
+      DriverDocumentsPushTarget(),
+      HomePushTarget(),
+    ]) {
+      testWidgets('a ${target.runtimeType} opens the home tab', (tester) async {
+        final pushNavigationCubit = PushNavigationCubit();
+        addTearDown(pushNavigationCubit.close);
+        await tester.pumpWidget(
+          harness(pushNavigationCubit: pushNavigationCubit),
+        );
+        pushNavigationCubit.openTarget(const ContractPushTarget());
+        await tester.pumpAndSettle();
+
+        pushNavigationCubit.openTarget(target);
+        await tester.pumpAndSettle();
+
+        expect(
+          tester
+              .widget<VanepBottomNav>(find.byType(VanepBottomNav))
+              .currentIndex,
+          clientShellHomeTabIndex,
+        );
+      });
+    }
+
+    testWidgets('a target opens from the root instead of stacking', (
+      tester,
+    ) async {
+      final pushNavigationCubit = PushNavigationCubit();
+      addTearDown(pushNavigationCubit.close);
+      final openedChats = <ChatPushTarget>[];
+      await tester.pumpWidget(
+        harness(
+          pushNavigationCubit: pushNavigationCubit,
+          openPushChat: (_, target) async => openedChats.add(target),
+        ),
+      );
+      unawaited(
+        Navigator.of(tester.element(find.byType(ClientShell))).push(
+          MaterialPageRoute<void>(builder: (_) => const Text('Open chat')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Open chat'), findsOneWidget);
+
+      pushNavigationCubit.openTarget(chatPushTarget);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Open chat'), findsNothing);
+      expect(openedChats, [chatPushTarget]);
     });
   });
 }

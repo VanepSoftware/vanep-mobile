@@ -30,17 +30,16 @@ void registerPushNavigationDependencies(GetIt getIt) {
     );
 }
 
-Future<void> startAppLinks(GetIt getIt) async {
+void startAppLinks(GetIt getIt) {
   final appLinks = AppLinks();
   getIt.registerSingleton<AppLinkRouter>(
     AppLinkRouter(
-      readInitialLink: appLinks.getInitialLink,
       links: appLinks.uriLinkStream,
       resolveTarget: getIt<DeeplinkTargetResolver>().targetFromUri,
       openTarget: getIt<PushNavigationCubit>().openTarget,
     ),
   );
-  await getIt<AppLinkRouter>().start();
+  getIt<AppLinkRouter>().start();
 }
 
 /// Needs Firebase initialized and the authenticated Dio registered.

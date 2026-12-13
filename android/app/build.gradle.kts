@@ -21,15 +21,30 @@ if (keystorePropertiesFile.exists()) {
 
 // App Links host (manifest placeholder). Read from the same .env the app loads, so the
 // verified host and the links the app accepts never diverge. The build fails without it.
+// Normalized like Environment.normalizeDeeplinkHost: quotes, comment, spaces and case
+// would otherwise reach the manifest and break the App Link verification silently.
 fun deeplinkHostFromEnvFile(): String {
     val envFile = rootProject.file("../.env")
     check(envFile.exists()) { ".env not found: copy .env.example to .env and set DEEPLINK_HOST" }
-    val host = envFile.readLines()
-        .map { it.trim() }
+    val raw = envFile.readLines()
+        .map { it.trim().removePrefix("export ").trim() }
         .firstOrNull { it.startsWith("DEEPLINK_HOST=") }
         ?.substringAfter("=")
         ?.trim()
-    return checkNotNull(host?.takeIf { it.isNotEmpty() }) { "DEEPLINK_HOST is missing or empty in .env" }
+        ?: ""
+    val quote = raw.firstOrNull()?.takeIf { it == '"' || it == '\'' }
+    val unquoted = if (quote != null) {
+        raw.drop(1).substringBefore(quote)
+    } else {
+        raw.substringBefore(" #").substringBefore("\t#")
+    }
+    val host = unquoted.trim().lowercase()
+    check(host.isNotEmpty()) { "DEEPLINK_HOST is missing or empty in .env" }
+    check(!Regex("[/:\\s]").containsMatchIn(host)) {
+        "DEEPLINK_HOST must be only the host (e.g. www.vanep.com.br), " +
+            "without scheme, port, slash or spaces. Got \"$raw\"."
+    }
+    return host
 }
 
 android {

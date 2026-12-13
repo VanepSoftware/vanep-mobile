@@ -57,15 +57,6 @@ final class FamilyInvitePushTarget extends PushNavigationTarget {
   List<Object?> get props => [code];
 }
 
-final class AssistantInvitePushTarget extends PushNavigationTarget {
-  const AssistantInvitePushTarget({required this.code});
-
-  final String code;
-
-  @override
-  List<Object?> get props => [code];
-}
-
 final class DriverStatusPushTarget extends PushNavigationTarget {
   const DriverStatusPushTarget();
 }
@@ -109,8 +100,8 @@ const contractPushTypes = {
 
 const driverStatusPushTypes = {'driver_approved', 'driver_rejected'};
 
-/// Reads the `type` of a push without a `deeplink`: pushes sent before the API
-/// started sending links, and the notification list of older accounts.
+/// Reads the `type` of a push or of a notification of the list without a
+/// `deeplink`: the ones sent before the API started sending links.
 PushNavigationTarget? pushNavigationTargetFrom(Map<String, Object?> data) {
   final type = readPushString(data, pushTypeKey).toLowerCase();
   if (chatPushTypes.contains(type)) return chatPushTargetFrom(data);

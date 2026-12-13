@@ -10,9 +10,6 @@ void main() {
         '/deeplink/convite/ABC123': const FamilyInvitePushTarget(
           code: 'ABC123',
         ),
-        '/deeplink/convite-assistente/XYZ789': const AssistantInvitePushTarget(
-          code: 'XYZ789',
-        ),
         '/deeplink/conversas/conv-1': const ChatPushTarget(
           conversationToken: 'conv-1',
           counterpartName: '',
@@ -55,6 +52,8 @@ void main() {
     test('opens home for an unknown or incomplete route under /deeplink', () {
       for (final path in [
         '/deeplink',
+        // The assistant's home already shows the pending invite.
+        '/deeplink/convite-assistente',
         '/deeplink/propostas',
         '/deeplink/desconhecida/x',
         '/deeplink/motorista/outra',
@@ -125,6 +124,27 @@ void main() {
         chatPushTarget,
       );
       expect(deeplinkTargetResolver.targetFromData(const {}), isNull);
+    });
+
+    test('falls back to the type for a route this app does not know', () {
+      expect(
+        deeplinkTargetResolver.targetFromData(const {
+          'type': 'CONTRACT_SIGNED',
+          'contractToken': 'contract-1',
+          'deeplink': 'https://www.vanep.com.br/deeplink/contratos/contract-1/assinatura',
+        }),
+        const ContractPushTarget(contractToken: 'contract-1'),
+      );
+    });
+
+    test('opens home for an unknown route whose type is unknown too', () {
+      expect(
+        deeplinkTargetResolver.targetFromData(const {
+          'type': 'SOMETHING_NEW',
+          'deeplink': 'https://www.vanep.com.br/deeplink/novidade/x',
+        }),
+        const HomePushTarget(),
+      );
     });
   });
 }
