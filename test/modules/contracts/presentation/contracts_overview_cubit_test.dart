@@ -7,8 +7,8 @@ import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_counts.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_page.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/driver_contracts_overview_cubit.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/driver_contracts_overview_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_state.dart';
 
 import '../contracts_fixtures.dart';
 import '../contracts_mocks.dart';
@@ -52,16 +52,16 @@ void main() {
     );
   }
 
-  DriverContractsOverviewCubit build() => DriverContractsOverviewCubit(
+  ContractsOverviewCubit build() => ContractsOverviewCubit(
     countMyContracts: countMyContracts,
     listMyContracts: listMyContracts,
   );
 
-  const loading = DriverContractsOverviewState(
-    status: DriverContractsOverviewStatus.loading,
+  const loading = ContractsOverviewState(
+    status: ContractsOverviewStatus.loading,
   );
 
-  blocTest<DriverContractsOverviewCubit, DriverContractsOverviewState>(
+  blocTest<ContractsOverviewCubit, ContractsOverviewState>(
     'loads the counts and a preview of 5 rows of each group',
     setUp: () {
       answerCounts(
@@ -74,8 +74,8 @@ void main() {
     act: (cubit) => cubit.load(),
     expect: () => [
       loading,
-      DriverContractsOverviewState(
-        status: DriverContractsOverviewStatus.ready,
+      ContractsOverviewState(
+        status: ContractsOverviewStatus.ready,
         counts: const ContractListCounts(pending: 2, active: 19, closed: 4),
         pending: itemsOf('p', 2),
         active: itemsOf('a', 5),
@@ -83,7 +83,7 @@ void main() {
     ],
   );
 
-  blocTest<DriverContractsOverviewCubit, DriverContractsOverviewState>(
+  blocTest<ContractsOverviewCubit, ContractsOverviewState>(
     'asks no rows of a group without contracts',
     setUp: () {
       answerCounts(
@@ -95,8 +95,8 @@ void main() {
     act: (cubit) => cubit.load(),
     skip: 1,
     expect: () => [
-      DriverContractsOverviewState(
-        status: DriverContractsOverviewStatus.ready,
+      ContractsOverviewState(
+        status: ContractsOverviewStatus.ready,
         counts: const ContractListCounts(pending: 0, active: 3, closed: 0),
         active: itemsOf('a', 3),
       ),
@@ -109,7 +109,7 @@ void main() {
     ),
   );
 
-  blocTest<DriverContractsOverviewCubit, DriverContractsOverviewState>(
+  blocTest<ContractsOverviewCubit, ContractsOverviewState>(
     'a driver without contracts gets the empty overview',
     setUp: () => answerCounts(
       const Ok(ContractListCounts(pending: 0, active: 0, closed: 0)),
@@ -118,13 +118,11 @@ void main() {
     act: (cubit) => cubit.load(),
     expect: () => [
       loading,
-      const DriverContractsOverviewState(
-        status: DriverContractsOverviewStatus.ready,
-      ),
+      const ContractsOverviewState(status: ContractsOverviewStatus.ready),
     ],
   );
 
-  blocTest<DriverContractsOverviewCubit, DriverContractsOverviewState>(
+  blocTest<ContractsOverviewCubit, ContractsOverviewState>(
     'a failed group fails the load',
     setUp: () {
       answerCounts(
@@ -137,32 +135,28 @@ void main() {
     act: (cubit) => cubit.load(),
     expect: () => [
       loading,
-      const DriverContractsOverviewState(
-        status: DriverContractsOverviewStatus.loadFailed,
-      ),
+      const ContractsOverviewState(status: ContractsOverviewStatus.loadFailed),
     ],
   );
 
-  blocTest<DriverContractsOverviewCubit, DriverContractsOverviewState>(
+  blocTest<ContractsOverviewCubit, ContractsOverviewState>(
     'failed counts fail the load',
     setUp: () => answerCounts(const Err(ContractFailure.forbidden)),
     build: build,
     act: (cubit) => cubit.load(),
     expect: () => [
       loading,
-      const DriverContractsOverviewState(
-        status: DriverContractsOverviewStatus.loadFailed,
-      ),
+      const ContractsOverviewState(status: ContractsOverviewStatus.loadFailed),
     ],
   );
 
-  final shown = DriverContractsOverviewState(
-    status: DriverContractsOverviewStatus.ready,
+  final shown = ContractsOverviewState(
+    status: ContractsOverviewStatus.ready,
     counts: const ContractListCounts(pending: 0, active: 1, closed: 0),
     active: itemsOf('a', 1),
   );
 
-  blocTest<DriverContractsOverviewCubit, DriverContractsOverviewState>(
+  blocTest<ContractsOverviewCubit, ContractsOverviewState>(
     'reloading keeps the overview on screen until the new one arrives',
     setUp: () {
       answerCounts(
@@ -174,23 +168,23 @@ void main() {
     seed: () => shown,
     act: (cubit) => cubit.load(),
     expect: () => [
-      DriverContractsOverviewState(
-        status: DriverContractsOverviewStatus.ready,
+      ContractsOverviewState(
+        status: ContractsOverviewStatus.ready,
         counts: const ContractListCounts(pending: 1, active: 0, closed: 1),
         pending: itemsOf('p', 1),
       ),
     ],
   );
 
-  blocTest<DriverContractsOverviewCubit, DriverContractsOverviewState>(
+  blocTest<ContractsOverviewCubit, ContractsOverviewState>(
     'a failed reload keeps the overview and warns',
     setUp: () => answerCounts(const Err(ContractFailure.network)),
     build: build,
     seed: () => shown,
     act: (cubit) => cubit.load(),
     expect: () => [
-      DriverContractsOverviewState(
-        status: DriverContractsOverviewStatus.ready,
+      ContractsOverviewState(
+        status: ContractsOverviewStatus.ready,
         counts: shown.counts,
         active: shown.active,
         actionFailure: ContractFailure.network,
@@ -198,7 +192,7 @@ void main() {
     ],
   );
 
-  blocTest<DriverContractsOverviewCubit, DriverContractsOverviewState>(
+  blocTest<ContractsOverviewCubit, ContractsOverviewState>(
     'a reload that fails again warns again',
     setUp: () => answerCounts(const Err(ContractFailure.network)),
     build: build,
@@ -208,8 +202,8 @@ void main() {
       await cubit.load();
     },
     expect: () {
-      final warned = DriverContractsOverviewState(
-        status: DriverContractsOverviewStatus.ready,
+      final warned = ContractsOverviewState(
+        status: ContractsOverviewStatus.ready,
         counts: shown.counts,
         active: shown.active,
         actionFailure: ContractFailure.network,
@@ -218,7 +212,7 @@ void main() {
     },
   );
 
-  blocTest<DriverContractsOverviewCubit, DriverContractsOverviewState>(
+  blocTest<ContractsOverviewCubit, ContractsOverviewState>(
     'loads only the first time the segment is chosen',
     setUp: () => answerCounts(
       const Ok(ContractListCounts(pending: 0, active: 0, closed: 0)),

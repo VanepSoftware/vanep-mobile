@@ -10,8 +10,8 @@ import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_list_item.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/driver_contracts_overview_cubit.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/driver_contracts_overview_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_list_row_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_group_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_list_widgets.dart';
@@ -20,24 +20,23 @@ typedef OpenContractGroupCallback = Future<void> Function(
   ContractListGroup group,
 );
 
-class DriverContractsSegment extends StatelessWidget {
-  const DriverContractsSegment({
+class ContractsOverviewSection extends StatelessWidget {
+  const ContractsOverviewSection({
+    required this.viewer,
     required this.onOpenContract,
     required this.onOpenGroup,
     super.key,
   });
 
+  final ContractViewer viewer;
   final OpenContractCallback onOpenContract;
   final OpenContractGroupCallback onOpenGroup;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final cubit = context.read<DriverContractsOverviewCubit>();
-    return BlocConsumer<
-      DriverContractsOverviewCubit,
-      DriverContractsOverviewState
-    >(
+    final cubit = context.read<ContractsOverviewCubit>();
+    return BlocConsumer<ContractsOverviewCubit, ContractsOverviewState>(
       listenWhen: (previous, current) =>
           current.actionFailure != null &&
           current.actionFailure != previous.actionFailure,
@@ -45,17 +44,18 @@ class DriverContractsSegment extends StatelessWidget {
           VanepFeedback.showError(context, l10n.contractListLoadError),
       builder: (context, state) {
         return switch (state.status) {
-          DriverContractsOverviewStatus.idle ||
-          DriverContractsOverviewStatus.loading => const ContractListSkeleton(),
-          DriverContractsOverviewStatus.loadFailed => VanepErrorView(
+          ContractsOverviewStatus.idle ||
+          ContractsOverviewStatus.loading => const ContractListSkeleton(),
+          ContractsOverviewStatus.loadFailed => VanepErrorView(
             message: l10n.contractListLoadError,
             retryLabel: l10n.contractRetry,
             onRetry: cubit.load,
           ),
-          DriverContractsOverviewStatus.ready when state.counts.isEmpty =>
+          ContractsOverviewStatus.ready when state.counts.isEmpty =>
             VanepEmptyMessage(text: l10n.contractListEmpty),
-          DriverContractsOverviewStatus.ready => DriverContractsOverview(
+          ContractsOverviewStatus.ready => ContractsOverview(
             state: state,
+            viewer: viewer,
             onOpenContract: (token) async {
               await onOpenContract(token);
               await cubit.load();
@@ -71,15 +71,17 @@ class DriverContractsSegment extends StatelessWidget {
   }
 }
 
-class DriverContractsOverview extends StatelessWidget {
-  const DriverContractsOverview({
+class ContractsOverview extends StatelessWidget {
+  const ContractsOverview({
     required this.state,
+    required this.viewer,
     required this.onOpenContract,
     required this.onOpenGroup,
     super.key,
   });
 
-  final DriverContractsOverviewState state;
+  final ContractsOverviewState state;
+  final ContractViewer viewer;
   final OpenContractCallback onOpenContract;
   final OpenContractGroupCallback onOpenGroup;
 
@@ -105,8 +107,9 @@ class DriverContractsOverview extends StatelessWidget {
           ),
         ])
           if (items.isNotEmpty)
-            DriverContractsPreview(
+            ContractsPreview(
               title: contractListGroupTitle(l10n, group),
+              viewer: viewer,
               total: total,
               items: items,
               seeAllLabel: seeAll,
@@ -122,9 +125,10 @@ class DriverContractsOverview extends StatelessWidget {
   }
 }
 
-class DriverContractsPreview extends StatelessWidget {
-  const DriverContractsPreview({
+class ContractsPreview extends StatelessWidget {
+  const ContractsPreview({
     required this.title,
+    required this.viewer,
     required this.total,
     required this.items,
     required this.seeAllLabel,
@@ -134,6 +138,7 @@ class DriverContractsPreview extends StatelessWidget {
   });
 
   final String title;
+  final ContractViewer viewer;
   final int total;
   final List<ContractListItem> items;
   final String seeAllLabel;
@@ -151,7 +156,7 @@ class DriverContractsPreview extends StatelessWidget {
         child: ContractListCard(
           rows: [
             for (final item in items)
-              contractListRowViewOf(l10n, item, viewer: ContractViewer.driver),
+              contractListRowViewOf(l10n, item, viewer: viewer),
           ],
           onRowTapped: (row) => onOpenContract(row.token),
           footer: total > contractPreviewSize

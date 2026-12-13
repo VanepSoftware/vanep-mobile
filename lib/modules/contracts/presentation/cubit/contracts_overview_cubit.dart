@@ -7,15 +7,15 @@ import 'package:vanep_mobile/modules/contracts/domain/usecases/count_my_contract
 import 'package:vanep_mobile/modules/contracts/domain/usecases/list_my_contracts.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_counts.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/driver_contracts_overview_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_state.dart';
 
 const contractPreviewSize = 5;
 
-class DriverContractsOverviewCubit extends Cubit<DriverContractsOverviewState> {
-  DriverContractsOverviewCubit({
+class ContractsOverviewCubit extends Cubit<ContractsOverviewState> {
+  ContractsOverviewCubit({
     required this.countMyContracts,
     required this.listMyContracts,
-  }) : super(const DriverContractsOverviewState());
+  }) : super(const ContractsOverviewState());
 
   final CountMyContracts countMyContracts;
 
@@ -25,26 +25,26 @@ class DriverContractsOverviewCubit extends Cubit<DriverContractsOverviewState> {
   int requestGeneration = 0;
 
   Future<void> loadOnce() async {
-    if (state.status == DriverContractsOverviewStatus.idle) await load();
+    if (state.status == ContractsOverviewStatus.idle) await load();
   }
 
   Future<void> load() async {
     // A reload awaited after a screen closes may land on a disposed cubit.
     if (isClosed) return;
     final generation = ++requestGeneration;
-    final keepsRows = state.status == DriverContractsOverviewStatus.ready;
+    final keepsRows = state.status == ContractsOverviewStatus.ready;
     // A warning still on the state would make the same failure, if it
     // happens again, an equal state that is never emitted nor shown.
     emit(
       keepsRows
-          ? DriverContractsOverviewState(
+          ? ContractsOverviewState(
               status: state.status,
               counts: state.counts,
               pending: state.pending,
               active: state.active,
             )
-          : const DriverContractsOverviewState(
-              status: DriverContractsOverviewStatus.loading,
+          : const ContractsOverviewState(
+              status: ContractsOverviewStatus.loading,
             ),
     );
     final result = await loadOverview();
@@ -54,7 +54,7 @@ class DriverContractsOverviewCubit extends Cubit<DriverContractsOverviewState> {
         emit(overview);
       case Err(error: final failure) when keepsRows:
         emit(
-          DriverContractsOverviewState(
+          ContractsOverviewState(
             status: state.status,
             counts: state.counts,
             pending: state.pending,
@@ -64,15 +64,14 @@ class DriverContractsOverviewCubit extends Cubit<DriverContractsOverviewState> {
         );
       case Err():
         emit(
-          const DriverContractsOverviewState(
-            status: DriverContractsOverviewStatus.loadFailed,
+          const ContractsOverviewState(
+            status: ContractsOverviewStatus.loadFailed,
           ),
         );
     }
   }
 
-  Future<Result<ContractFailure, DriverContractsOverviewState>>
-  loadOverview() async {
+  Future<Result<ContractFailure, ContractsOverviewState>> loadOverview() async {
     final ContractListCounts counts;
     switch (await countMyContracts()) {
       case Ok(:final value):
@@ -86,8 +85,8 @@ class DriverContractsOverviewCubit extends Cubit<DriverContractsOverviewState> {
     ]);
     return switch ((pending, active)) {
       (Ok(value: final pendingRows), Ok(value: final activeRows)) => Ok(
-        DriverContractsOverviewState(
-          status: DriverContractsOverviewStatus.ready,
+        ContractsOverviewState(
+          status: ContractsOverviewStatus.ready,
           counts: counts,
           pending: pendingRows,
           active: activeRows,

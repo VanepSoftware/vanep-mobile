@@ -9,7 +9,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_lis
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_page.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/client_contracts_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/client_contracts_page.dart';
 
 import '../../../core/ui/localized_harness.dart';
@@ -67,7 +67,7 @@ void main() {
     await tester.pumpWidget(
       localizedHarness(
         BlocProvider(
-          create: (_) => ClientContractsCubit(
+          create: (_) => ContractsOverviewCubit(
             countMyContracts: countMyContracts,
             listMyContracts: listMyContracts,
           )..load(),
@@ -81,7 +81,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('in progress lists the pending before the active', (
+  testWidgets('pending and active are separate sections, pending first', (
     tester,
   ) async {
     answerCounts(1, 1, 0);
@@ -91,17 +91,38 @@ void main() {
     await pumpPage(tester);
 
     expect(find.text('Contratos'), findsOneWidget);
-    expect(find.text('Em andamento'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
+    expect(find.text('Pendentes'), findsOneWidget);
+    expect(find.text('Ativos'), findsOneWidget);
     expect(find.text('João Pedro'), findsOneWidget);
     expect(find.text('Assinar'), findsOneWidget);
     expect(find.text('Carlos Souza'), findsOneWidget);
     expect(find.text('Ativo'), findsOneWidget);
     expect(
+      tester.getTopLeft(find.text('Pendentes')).dy,
+      lessThan(tester.getTopLeft(find.text('Pedro')).dy),
+    );
+    expect(
       tester.getTopLeft(find.text('Pedro')).dy,
+      lessThan(tester.getTopLeft(find.text('Ativos')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('Ativos')).dy,
       lessThan(tester.getTopLeft(find.text('Ana')).dy),
     );
     expect(find.text('Encerrados'), findsNothing);
+  });
+
+  testWidgets('more than five active offers to see all of them', (
+    tester,
+  ) async {
+    answerCounts(0, 6, 0);
+    answer(ContractListGroup.active, List.filled(5, ana));
+
+    await pumpPage(tester);
+    await tester.tap(find.text('Ver todos os 6 ativos'));
+    await tester.pumpAndSettle();
+
+    expect(opened, ['active']);
   });
 
   testWidgets('only closed contracts show just the closed card', (
@@ -111,7 +132,8 @@ void main() {
 
     await pumpPage(tester);
 
-    expect(find.text('Em andamento'), findsNothing);
+    expect(find.text('Pendentes'), findsNothing);
+    expect(find.text('Ativos'), findsNothing);
     await tester.tap(find.text('Encerrados'));
     await tester.pumpAndSettle();
 

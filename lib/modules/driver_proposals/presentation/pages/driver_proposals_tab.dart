@@ -6,9 +6,10 @@ import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_segmented_control.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/driver_contracts_overview_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_group_page.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/widgets/driver_contracts_segment.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contracts_overview_widgets.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_negotiations.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_state.dart';
@@ -81,7 +82,7 @@ class DriverProposalsTab extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: () => isNegotiations
                 ? cubit.load()
-                : context.read<DriverContractsOverviewCubit>().load(),
+                : context.read<ContractsOverviewCubit>().load(),
             child: NotificationListener<ScrollNotification>(
               onNotification: (notification) {
                 if (isNegotiations &&
@@ -111,13 +112,14 @@ class DriverProposalsTab extends StatelessWidget {
                     onSelected: (segment) {
                       cubit.selectSegment(segment);
                       if (segment == DriverProposalsSegment.contracts) {
-                        context.read<DriverContractsOverviewCubit>().loadOnce();
+                        context.read<ContractsOverviewCubit>().loadOnce();
                       }
                     },
                   ),
                   const SizedBox(height: proposalsSectionSpacing),
                   if (!isNegotiations)
-                    DriverContractsSegment(
+                    ContractsOverviewSection(
+                      viewer: ContractViewer.driver,
                       onOpenContract: actions.onOpenContract,
                       onOpenGroup: actions.onOpenContractGroup,
                     )

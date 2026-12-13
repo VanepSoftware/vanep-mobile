@@ -54,12 +54,11 @@ import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/client_contracts_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_group_cubit.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/driver_contracts_overview_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
@@ -253,8 +252,8 @@ class AuthGate extends StatelessWidget {
                 BlocProvider<DriverNegotiationsCubit>(
                   create: (_) => getIt<DriverNegotiationsCubit>(),
                 ),
-                BlocProvider<DriverContractsOverviewCubit>(
-                  create: (_) => getIt<DriverContractsOverviewCubit>(),
+                BlocProvider<ContractsOverviewCubit>(
+                  create: (_) => getIt<ContractsOverviewCubit>(),
                 ),
               ],
               child: DriverShell(
@@ -681,8 +680,8 @@ Future<void> openClientContracts(BuildContext context) {
     rolePageRoute<void>(
       context: context,
       settings: const RouteSettings(name: '/client/contracts'),
-      builder: (_) => BlocProvider<ClientContractsCubit>(
-        create: (_) => getIt<ClientContractsCubit>()..load(),
+      builder: (_) => BlocProvider<ContractsOverviewCubit>(
+        create: (_) => getIt<ContractsOverviewCubit>()..load(),
         child: ClientContractsPage(
           onOpenContract: (token) => openContract(context, token),
           onOpenGroup: (group) =>

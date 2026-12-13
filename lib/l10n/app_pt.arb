@@ -2433,6 +2433,5 @@
   "contractListSeeAllPending": "Ver todos os {count} pendentes",
   "contractListSeeAllActive": "Ver todos os {count} ativos",
   "contractListEmpty": "Nenhum contrato ainda",
-  "contractListTitle": "Contratos",
-  "contractListInProgressTitle": "Em andamento"
+  "contractListTitle": "Contratos"
 }

@@ -16,10 +16,9 @@ import 'package:vanep_mobile/modules/contracts/domain/usecases/list_my_contracts
 import 'package:vanep_mobile/modules/contracts/domain/usecases/refuse_contract.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/client_contracts_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_group_cubit.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/driver_contracts_overview_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 
@@ -48,11 +47,7 @@ void main() {
       getIt<DownloadSignedContractDocument>(),
       isA<DownloadSignedContractDocument>(),
     );
-    expect(getIt<ClientContractsCubit>(), isA<ClientContractsCubit>());
-    expect(
-      getIt<DriverContractsOverviewCubit>(),
-      isA<DriverContractsOverviewCubit>(),
-    );
+    expect(getIt<ContractsOverviewCubit>(), isA<ContractsOverviewCubit>());
     expect(
       getIt<ContractGroupCubit>(param1: ContractListGroup.closed).group,
       ContractListGroup.closed,

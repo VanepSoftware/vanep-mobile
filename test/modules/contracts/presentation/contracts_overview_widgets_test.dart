@@ -8,8 +8,9 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_lis
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_page.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/driver_contracts_overview_cubit.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/widgets/driver_contracts_segment.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contracts_overview_widgets.dart';
 
 import '../../../core/ui/localized_harness.dart';
 import '../contracts_fixtures.dart';
@@ -79,11 +80,12 @@ void main() {
         Scaffold(
           body: SingleChildScrollView(
             child: BlocProvider(
-              create: (_) => DriverContractsOverviewCubit(
+              create: (_) => ContractsOverviewCubit(
                 countMyContracts: countMyContracts,
                 listMyContracts: listMyContracts,
               )..loadOnce(),
-              child: DriverContractsSegment(
+              child: ContractsOverviewSection(
+                viewer: ContractViewer.driver,
                 onOpenContract: (token) async => opened.add(token),
                 onOpenGroup: (group) async => opened.add(group.name),
               ),

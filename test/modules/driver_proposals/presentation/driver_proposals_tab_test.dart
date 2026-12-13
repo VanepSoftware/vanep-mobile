@@ -4,8 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/domain/document_type.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/driver_contracts_overview_cubit.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/driver_contracts_overview_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_proposals_tab.dart';
@@ -21,19 +21,19 @@ const nbsp = '\u00a0';
 
 void main() {
   late MockDriverNegotiationsCubit cubit;
-  late MockDriverContractsOverviewCubit contractsCubit;
+  late MockContractsOverviewCubit contractsCubit;
   late List<String> opened;
 
   setUp(() {
     cubit = MockDriverNegotiationsCubit();
-    contractsCubit = MockDriverContractsOverviewCubit();
+    contractsCubit = MockContractsOverviewCubit();
     opened = [];
     when(() => contractsCubit.loadOnce()).thenAnswer((_) async {});
     whenListen(
       contractsCubit,
-      const Stream<DriverContractsOverviewState>.empty(),
-      initialState: const DriverContractsOverviewState(
-        status: DriverContractsOverviewStatus.ready,
+      const Stream<ContractsOverviewState>.empty(),
+      initialState: const ContractsOverviewState(
+        status: ContractsOverviewStatus.ready,
       ),
     );
     when(() => cubit.load()).thenAnswer((_) async {});
@@ -57,9 +57,7 @@ void main() {
         MultiBlocProvider(
           providers: [
             BlocProvider<DriverNegotiationsCubit>.value(value: cubit),
-            BlocProvider<DriverContractsOverviewCubit>.value(
-              value: contractsCubit,
-            ),
+            BlocProvider<ContractsOverviewCubit>.value(value: contractsCubit),
           ],
           child: DriverProposalsTab(
             actions: DriverProposalsTabActions(
