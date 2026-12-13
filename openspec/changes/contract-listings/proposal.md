@@ -40,7 +40,7 @@ Onde o canvas e o back discordam, valem o back e o `design.md`. Decisões do don
 ## What Changes
 
 - **Domínio e dados dos contratos:** grupo, item da lista, contadores e página no módulo `contracts`. Vêm com a chamada às duas rotas `/me`, os endpoints no `Environment` e os use cases de listar e contar.
-- **Linha de contrato:** uma regra só monta título, subtítulo, avatar, rótulo e prazo da linha por papel e por grupo. Ela é usada por todas as listas.
+- **Linha de contrato:** uma regra só monta título, subtítulo, avatar e rótulo da linha por papel e por grupo. Ela é usada por todas as listas.
 - **Telas de grupo:** "Pendentes", "Ativos" e "Encerrados" paginadas, com rolagem infinita e puxar para atualizar. A busca por responsável existe só em "Ativos" do motorista.
 - **Motorista:** o segmento "Contratos" da aba Propostas passa a mostrar "Pendentes" e "Ativos" (prévia, com "Ver todos os {n} ativos"), além do card "Encerrados". Ele sai do "Em breve".
 - **Responsável:** a tela "Contratos" mostra "Em andamento" (pendentes e ativos) e o card "Encerrados". O atalho "Contratos" da Início abre essa tela.
@@ -57,7 +57,7 @@ Onde o canvas e o back discordam, valem o back e o `design.md`. Decisões do don
 
 ### New Capabilities
 
-- `contract-list-row`: o que cada linha de contrato mostra, por papel e por grupo (título, subtítulo, avatar, rótulo e prazo).
+- `contract-list-row`: o que cada linha de contrato mostra, por papel e por grupo (título, subtítulo, avatar e rótulo).
 - `contract-group-pages`: as telas paginadas de um grupo (pendentes, ativos e encerrados), com rolagem infinita, puxar para atualizar, vazio e erro, além da busca por responsável em "Ativos" do motorista.
 - `driver-contracts-segment`: o segmento "Contratos" da aba Propostas do motorista.
 - `client-contracts-screen`: a tela "Contratos" do responsável e o atalho da Início que a abre.

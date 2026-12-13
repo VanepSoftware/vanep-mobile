@@ -6,7 +6,7 @@ O motivo e o contrato do back estão no `proposal.md`, e o comportamento está n
 - A rolagem infinita da aba Propostas (`DriverNegotiationsCubit.loadMore`) já mostra o padrão de página do Spring (`content`, `last`, `totalElements`), lido em `negotiation_payloads.dart`. O value object de página (`NegotiationPage<T>`) mora no módulo `negotiations`.
 - O segmento "Contratos" é um valor de `DriverProposalsSegment`, guardado no `DriverNegotiationsState`. Hoje mostra `VanepComingSoon`.
 - O atalho `HomeShortcut.contracts` cai em `openUnavailableFeature` no `client_home_tab.dart`.
-- O prazo em horas já sai de `formatHoursLeft` (`core/formatters/deadline_formatter.dart`). A busca já tem `VanepSearchField`, e o avatar com inicial é o `VanepInitialAvatar` / `VanepPersonAvatar`.
+- A busca já tem `VanepSearchField`, e o avatar com inicial é o `VanepInitialAvatar` / `VanepPersonAvatar`.
 
 ## Goals / Non-Goals
 
@@ -56,7 +56,7 @@ O 403 `contract.me.not_party_role` cai em `ContractFailure.forbidden`. Não há 
 
 ### D5 — Linha de contrato: `ContractListRowView`
 
-Uma função pura, `contractListRowViewOf(ContractListItem item, ContractViewer viewer, DateTime now)`, devolve `ContractListRowView`: `title`, `subtitle`, `avatarName`, `isMuted`, `badge` (`sign`, `waiting`, `active`, `suspended` ou nenhum) e `hoursLeft`. O widget `ContractListRow` só desenha esse view, e as cores e textos do selo saem de uma extensão de apresentação. O grupo é derivado do `status` do item (`AWAITING_SIGNATURES` → pendente, e assim por diante), sem depender de qual lista pediu.
+Uma função pura, `contractListRowViewOf(ContractListItem item, ContractViewer viewer)`, devolve `ContractListRowView`: `title`, `subtitle`, `avatarName`, `isMuted`, `badge` (`sign`, `waiting`, `active`, `suspended` ou nenhum). A linha não mostra o prazo da assinatura, que fica no detalhe do contrato. O widget `ContractListRow` só desenha esse view, e as cores e textos do selo saem de uma extensão de apresentação. O grupo é derivado do `status` do item (`AWAITING_SIGNATURES` → pendente, e assim por diante), sem depender de qual lista pediu.
 
 Juntar nomes ("Ana e Pedro", "Júlia, Enzo e Lívia") reusa o `joinFirstNames` de `core/formatters/names_formatter.dart` (R06). Os `dependentNames` do snapshot podem vir com nome completo, e a linha mostra só o primeiro nome, como o canvas.
 

@@ -26,7 +26,7 @@ A tela SHALL ter o cabeçalho "Contratos" com voltar, a seção "Em andamento" e
 #### Scenario: Um pendente e um ativo
 
 - **WHEN** o responsável tem o contrato do Pedro aguardando a assinatura dele, com o motorista "João Pedro", e o da Ana ativo, com "Carlos Souza"
-- **THEN** "Em andamento 2" mostra "Pedro" ("João Pedro · faltam 41 h", "Assinar") e depois "Ana" ("Carlos Souza", "Ativo")
+- **THEN** "Em andamento 2" mostra "Pedro" ("João Pedro", "Assinar") e depois "Ana" ("Carlos Souza", "Ativo")
 
 #### Scenario: Só encerrados
 

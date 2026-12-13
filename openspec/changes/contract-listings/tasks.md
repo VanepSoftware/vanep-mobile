@@ -76,7 +76,7 @@ Notas sobre as regras:
 - [ ] 3.1 Criar a branch a partir da `feat/VAN-63-m2-contract-list-data`
 - [ ] 3.2 Testes primeiro para `contractListRowViewOf` (D5), cobrindo cada cenário do spec `contract-list-row`:
   - título e subtítulo por papel, com nomes juntados e sem alunos;
-  - "Assinar" com "faltam {n} h" e menos de 1 h, e sem prazo vencido;
+  - "Assinar" na vez de quem vê, sem prazo;
   - "Aguardando" para `NOT_SENT`, `SEND_FAILED`, `FINISHING`, vez da outra parte e `signature` nulo;
   - "Ativo" só no responsável e "Suspenso" nos dois;
   - encerrado neutro e sem rótulo.

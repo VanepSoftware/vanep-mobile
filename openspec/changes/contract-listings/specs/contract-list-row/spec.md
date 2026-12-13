@@ -1,6 +1,6 @@
 ## Purpose
 
-Define o que cada linha de contrato mostra nas listas do motorista e do responsável: título, subtítulo, avatar, rótulo à direita e prazo, conforme o papel de quem vê e o grupo do contrato. Uma regra só serve a todas as listas desta change.
+Define o que cada linha de contrato mostra nas listas do motorista e do responsável: título, subtítulo, avatar e rótulo à direita, conforme o papel de quem vê e o grupo do contrato. Uma regra só serve a todas as listas desta change.
 
 ## ADDED Requirements
 
@@ -32,27 +32,27 @@ A linha SHALL mostrar um avatar com a inicial do título, no padrão de avatar c
 - **WHEN** a linha é de um contrato `CANCELLED`
 - **THEN** o avatar tem a inicial do título e o tom neutro
 
-### Requirement: Rótulo e prazo do pendente
+### Requirement: Rótulo do pendente
 
 Num contrato `AWAITING_SIGNATURES`, a vez de quem vê SHALL vir só de `signature.status`: `AWAITING_CLIENT` é a vez do responsável, e `AWAITING_DRIVER` é a vez do motorista.
 
-- **Na vez de quem vê:** o rótulo SHALL ser "Assinar", no tom de atenção. O subtítulo SHALL ganhar " · faltam {n} h" a partir de `signature.deadlineAt`, com a mesma regra de horas do detalhe do contrato (menos de 1 h tem texto próprio). Com o prazo vencido ou sem `deadlineAt`, o trecho do prazo SHALL ser omitido.
-- **Fora da vez de quem vê:** o rótulo SHALL ser "Aguardando", no tom neutro, sem prazo. Isso vale para todo o resto: `NOT_SENT`, `SEND_FAILED`, `FINISHING`, vez da outra parte e `signature` nulo.
+- **Na vez de quem vê:** o rótulo SHALL ser "Assinar", no tom de atenção. A linha não SHALL mostrar o prazo da assinatura; ele fica no detalhe do contrato.
+- **Fora da vez de quem vê:** o rótulo SHALL ser "Aguardando", no tom neutro. Isso vale para todo o resto: `NOT_SENT`, `SEND_FAILED`, `FINISHING`, vez da outra parte e `signature` nulo.
 
 #### Scenario: Vez do motorista
 
-- **WHEN** o motorista vê um pendente com `signature.status = AWAITING_DRIVER` e `deadlineAt` daqui a 20 h e 10 min, da responsável "Maria Oliveira" e da aluna Ana
-- **THEN** a linha mostra "Maria Oliveira", "Ana · faltam 20 h" e o rótulo "Assinar"
+- **WHEN** o motorista vê um pendente com `signature.status = AWAITING_DRIVER`, da responsável "Maria Oliveira" e da aluna Ana
+- **THEN** a linha mostra "Maria Oliveira", "Ana" e o rótulo "Assinar"
 
 #### Scenario: Vez da outra parte
 
 - **WHEN** o motorista vê um pendente com `signature.status = AWAITING_CLIENT`
-- **THEN** a linha mostra o rótulo "Aguardando" e nenhum prazo
+- **THEN** a linha mostra o rótulo "Aguardando"
 
 #### Scenario: Envio falhou ou finalizando
 
 - **WHEN** o responsável vê um pendente com `signature.status` igual a `SEND_FAILED`, `NOT_SENT` ou `FINISHING`
-- **THEN** a linha mostra o rótulo "Aguardando" e nenhum prazo
+- **THEN** a linha mostra o rótulo "Aguardando"
 
 ### Requirement: Rótulo do ativo
 
