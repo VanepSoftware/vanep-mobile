@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-import 'package:vanep_mobile/core/formatters/deadline_formatter.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_list_item.dart';
@@ -38,7 +37,6 @@ ContractListRowView contractListRowViewOf(
   AppLocalizations l10n,
   ContractListItem item, {
   required ContractViewer viewer,
-  required DateTime now,
 }) {
   final dependents = joinFirstNames(l10n, item.dependentNames);
   final counterpart = switch (viewer) {
@@ -49,16 +47,12 @@ ContractListRowView contractListRowViewOf(
       viewer == ContractViewer.driver || dependents.isEmpty;
   final title = titleIsCounterpart ? counterpart : dependents;
   final names = titleIsCounterpart ? dependents : counterpart;
-  final badge = contractListBadgeOf(item, viewer);
-  final hoursLeft = badge == ContractListBadge.sign
-      ? signatureHoursLeftOf(l10n, item, now)
-      : null;
   return ContractListRowView(
     token: item.token,
     title: title,
-    subtitle: contractListSubtitleOf(l10n, names, hoursLeft),
+    subtitle: names.isEmpty ? null : names,
     isClosed: ContractListGroup.of(item.status) == ContractListGroup.closed,
-    badge: badge,
+    badge: contractListBadgeOf(item, viewer),
   );
 }
 
@@ -76,26 +70,6 @@ ContractListBadge? contractListBadgeOf(
       viewer == ContractViewer.client ? ContractListBadge.active : null,
     _ => null,
   };
-}
-
-String? signatureHoursLeftOf(
-  AppLocalizations l10n,
-  ContractListItem item,
-  DateTime now,
-) {
-  final deadline = item.signatureDeadlineAt;
-  return deadline == null ? null : formatHoursLeft(l10n, now, deadline);
-}
-
-String? contractListSubtitleOf(
-  AppLocalizations l10n,
-  String names,
-  String? hoursLeft,
-) {
-  if (hoursLeft == null) return names.isEmpty ? null : names;
-  return names.isEmpty
-      ? l10n.contractListDeadline(hoursLeft)
-      : l10n.contractListSubtitleWithDeadline(names, hoursLeft);
 }
 
 String contractListGroupTitle(AppLocalizations l10n, ContractListGroup group) {

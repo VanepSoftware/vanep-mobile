@@ -10,7 +10,6 @@ import '../contracts_fixtures.dart';
 
 void main() {
   late AppLocalizations l10n;
-  final now = DateTime.utc(2026, 12, 12, 10);
 
   setUpAll(() async {
     l10n = await AppLocalizations.delegate.load(const Locale('pt'));
@@ -20,7 +19,7 @@ void main() {
     TestContractListItem item, {
     ContractViewer viewer = ContractViewer.driver,
   }) {
-    return contractListRowViewOf(l10n, item, viewer: viewer, now: now);
+    return contractListRowViewOf(l10n, item, viewer: viewer);
   }
 
   group('title and subtitle', () {
@@ -78,58 +77,25 @@ void main() {
   });
 
   group('pending', () {
-    TestContractListItem pending(
-      SignatureStatus? status, {
-      DateTime? deadlineAt,
-    }) {
+    TestContractListItem pending(SignatureStatus? status) {
       return TestContractListItem(
         status: ContractStatus.awaitingSignatures,
         clientName: 'Maria Oliveira',
         dependentNames: const ['Ana Oliveira'],
         signatureStatus: status,
-        signatureDeadlineAt: deadlineAt,
+        signatureDeadlineAt: DateTime.utc(2026, 12, 13),
       );
     }
 
-    test('the turn of the viewer asks to sign with the hours left', () {
-      final row = rowOf(
-        pending(
-          SignatureStatus.awaitingDriver,
-          deadlineAt: now.add(const Duration(hours: 20, minutes: 10)),
-        ),
-      );
+    test('the turn of the viewer asks to sign, without the deadline', () {
+      final row = rowOf(pending(SignatureStatus.awaitingDriver));
 
       expect(row.badge, ContractListBadge.sign);
       expect(row.title, 'Maria Oliveira');
-      expect(row.subtitle, 'Ana · faltam 20 h');
+      expect(row.subtitle, 'Ana');
     });
 
-    test('under one hour has its own text', () {
-      expect(
-        rowOf(
-          pending(
-            SignatureStatus.awaitingDriver,
-            deadlineAt: now.add(const Duration(minutes: 40)),
-          ),
-        ).subtitle,
-        'Ana · faltam < 1 h',
-      );
-    });
-
-    test('a passed or missing deadline is left out', () {
-      expect(
-        rowOf(
-          pending(
-            SignatureStatus.awaitingDriver,
-            deadlineAt: now.subtract(const Duration(minutes: 1)),
-          ),
-        ).subtitle,
-        'Ana',
-      );
-      expect(rowOf(pending(SignatureStatus.awaitingDriver)).subtitle, 'Ana');
-    });
-
-    test('everything else waits, without a deadline', () {
+    test('everything else waits', () {
       for (final status in [
         SignatureStatus.awaitingClient,
         SignatureStatus.notSent,
@@ -137,9 +103,7 @@ void main() {
         SignatureStatus.finishing,
         null,
       ]) {
-        final row = rowOf(
-          pending(status, deadlineAt: now.add(const Duration(hours: 5))),
-        );
+        final row = rowOf(pending(status));
         expect(row.badge, ContractListBadge.waiting, reason: '$status');
         expect(row.subtitle, 'Ana', reason: '$status');
       }
@@ -147,15 +111,12 @@ void main() {
 
     test('the guardian signs on AWAITING_CLIENT', () {
       final row = rowOf(
-        pending(
-          SignatureStatus.awaitingClient,
-          deadlineAt: now.add(const Duration(hours: 41)),
-        ),
+        pending(SignatureStatus.awaitingClient),
         viewer: ContractViewer.client,
       );
 
       expect(row.badge, ContractListBadge.sign);
-      expect(row.subtitle, 'João Pedro · faltam 41 h');
+      expect(row.subtitle, 'João Pedro');
     });
   });
 

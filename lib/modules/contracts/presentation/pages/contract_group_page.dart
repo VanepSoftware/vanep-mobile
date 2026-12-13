@@ -27,14 +27,12 @@ class ContractGroupPage extends StatelessWidget {
     required this.group,
     required this.viewer,
     required this.onOpenContract,
-    this.now = DateTime.now,
     super.key,
   });
 
   final ContractListGroup group;
   final ContractViewer viewer;
   final OpenContractCallback onOpenContract;
-  final DateTime Function() now;
 
   bool get canSearch =>
       group == ContractListGroup.active && viewer == ContractViewer.driver;
@@ -79,7 +77,6 @@ class ContractGroupPage extends StatelessWidget {
                     group: group,
                     viewer: viewer,
                     state: state,
-                    now: now(),
                     onOpenContract: (token) async {
                       await onOpenContract(token);
                       await cubit.load();
@@ -100,7 +97,6 @@ class ContractGroupBody extends StatelessWidget {
     required this.group,
     required this.viewer,
     required this.state,
-    required this.now,
     required this.onOpenContract,
     super.key,
   });
@@ -108,7 +104,6 @@ class ContractGroupBody extends StatelessWidget {
   final ContractListGroup group;
   final ContractViewer viewer;
   final ContractGroupState state;
-  final DateTime now;
   final OpenContractCallback onOpenContract;
 
   @override
@@ -142,7 +137,7 @@ class ContractGroupBody extends StatelessWidget {
           ContractListCard(
             rows: [
               for (final item in state.items)
-                contractListRowViewOf(l10n, item, viewer: viewer, now: now),
+                contractListRowViewOf(l10n, item, viewer: viewer),
             ],
             onRowTapped: (row) => onOpenContract(row.token),
           ),

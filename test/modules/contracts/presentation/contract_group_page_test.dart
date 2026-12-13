@@ -66,7 +66,6 @@ void main() {
           child: ContractGroupPage(
             group: group,
             viewer: viewer,
-            now: () => DateTime.utc(2026, 12, 12),
             onOpenContract: (token) async => openedTokens.add(token),
           ),
         ),

@@ -2420,8 +2420,6 @@
   "contractListWaiting": "Aguardando",
   "contractListActive": "Ativo",
   "contractListSuspended": "Suspenso",
-  "contractListSubtitleWithDeadline": "{subtitle} · faltam {hoursLeft}",
-  "contractListDeadline": "Faltam {hoursLeft}",
   "contractListPendingTitle": "Pendentes",
   "contractListActiveTitle": "Ativos",
   "contractListClosedTitle": "Encerrados",
