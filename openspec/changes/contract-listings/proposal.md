@@ -43,7 +43,7 @@ Onde o canvas e o back discordam, valem o back e o `design.md`. Decisões do don
 - **Linha de contrato:** uma regra só monta título, subtítulo, avatar e rótulo da linha por papel e por grupo. Ela é usada por todas as listas.
 - **Telas de grupo:** "Pendentes", "Ativos" e "Encerrados" paginadas, com rolagem infinita e puxar para atualizar. A busca por responsável existe só em "Ativos" do motorista.
 - **Motorista:** o segmento "Contratos" da aba Propostas passa a mostrar "Pendentes" e "Ativos" (prévia, com "Ver todos os {n} ativos"), além do card "Encerrados". Ele sai do "Em breve".
-- **Responsável:** a tela "Contratos" mostra "Em andamento" (pendentes e ativos) e o card "Encerrados". O atalho "Contratos" da Início abre essa tela.
+- **Responsável:** a tela "Contratos" mostra "Pendentes" e "Ativos" em seções separadas, como o segmento do motorista, e o card "Encerrados". O atalho "Contratos" da Início abre essa tela.
 - Tocar numa linha abre o detalhe do contrato que já existe (`openContract`) com o papel de quem vê. Ao voltar, a lista é recarregada.
 
 **Fora de escopo:**

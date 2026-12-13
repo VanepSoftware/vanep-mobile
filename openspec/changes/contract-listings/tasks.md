@@ -21,7 +21,7 @@ main ─ spec ─ m1 ─ m2 ─ m3 ─ m4 ─ m5
 | 2 | Dados: endpoints no `Environment`, `ContractListItemDto`, leitura da página e dos contadores no datasource, `ContractRepositoryImpl` e registro no container | Fase 1 | — |
 | 3 | Linha e tela de grupo: `contractListRowViewOf` e `ContractListRowView` (D5), widget `ContractListRow`, `ContractGroupCubit` (paginação, busca com debounce, refresh) e `ContractGroupPage` com a rota `openContractGroup` | Fase 2 | — |
 | 4 | Motorista: `DriverContractsOverviewCubit` e o segmento "Contratos" do `DriverProposalsTab` (seções, "Ver todos", card "Encerrados", vazio, erro e recarga ao voltar) | Fase 3 | — |
-| 5 | Responsável: `ClientContractsCubit`, `ClientContractsPage` ("Em andamento" e card "Encerrados") e o atalho `HomeShortcut.contracts` ligado a ela | Fase 4 | — |
+| 5 | Responsável: `DriverContractsOverviewCubit` e seus widgets viram `ContractsOverview*`, com o papel como parâmetro; `ClientContractsPage` ("Pendentes", "Ativos" e card "Encerrados") e o atalho `HomeShortcut.contracts` ligado a ela | Fase 4 | — |
 
 Notas sobre as regras:
 
@@ -34,9 +34,9 @@ Notas sobre as regras:
 
 ## Preparação — branch da spec (`feat/VAN-63-spec-contract-listings`)
 
-- [ ] 0.1 Criar a branch a partir da `main`, só com `openspec/changes/contract-listings/`
-- [ ] 0.2 `openspec validate contract-listings --strict` passa
-- [ ] 0.3 Abrir o PR da spec (só depois de aprovação explícita); ele é a base de toda a pilha
+- [x] 0.1 Criar a branch a partir da `main`, só com `openspec/changes/contract-listings/`
+- [x] 0.2 `openspec validate contract-listings --strict` passa
+- [x] 0.3 Abrir o PR da spec (só depois de aprovação explícita); ele é a base de toda a pilha
 
 ## 1. Fase 1 — Domínio das listas (`feat/VAN-63-m1-contract-list-domain`)
 
@@ -138,24 +138,14 @@ Notas sobre as regras:
 ## 5. Fase 5 — Tela "Contratos" do responsável (`feat/VAN-63-m5-client-contracts-screen`)
 
 - [ ] 5.1 Criar a branch a partir da `feat/VAN-63-m4-driver-contracts-segment`
-- [ ] 5.2 Testes primeiro (`bloc_test`) para o `ClientContractsCubit` (D6):
-  - `counts` e depois as páginas de `PENDING` até `last`, seguidas das de `ACTIVE`;
-  - `loadMore` atravessando a troca de grupo;
-  - só encerrados → sem "Em andamento";
-  - tudo zerado → vazio;
-  - erro;
-  - `refresh` desde o primeiro pendente.
-
-  Depois implementar
+- [ ] 5.2 Renomear o `DriverContractsOverviewCubit`, seu estado e os widgets do segmento para `ContractsOverview*` e passar o `ContractViewer` para a prévia (D6). O segmento do motorista passa `driver`. Os testes da fase 4 seguem valendo com os nomes novos
 - [ ] 5.3 `ClientContractsPage`:
   - cabeçalho "Contratos";
-  - "Em andamento" com o total `pending + active`;
-  - linhas do responsável;
-  - card "Encerrados", que abre `openContractGroup(closed, client)`;
+  - `ContractsOverviewSection` com `viewer: client`: "Pendentes", "Ativos", "Ver todos" e card "Encerrados", que abrem `openContractGroup(group, client)`;
   - vazio, erro e puxar para atualizar;
   - recarga ao voltar.
 
   Rota `openClientContracts` em `app.dart`
 - [ ] 5.4 Ligar `HomeShortcut.contracts` no `client_home_tab.dart` a um callback `onContractsTapped`, que abre a tela, como o de propostas (D8). A regra de atalho aceso (`ResolveEnabledShortcuts`) não muda. Teste de widget: o toque em "Contratos" chama o callback e não abre mais "Em breve"
-- [ ] 5.5 Testes de widget da tela, com os cenários de `client-contracts-screen`: um pendente e um ativo; só encerrados; recusou e voltou
-- [ ] 5.6 Rodar `make lint` e `make test`; parar para o teste no aparelho (R27a): atalho da Início, "Em andamento", "Encerrados" e recusar a partir da lista com a lista atualizada
+- [ ] 5.5 Testes de widget da tela, com os cenários de `client-contracts-screen`: um pendente e um ativo; muitos ativos; só encerrados; recusou e voltou
+- [ ] 5.6 Rodar `make lint` e `make test`; parar para o teste no aparelho (R27a): atalho da Início, "Pendentes", "Ativos", "Ver todos", "Encerrados" e recusar a partir da lista com a lista atualizada

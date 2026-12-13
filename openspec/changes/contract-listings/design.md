@@ -12,7 +12,7 @@ O motivo e o contrato do back estão no `proposal.md`, e o comportamento está n
 
 **Goals:**
 
-- Uma regra só (R06a) para a linha de contrato, usada pelas quatro listas: a prévia do motorista, a tela de grupo, o "Em andamento" e os encerrados do responsável.
+- Uma regra só (R06a) para a linha de contrato, usada pelas quatro listas: a prévia do motorista, a do responsável, a tela de grupo e os encerrados.
 - Ordem, grupos, busca e exclusão de `SUPERSEDED` ficam no back. O app não reordena nem filtra.
 - O detalhe, a assinatura e a recusa continuam como estão. A lista só leva até eles.
 
@@ -66,10 +66,10 @@ Juntar nomes ("Ana e Pedro", "Júlia, Enzo e Lívia") reusa o `joinFirstNames` d
   - A busca tem debounce de 300 ms no cubit, com um `searchGeneration` que descarta respostas atrasadas.
   - `refresh()` recomeça da página 0 com a mesma busca.
   - O mesmo cubit serve "Pendentes", "Ativos" e "Encerrados". A página só mostra o campo de busca quando `group == active && viewer == driver`.
-- **`DriverContractsOverviewCubit`** (segmento do motorista): pede em paralelo `counts` e a primeira página de `PENDING` e de `ACTIVE`, pulando o grupo com total zero. É criado pelo `DriverProposalsTab` e carregado na primeira vez que o segmento é escolhido. O `DriverNegotiationsCubit` continua dono só da escolha do segmento.
-- **`ClientContractsCubit`** (tela do responsável): `counts`, depois as páginas de `PENDING` até `last` e, em seguida, as de `ACTIVE`. Ele guarda em que grupo a próxima página está.
+- **`ContractsOverviewCubit`** (segmento do motorista e tela do responsável): pede `counts` e, em paralelo, a primeira página de `PENDING` e de `ACTIVE`, pulando o grupo com total zero. Os widgets da prévia recebem o `ContractViewer`, e as duas telas mostram as mesmas seções. No motorista, ele é provido no `app.dart` ao lado do `DriverNegotiationsCubit`, que guarda o segmento escolhido, para os dois viverem o mesmo tempo, e carregado na primeira vez que o segmento é escolhido. O `DriverNegotiationsCubit` continua dono só da escolha do segmento.
+  No responsável, ele é criado com a rota e carregado ao abrir a tela.
 
-**Alternativa rejeitada:** um cubit só para as três telas. O resumo do motorista e o "Em andamento" do responsável têm regras de carga diferentes (prévia de dois grupos contra dois grupos em sequência), e juntá-los criaria ramos por papel dentro do mesmo estado.
+**Alternativa rejeitada:** uma lista só "Em andamento" no responsável, com os pendentes e depois os ativos. Misturar os grupos deixava difícil ver o que pede ação, e pedia um cubit próprio para encadear as páginas dos dois grupos.
 
 ### D7 — Recarregar ao voltar
 
