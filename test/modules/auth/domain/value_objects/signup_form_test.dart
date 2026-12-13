@@ -88,6 +88,26 @@ void main() {
       expect(form.validate(), isEmpty);
     });
 
+    test('a driver without CNPJ has no issues', () {
+      final form = validDriverSignupForm.copyWith(cnpj: '  ');
+
+      expect(form.validate(), isEmpty);
+    });
+
+    test('a filled CNPJ must have 14 digits', () {
+      for (final cnpj in ['11.222.333/0001', '11.222.333/0001-811', 'abc']) {
+        expect(validDriverSignupForm.copyWith(cnpj: cnpj).validate(), {
+          AccountField.cnpj: AccountFieldIssue.invalid,
+        });
+      }
+    });
+
+    test('the CNPJ is ignored for other account types', () {
+      final form = validClientSignupForm.copyWith(cnpj: '123');
+
+      expect(form.validate(), isEmpty);
+    });
+
     test('credentials are skipped when the account comes from Google', () {
       final form = validClientSignupForm.copyWith(
         name: '',

@@ -81,7 +81,8 @@
   "signupFieldPhone": "Phone",
   "signupFieldBirthDate": "Birth date",
   "signupFieldGender": "Sex",
-  "signupFieldCnpj": "CNPJ (yours or your company's)",
+  "signupFieldCnpj": "CNPJ (optional)",
+  "signupCnpjSupport": "Yours or your company's. If you drive someone else's van, you can leave it blank.",
   "signupFieldExperienceYears": "Years of experience",
   "legalConsentSentence": "I have read and agree to the {termsOfUse} and the {privacyPolicy}",
   "@legalConsentSentence": {
