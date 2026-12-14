@@ -87,7 +87,7 @@ jobs:
         if: ${{ env.PLAY_TRACKS != 'promote-closed' }}
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - uses: subosito/flutter-action@v2
         if: ${{ env.PLAY_TRACKS != 'promote-closed' }}
