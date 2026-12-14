@@ -68,6 +68,8 @@ dependencies:
   url_launcher: ^6.3.3
   geolocator: ^14.1.2
   pdfrx: 2.12.1
+  material_ui: ^1.11.0
+  cupertino_ui: ^1.1.6
 
 dev_dependencies:
   flutter_test:
