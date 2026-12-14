@@ -53,16 +53,21 @@ import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_group_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/client_contracts_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_group_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_pdf_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_review_page.dart';
@@ -247,6 +252,9 @@ class AuthGate extends StatelessWidget {
                 BlocProvider<DriverNegotiationsCubit>(
                   create: (_) => getIt<DriverNegotiationsCubit>(),
                 ),
+                BlocProvider<ContractsOverviewCubit>(
+                  create: (_) => getIt<ContractsOverviewCubit>(),
+                ),
               ],
               child: DriverShell(
                 profile: session.profile,
@@ -272,6 +280,16 @@ class AuthGate extends StatelessWidget {
                       openDriverServiceRequest(context, request),
                   onOpenProposal: (request) =>
                       openDriverProposal(context, request),
+                  onOpenContract: (token) => openContract(
+                    context,
+                    token,
+                    viewer: ContractViewer.driver,
+                  ),
+                  onOpenContractGroup: (group) => openContractGroup(
+                    context,
+                    group,
+                    viewer: ContractViewer.driver,
+                  ),
                 ),
                 openPushChat: (context, target) => openPushChatTarget(
                   context,
@@ -329,6 +347,7 @@ class AuthGate extends StatelessWidget {
                       viewerSide: ConversationParticipant.client,
                     ),
                 openClientProposals: openClientProposals,
+                openClientContracts: openClientContracts,
                 openFamilyInvite: openFamilyInvite,
                 openProposalDetail: openProposalDetail,
                 openNegotiationChat: openClientNegotiationChat,
@@ -654,6 +673,45 @@ AcceptedDocumentStep acceptedDocumentStepOf(ContractDetailState state) {
       ContractDocumentView.unavailable => AcceptedDocumentStep.unavailable,
     },
   };
+}
+
+Future<void> openClientContracts(BuildContext context) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/client/contracts'),
+      builder: (_) => BlocProvider<ContractsOverviewCubit>(
+        create: (_) => getIt<ContractsOverviewCubit>()..load(),
+        child: ClientContractsPage(
+          onOpenContract: (token) => openContract(context, token),
+          onOpenGroup: (group) =>
+              openContractGroup(context, group, viewer: ContractViewer.client),
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> openContractGroup(
+  BuildContext context,
+  ContractListGroup group, {
+  required ContractViewer viewer,
+}) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/contracts/group'),
+      builder: (_) => BlocProvider<ContractGroupCubit>(
+        create: (_) => getIt<ContractGroupCubit>(param1: group)..load(),
+        child: ContractGroupPage(
+          group: group,
+          viewer: viewer,
+          onOpenContract: (token) =>
+              openContract(context, token, viewer: viewer),
+        ),
+      ),
+    ),
+  );
 }
 
 Future<void> openContract(

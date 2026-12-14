@@ -131,6 +131,8 @@ Widget harness(
         proposalsActions: DriverProposalsTabActions(
           onOpenRequest: (_) async {},
           onOpenProposal: (_) async {},
+          onOpenContract: (_) async {},
+          onOpenContractGroup: (_) async {},
         ),
         openPushChat: openPushChat ?? (_, _) async {},
       ),

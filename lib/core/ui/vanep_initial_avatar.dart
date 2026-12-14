@@ -33,16 +33,21 @@ class VanepInitialAvatar extends StatelessWidget {
     required this.name,
     required this.seed,
     this.size = 40,
+    this.muted = false,
     super.key,
   });
 
   final String name;
   final String seed;
   final double size;
+  final bool muted;
 
   @override
   Widget build(BuildContext context) {
-    final colors = vanepInitialAvatarColors(context.palette, seed);
+    final palette = context.palette;
+    final colors = muted
+        ? (surface: palette.avatarGraySurface, text: palette.avatarGrayText)
+        : vanepInitialAvatarColors(palette, seed);
     return ExcludeSemantics(
       child: Container(
         width: size,

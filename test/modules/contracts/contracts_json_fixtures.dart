@@ -197,3 +197,41 @@ Map<String, Object?> documentJson({
     'generatedAt': '2026-11-28T07:54:45.996817Z',
   };
 }
+
+Map<String, Object?> contractListItemJson({
+  String token = 'c1',
+  String status = 'AWAITING_SIGNATURES',
+  List<Object?> dependentNames = const ['Ana Mendes', 'Pedro Mendes'],
+  Map<String, Object?>? signature = const {
+    'status': 'AWAITING_DRIVER',
+    'deadlineAt': '2026-12-14T18:00:00Z',
+    'cancelReason': null,
+  },
+  String? closedAt,
+}) {
+  return {
+    'token': token,
+    'status': status,
+    'clientName': 'Carla Mendes',
+    'driverName': 'João Pedro',
+    'dependentNames': dependentNames,
+    'startsOn': '2027-02-01',
+    'endsOn': '2027-12-17',
+    'signature': signature,
+    'closedAt': closedAt,
+  };
+}
+
+Map<String, Object?> contractListPageJson(
+  List<Map<String, Object?>> content, {
+  bool last = true,
+  int? totalElements,
+}) {
+  return {
+    'content': content,
+    'last': last,
+    'totalElements': totalElements ?? content.length,
+    'number': 0,
+    'size': 20,
+  };
+}

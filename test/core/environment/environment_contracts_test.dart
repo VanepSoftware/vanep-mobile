@@ -36,4 +36,15 @@ void main() {
       'https://api.example.com/api/contracts/c1/document/signed',
     );
   });
+
+  test('the lists of the caller are under /me', () {
+    expect(
+      environment.myContractsEndpoint,
+      'https://api.example.com/api/contracts/me',
+    );
+    expect(
+      environment.myContractCountsEndpoint,
+      'https://api.example.com/api/contracts/me/counts',
+    );
+  });
 }
