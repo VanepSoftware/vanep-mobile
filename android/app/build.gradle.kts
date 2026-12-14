@@ -21,7 +21,9 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.vanep.vanep_mobile"
-    compileSdk = flutter.compileSdkVersion
+    // Required by flutter_local_notifications 23; Flutter 3.50 defaults to 36.
+    // TODO: go back to flutter.compileSdkVersion once Flutter defaults to 37+.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
