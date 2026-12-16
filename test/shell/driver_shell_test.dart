@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -133,6 +135,8 @@ Widget harness(
         proposalsActions: DriverProposalsTabActions(
           onOpenRequest: (_) async {},
           onOpenProposal: (_) async {},
+          onOpenContract: (_) async {},
+          onOpenContractGroup: (_) async {},
         ),
         openPushChat: openPushChat ?? (_, _) async {},
       ),

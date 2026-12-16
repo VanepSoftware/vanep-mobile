@@ -11,6 +11,9 @@ import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_refusal_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/signature_link_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/repositories/contract_repository.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_counts.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_page.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_link.dart';
@@ -82,6 +85,22 @@ class ContractRepositoryImpl implements ContractRepository {
     return guardContractCall(
       () => remote.findContractsOfLink(clientDriverToken),
     );
+  }
+
+  @override
+  Future<Result<ContractFailure, ContractListPage>> findMyContracts({
+    required ContractListGroup group,
+    required int page,
+    String? query,
+  }) {
+    return guardContractCall(
+      () => remote.findMyContracts(group: group, page: page, query: query),
+    );
+  }
+
+  @override
+  Future<Result<ContractFailure, ContractListCounts>> countMyContracts() {
+    return guardContractCall(remote.countMyContracts);
   }
 }
 

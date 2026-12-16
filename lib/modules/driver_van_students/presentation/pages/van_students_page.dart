@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/share/text_sharer.dart';
+import 'package:vanep_mobile/core/ui/vanep_empty_message.dart';
 import 'package:vanep_mobile/core/ui/vanep_confirm_dialog.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
@@ -250,7 +251,7 @@ class VanStudentsContent extends StatelessWidget {
         ],
         const SizedBox(height: 16),
         if (visible.isEmpty)
-          VanStudentsEmptyMessage(
+          VanepEmptyMessage(
             text: state.students.isEmpty
                 ? l10n.vanStudentsEmpty
                 : l10n.vanStudentsEmptyFiltered,
@@ -308,24 +309,6 @@ class VanStudentsSearchFieldState extends State<VanStudentsSearchField> {
         context,
         hintText: l10n.vanStudentsSearchHint,
         prefixIcon: Icons.search,
-      ),
-    );
-  }
-}
-
-class VanStudentsEmptyMessage extends StatelessWidget {
-  const VanStudentsEmptyMessage({required this.text, super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 32),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: context.typography.body,
       ),
     );
   }

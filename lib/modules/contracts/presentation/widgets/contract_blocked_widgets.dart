@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/ui/vanep_menu_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';

@@ -153,6 +153,10 @@ class Environment {
 
   String get contractsEndpoint => '$authBaseUrl/api/contracts';
 
+  String get myContractsEndpoint => '$contractsEndpoint/me';
+
+  String get myContractCountsEndpoint => '$myContractsEndpoint/counts';
+
   String contractEndpoint(String contractToken) =>
       '$contractsEndpoint/${Uri.encodeComponent(contractToken)}';
 

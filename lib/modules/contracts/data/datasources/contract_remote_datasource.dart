@@ -5,14 +5,22 @@ import 'package:dio/dio.dart';
 import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/modules/contracts/data/datasources/contract_document_cache.dart';
 import 'package:vanep_mobile/modules/contracts/data/dtos/contract_dto.dart';
+import 'package:vanep_mobile/modules/contracts/data/dtos/contract_json.dart';
+import 'package:vanep_mobile/modules/contracts/data/dtos/contract_list_item_dto.dart';
 import 'package:vanep_mobile/modules/contracts/data/dtos/contract_summary_dto.dart';
 import 'package:vanep_mobile/modules/contracts/data/dtos/signature_link_dto.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_counts.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_page.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_link.dart';
+
+const contractListPageSize = 20;
 
 class ContractRemoteDataSource {
   const ContractRemoteDataSource({
@@ -126,6 +134,55 @@ class ContractRemoteDataSource {
     );
     return ContractDto.fromJson(requireContractJson(response.data));
   }
+
+  Future<ContractListPage> findMyContracts({
+    required ContractListGroup group,
+    required int page,
+    String? query,
+  }) async {
+    final search = query?.trim() ?? '';
+    final response = await dio.get<Map<String, dynamic>>(
+      environment.myContractsEndpoint,
+      queryParameters: {
+        'group': group.apiName,
+        'page': page,
+        'size': contractListPageSize,
+        if (search.isNotEmpty) 'q': search,
+      },
+    );
+    return readContractListPage(response.data);
+  }
+
+  Future<ContractListCounts> countMyContracts() async {
+    final response = await dio.get<Map<String, dynamic>>(
+      environment.myContractCountsEndpoint,
+    );
+    final json = requireContractJson(response.data);
+    return ContractListCounts(
+      pending: readInt(json['pending']),
+      active: readInt(json['active']),
+      closed: readInt(json['closed']),
+    );
+  }
+}
+
+// A contract status the app does not know yet is left out of the page, as
+// the rest of the module does with values outside its enums.
+ContractListPage readContractListPage(Object? payload) {
+  final body = requireContractJson(payload);
+  final isLast = body['last'];
+  if (isLast is! bool) throw FormatException('Unreadable page end.', body);
+  final content = body['content'];
+  if (content is! List) throw FormatException('Unreadable page.', body);
+  return ContractListPage(
+    items: [
+      for (final entry in content)
+        if (entry is Map && ContractStatus.fromApi(entry['status']) != null)
+          ContractListItemDto.fromJson(requireContractJson(entry)),
+    ],
+    isLast: isLast,
+    totalElements: readInt(body['totalElements']),
+  );
 }
 
 Map<String, Object?> requireContractJson(Object? payload) {

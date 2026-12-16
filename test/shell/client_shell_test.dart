@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
@@ -83,6 +85,7 @@ Widget _harness(
   Future<void> Function(BuildContext, ChatPushTarget)? openPushChat,
   Future<void> Function(BuildContext)? openClientProposals,
   Future<void> Function(BuildContext)? openFamilyInvite,
+  Future<void> Function(BuildContext)? openClientContracts,
 }) {
   return MaterialApp(
     localizationsDelegates: const [
@@ -112,6 +115,7 @@ Widget _harness(
         openDriverSearch: openDriverSearch ?? (_) async {},
         openConversationChat: openConversationChat ?? (_, _) async {},
         openClientProposals: openClientProposals ?? (_) async {},
+        openClientContracts: openClientContracts ?? (_) async {},
         openFamilyInvite: openFamilyInvite ?? (_) async {},
         openProposalDetail: (_, _) async {},
         openNegotiationChat: (_, _) async {},

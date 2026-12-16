@@ -1,15 +1,18 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/domain/document_type.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_proposals_tab.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 
 import '../../../core/ui/localized_harness.dart';
+import '../../contracts/contracts_mocks.dart';
 import '../../negotiations/negotiations_fixtures.dart';
 import '../driver_proposals_fixtures.dart';
 import '../driver_proposals_mocks.dart';
@@ -18,11 +21,21 @@ const nbsp = '\u00a0';
 
 void main() {
   late MockDriverNegotiationsCubit cubit;
+  late MockContractsOverviewCubit contractsCubit;
   late List<String> opened;
 
   setUp(() {
     cubit = MockDriverNegotiationsCubit();
+    contractsCubit = MockContractsOverviewCubit();
     opened = [];
+    when(() => contractsCubit.loadOnce()).thenAnswer((_) async {});
+    whenListen(
+      contractsCubit,
+      const Stream<ContractsOverviewState>.empty(),
+      initialState: const ContractsOverviewState(
+        status: ContractsOverviewStatus.ready,
+      ),
+    );
     when(() => cubit.load()).thenAnswer((_) async {});
     when(() => cubit.loadMore()).thenAnswer((_) async {});
   });
@@ -41,14 +54,20 @@ void main() {
     );
     await tester.pumpWidget(
       localizedHarness(
-        BlocProvider<DriverNegotiationsCubit>.value(
-          value: cubit,
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<DriverNegotiationsCubit>.value(value: cubit),
+            BlocProvider<ContractsOverviewCubit>.value(value: contractsCubit),
+          ],
           child: DriverProposalsTab(
             actions: DriverProposalsTabActions(
               onOpenRequest: (DriverServiceRequest request) async =>
                   opened.add('request ${request.token}'),
               onOpenProposal: (DriverServiceRequest request) async =>
                   opened.add('proposal ${request.token}'),
+              onOpenContract: (token) async => opened.add('contract $token'),
+              onOpenContractGroup: (group) async =>
+                  opened.add('group ${group.name}'),
             ),
           ),
         ),
@@ -161,7 +180,9 @@ void main() {
     expect(find.text('Nenhuma negociação aberta'), findsOneWidget);
   });
 
-  testWidgets('contracts are coming soon', (tester) async {
+  testWidgets('the contracts segment shows the contracts overview', (
+    tester,
+  ) async {
     await pumpTab(
       tester,
       const DriverNegotiationsState(
@@ -170,10 +191,12 @@ void main() {
       ),
     );
 
-    expect(find.text('Em breve'), findsOneWidget);
+    expect(find.text('Nenhum contrato ainda'), findsOneWidget);
   });
 
-  testWidgets('tapping contracts selects that segment', (tester) async {
+  testWidgets('choosing contracts selects it and loads the contracts once', (
+    tester,
+  ) async {
     when(() => cubit.selectSegment(DriverProposalsSegment.contracts))
         .thenReturn(null);
     await pumpTab(tester, readyWith(const []));
@@ -182,6 +205,7 @@ void main() {
 
     verify(() => cubit.selectSegment(DriverProposalsSegment.contracts))
         .called(1);
+    verify(() => contractsCubit.loadOnce()).called(1);
   });
 
   testWidgets('a failed load offers to try again', (tester) async {

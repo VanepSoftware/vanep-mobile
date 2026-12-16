@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+// salomon_bottom_bar ainda monta o Material antigo do Flutter.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' as legacy;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/ui/vanep_bottom_nav.dart';
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
@@ -60,9 +63,9 @@ Align labelReveal(WidgetTester tester, String label) {
   );
 }
 
-Material itemSurface(WidgetTester tester, IconData icon) {
-  return tester.widget<Material>(
-    find.ancestor(of: find.byIcon(icon), matching: find.byType(Material)).first,
+legacy.Material itemSurface(WidgetTester tester, IconData icon) {
+  return tester.widget<legacy.Material>(
+    find.ancestor(of: find.byIcon(icon), matching: find.byType(legacy.Material)).first,
   );
 }
 
