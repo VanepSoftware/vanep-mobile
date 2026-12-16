@@ -40,31 +40,57 @@ void main() {
     }
   });
 
+  test('API enum names map to their targets with the tokens they carry', () {
+    expect(
+      pushNavigationTargetFrom(const {
+        'type': 'CHAT_MESSAGE',
+        'conversationToken': 'conv-1',
+        'counterpartName': 'Carlos',
+      }),
+      chatPushTarget,
+    );
+    for (final type in ['PROPOSAL_RECEIVED', 'PROPOSAL_DECLINED']) {
+      expect(
+        pushNavigationTargetFrom({'type': type, 'proposalToken': 'prop-1'}),
+        const ProposalPushTarget(proposalToken: 'prop-1'),
+      );
+    }
+    for (final type in [
+      'PROPOSAL_ACCEPTED',
+      'CONTRACT_DOCUMENT_READY',
+      'CONTRACT_AWAITING_DRIVER_SIGNATURE',
+      'CONTRACT_SIGNED',
+      'CONTRACT_CANCELLED',
+    ]) {
+      expect(
+        pushNavigationTargetFrom({'type': type, 'contractToken': 'contract-1'}),
+        const ContractPushTarget(contractToken: 'contract-1'),
+      );
+    }
+    for (final type in ['DRIVER_APPROVED', 'DRIVER_REJECTED']) {
+      expect(
+        pushNavigationTargetFrom({'type': type}),
+        const DriverStatusPushTarget(),
+      );
+    }
+  });
+
   test('unknown, missing or non-text types have no target', () {
     expect(pushNavigationTargetFrom(const {'type': 'promo'}), isNull);
     expect(pushNavigationTargetFrom(const {}), isNull);
     expect(pushNavigationTargetFrom(const {'type': 1}), isNull);
   });
 
-  test('the ready contract document only opens the app (VAN-100)', () {
-    expect(
-      pushNavigationTargetFrom(const {
-        'type': 'CONTRACT_DOCUMENT_READY',
-        'contractToken': 'c1',
-      }),
-      isNull,
-    );
-  });
-
-  test('the signature pushes only open the app (VAN-100)', () {
+  test('the contract document and signature pushes open the contract', () {
     for (final type in [
+      'CONTRACT_DOCUMENT_READY',
       'CONTRACT_AWAITING_DRIVER_SIGNATURE',
       'CONTRACT_SIGNED',
       'CONTRACT_CANCELLED',
     ]) {
       expect(
         pushNavigationTargetFrom({'type': type, 'contractToken': 'c1'}),
-        isNull,
+        const ContractPushTarget(contractToken: 'c1'),
         reason: type,
       );
     }

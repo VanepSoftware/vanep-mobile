@@ -34,6 +34,17 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- The app_links plugin handles links; Flutter's own deep linking would navigate twice. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
+            <!-- App Links: https://<deeplinkHost>/deeplink/* and the older family invite /convite/*.
+                 Verified against https://<deeplinkHost>/.well-known/assetlinks.json (vanep-frontend). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="${deeplinkHost}" android:pathPrefix="/deeplink/"/>
+                <data android:scheme="https" android:host="${deeplinkHost}" android:pathPrefix="/convite/"/>
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

@@ -165,14 +165,23 @@ class ClientShellState extends State<ClientShell> {
     BuildContext context,
     PushNavigationTarget target,
   ) async {
+    // Every target opens from the shell's root, so a link to the screen that
+    // is already open (a chat, the proposals) does not stack it again.
+    Navigator.of(context).popUntil((route) => route.isFirst);
     switch (target) {
       case ChatPushTarget():
         await widget.openPushChat(context, target);
-      case ProposalPushTarget():
+      case ProposalPushTarget() || ServiceRequestPushTarget():
         await widget.openClientProposals(context);
       case ContractPushTarget():
-        Navigator.of(context).popUntil((route) => route.isFirst);
         selectShellTab(clientShellVansTabIndex);
+      case FamilyInvitePushTarget():
+        // TODO(VAN-142): open the invite with the link's code filled in.
+        await _openFamilyInvite(context);
+      case DriverStatusPushTarget() ||
+          DriverDocumentsPushTarget() ||
+          HomePushTarget():
+        selectShellTab(clientShellHomeTabIndex);
     }
   }
 

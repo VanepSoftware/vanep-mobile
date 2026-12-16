@@ -78,6 +78,7 @@ Future<void> main() async {
   );
   registerAuthDependencies(getIt, secureStorage: const FlutterSecureStorage());
   registerPushNavigationDependencies(getIt);
+  startAppLinks(getIt);
   if (firebaseEnabled) {
     await startPushNotifications(
       getIt,
