@@ -1,8 +1,12 @@
+import 'dart:async';
+
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -131,6 +135,8 @@ Widget harness(
         proposalsActions: DriverProposalsTabActions(
           onOpenRequest: (_) async {},
           onOpenProposal: (_) async {},
+          onOpenContract: (_) async {},
+          onOpenContractGroup: (_) async {},
         ),
         openPushChat: openPushChat ?? (_, _) async {},
       ),
@@ -519,6 +525,96 @@ void main() {
         verify(() => negotiationsCubit.load()).called(1);
       });
     }
+
+    testWidgets('a ServiceRequestPushTarget opens the Propostas tab', (
+      tester,
+    ) async {
+      final pushNavigationCubit = PushNavigationCubit();
+      addTearDown(pushNavigationCubit.close);
+      final negotiationsCubit = readyNegotiationsCubit();
+      await tester.pumpWidget(
+        harness(
+          cubit,
+          authCubit,
+          profileSummaryCubit,
+          negotiationsCubit: negotiationsCubit,
+          pushNavigationCubit: pushNavigationCubit,
+        ),
+      );
+
+      pushNavigationCubit.openTarget(
+        const ServiceRequestPushTarget(requestToken: 'req-1'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<VanepBottomNav>(find.byType(VanepBottomNav)).currentIndex,
+        driverShellProposalsTabIndex,
+      );
+    });
+
+    // A driver has no family invite screen: the link lands on the home.
+    for (final target in const [
+      DriverStatusPushTarget(),
+      DriverDocumentsPushTarget(),
+      FamilyInvitePushTarget(code: 'ABCDEFGHJKMN'),
+      HomePushTarget(),
+    ]) {
+      testWidgets('a ${target.runtimeType} opens the home tab', (tester) async {
+        final pushNavigationCubit = PushNavigationCubit();
+        addTearDown(pushNavigationCubit.close);
+        await tester.pumpWidget(
+          harness(
+            cubit,
+            authCubit,
+            profileSummaryCubit,
+            negotiationsCubit: readyNegotiationsCubit(),
+            pushNavigationCubit: pushNavigationCubit,
+          ),
+        );
+        pushNavigationCubit.openTarget(const ProposalPushTarget());
+        await tester.pumpAndSettle();
+
+        pushNavigationCubit.openTarget(target);
+        await tester.pumpAndSettle();
+
+        expect(
+          tester
+              .widget<VanepBottomNav>(find.byType(VanepBottomNav))
+              .currentIndex,
+          driverShellHomeTabIndex,
+        );
+      });
+    }
+
+    testWidgets('a chat push opens from the root instead of stacking', (
+      tester,
+    ) async {
+      final pushNavigationCubit = PushNavigationCubit();
+      addTearDown(pushNavigationCubit.close);
+      final openedChats = <ChatPushTarget>[];
+      await tester.pumpWidget(
+        harness(
+          cubit,
+          authCubit,
+          profileSummaryCubit,
+          pushNavigationCubit: pushNavigationCubit,
+          openPushChat: (_, target) async => openedChats.add(target),
+        ),
+      );
+      unawaited(
+        Navigator.of(tester.element(find.byType(DriverShell))).push(
+          MaterialPageRoute<void>(builder: (_) => const Text('Open chat')),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      pushNavigationCubit.openTarget(chatPushTarget);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Open chat'), findsNothing);
+      expect(openedChats, [chatPushTarget]);
+    });
   });
 
   testWidgets(

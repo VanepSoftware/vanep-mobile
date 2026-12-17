@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/di/service_locator.dart';
@@ -46,6 +46,7 @@ class ClientShell extends StatefulWidget {
     required this.openDriverProfile,
     required this.openConversationChat,
     required this.openClientProposals,
+    required this.openClientContracts,
     required this.openFamilyInvite,
     required this.openProposalDetail,
     required this.openNegotiationChat,
@@ -65,6 +66,7 @@ class ClientShell extends StatefulWidget {
   openConversationChat;
 
   final Future<void> Function(BuildContext context) openClientProposals;
+  final Future<void> Function(BuildContext context) openClientContracts;
   final Future<void> Function(BuildContext context) openFamilyInvite;
 
   final Future<void> Function(
@@ -121,6 +123,7 @@ class ClientShellState extends State<ClientShell> {
               onAddDependentTapped: () =>
                   selectShellTab(clientShellDependentsTabIndex),
               onProposalsTapped: () => widget.openClientProposals(context),
+              onContractsTapped: () => widget.openClientContracts(context),
               onDriverInviteTapped: () => _openFamilyInvite(context),
               onProposalTapped: (request) =>
                   openProposalAndReloadHome(context, request),
@@ -162,14 +165,23 @@ class ClientShellState extends State<ClientShell> {
     BuildContext context,
     PushNavigationTarget target,
   ) async {
+    // Every target opens from the shell's root, so a link to the screen that
+    // is already open (a chat, the proposals) does not stack it again.
+    Navigator.of(context).popUntil((route) => route.isFirst);
     switch (target) {
       case ChatPushTarget():
         await widget.openPushChat(context, target);
-      case ProposalPushTarget():
+      case ProposalPushTarget() || ServiceRequestPushTarget():
         await widget.openClientProposals(context);
       case ContractPushTarget():
-        Navigator.of(context).popUntil((route) => route.isFirst);
         selectShellTab(clientShellVansTabIndex);
+      case FamilyInvitePushTarget():
+        // TODO(VAN-142): open the invite with the link's code filled in.
+        await _openFamilyInvite(context);
+      case DriverStatusPushTarget() ||
+          DriverDocumentsPushTarget() ||
+          HomePushTarget():
+        selectShellTab(clientShellHomeTabIndex);
     }
   }
 

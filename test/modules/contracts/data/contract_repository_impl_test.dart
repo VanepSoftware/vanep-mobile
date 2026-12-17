@@ -9,12 +9,16 @@ import 'package:vanep_mobile/modules/contracts/data/repositories/contract_reposi
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_refusal_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/signature_link_failure.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_counts.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_page.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_link.dart';
 
 import '../../negotiations/negotiations_mocks.dart';
+import '../contracts_fixtures.dart';
 import '../contracts_json_fixtures.dart';
 import '../contracts_mocks.dart';
 
@@ -303,6 +307,72 @@ void main() {
 
       expect(
         (await repository.downloadDocument('c1', version: 'abc')).errorOrNull,
+        ContractFailure.unexpected,
+      );
+    });
+  });
+
+  group('the lists of the caller', () {
+    test('return the page and the counts the datasource read', () async {
+      final page = ContractListPage(
+        items: [TestContractListItem()],
+        isLast: true,
+        totalElements: 1,
+      );
+      const counts = ContractListCounts(pending: 1, active: 0, closed: 0);
+      when(
+        () => remote.findMyContracts(
+          group: ContractListGroup.pending,
+          page: 0,
+          query: 'ana',
+        ),
+      ).thenAnswer((_) async => page);
+      when(() => remote.countMyContracts()).thenAnswer((_) async => counts);
+
+      expect(
+        (await repository.findMyContracts(
+          group: ContractListGroup.pending,
+          page: 0,
+          query: 'ana',
+        )).valueOrNull,
+        page,
+      );
+      expect((await repository.countMyContracts()).valueOrNull, counts);
+    });
+
+    for (final (status, failure) in [
+      (null, ContractFailure.network),
+      (403, ContractFailure.forbidden),
+      (500, ContractFailure.unexpected),
+    ]) {
+      test('$status is $failure', () async {
+        when(
+          () =>
+              remote.findMyContracts(group: ContractListGroup.active, page: 0),
+        ).thenThrow(dioFailure(status));
+        when(() => remote.countMyContracts()).thenThrow(dioFailure(status));
+
+        expect(
+          (await repository.findMyContracts(
+            group: ContractListGroup.active,
+            page: 0,
+          )).errorOrNull,
+          failure,
+        );
+        expect((await repository.countMyContracts()).errorOrNull, failure);
+      });
+    }
+
+    test('an unreadable page is unexpected', () async {
+      when(
+        () => remote.findMyContracts(group: ContractListGroup.closed, page: 0),
+      ).thenThrow(const FormatException('Unreadable.'));
+
+      expect(
+        (await repository.findMyContracts(
+          group: ContractListGroup.closed,
+          page: 0,
+        )).errorOrNull,
         ContractFailure.unexpected,
       );
     });

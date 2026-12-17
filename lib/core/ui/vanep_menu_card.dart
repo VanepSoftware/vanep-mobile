@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
@@ -6,7 +6,8 @@ import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 class VanepMenuItem {
   const VanepMenuItem({
     required this.label,
-    required this.icon,
+    this.icon,
+    this.leading,
     this.enabled = true,
     this.isDestructive = false,
     this.subtitle,
@@ -16,10 +17,11 @@ class VanepMenuItem {
     this.content,
     this.semanticsLabel,
     this.onTap,
-  });
+  }) : assert(icon != null || leading != null, 'A menu item needs a leading');
 
   final String label;
-  final IconData icon;
+  final IconData? icon;
+  final Widget? leading;
   final bool enabled;
   final bool isDestructive;
   final String? subtitle;
@@ -32,9 +34,10 @@ class VanepMenuItem {
 }
 
 class VanepMenuCard extends StatelessWidget {
-  const VanepMenuCard({required this.items, super.key});
+  const VanepMenuCard({required this.items, this.footer, super.key});
 
   final List<VanepMenuItem> items;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +61,10 @@ class VanepMenuCard extends StatelessWidget {
                 color: context.palette.divider,
               ),
             VanepMenuTile(item: items[index]),
+          ],
+          if (footer case final footer?) ...[
+            Divider(height: 1, thickness: 1, color: context.palette.divider),
+            footer,
           ],
         ],
       ),
@@ -100,15 +107,16 @@ class VanepMenuTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           child: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: iconBackground,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(item.icon, size: 20, color: iconColor),
-              ),
+              item.leading ??
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: iconBackground,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(item.icon, size: 20, color: iconColor),
+                  ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

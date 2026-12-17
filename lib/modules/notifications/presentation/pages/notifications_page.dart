@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
@@ -11,7 +11,10 @@ import 'package:vanep_mobile/modules/notifications/presentation/cubit/notificati
 import 'package:vanep_mobile/modules/notifications/presentation/cubit/notifications_state.dart';
 
 class NotificationsPage extends StatelessWidget {
-  const NotificationsPage({super.key});
+  const NotificationsPage({this.onOpen, super.key});
+
+  /// Opens the screen of a tapped notification, after marking it read.
+  final ValueChanged<AppNotification>? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +58,7 @@ class NotificationsPage extends StatelessWidget {
                     ),
                   NotificationsStatus.loaded => _NotificationsList(
                     state: state,
+                    onOpen: onOpen,
                   ),
                 },
               ),
@@ -67,9 +71,11 @@ class NotificationsPage extends StatelessWidget {
 }
 
 class _NotificationsList extends StatelessWidget {
-  const _NotificationsList({required this.state});
+  const _NotificationsList({required this.state, this.onOpen});
 
   final NotificationsState state;
+
+  final ValueChanged<AppNotification>? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +105,10 @@ class _NotificationsList extends StatelessWidget {
             final item = state.items[index];
             return NotificationTile(
               notification: item,
-              onTap: () => cubit.markRead(item.token),
+              onTap: () {
+                cubit.markRead(item.token);
+                onOpen?.call(item);
+              },
             );
           },
         ),

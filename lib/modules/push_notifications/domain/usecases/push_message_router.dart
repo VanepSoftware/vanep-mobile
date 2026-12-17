@@ -9,12 +9,17 @@ typedef OpenPushTarget = void Function(PushNavigationTarget target);
 
 typedef ReadOpenConversationToken = String? Function();
 
+typedef ResolvePushTarget = PushNavigationTarget? Function(
+  Map<String, Object?> data,
+);
+
 class PushMessageRouter {
   PushMessageRouter({
     required this.gateway,
     required this.display,
     required this.openTarget,
     required this.readOpenConversationToken,
+    required this.resolveTarget,
   });
 
   final PushMessagingGateway gateway;
@@ -24,6 +29,8 @@ class PushMessageRouter {
   final OpenPushTarget openTarget;
 
   final ReadOpenConversationToken readOpenConversationToken;
+
+  final ResolvePushTarget resolveTarget;
 
   final List<StreamSubscription<Object?>> subscriptions = [];
 
@@ -45,13 +52,13 @@ class PushMessageRouter {
   }
 
   bool isForOpenConversation(PushMessage message) {
-    final target = pushNavigationTargetFrom(message.data);
+    final target = resolveTarget(message.data);
     return target is ChatPushTarget &&
         target.conversationToken == readOpenConversationToken();
   }
 
   void openTargetFor(Map<String, Object?> data) {
-    final target = pushNavigationTargetFrom(data);
+    final target = resolveTarget(data);
     if (target != null) openTarget(target);
   }
 

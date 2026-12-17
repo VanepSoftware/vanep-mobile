@@ -6,18 +6,24 @@ import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_refusal_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/signature_link_failure.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/count_my_contracts.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/download_contract_document.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/download_signed_contract_document.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contracts_of_link.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_signature_link.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/list_my_contracts.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/refuse_contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_counts.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_page.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_link.dart';
 
+import '../contracts_fixtures.dart';
 import '../contracts_mocks.dart';
 
 class FakeContract extends Fake implements Contract {}
@@ -183,4 +189,51 @@ void main() {
       );
     },
   );
+
+  test('ListMyContracts forwards the group, the page and the query', () async {
+    final page = ContractListPage(
+      items: [TestContractListItem()],
+      isLast: true,
+      totalElements: 1,
+    );
+    when(
+      () => repository.findMyContracts(
+        group: ContractListGroup.active,
+        page: 1,
+        query: 'joao',
+      ),
+    ).thenAnswer((_) async => Ok(page));
+
+    expect(
+      (await ListMyContracts(repository)(
+        group: ContractListGroup.active,
+        page: 1,
+        query: 'joao',
+      )).valueOrNull,
+      page,
+    );
+  });
+
+  test('ListMyContracts returns the failure of the repository', () async {
+    when(
+      () =>
+          repository.findMyContracts(group: ContractListGroup.closed, page: 0),
+    ).thenAnswer((_) async => const Err(ContractFailure.network));
+
+    expect(
+      (await ListMyContracts(repository)(
+        group: ContractListGroup.closed,
+        page: 0,
+      )).errorOrNull,
+      ContractFailure.network,
+    );
+  });
+
+  test('CountMyContracts returns the counts of the repository', () async {
+    const counts = ContractListCounts(pending: 1, active: 2, closed: 3);
+    when(() => repository.countMyContracts())
+        .thenAnswer((_) async => const Ok(counts));
+
+    expect((await CountMyContracts(repository)()).valueOrNull, counts);
+  });
 }

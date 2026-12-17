@@ -1,3 +1,4 @@
+import 'package:vanep_mobile/modules/push_notifications/domain/usecases/deeplink_target_resolver.dart';
 import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_message.dart';
 import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
 
@@ -23,3 +24,18 @@ const chatPushMessage = PushMessage(
 );
 
 const silentPushMessage = PushMessage(data: chatPushData);
+
+const deeplinkHost = 'www.vanep.com.br';
+
+const deeplinkTargetResolver = DeeplinkTargetResolver(
+  expectedHost: deeplinkHost,
+);
+
+Uri deeplinkUri(String path) => Uri.parse('https://$deeplinkHost$path');
+
+const chatPushDataWithDeeplink = <String, Object?>{
+  'type': 'CHAT_MESSAGE',
+  'conversationToken': 'conv-1',
+  'counterpartName': 'Carlos',
+  'deeplink': 'https://www.vanep.com.br/deeplink/conversas/conv-1',
+};
