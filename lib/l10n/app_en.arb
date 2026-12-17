@@ -2351,8 +2351,8 @@
       "vacancies": { "type": "String" }
     }
   },
-  "driverSeatsTodayNotice": "Based on today's occupancy.",
-  "@driverSeatsTodayNotice": {
+  "driverSeatsStartDateNotice": "Based on the occupancy on the start date, counting contracts awaiting signatures.",
+  "@driverSeatsStartDateNotice": {
     "description": "Seats reference date"
   },
   "driverAdjustmentKeepCurrent": "Keep current",

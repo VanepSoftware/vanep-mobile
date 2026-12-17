@@ -1044,7 +1044,7 @@
   "driverSeatsAfterAccept": "Após o aceite: {passengers} de {capacity}",
   "driverSeatsAfterAcceptOverCapacity": "Acima da lotação: {passengers} de {capacity}",
   "driverSeatsShiftVacancies": "{shift}: {vacancies}",
-  "driverSeatsTodayNotice": "Considera a ocupação de hoje.",
+  "driverSeatsStartDateNotice": "Considera a ocupação na data de início, contando contratos aguardando assinatura.",
   "driverAdjustmentKeepCurrent": "Manter atual",
   "driverAdjustmentKeepCurrentNotice": "Para manter a versão atual, avise a família no chat. Ela vale até {date}.",
   "driverAdjustmentEndNegotiation": "Encerrar negociação",

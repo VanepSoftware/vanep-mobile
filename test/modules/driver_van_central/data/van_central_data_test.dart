@@ -51,6 +51,39 @@ void main() {
       expect(occupancy.students, 28);
     });
 
+    test('reads the seats one van holds on a chosen day', () async {
+      when(
+        () => dio.get<Map<String, dynamic>>(
+          any(),
+          queryParameters: {'vehicleToken': 'van-1', 'date': '2027-02-01'},
+        ),
+      ).thenAnswer(
+        (_) async => okResponse(Map<String, dynamic>.of(occupancyJson)),
+      );
+
+      final occupancy = await remote.fetchVanOccupancy(
+        'van-1',
+        day: DateTime(2027, 2, 1),
+      );
+
+      expect(occupancy.students, 28);
+    });
+
+    test('reads the seats the driver holds on a chosen day', () async {
+      when(
+        () => dio.get<Map<String, dynamic>>(
+          any(),
+          queryParameters: {'date': '2027-02-01'},
+        ),
+      ).thenAnswer(
+        (_) async => okResponse(Map<String, dynamic>.of(occupancyJson)),
+      );
+
+      final occupancy = await remote.fetchOccupancy(day: DateTime(2027, 2, 1));
+
+      expect(occupancy.students, 28);
+    });
+
     test('reads the occupancy per shift of the signed-in driver', () async {
       when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
         (_) async => okResponse(Map<String, dynamic>.of(occupancyJson)),
@@ -180,6 +213,23 @@ void main() {
       final result = await repository.findOccupancy();
 
       expect(result.valueOrNull, occupancyDto);
+    });
+
+    test('passes the chosen day on', () async {
+      final day = DateTime(2027, 2, 1);
+      when(() => remote.fetchOccupancy(day: day))
+          .thenAnswer((_) async => occupancyDto);
+      when(() => remote.fetchVanOccupancy('van-1', day: day))
+          .thenAnswer((_) async => occupancyDto);
+
+      expect(
+        (await repository.findOccupancy(day: day)).valueOrNull,
+        occupancyDto,
+      );
+      expect(
+        (await repository.findVanOccupancy('van-1', day: day)).valueOrNull,
+        occupancyDto,
+      );
     });
 
     test('returns the occupancy of one van', () async {

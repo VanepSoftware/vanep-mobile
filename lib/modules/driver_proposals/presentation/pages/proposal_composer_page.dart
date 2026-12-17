@@ -527,16 +527,10 @@ class ComposerVanSection extends StatelessWidget {
           setup: setup,
           onChoose: (van) => cubit.chooseVehicle(van.token),
           onResolve: onResolve,
+          footer: chosen == null
+              ? null
+              : DriverVanSeatsStrip(capacity: chosen.capacity, seats: seats),
         ),
-        if (chosen != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
-            child: Text(
-              l10n.driverProfileVanCapacity(chosen.capacity),
-              style: context.typography.cardSubtitle.copyWith(fontSize: 12),
-            ),
-          ),
-        if (seats.isNotEmpty) DriverVanVacancies(seats: seats),
       ],
     );
   }
@@ -547,12 +541,16 @@ class ComposerVanSelect extends StatefulWidget {
     required this.setup,
     required this.onChoose,
     required this.onResolve,
+    this.footer,
     super.key,
   });
 
   final ProposalComposerSetup setup;
   final ValueChanged<DriverVan> onChoose;
   final ValueChanged<DriverVan> onResolve;
+
+  // Drawn inside the select's border, below a thin line.
+  final Widget? footer;
 
   @override
   State<ComposerVanSelect> createState() => ComposerVanSelectState();
@@ -620,33 +618,65 @@ class ComposerVanSelectState extends State<ComposerVanSelect> {
             ),
           ),
         ],
-        builder: (context, controller, child) => Semantics(
-          button: true,
-          expanded: isOpen,
-          child: InkWell(
-            onTap: toggle,
+        builder: (context, controller, child) => Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: palette.card,
             borderRadius: BorderRadius.circular(10),
-            child: InputDecorator(
-              isFocused: isOpen,
-              decoration: vanepInputDecoration(
-                context,
-                prefixIcon: Icons.airport_shuttle,
-                suffixIcon: Icon(
-                  isOpen ? Icons.expand_less : Icons.expand_more,
-                  color: palette.textSecondary,
-                ),
-              ),
-              child: Text(
-                chosen == null
-                    ? l10n.proposalComposerChooseVan
-                    : l10n.proposalComposerVanName(chosen.model, chosen.plate),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.typography.fieldValue.copyWith(
-                  color: chosen == null ? palette.textMuted : null,
-                ),
-              ),
+          ),
+          // In the foreground so the footer does not paint over the border.
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isOpen ? palette.action : palette.inputBorder,
+              width: isOpen ? 1.5 : 1,
             ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                button: true,
+                expanded: isOpen,
+                child: InkWell(
+                  onTap: toggle,
+                  child: InputDecorator(
+                    isFocused: isOpen,
+                    decoration:
+                        vanepInputDecoration(
+                          context,
+                          prefixIcon: Icons.airport_shuttle,
+                          suffixIcon: Icon(
+                            isOpen ? Icons.expand_less : Icons.expand_more,
+                            color: palette.textSecondary,
+                          ),
+                        ).copyWith(
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                        ),
+                    child: Text(
+                      chosen == null
+                          ? l10n.proposalComposerChooseVan
+                          : l10n.proposalComposerVanName(
+                              chosen.model,
+                              chosen.plate,
+                            ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.typography.fieldValue.copyWith(
+                        color: chosen == null ? palette.textMuted : null,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (widget.footer case final footer?) ...[
+                Divider(height: 1, color: palette.inputBorder),
+                footer,
+              ],
+            ],
           ),
         ),
       ),
