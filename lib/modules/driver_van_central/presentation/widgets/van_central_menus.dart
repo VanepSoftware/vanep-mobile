@@ -66,7 +66,6 @@ class VanCentralMenus extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final occupancy = state.selectedVanOccupancy;
     final assistants = state.assistants;
-    final serviceAreas = state.serviceAreas;
     final attendance = state.attendance;
 
     VanepMenuItem comingSoonItem(String label, IconData icon, String hint) {
@@ -149,12 +148,6 @@ class VanCentralMenus extends StatelessWidget {
               VanepMenuItem(
                 label: l10n.vanCentralAccepting,
                 icon: Icons.how_to_reg_outlined,
-                subtitle: acceptingStudentsSummary(
-                  l10n,
-                  attendance: attendance,
-                  occupancy: occupancy,
-                  capacity: state.selectedVan?.capacity,
-                ),
                 onTap: state.isChangingAttendance
                     ? null
                     : () => actions.onAcceptingStudentsChanged(
@@ -171,9 +164,6 @@ class VanCentralMenus extends StatelessWidget {
             VanepMenuItem(
               label: l10n.vanCentralServiceAreas,
               icon: Icons.map_outlined,
-              subtitle: serviceAreas == null
-                  ? l10n.vanCentralServiceAreasHint
-                  : serviceAreasSummary(l10n, serviceAreas),
               onTap: actions.onOpenServiceAreas,
             ),
           ],
