@@ -1,3 +1,4 @@
+import 'package:vanep_mobile/core/domain/postal_address.dart';
 import 'package:vanep_mobile/core/domain/postal_address_draft.dart';
 import 'package:vanep_mobile/core/formatters/postal_code_input_formatter.dart';
 
@@ -72,5 +73,16 @@ PostalAddressDisplayFields postalDraftDisplayFields(PostalAddressDraft draft) {
     cityName: draft.cityName,
     uf: draft.uf,
     zipCode: draft.zipCode,
+  );
+}
+
+PostalAddressDisplayFields postalAddressFieldsOf(PostalAddress address) {
+  return postalAddressDisplayFields(
+    street: address.street,
+    number: address.number,
+    complement: address.complement,
+    neighborhood: address.neighborhood,
+    cityName: address.cityName,
+    uf: address.stateUf,
   );
 }
