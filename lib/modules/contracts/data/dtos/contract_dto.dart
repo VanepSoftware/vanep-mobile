@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'package:vanep_mobile/core/data/postal_address_dto.dart';
 import 'package:vanep_mobile/core/data/schedule_slot_dto.dart';
 import 'package:vanep_mobile/modules/contracts/data/dtos/contract_json.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
@@ -19,12 +20,15 @@ abstract class ContractItemDto with _$ContractItemDto implements ContractItem {
   const factory ContractItemDto({
     @JsonKey(fromJson: readToken) required String dependentToken,
     @JsonKey(fromJson: readText) required String dependentName,
+    int? dependentAge,
     @JsonKey(fromJson: readText) required String schoolName,
+    PostalAddressDto? schoolAddress,
     @JsonKey(fromJson: readText) required String pickupStreet,
     String? pickupNumber,
     String? pickupComplement,
     String? pickupNeighborhood,
     @JsonKey(fromJson: readText) required String pickupCityName,
+    String? pickupStateUf,
     String? pickupZipCode,
     @Default([]) List<ScheduleSlotDto> slots,
   }) = _ContractItemDto;
@@ -94,6 +98,7 @@ abstract class ContractDto with _$ContractDto implements Contract {
     required int lastInstallmentAmountCents,
     @JsonKey(fromJson: readInt) required int dueDay,
     @Default([]) List<ContractItemDto> items,
+    int? driverWaitToleranceMinutes,
     ContractDocumentInfoDto? document,
     ContractSignatureDto? signature,
     @JsonKey(fromJson: readInstant) required DateTime createdAt,

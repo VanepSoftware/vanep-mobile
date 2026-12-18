@@ -7,6 +7,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_policy.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_cancellation_policy.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
+import 'package:vanep_mobile/core/data/postal_address_dto.dart';
 import 'package:vanep_mobile/core/data/schedule_slot_dto.dart';
 
 part 'proposal_dto.freezed.dart';
@@ -18,6 +19,13 @@ abstract class ProposalItemDto with _$ProposalItemDto implements ProposalItem {
     @JsonKey(fromJson: readToken) required String dependentToken,
     String? dependentName,
     @Default('') String dependentFirstName,
+    int? dependentAge,
+    String? schoolName,
+    PostalAddressDto? schoolAddress,
+    String? pickupNeighborhood,
+    String? pickupCityName,
+    String? pickupStateUf,
+    PostalAddressDto? pickupAddress,
     @Default([]) List<ScheduleSlotDto> slots,
   }) = _ProposalItemDto;
 
@@ -94,6 +102,7 @@ abstract class ProposalDto with _$ProposalDto implements Proposal {
     List<PendingCredentialDto>? pendingCredentials,
     @Default([]) List<ProposalItemDto> items,
     @Default([]) List<ProposalAdjustmentDto> adjustments,
+    int? driverWaitToleranceMinutes,
     @JsonKey(fromJson: readInstant) required DateTime createdAt,
     @JsonKey(fromJson: readInstant) required DateTime updatedAt,
   }) = _ProposalDto;

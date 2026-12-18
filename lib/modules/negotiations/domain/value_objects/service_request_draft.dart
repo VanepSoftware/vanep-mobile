@@ -84,9 +84,14 @@ class ServiceRequestDraft extends Equatable {
 
   String? get notesToSend => trimmedOrNull(notes);
 
-  bool isSelected(String dependentToken) {
-    return items.any((item) => item.dependentToken == dependentToken);
+  RequestDraftItem? itemOf(String dependentToken) {
+    for (final item in items) {
+      if (item.dependentToken == dependentToken) return item;
+    }
+    return null;
   }
+
+  bool isSelected(String dependentToken) => itemOf(dependentToken) != null;
 
   ServiceRequestDraft withStudent(
     String dependentToken,

@@ -15,6 +15,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_sta
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_send_failure_code.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 
+import '../../../core/data/postal_address_json_fixture.dart';
 import '../contracts_json_fixtures.dart';
 
 void main() {
@@ -410,6 +411,38 @@ void main() {
             .vehicle,
         isNull,
       );
+    });
+  });
+
+  group('the student detail fields', () {
+    test('reads the age, the school address, the UF and the wait', () {
+      final item = contractItemJson();
+      item.addAll({
+        'dependentAge': 8,
+        'schoolAddress': addressJson(),
+        'pickupStateUf': 'SP',
+      });
+      final json = contractJson(items: [item]);
+      json['driverWaitToleranceMinutes'] = 10;
+
+      final contract = ContractDto.fromJson(json);
+      final read = contract.items.single;
+
+      expect(contract.driverWaitToleranceMinutes, 10);
+      expect(read.dependentAge, 8);
+      expect(read.schoolAddress?.street, 'QNL 22');
+      expect(read.pickupStateUf, 'SP');
+    });
+
+    test('a contract from before the fields reads them as absent', () {
+      final contract = ContractDto.fromJson(
+        contractJson(items: [contractItemJson()]),
+      );
+
+      expect(contract.driverWaitToleranceMinutes, isNull);
+      expect(contract.items.single.dependentAge, isNull);
+      expect(contract.items.single.schoolAddress, isNull);
+      expect(contract.items.single.pickupStateUf, isNull);
     });
   });
 }

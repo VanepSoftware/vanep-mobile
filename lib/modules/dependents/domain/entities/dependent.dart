@@ -1,4 +1,5 @@
 import 'package:vanep_mobile/core/domain/gender.dart';
+import 'package:vanep_mobile/core/domain/postal_address.dart';
 
 abstract class Dependent {
   String get token;
@@ -24,24 +25,10 @@ abstract class DependentSchool {
   DependentAddress? get address;
 }
 
-abstract class DependentAddress {
+abstract class DependentAddress implements PostalAddress {
   String get token;
 
-  String get street;
-
-  String? get number;
-
-  String? get complement;
-
-  String? get zipCode;
-
-  String? get neighborhood;
-
   String get cityToken;
-
-  String get cityName;
-
-  String get stateUf;
 
   double? get cityLatitude;
 

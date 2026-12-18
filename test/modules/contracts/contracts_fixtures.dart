@@ -1,3 +1,4 @@
+import 'package:vanep_mobile/core/domain/postal_address.dart';
 import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_list_item.dart';
@@ -15,12 +16,15 @@ class TestContractItem implements ContractItem {
   const TestContractItem({
     this.dependentToken = 'dep-test-01',
     this.dependentName = 'Lucas Silva',
+    this.dependentAge,
     this.schoolName = 'Colégio Santo Agostinho',
+    this.schoolAddress,
     this.pickupStreet = 'Rua das Flores',
     this.pickupNumber = '123',
     this.pickupComplement,
     this.pickupNeighborhood = 'Jardins',
     this.pickupCityName = 'São Paulo',
+    this.pickupStateUf,
     this.pickupZipCode,
     this.slots = const [],
   });
@@ -30,7 +34,11 @@ class TestContractItem implements ContractItem {
   @override
   final String dependentName;
   @override
+  final int? dependentAge;
+  @override
   final String schoolName;
+  @override
+  final PostalAddress? schoolAddress;
   @override
   final String pickupStreet;
   @override
@@ -41,6 +49,8 @@ class TestContractItem implements ContractItem {
   final String? pickupNeighborhood;
   @override
   final String pickupCityName;
+  @override
+  final String? pickupStateUf;
   @override
   final String? pickupZipCode;
   @override
@@ -63,6 +73,7 @@ class TestContract implements Contract {
     this.lastInstallmentAmountCents = 35000,
     this.dueDay = 5,
     this.items = const [],
+    this.driverWaitToleranceMinutes,
     this.document = const TestContractDocumentInfo(),
     this.signature,
     DateTime? createdAt,
@@ -98,6 +109,8 @@ class TestContract implements Contract {
   final int dueDay;
   @override
   final List<ContractItem> items;
+  @override
+  final int? driverWaitToleranceMinutes;
   @override
   final ContractDocumentInfo? document;
   @override
