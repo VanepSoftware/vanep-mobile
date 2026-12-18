@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'package:vanep_mobile/core/data/postal_address_dto.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/negotiations/data/dtos/negotiation_json.dart';
@@ -51,6 +52,7 @@ abstract class DriverRequestItemDto
     @Default('') String dependentFirstName,
     int? dependentAge,
     String? schoolName,
+    PostalAddressDto? schoolAddress,
     String? pickupCityName,
     String? pickupStateUf,
     String? pickupNeighborhood,

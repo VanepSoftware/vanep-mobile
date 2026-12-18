@@ -1920,8 +1920,6 @@
   },
   "proposalDetailDaysTitle": "Days and legs",
   "proposalDetailScheduleTitle": "Times",
-  "proposalDetailPickupAtHome": "Pickup at home",
-  "proposalDetailLeaveSchool": "Leaving school",
   "proposalDetailConditionsTitle": "Terms",
   "proposalDetailPeriod": "Contract period",
   "proposalDetailDueDay": "Due date",
@@ -2156,10 +2154,6 @@
   "quoteRequestStudentsTitle": "Students",
   "quoteRequestNoStudents": "Add a dependent to request a quote.",
   "quoteRequestIncomplete": "Incomplete profile",
-  "quoteRequestComplete": "Complete",
-  "quoteRequestRouteTitle": "Route",
-  "quoteRequestPickup": "Pickup",
-  "quoteRequestDestination": "Destination",
   "quoteRequestLimitReached": "You reached the limit of {limit} open requests.",
   "@quoteRequestLimitReached": {
     "placeholders": {
@@ -2222,15 +2216,6 @@
   "driverProposalsEmptyTitle": "No open negotiations",
   "driverProposalsEmptyMessage": "When a family asks for a quote, the request shows up here.",
   "driverProposalsLoadError": "Couldn't load your negotiations.",
-  "driverRequestReceived": "{count, plural, =0{Arrived today} =1{Arrived yesterday} other{Arrived {count} days ago}}",
-  "@driverRequestReceived": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "driverRequestAddressNotice": "Full address after acceptance.",
   "driverRequestFamilyMessage": "Message from the family",
   "driverRequestComposeProposal": "Build proposal",
   "driverRequestDeclineTitle": "Decline request?",
@@ -2314,10 +2299,6 @@
   "driverAdjustmentSeeFullProposal": "See full proposal",
   "driverAdjustmentReplacesNotice": "A new version replaces the previous one.",
   "driverProposalsNewVersion": "New version",
-  "driverSeatsTitle": "Van seats",
-  "@driverSeatsTitle": {
-    "description": "Seats section title"
-  },
   "driverSeatsOccupancy": "{passengers} of {capacity} · {vacancies}",
   "@driverSeatsOccupancy": {
     "description": "Occupancy of a shift",
@@ -2325,14 +2306,6 @@
       "passengers": { "type": "int" },
       "capacity": { "type": "int" },
       "vacancies": { "type": "String" }
-    }
-  },
-  "driverSeatsAfterAccept": "After accepting: {passengers} of {capacity}",
-  "@driverSeatsAfterAccept": {
-    "description": "Projected occupancy",
-    "placeholders": {
-      "passengers": { "type": "int" },
-      "capacity": { "type": "int" }
     }
   },
   "driverSeatsAfterAcceptOverCapacity": "Over capacity: {passengers} of {capacity}",
@@ -2351,20 +2324,9 @@
       "vacancies": { "type": "String" }
     }
   },
-  "driverSeatsStartDateNotice": "Based on the occupancy on the start date, counting contracts awaiting signatures.",
-  "@driverSeatsStartDateNotice": {
-    "description": "Seats reference date"
-  },
   "driverAdjustmentKeepCurrent": "Keep current",
   "@driverAdjustmentKeepCurrent": {
     "description": "Keep the current proposal"
-  },
-  "driverAdjustmentKeepCurrentNotice": "To keep this version, tell the family in the chat. It stays valid until {date}.",
-  "@driverAdjustmentKeepCurrentNotice": {
-    "description": "How to keep the current version",
-    "placeholders": {
-      "date": { "type": "String" }
-    }
   },
   "driverAdjustmentEndNegotiation": "End negotiation",
   "@driverAdjustmentEndNegotiation": {
@@ -2905,14 +2867,6 @@
   "clientVanCopyPhone": "Copy number",
   "clientVanPhoneCopied": "Number copied.",
   "dependentNoLinkedVan": "This dependent is not linked to a van yet.",
-  "clientVanDependentNotInList": "Could not open {name}'s profile.",
-  "@clientVanDependentNotInList": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "clientVanDetailBrandModel": "Make / Model",
   "clientVanDetailSchool": "School",
   "clientVanDetailOutboundTime": "Outbound: {time}",
@@ -3095,7 +3049,6 @@
   "driverProfileShiftFull": "Full",
   "chatCounterpartDriverCaption": "Driver",
   "chatViewDriverProfileTooltip": "View driver profile",
-  "quoteRequestPrivacyNotice": "The driver sees only your neighborhood and first name until acceptance.",
   "quoteRequestOptionalBadge": "optional",
   "quoteRequestNotesHint": "Anything the driver should know",
   "quoteRequestOpenCountFooter": "Reply within 72 h · {open} of {limit} open requests",
@@ -4242,8 +4195,6 @@
   "contractRowVan": "Van",
   "contractRowStudent": "Student",
   "contractRowStudents": "Students",
-  "contractScheduleTitle": "Days and times",
-  "contractScheduleNoTrip": "No trip",
   "contractRowPeriod": "Period",
   "contractRowEnrollmentFee": "Reservation fee",
   "contractVanLine": "{model} · {plate}",
@@ -4268,7 +4219,6 @@
       }
     }
   },
-  "contractBoardingTitle": "Pickup",
   "contractPartiesTitle": "Parties",
   "contractPartyClient": "Guardian",
   "contractPartyDriver": "Driver",
@@ -4514,7 +4464,6 @@
   "contractTalkToDriver": "Talk to the driver",
   "contractSeeVanStudents": "See the van's students",
   "contractSignedPdfRow": "Signed contract (PDF)",
-  "contractSignedPdfRowHint": "With both signatures and the authenticity record",
   "contractPdfUnsignedHint": "No signatures yet.",
   "contractSigningServiceNote": "We open a secure e-signature service. There, confirm your details, sign, and close the page to return to the app.",
   "contractPreparingTitle": "Preparing the signature",
@@ -4833,5 +4782,137 @@
   "contractListSeeAllActive": "See all {count} active",
   "@contractListSeeAllActive": {"placeholders": {"count": {"type": "int"}}},
   "contractListEmpty": "No contracts yet",
-  "contractListTitle": "Contracts"
+  "contractListTitle": "Contracts",
+  "studentDetailSchoolTitle": "School",
+  "studentDetailPickupTitle": "Pickup",
+  "studentDetailDaysTitle": "Days and legs",
+  "studentDetailNoClass": "{day}, no class",
+  "@studentDetailNoClass": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "studentDetailLegTimeLabel": "{day}, {leg}, {time}",
+  "@studentDetailLegTimeLabel": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "leg": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "studentDetailDriverPickupNote": "Full name and full address only after acceptance.",
+  "studentDetailWaitAtStop": "Wait at the stop",
+  "studentDetailWaitValue": "up to {minutes} min",
+  "@studentDetailWaitValue": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "studentDetailProposalFrom": "Proposal from {name}",
+  "@studentDetailProposalFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "studentDetailProposalFor": "Proposal for {name}",
+  "@studentDetailProposalFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "studentDetailContractWith": "Contract with {name}",
+  "@studentDetailContractWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "studentDetailRequestFrom": "Request from {name}",
+  "@studentDetailRequestFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "studentDetailRequestTo": "Request to {name}",
+  "@studentDetailRequestTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "studentDetailRegisteredShifts": "Registered shifts",
+  "studentDetailDone": "Done",
+  "requestStartTitle": "Start",
+  "dependentContractActiveUntil": "Active until {date}",
+  "@dependentContractActiveUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dependentHasVan": "Has a van",
+  "driverRequestStartsFrom": "Starting on",
+  "driverSeatsShiftTitle": "Occupancy · {shift}",
+  "@driverSeatsShiftTitle": {
+    "placeholders": {
+      "shift": {
+        "type": "String"
+      }
+    }
+  },
+  "driverSeatsMeterLabel": "{shift}: {passengers} of {capacity} seats taken, {requested} from this request",
+  "@driverSeatsMeterLabel": {
+    "placeholders": {
+      "shift": {
+        "type": "String"
+      },
+      "passengers": {
+        "type": "int"
+      },
+      "capacity": {
+        "type": "int"
+      },
+      "requested": {
+        "type": "int"
+      }
+    }
+  },
+  "detailQuotedText": "“{text}”",
+  "@detailQuotedText": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "studentDetailNoLeg": "{day}, no {leg}",
+  "@studentDetailNoLeg": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "leg": {
+        "type": "String"
+      }
+    }
+  }
 }

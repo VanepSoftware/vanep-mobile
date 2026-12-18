@@ -13,6 +13,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 
+import '../../../core/data/postal_address_json_fixture.dart';
 import '../negotiation_json_fixtures.dart';
 
 void main() {
@@ -319,6 +320,61 @@ void main() {
 
       expect(request.conversationToken, isNull);
       expect(proposal.vehicle?.token, isNull);
+    });
+  });
+
+  group('the student detail fields', () {
+    test('the driver request item reads the school address', () {
+      final json = driverServiceRequestJson();
+      final item = (json['items']! as List).single as Map<String, Object?>;
+      item['schoolAddress'] = addressJson();
+
+      final address = DriverServiceRequestDto.fromJson(json)
+          .items
+          .single
+          .schoolAddress;
+
+      expect(address?.street, 'QNL 22');
+      expect(address?.number, '10');
+      expect(address?.cityName, 'Taguatinga');
+      expect(address?.stateUf, 'DF');
+    });
+
+    test('a proposal reads the school, the pickup, the age and the wait', () {
+      final json = proposalJson();
+      json['driverWaitToleranceMinutes'] = 5;
+      final item = (json['items']! as List).single as Map<String, Object?>;
+      item.addAll({
+        'dependentAge': 8,
+        'schoolName': 'Colégio Delta',
+        'schoolAddress': addressJson(),
+        'pickupNeighborhood': 'Águas Claras',
+        'pickupCityName': 'Brasília',
+        'pickupStateUf': 'DF',
+        'pickupAddress': addressJson(street: 'QNL 5'),
+      });
+
+      final proposal = ProposalDto.fromJson(json);
+      final read = proposal.items.single;
+
+      expect(proposal.driverWaitToleranceMinutes, 5);
+      expect(read.dependentAge, 8);
+      expect(read.schoolName, 'Colégio Delta');
+      expect(read.schoolAddress?.street, 'QNL 22');
+      expect(read.pickupNeighborhood, 'Águas Claras');
+      expect(read.pickupCityName, 'Brasília');
+      expect(read.pickupStateUf, 'DF');
+      expect(read.pickupAddress?.street, 'QNL 5');
+    });
+
+    test('a proposal from before the fields reads them as absent', () {
+      final proposal = ProposalDto.fromJson(proposalJson());
+      final item = proposal.items.single;
+
+      expect(proposal.driverWaitToleranceMinutes, isNull);
+      expect(item.dependentAge, isNull);
+      expect(item.schoolAddress, isNull);
+      expect(item.pickupAddress, isNull);
     });
   });
 }

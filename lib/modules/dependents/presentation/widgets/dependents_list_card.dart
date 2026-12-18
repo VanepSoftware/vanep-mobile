@@ -6,7 +6,6 @@ import 'package:vanep_mobile/core/ui/vanep_initial_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_menu_card.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
-import 'package:vanep_mobile/modules/dependents/presentation/formatters/dependent_labels.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
 class DependentsListCard extends StatelessWidget {
@@ -51,8 +50,6 @@ class DependentListRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final firstName = dependentFirstName(dependent.name);
-    final subtitle = dependentRowSubtitle(l10n, dependent);
 
     return InkWell(
       onTap: onTap,
@@ -67,15 +64,12 @@ class DependentListRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    firstName,
+                    dependent.name,
                     style: context.typography.cardTitle.copyWith(fontSize: 15),
                   ),
                   if (isIncomplete) ...[
                     const SizedBox(height: 3),
                     VanepMenuWarningSubtitle(text: l10n.dependentsIncomplete),
-                  ] else if (subtitle != null) ...[
-                    const SizedBox(height: 3),
-                    Text(subtitle, style: context.typography.cardSubtitle),
                   ],
                 ],
               ),

@@ -81,9 +81,6 @@ class ContractSignedBody extends StatelessWidget {
                     label: isSignedPdf
                         ? l10n.contractSignedPdfRow
                         : l10n.contractFullPdfRow,
-                    subtitle: isSignedPdf
-                        ? l10n.contractSignedPdfRowHint
-                        : null,
                     icon: isSignedPdf
                         ? Icons.verified_outlined
                         : Icons.picture_as_pdf_outlined,

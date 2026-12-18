@@ -276,7 +276,7 @@ void main() {
     expect(find.text('João Pedro Lima assinou'), findsOneWidget);
     expect(
       find.text('Com as duas assinaturas e o registro de autenticidade'),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.text('Período'), findsOneWidget);
     expect(find.byType(ContractSignatureCard), findsNothing);

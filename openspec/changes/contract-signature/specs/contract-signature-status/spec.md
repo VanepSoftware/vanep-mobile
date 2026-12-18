@@ -112,7 +112,7 @@ O rodapé e a nota de cada `ContractSignatureView` SHALL seguir as tabelas do de
 
 ### Requirement: PDF assinado no detalhe
 
-Com `signedPdfSha256`, a linha do PDF SHALL dizer "Contrato assinado (PDF)", com "Com as duas assinaturas e o registro de autenticidade", e abrir o visualizador da VAN-31 com o PDF assinado. Num `SIGNED` sem `signedPdfSha256`, a linha SHALL abrir o original, como hoje. Se o visualizador fecha com `signedDocumentNotReady`, o detalhe SHALL recarregar o contrato.
+Com `signedPdfSha256`, a linha do PDF SHALL dizer "Contrato assinado (PDF)", sem subtítulo, e abrir o visualizador da VAN-31 com o PDF assinado. Num `SIGNED` sem `signedPdfSha256`, a linha SHALL abrir o original, como hoje. Se o visualizador fecha com `signedDocumentNotReady`, o detalhe SHALL recarregar o contrato.
 
 #### Scenario: Abrir o assinado
 

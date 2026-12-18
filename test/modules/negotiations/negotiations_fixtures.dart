@@ -1,4 +1,5 @@
 import 'package:vanep_mobile/core/domain/document_type.dart';
+import 'package:vanep_mobile/core/domain/postal_address.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/pending_credential.dart';
@@ -50,6 +51,7 @@ class TestDriverRequestItem implements DriverRequestItem {
     this.pickupCityName = 'Brasília',
     this.pickupStateUf = 'DF',
     this.pickupNeighborhood = 'Taguatinga',
+    this.schoolAddress,
     List<RequestedDay>? days,
   }) : days = days ?? roundTripOn(weekdaysMondayToFriday);
 
@@ -61,6 +63,9 @@ class TestDriverRequestItem implements DriverRequestItem {
 
   @override
   final int? dependentAge;
+
+  @override
+  final PostalAddress? schoolAddress;
 
   @override
   final String? schoolName;
@@ -339,6 +344,13 @@ class TestProposalItem implements ProposalItem {
     this.dependentToken = 'dep-theo',
     this.dependentName,
     this.dependentFirstName = 'Theo',
+    this.dependentAge,
+    this.schoolName,
+    this.schoolAddress,
+    this.pickupNeighborhood,
+    this.pickupCityName,
+    this.pickupStateUf,
+    this.pickupAddress,
     List<ScheduleSlot>? slots,
   }) : slots = slots ?? roundTripSlotsOn(weekdaysMondayToFriday);
 
@@ -350,6 +362,27 @@ class TestProposalItem implements ProposalItem {
 
   @override
   final String dependentFirstName;
+
+  @override
+  final int? dependentAge;
+
+  @override
+  final String? schoolName;
+
+  @override
+  final PostalAddress? schoolAddress;
+
+  @override
+  final String? pickupNeighborhood;
+
+  @override
+  final String? pickupCityName;
+
+  @override
+  final String? pickupStateUf;
+
+  @override
+  final PostalAddress? pickupAddress;
 
   @override
   final List<ScheduleSlot> slots;
@@ -436,6 +469,7 @@ class TestProposal implements Proposal {
     this.pendingCredentials,
     List<ProposalItem>? items,
     this.adjustments = const [],
+    this.driverWaitToleranceMinutes,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) : validUntil = validUntil ?? DateTime.utc(2026, 10, 9),
@@ -522,6 +556,9 @@ class TestProposal implements Proposal {
 
   @override
   final List<ProposalAdjustment> adjustments;
+
+  @override
+  final int? driverWaitToleranceMinutes;
 
   @override
   final DateTime createdAt;

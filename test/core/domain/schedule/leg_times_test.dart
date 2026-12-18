@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/leg_times.dart';
+import 'package:vanep_mobile/core/domain/schedule/leg_times.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 
-import '../negotiations_fixtures.dart';
+import '../../../modules/negotiations/negotiations_fixtures.dart';
 
 void main() {
   test('the same time every day is shared', () {

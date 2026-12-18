@@ -1,5 +1,4 @@
 import 'package:vanep_mobile/core/domain/iso_calendar_date.dart';
-import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/formatters/postal_address_display.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/ibge_locations/domain/failures/cep_failure.dart';
@@ -98,20 +97,6 @@ String dependentFirstName(String name) {
   return space < 0 ? trimmed : trimmed.substring(0, space);
 }
 
-String? dependentRowSubtitle(
-  AppLocalizations l10n,
-  Dependent dependent, {
-  DateTime? today,
-}) {
-  final schoolName = dependent.school?.name.trim() ?? '';
-  final parts = [
-    ?dependentAgeLabel(l10n, dependent.birthDate, today: today),
-    if (schoolName.isNotEmpty) schoolName,
-  ];
-  if (parts.isEmpty) return null;
-  return parts.join(' · ');
-}
-
 String? dependentSchoolAddressLabel(DependentAddress? address) {
   if (address == null) return null;
   final fields = postalAddressDisplayFields(
@@ -162,15 +147,6 @@ String dependentReadinessItemLabel(
     DependentWizardStep.school => l10n.dependentRowSchool,
     DependentWizardStep.schoolDays => l10n.dependentRowSchoolDays,
     DependentWizardStep.pickup => l10n.dependentRowPickup,
-  };
-}
-
-String schoolShiftLabel(AppLocalizations l10n, SchoolShift shift) {
-  return switch (shift) {
-    SchoolShift.morning => l10n.schoolShiftMorning,
-    SchoolShift.afternoon => l10n.schoolShiftAfternoon,
-    SchoolShift.night => l10n.schoolShiftNight,
-    SchoolShift.fullTime => l10n.schoolShiftFullTime,
   };
 }
 

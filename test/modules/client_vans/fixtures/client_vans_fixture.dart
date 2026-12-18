@@ -28,6 +28,8 @@ final testClientVan = ClientVan(
     installments: 12,
     installmentAmountCents: 35000,
     dueDay: 5,
+    driverName: 'Carlos Alberto Silva',
+    items: const [TestContractItem(schoolName: 'Colégio Santo Agostinho')],
   ),
   dependents: const [
     ClientVanDependent(

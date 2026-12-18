@@ -74,17 +74,15 @@ class QuoteRequestCubit extends Cubit<QuoteRequestState> {
   void toggleLeg(String dependentToken, Weekday weekday, RouteLeg leg) {
     final draft = state.draft;
     if (draft == null) return;
-    final item = draft.items.where(
-      (item) => item.dependentToken == dependentToken,
-    );
-    if (item.isEmpty) return;
+    final item = draft.itemOf(dependentToken);
+    if (item == null) return;
     emit(
       state.copyWith(
         draft: draft.withLeg(
           dependentToken,
           weekday,
           leg,
-          enabled: !item.single.hasLeg(weekday, leg),
+          enabled: !item.hasLeg(weekday, leg),
         ),
       ),
     );

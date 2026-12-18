@@ -1,3 +1,4 @@
+import 'package:vanep_mobile/core/domain/postal_address.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_summary.dart';
@@ -81,4 +82,6 @@ abstract class DriverRequestItem implements RequestItem {
   String get dependentFirstName;
 
   int? get dependentAge;
+
+  PostalAddress? get schoolAddress;
 }

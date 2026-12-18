@@ -517,10 +517,7 @@ void main() {
         expect(view.showsRefusal, isFalse);
         // The full contract, opened from that page, keeps the signed PDF.
         expect(view.pdfLabel, 'Contrato assinado (PDF)');
-        expect(
-          view.pdfHint,
-          'Com as duas assinaturas e o registro de autenticidade',
-        );
+        expect(view.pdfHint, isNull);
         expect(view.signedPdfVersion, 'abc');
       }
     });

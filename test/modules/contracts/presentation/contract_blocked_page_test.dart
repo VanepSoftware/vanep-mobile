@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:vanep_mobile/core/ui/vanep_menu_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'package:vanep_mobile/core/ui/vanep_outcome_header.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
@@ -428,7 +427,8 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byType(VanepMenuCard), findsNothing);
+      expect(find.text('Cláusulas em destaque'), findsNothing);
+      expect(find.text('Contrato em PDF'), findsNothing);
     },
   );
 }
