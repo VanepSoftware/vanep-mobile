@@ -105,27 +105,22 @@ void main() {
     },
   );
 
-  testWidgets(
-    'forwards onDependentTapped when tapping a dependent on the van',
-    (tester) async {
-      ClientVanDependent? tappedDependent;
-      await tester.pumpWidget(
-        wrap(
-          ClientVanDetailPage(
-            van: testClientVan,
-            onDependentTapped: (dep) => tappedDependent = dep,
-          ),
-        ),
-      );
+  testWidgets('a student on the van opens the detail of the contract', (
+    tester,
+  ) async {
+    await tester.pumpWidget(wrap(ClientVanDetailPage(van: testClientVan)));
 
-      await tester.ensureVisible(find.text('Lucas Silva'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Lucas Silva'));
-      await tester.pump();
+    expect(find.text('Colégio Santo Agostinho'), findsNothing);
 
-      expect(tappedDependent, testClientVan.dependents.first);
-    },
-  );
+    await tester.ensureVisible(find.text('Lucas Silva'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lucas Silva'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Contrato com Carlos Alberto Silva'), findsOneWidget);
+    expect(find.text('Colégio Santo Agostinho'), findsOneWidget);
+    expect(find.text('Dias e trechos'), findsOneWidget);
+  });
 
   testWidgets('handles pending van without dependents or contract gracefully', (
     tester,
@@ -186,9 +181,6 @@ void main() {
     );
 
     await tester.pumpWidget(wrap(const ClientVanDetailPage(van: apiVan)));
-
-    expect(find.textContaining('Tarde'), findsOneWidget);
-    expect(find.textContaining('AFTERNOON'), findsNothing);
 
     await tester.ensureVisible(find.text('Horários e paradas'));
     await tester.pumpAndSettle();

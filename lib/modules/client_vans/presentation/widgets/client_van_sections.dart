@@ -6,9 +6,11 @@ import 'package:vanep_mobile/core/formatters/money_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_initial_avatar.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
-import 'package:vanep_mobile/modules/client_vans/presentation/formatters/client_vans_labels.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_student_rows.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/formatters/dependent_labels.dart';
+import 'package:vanep_mobile/core/ui/vanep_student_detail.dart';
 
 class ClientVanGroupedSection extends StatelessWidget {
   const ClientVanGroupedSection({
@@ -161,48 +163,58 @@ class ClientVanIconLeading extends StatelessWidget {
 class ClientVanDependentsSection extends StatelessWidget {
   const ClientVanDependentsSection({
     required this.dependents,
-    this.onTap,
-    this.onDependentTapped,
+    required this.van,
     super.key,
   });
 
   final List<ClientVanDependent> dependents;
-  final VoidCallback? onTap;
-  final ValueChanged<ClientVanDependent>? onDependentTapped;
+  final ClientVan van;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final studentRows = studentRowsOfVan(l10n, van);
 
     return ClientVanGroupedSection(
       title: l10n.clientVansOnVanSection,
       rows: [
-        for (final dep in dependents)
+        for (final dependent in dependents)
           ClientVanMenuRow(
             leading: VanepInitialAvatar(
-              name: dep.name,
-              seed: dep.token,
+              name: dependent.name,
+              seed: dependent.token,
               size: 38,
             ),
-            title: dep.name,
-            subtitle: _dependentSubtitle(l10n, dep),
-            onTap: onDependentTapped != null
-                ? () => onDependentTapped!(dep)
-                : onTap,
+            title: dependent.name,
+            onTap: switch (studentRows[dependent.token]) {
+              final row? => () => openStudentDetail(
+                context,
+                title: row.detailTitle,
+                caption: row.detailCaption,
+                content: row.detail,
+              ),
+              null => null,
+            },
           ),
       ],
     );
   }
+}
 
-  String _dependentSubtitle(AppLocalizations l10n, ClientVanDependent dep) {
-    final shift = clientVanShiftLabel(l10n, dep.shift);
-    final parts = <String>[
-      if (dep.schoolName.trim().isNotEmpty) dep.schoolName.trim(),
-      if (shift.isNotEmpty) shift,
-      if (dep.weekdays.isNotEmpty) dep.weekdays.join(', '),
-    ];
-    return parts.join(' · ');
-  }
+Map<String, ContractStudentRow> studentRowsOfVan(
+  AppLocalizations l10n,
+  ClientVan van,
+) {
+  final contract = van.contract;
+  if (contract == null) return const {};
+  return {
+    for (final row in contractStudentRows(
+      l10n,
+      contract,
+      ContractViewer.client,
+    ))
+      row.dependentToken: row,
+  };
 }
 
 class ClientVanRoutineSection extends StatelessWidget {

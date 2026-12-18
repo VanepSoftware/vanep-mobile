@@ -16,6 +16,7 @@ import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_section.dart';
+import 'package:vanep_mobile/core/ui/vanep_student_detail.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
@@ -27,12 +28,12 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signi
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_blocked_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_student_rows.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signed_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_blocked_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_cancelled_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_widgets.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_schedule_table.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_signature_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_signed_widgets.dart';
 
@@ -466,22 +467,9 @@ class ContractDetailBody extends StatelessWidget {
             ),
           ),
         ),
-        if (view.studentCards.isNotEmpty) ...[
+        if (view.students.isNotEmpty) ...[
           const SizedBox(height: contractSectionSpacing),
-          VanepSection(
-            title: view.studentCards.length == 1
-                ? l10n.contractRowStudent
-                : l10n.contractRowStudents,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (index, student) in view.studentCards.indexed) ...[
-                  if (index > 0) const SizedBox(height: 10),
-                  ContractStudentCardView(student: student),
-                ],
-              ],
-            ),
-          ),
+          ContractStudentsSection(students: view.students),
         ],
         if (view.signatureLines.isEmpty) ...[
           const SizedBox(height: contractSectionSpacing),
@@ -560,22 +548,55 @@ class ContractStatusCard extends StatelessWidget {
         message: statusHint,
       );
     }
-    final icon = view.showsSignatureIcon ? Icons.draw_outlined : null;
+    final palette = context.palette;
+    final (icon, color, surface) = switch (view.statusTone) {
+      _ when view.showsSignatureIcon => (
+        Icons.draw_outlined,
+        palette.warningText,
+        palette.warningSurface,
+      ),
+      ContractStatusTone.positive => (
+        Icons.check_rounded,
+        palette.success,
+        palette.successSurface,
+      ),
+      ContractStatusTone.attention => (
+        Icons.pause_rounded,
+        palette.warningText,
+        palette.warningSurface,
+      ),
+      ContractStatusTone.negative => (
+        Icons.close_rounded,
+        palette.dangerText,
+        palette.dangerSurface,
+      ),
+      ContractStatusTone.neutral => (
+        Icons.flag_outlined,
+        palette.textSecondary,
+        palette.avatarGraySurface,
+      ),
+    };
     return VanepCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 22, color: context.palette.warning),
-            const SizedBox(width: 12),
-          ],
+          DecoratedBox(
+            decoration: BoxDecoration(color: surface, shape: BoxShape.circle),
+            child: SizedBox.square(
+              dimension: 36,
+              child: Icon(icon, size: 20, color: color),
+            ),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(view.statusLine, style: context.typography.sectionTitle),
-                if (statusHint != null)
+                if (statusHint != null) ...[
+                  const SizedBox(height: 2),
                   Text(statusHint, style: context.typography.cardSubtitle),
+                ],
               ],
             ),
           ),
@@ -585,42 +606,32 @@ class ContractStatusCard extends StatelessWidget {
   }
 }
 
-class ContractStudentCardView extends StatelessWidget {
-  const ContractStudentCardView({required this.student, super.key});
+class ContractStudentsSection extends StatelessWidget {
+  const ContractStudentsSection({required this.students, super.key});
 
-  final ContractStudentCard student;
+  final List<ContractStudentRow> students;
 
   @override
   Widget build(BuildContext context) {
-    return VanepCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              VanepInitialAvatar(name: student.name, seed: student.name),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(student.name, style: context.typography.cardTitle),
-                    Text(
-                      student.subtitle,
-                      style: context.typography.cardSubtitle,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+    final l10n = AppLocalizations.of(context)!;
+    return VanepStudentsSection(
+      title: students.length == 1
+          ? l10n.contractRowStudent
+          : l10n.contractRowStudents,
+      items: [
+        for (final student in students)
+          studentMenuItem(
+            name: student.name,
+            seed: student.dependentToken,
+            subtitle: student.ageLabel,
+            onTap: () => openStudentDetail(
+              context,
+              title: student.detailTitle,
+              caption: student.detailCaption,
+              content: student.detail,
+            ),
           ),
-          Divider(height: 24, color: context.palette.divider),
-          for (final row in student.rows)
-            VanepInfoRow(label: row.label, values: row.values),
-          const SizedBox(height: 12),
-          ContractScheduleTable(days: student.scheduleDays),
-        ],
-      ),
+      ],
     );
   }
 }

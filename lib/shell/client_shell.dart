@@ -19,10 +19,7 @@ import 'package:vanep_mobile/modules/conversations/domain/entities/conversation.
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation_message.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/conversations_inbox_cubit.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/pages/conversations_inbox_tab.dart';
-import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependents_cubit.dart';
-import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependents_state.dart';
-import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_detail_page.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/pages/dependents_page.dart';
 import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
 import 'package:vanep_mobile/modules/push_notifications/presentation/widgets/push_navigation_listener.dart';
@@ -136,7 +133,6 @@ class ClientShellState extends State<ClientShell> {
                 context,
                 van: van,
                 onChatWithDriver: () => _openChatWithDriver(van),
-                onDependentTapped: _openDependentProfileFromVan,
                 onContractTapped: (contractToken) =>
                     widget.openContract(context, contractToken),
               ),
@@ -240,52 +236,5 @@ class ClientShellState extends State<ClientShell> {
       return;
     }
     await widget.openConversationChat(context, target);
-  }
-
-  Future<void> _openDependentProfileFromVan(ClientVanDependent vanDep) async {
-    final dependentsCubit = context.read<DependentsCubit>();
-    if (dependentsCubit.state.status != DependentsStatus.ready ||
-        _findMatchingDependent(dependentsCubit.state.dependents, vanDep) ==
-            null) {
-      await dependentsCubit.loadDependents();
-    }
-    if (!mounted) return;
-
-    final match = _findMatchingDependent(
-      dependentsCubit.state.dependents,
-      vanDep,
-    );
-
-    if (match == null) {
-      final l10n = AppLocalizations.of(context)!;
-      VanepFeedback.showInfo(
-        context,
-        l10n.clientVanDependentNotInList(vanDep.name),
-      );
-      return;
-    }
-
-    Navigator.of(context).popUntil((route) => route.isFirst);
-    selectShellTab(clientShellDependentsTabIndex);
-    await openDependentDetail(
-      context,
-      match.token,
-      onOpenContract: (contractToken) =>
-          widget.openContract(context, contractToken),
-    );
-  }
-
-  Dependent? _findMatchingDependent(
-    List<Dependent> dependents,
-    ClientVanDependent vanDep,
-  ) {
-    final targetName = vanDep.name.trim().toLowerCase();
-    for (final dep in dependents) {
-      if (dep.token == vanDep.token ||
-          dep.name.trim().toLowerCase() == targetName) {
-        return dep;
-      }
-    }
-    return null;
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/core/formatters/school_shift_label.dart';
 import 'package:vanep_mobile/core/domain/iso_calendar_date.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/l10n/app_localizations_pt.dart';
@@ -180,37 +181,9 @@ void main() {
   });
 
   group('rows of the new screens', () {
-    final today = DateTime(2026, 10, 21);
-
     test('the first name is the first word of the name', () {
       expect(dependentFirstName('  Pedro Oliveira Lima '), 'Pedro');
       expect(dependentFirstName('Ana'), 'Ana');
-    });
-
-    test('the row subtitle joins the age and the school', () {
-      const pedro = TestDependent(
-        token: 'dep-pedro',
-        name: 'Pedro Oliveira',
-        birthDate: '2015-03-22',
-        school: TestDependentSchool(),
-      );
-
-      expect(
-        dependentRowSubtitle(l10n, pedro, today: today),
-        '11 anos · Colégio Delta',
-      );
-    });
-
-    test('the row subtitle drops what is missing', () {
-      const davi = TestDependent(
-        token: 'dep-davi',
-        name: 'Davi',
-        birthDate: '2022-01-10',
-      );
-      const ana = TestDependent(token: 'dep-ana', name: 'Ana');
-
-      expect(dependentRowSubtitle(l10n, davi, today: today), '4 anos');
-      expect(dependentRowSubtitle(l10n, ana, today: today), isNull);
     });
 
     test('the school address shows street, neighborhood and city', () {

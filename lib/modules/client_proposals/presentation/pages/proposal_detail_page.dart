@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
-import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_confirm_dialog.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
@@ -23,11 +22,11 @@ import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/accep
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_detail_sections.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/item_groups.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
+import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_students_section.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
@@ -314,34 +313,16 @@ class ProposalDetailBody extends StatelessWidget {
           ),
           const SizedBox(height: detailSectionSpacing),
         ],
-        DetailStudentsSection(request: request, today: today),
-        const SizedBox(height: detailSectionSpacing),
-        DetailWeekLegsSection(
-          gridsByChildren: proposal == null
-              ? [
-                  for (final group in groupItemsByDays(request.items))
-                    (
-                      joinFirstNames(
-                        l10n,
-                        group.map((item) => item.dependentName),
-                      ),
-                      weekLegsRowsOfDays(l10n, group.first.days),
-                    ),
-                ]
-              : [
-                  for (final group in groupItemsBySchedule(proposal.items))
-                    (
-                      joinNames(l10n, [
-                        for (final item in group) item.dependentFirstName,
-                      ]),
-                      weekLegsRowsOfSlots(l10n, group.first.slots),
-                    ),
-                ],
-        ),
+        if (proposal != null)
+          ProposalStudentsSection(
+            proposal: proposal,
+            counterpartName: request.driverName,
+            isDriver: false,
+          )
+        else
+          DetailStudentsSection(request: request),
         const SizedBox(height: detailSectionSpacing),
         if (proposal != null) ...[
-          DetailScheduleSection(proposal: proposal),
-          const SizedBox(height: detailSectionSpacing),
           DetailConditionsSection(proposal: proposal),
           const SizedBox(height: detailSectionSpacing),
           if (proposal.message case final message? when message.isNotEmpty) ...[
@@ -352,7 +333,7 @@ class ProposalDetailBody extends StatelessWidget {
             const SizedBox(height: detailSectionSpacing),
           ],
         ] else ...[
-          RequestTermsCard(request: request),
+          RequestStartSection(request: request),
           const SizedBox(height: detailSectionSpacing),
           if (notes != null && notes.isNotEmpty) ...[
             DetailTextSection(
@@ -385,25 +366,29 @@ class ProposalDetailBody extends StatelessWidget {
   }
 }
 
-class RequestTermsCard extends StatelessWidget {
-  const RequestTermsCard({required this.request, super.key});
+class RequestStartSection extends StatelessWidget {
+  const RequestStartSection({required this.request, super.key});
 
   final ClientServiceRequest request;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return VanepCard(
+    final isOpen = request.status == ServiceRequestStatus.open;
+    return DetailSection(
+      title: l10n.requestStartTitle,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DetailInfoRow(
-            label: l10n.proposalDetailDesiredStart,
-            values: [formatCalendarDate(l10n, request.desiredStartDate)],
+          Text(
+            formatCalendarDate(l10n, request.desiredStartDate),
+            style: context.typography.fieldValue,
           ),
-          DetailInfoRow(
-            label: l10n.proposalDetailAnswerBy,
-            values: [formatDayMonthAndTime(l10n, request.expiresAt)],
-          ),
+          if (isOpen)
+            DetailInfoRow(
+              label: l10n.proposalDetailAnswerBy,
+              values: [formatDayMonthAndTime(l10n, request.expiresAt)],
+            ),
         ],
       ),
     );

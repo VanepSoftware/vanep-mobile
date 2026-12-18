@@ -8,13 +8,10 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/ui/vanep_bottom_nav.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
-import 'package:vanep_mobile/modules/dependents/domain/value_objects/school_week.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependents_cubit.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependents_state.dart';
-import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_detail_page.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_state.dart';
@@ -46,7 +43,6 @@ import '../modules/client_home/client_home_mocks.dart';
 import '../modules/client_vans/fixtures/client_vans_fixture.dart';
 import '../modules/conversations/conversations_fixtures.dart';
 import '../modules/conversations/conversations_mocks.dart';
-import '../modules/dependents/dependents_fixtures.dart';
 import '../modules/dependents/dependents_mocks.dart';
 import '../modules/dependents/presentation/dependents_page_harness.dart';
 import '../modules/drivers/drivers_fixtures.dart';
@@ -495,49 +491,6 @@ void main() {
     expect(find.text('Gerencie quem viaja na van'), findsOneWidget);
     verify(dependentsCubit.loadDependents).called(1);
   });
-
-  testWidgets(
-    'tapping a dependent inside van detail switches to Dependentes tab and opens their profile',
-    (tester) async {
-      final doubles = DependentEditorDoubles()..register();
-      doubles.schoolDaysReturn(const SchoolWeek.empty());
-      addTearDown(getIt.reset);
-
-      const lucas = TestDependent(token: 'dep-test-01', name: 'Lucas Silva');
-      whenListen(
-        dependentsCubit,
-        const Stream<DependentsState>.empty(),
-        initialState: const DependentsState(
-          status: DependentsStatus.ready,
-          dependents: [lucas],
-        ),
-      );
-      whenListen(
-        clientVansCubit,
-        const Stream<ClientVansState>.empty(),
-        initialState: ClientVansState(
-          status: ClientVansStatus.loaded,
-          vans: [testClientVan],
-        ),
-      );
-
-      await tester.pumpWidget(harness());
-      await tester.tap(find.bySemanticsLabel('Vans'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Mercedes-Benz Sprinter 415 CDI'));
-      await tester.pumpAndSettle();
-
-      await tester.ensureVisible(find.text('Lucas Silva'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Lucas Silva'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(DependentDetailView), findsOneWidget);
-      expect(find.text('Lucas'), findsOneWidget);
-      expect(find.text('Lucas Silva'), findsOneWidget);
-    },
-  );
 
   group('push notification targets', () {
     testWidgets('a chat push opens the chat', (tester) async {

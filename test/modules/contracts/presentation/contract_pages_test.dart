@@ -19,7 +19,6 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detai
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_schedule_table.dart';
 
 import '../../../core/ui/localized_harness.dart';
 import '../../negotiations/negotiations_fixtures.dart';
@@ -122,12 +121,8 @@ void main() {
     expect(find.text('Taxa de reserva'), findsOneWidget);
     expect(find.text('Aluno'), findsOneWidget);
     expect(find.text('Pedro Oliveira'), findsOneWidget);
-    expect(find.text('Colégio Delta · tarde'), findsOneWidget);
-    expect(find.text('Embarque'), findsOneWidget);
-    expect(find.text('Dias e horários'), findsOneWidget);
-    expect(find.byType(ContractScheduleTable), findsOneWidget);
-    expect(find.text('Ida'), findsOneWidget);
-    expect(find.text('Volta'), findsOneWidget);
+    expect(find.text('Colégio Delta · tarde'), findsNothing);
+    expect(find.text('Embarque'), findsNothing);
     expect(find.text('Partes'), findsOneWidget);
     expect(find.text('Maria Oliveira'), findsOneWidget);
     expect(
@@ -252,7 +247,7 @@ void main() {
     expect(calls, isEmpty);
   });
 
-  testWidgets('the driver sees the student card with the full pickup', (
+  testWidgets('the driver opens the student detail with the full pickup', (
     tester,
   ) async {
     await pumpDetail(tester, ready(), viewer: ContractViewer.driver);
@@ -262,12 +257,7 @@ void main() {
     expect(find.byType(VanepNoticeBanner), findsOneWidget);
     expect(find.text('Aluno'), findsOneWidget);
     expect(find.text('Pedro Oliveira'), findsOneWidget);
-    expect(find.text('Colégio Delta · tarde'), findsOneWidget);
-    expect(find.text('Embarque'), findsOneWidget);
-    expect(find.text('Rua das Flores, 123'), findsOneWidget);
-    expect(find.text('Jardins · São Paulo'), findsOneWidget);
-    expect(find.byType(ContractScheduleTable), findsOneWidget);
-    expect(find.text('Seg'), findsOneWidget);
+    expect(find.text('Rua das Flores, 123'), findsNothing);
     expect(find.textContaining('endereço completo'), findsNothing);
     expect(find.text('Motorista · você'), findsOneWidget);
     expect(find.text('Contrato completo em PDF'), findsOneWidget);
@@ -277,6 +267,16 @@ void main() {
 
     await tester.tap(find.text('Contrato completo em PDF'));
     expect(calls, ['pdf c1']);
+
+    await tester.ensureVisible(find.text('Pedro Oliveira'));
+    await tester.tap(find.text('Pedro Oliveira'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Contrato com Maria Oliveira'), findsOneWidget);
+    expect(find.text('Embarque'), findsOneWidget);
+    expect(find.text('Rua das Flores, 123'), findsOneWidget);
+    expect(find.text('Jardins · São Paulo'), findsOneWidget);
+    expect(find.text('Dias e trechos'), findsOneWidget);
   });
 
   group('the document of the contract', () {

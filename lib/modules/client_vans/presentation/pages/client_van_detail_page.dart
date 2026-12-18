@@ -15,7 +15,6 @@ Future<void> openClientVanDetail(
   BuildContext context, {
   required ClientVan van,
   VoidCallback? onChatWithDriver,
-  ValueChanged<ClientVanDependent>? onDependentTapped,
   ValueChanged<String>? onContractTapped,
 }) {
   return Navigator.of(context).push(
@@ -23,7 +22,6 @@ Future<void> openClientVanDetail(
       builder: (_) => ClientVanDetailPage(
         van: van,
         onChatWithDriver: onChatWithDriver,
-        onDependentTapped: onDependentTapped,
         onContractTapped: onContractTapped,
       ),
     ),
@@ -34,7 +32,6 @@ class ClientVanDetailPage extends StatelessWidget {
   const ClientVanDetailPage({
     required this.van,
     this.onChatWithDriver,
-    this.onDependentTapped,
     this.onContractTapped,
     super.key,
   });
@@ -42,7 +39,6 @@ class ClientVanDetailPage extends StatelessWidget {
   final ClientVan van;
   final VoidCallback? onChatWithDriver;
   final ValueChanged<String>? onContractTapped;
-  final ValueChanged<ClientVanDependent>? onDependentTapped;
 
   @override
   Widget build(BuildContext context) {
@@ -73,16 +69,7 @@ class ClientVanDetailPage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           if (dependents.isNotEmpty)
-            ClientVanDependentsSection(
-              dependents: dependents,
-              onDependentTapped: (dep) {
-                if (onDependentTapped != null) {
-                  onDependentTapped!(dep);
-                  return;
-                }
-                _showSchedulesSheet(context, l10n);
-              },
-            )
+            ClientVanDependentsSection(dependents: dependents, van: van)
           else
             ClientVanGroupedSection(
               title: l10n.clientVansOnVanSection,
