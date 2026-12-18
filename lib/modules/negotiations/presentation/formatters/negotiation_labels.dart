@@ -4,13 +4,11 @@ import 'package:vanep_mobile/core/domain/calendar_days.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/core/formatters/weekday_label.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/leg_times.dart';
 import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/school_shift_label.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
-import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/legs_summary.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_history.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_turn.dart';
@@ -164,23 +162,6 @@ String formatProposalExpiry(
   return l10n.clientProposalsExpiresIn(daysLeft < 0 ? 0 : daysLeft);
 }
 
-String formatWeekdayTime(
-  AppLocalizations l10n,
-  Weekday weekday,
-  ClockTime time,
-) {
-  return '${weekdayShortLabel(l10n, weekday)} · ${formatClockTime(time)}';
-}
-
-List<String> formatLegTimes(AppLocalizations l10n, LegTimes times) {
-  final shared = times.shared;
-  if (shared != null) return [formatClockTime(shared)];
-  return [
-    for (final MapEntry(key: weekday, value: time) in times.byDay.entries)
-      formatWeekdayTime(l10n, weekday, time),
-  ];
-}
-
 String formatSlotsDaysAndLegs(AppLocalizations l10n, List<ScheduleSlot> slots) {
   final weekdays = [
     for (final weekday in Weekday.values)
@@ -189,20 +170,4 @@ String formatSlotsDaysAndLegs(AppLocalizations l10n, List<ScheduleSlot> slots) {
   final legs = summarizeSlots(slots);
   final days = formatWeekdayList(l10n, weekdays);
   return legs == null ? days : '$days · ${legsSummaryLabel(l10n, legs)}';
-}
-
-String formatStudentDetail(
-  AppLocalizations l10n,
-  RequestItem item, {
-  required int? ageInYears,
-}) {
-  final group = groupItemsBySchool([item]).single;
-  return [
-    if (ageInYears != null) l10n.dependentsAgeYears(ageInYears),
-    if (group.schoolName case final school?)
-      switch (formatSchoolShift(l10n, group)) {
-        final shift? => l10n.clientProposalsSchoolAndShift(school, shift),
-        null => school,
-      },
-  ].join(' · ');
 }
