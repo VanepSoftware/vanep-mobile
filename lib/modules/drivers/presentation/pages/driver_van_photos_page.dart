@@ -7,6 +7,7 @@ import 'package:vanep_mobile/core/ui/vanep_photo_slot.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/drivers/domain/entities/driver_profile.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/formatters/driver_profile_formatters.dart';
+import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_photo_viewer_page.dart';
 
 class DriverVanPhotosPage extends StatelessWidget {
   const DriverVanPhotosPage({required this.profile, super.key});
@@ -40,7 +41,11 @@ class DriverVanPhotosPage extends StatelessWidget {
               separatorBuilder: (_, _) => const SizedBox(height: 16),
               itemBuilder: (context, index) {
                 final vehicle = profile.vehicles[index];
-                return _VehiclePhotosCard(vehicle: vehicle);
+                return _VehiclePhotosCard(
+                  vehicle: vehicle,
+                  onPhotoTap: (url) =>
+                      openVehiclePhotoViewer(context, profile, url),
+                );
               },
             ),
     );
@@ -48,14 +53,16 @@ class DriverVanPhotosPage extends StatelessWidget {
 }
 
 class _VehiclePhotosCard extends StatelessWidget {
-  const _VehiclePhotosCard({required this.vehicle});
+  const _VehiclePhotosCard({required this.vehicle, required this.onPhotoTap});
 
   final DriverProfileVehicle vehicle;
+  final ValueChanged<String> onPhotoTap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final capacityMeta = '${vehicle.color} · ${l10n.driverProfileVanCapacity(vehicle.capacity)}';
+    final capacityMeta =
+        '${vehicle.color} · ${l10n.driverProfileVanCapacity(vehicle.capacity)}';
 
     return VanepCard(
       child: Column(
@@ -78,18 +85,18 @@ class _VehiclePhotosCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: VanepPhotoSlot(
+                child: _ViewablePhotoSlot(
                   photoUrl: vehicle.photoFrontUrl,
                   label: l10n.driverVanPhotoFront,
-                  placeholderIcon: Icons.directions_bus_outlined,
+                  onTap: onPhotoTap,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: VanepPhotoSlot(
+                child: _ViewablePhotoSlot(
                   photoUrl: vehicle.photoSideUrl,
                   label: l10n.driverVanPhotoSide,
-                  placeholderIcon: Icons.directions_bus_outlined,
+                  onTap: onPhotoTap,
                 ),
               ),
             ],
@@ -98,4 +105,50 @@ class _VehiclePhotosCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ViewablePhotoSlot extends StatelessWidget {
+  const _ViewablePhotoSlot({
+    required this.photoUrl,
+    required this.label,
+    required this.onTap,
+  });
+
+  final String? photoUrl;
+  final String label;
+  final ValueChanged<String> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = photoUrl;
+    final slot = VanepPhotoSlot(
+      photoUrl: url,
+      label: label,
+      placeholderIcon: Icons.directions_bus_outlined,
+    );
+    if (url == null || url.isEmpty) return slot;
+
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(onTap: () => onTap(url), child: slot),
+    );
+  }
+}
+
+void openVehiclePhotoViewer(
+  BuildContext context,
+  DriverProfile profile,
+  String url,
+) {
+  final l10n = AppLocalizations.of(context)!;
+  final photos = driverVehicleViewerItems(
+    collectDriverVehiclePhotos(l10n, profile),
+  );
+  final index = photos.indexWhere((photo) => photo.url == url);
+  openDriverPhotoViewer(
+    context,
+    photos: photos,
+    initialIndex: index < 0 ? 0 : index,
+  );
 }
