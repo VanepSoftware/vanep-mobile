@@ -980,6 +980,10 @@
   "quoteRequestStudentsTitle": "Alunos",
   "quoteRequestNoStudents": "Cadastre um dependente para pedir orçamento.",
   "quoteRequestIncomplete": "Cadastro incompleto",
+  "quoteRequestContracted": "Já possui contrato",
+  "quoteLockedOutbound": "Ida já possui contrato.",
+  "quoteLockedHomebound": "Volta já possui contrato.",
+  "quoteLockedBothLegs": "Ida e volta já possuem contrato.",
   "quoteRequestLimitReached": "Você atingiu o limite de {limit} pedidos abertos.",
   "quoteRequestClientGapsTitle": "Para pedir orçamento, complete seu cadastro:",
   "quoteRequestGapPhone": "Telefone",
@@ -2439,5 +2443,6 @@
   "negotiationChatAnswered": "Respondido",
   "clientHomeKeptProposal": "Proposta mantida",
   "clientHomeKeptProposalNotice": "O motorista manteve o valor proposto",
-  "clientHomeKeptProposalFor": "Proposta mantida para {names}"
+  "clientHomeKeptProposalFor": "Proposta mantida para {names}",
+  "studentDetailLockedLeg": "{day}, {leg} já possui contrato"
 }

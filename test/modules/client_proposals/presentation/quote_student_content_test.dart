@@ -27,7 +27,7 @@ void main() {
       },
     );
 
-    final days = quoteStudentDays(l10n, student, item);
+    final days = quoteStudentDays(l10n, student, item, null);
 
     expect(days.map((day) => day.weekday), weekdaysMondayToFriday);
     expect(days.first.shiftLabel, 'Tarde');
@@ -37,12 +37,48 @@ void main() {
   });
 
   test('the detail has the full name, the school and the full pickup', () {
-    final content = quoteStudentContent(l10n, student, null);
+    final content = quoteStudentContent(l10n, student, null, null);
 
     expect(content.name, 'Bia Souza');
     expect(content.ageLabel, isNull);
     expect(content.school?.title, 'Colégio Delta');
     expect(content.pickup, isNotNull);
     expect(content.daysNote, 'Turnos do cadastro');
+    expect(content.lockedNote, isNull);
+  });
+
+  test('the contracted legs are locked with a generic note', () {
+    final start = DateTime(2027, 2, 1);
+    final contracted = QuoteStudent(
+      dependent: testBia,
+      week: testBiaWeek,
+      contractedSlots: testBiaContractedSlots(endsOn: DateTime(2027, 12, 17)),
+    );
+
+    final content = quoteStudentContent(l10n, contracted, null, start);
+
+    expect(content.days.first.lockedLegs, {RouteLeg.outbound});
+    expect(content.lockedNote, 'Ida já possui contrato.');
+    expect(
+      quoteStudentContent(
+        l10n,
+        contracted,
+        null,
+        DateTime(2028, 2, 1),
+      ).lockedNote,
+      isNull,
+    );
+  });
+
+  test('the note names the kinds of leg locked', () {
+    expect(
+      quoteLockedNote(l10n, {RouteLeg.homebound}),
+      'Volta já possui contrato.',
+    );
+    expect(
+      quoteLockedNote(l10n, RouteLeg.values.toSet()),
+      'Ida e volta já possuem contrato.',
+    );
+    expect(quoteLockedNote(l10n, const {}), isNull);
   });
 }

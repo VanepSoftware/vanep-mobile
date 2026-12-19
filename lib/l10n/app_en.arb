@@ -2150,6 +2150,10 @@
   "quoteRequestStudentsTitle": "Students",
   "quoteRequestNoStudents": "Add a dependent to request a quote.",
   "quoteRequestIncomplete": "Incomplete profile",
+  "quoteRequestContracted": "Already under contract",
+  "quoteLockedOutbound": "Outbound is already under contract.",
+  "quoteLockedHomebound": "Return is already under contract.",
+  "quoteLockedBothLegs": "Outbound and return are already under contract.",
   "quoteRequestLimitReached": "You reached the limit of {limit} open requests.",
   "@quoteRequestLimitReached": {
     "placeholders": {
@@ -4962,6 +4966,17 @@
   "@clientHomeKeptProposalFor": {
     "placeholders": {
       "names": {
+        "type": "String"
+      }
+    }
+  },
+  "studentDetailLockedLeg": "{day}, {leg} already under contract",
+  "@studentDetailLockedLeg": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "leg": {
         "type": "String"
       }
     }

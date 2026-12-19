@@ -174,9 +174,10 @@ class QuoteRequestBody extends StatelessWidget {
                 )
               : Column(
                   children: [
-                    for (final student in state.students)
+                    for (final student in state.orderedStudents)
                       QuoteStudentOption(
                         student: student,
+                        startDate: draft.desiredStartDate,
                         isSelected: draft.isSelected(student.dependent.token),
                         onOpen: () => openQuoteStudent(
                           context,
@@ -260,6 +261,7 @@ class QuoteDriverHeader extends StatelessWidget {
 class QuoteStudentOption extends StatelessWidget {
   const QuoteStudentOption({
     required this.student,
+    required this.startDate,
     required this.isSelected,
     required this.onOpen,
     required this.onComplete,
@@ -267,6 +269,7 @@ class QuoteStudentOption extends StatelessWidget {
   });
 
   final QuoteStudent student;
+  final DateTime? startDate;
   final bool isSelected;
   final VoidCallback onOpen;
   final VoidCallback onComplete;
@@ -277,13 +280,15 @@ class QuoteStudentOption extends StatelessWidget {
     final cubit = context.read<QuoteRequestCubit>();
     final dependent = student.dependent;
     final isReady = student.isReady;
-    final onToggle = isReady
+    final isAvailable = student.isAvailable(startDate);
+    final onToggle = isAvailable
         ? () => cubit.toggleStudent(dependent.token)
         : null;
-    final onTap = switch ((isReady, isSelected)) {
-      (false, _) => onComplete,
-      (true, true) => onOpen,
-      (true, false) => onToggle,
+    final onTap = switch ((isReady, isAvailable, isSelected)) {
+      (false, _, _) => onComplete,
+      (true, false, _) => null,
+      (true, true, true) => onOpen,
+      (true, true, false) => onToggle,
     };
     final showsChevron = !isReady || isSelected;
 
@@ -293,18 +298,21 @@ class QuoteStudentOption extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 56),
         child: Row(
           children: [
-            Semantics(
-              checked: isSelected,
-              enabled: isReady,
-              label: dependent.name,
-              onTap: onToggle,
-              child: ExcludeSemantics(
-                child: Checkbox(
-                  value: isSelected,
-                  onChanged: onToggle == null ? null : (_) => onToggle(),
+            // An unavailable student keeps the column, so names stay aligned.
+            if (onToggle == null)
+              const SizedBox(width: kMinInteractiveDimension)
+            else
+              Semantics(
+                checked: isSelected,
+                label: dependent.name,
+                onTap: onToggle,
+                child: ExcludeSemantics(
+                  child: Checkbox(
+                    value: isSelected,
+                    onChanged: (_) => onToggle(),
+                  ),
                 ),
               ),
-            ),
             VanepInitialAvatar(name: dependent.name, seed: dependent.token),
             const SizedBox(width: 12),
             Expanded(
@@ -314,7 +322,7 @@ class QuoteStudentOption extends StatelessWidget {
                   Text(
                     dependent.name,
                     style: context.typography.cardTitle.copyWith(
-                      color: isReady
+                      color: isAvailable
                           ? context.palette.textPrimary
                           : context.palette.textMuted,
                     ),
@@ -322,6 +330,13 @@ class QuoteStudentOption extends StatelessWidget {
                   if (!isReady) ...[
                     const SizedBox(height: 3),
                     VanepMenuWarningSubtitle(text: l10n.quoteRequestIncomplete),
+                  ] else if (!isAvailable) ...[
+                    const SizedBox(height: 3),
+                    VanepMenuIconSubtitle(
+                      text: l10n.quoteRequestContracted,
+                      icon: Icons.event_busy_outlined,
+                      color: context.palette.textSecondary,
+                    ),
                   ],
                 ],
               ),
@@ -353,8 +368,14 @@ Future<void> openQuoteStudent(
           body: BlocBuilder<QuoteRequestCubit, QuoteRequestState>(
             builder: (context, state) {
               final item = state.draft?.itemOf(token);
+              final current = state.studentWithToken(token) ?? student;
               return VanepStudentDetailBody(
-                content: quoteStudentContent(l10n, student, item),
+                content: quoteStudentContent(
+                  l10n,
+                  current,
+                  item,
+                  state.startDate,
+                ),
                 onLegToggled: (weekday, leg) =>
                     cubit.toggleLeg(token, weekday, leg),
               );

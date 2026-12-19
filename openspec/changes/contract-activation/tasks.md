@@ -1,18 +1,18 @@
 ## Phase 1 (branch name: [VAN-33/1-quote-slot-lock])
-- [ ] 1.1 Dados: `contractedSlots` no DTO da prontidão e `ContractedSlot` (dependente, dia, trecho, `endsOn`) em `ContractReadiness`, opcional e vazio quando ausente, com testes
-- [ ] 1.2 Domínio: trava do horário numa data de início e aluno todo contratado, com testes
-- [ ] 1.3 Cubit do pedido:
+- [x] 1.1 Dados: `contractedSlots` no DTO da prontidão e `ContractedSlot` (dependente, dia, trecho, `endsOn`) em `ContractReadiness`, opcional e vazio quando ausente, com testes
+- [x] 1.2 Domínio: trava do horário numa data de início e aluno todo contratado, com testes
+- [x] 1.3 Cubit do pedido:
   - descartar os trechos travados do rascunho;
   - desmarcar o aluno todo contratado;
   - recalcular ao trocar a data de início;
   - recarregar os alunos no 422 `service_request.item.slot_taken`;
   - com testes
-- [ ] 1.4 Linhas do pedido (R2), com testes de widget:
+- [x] 1.4 Linhas do pedido (R2), com testes de widget:
   - sem caixa para o aluno incompleto e para o todo contratado;
   - "Já possui contrato", sem seta;
   - disponíveis primeiro, depois por nome
-- [ ] 1.5 Dias e trechos (R2a): cadeado no trecho travado e linha genérica "Ida/Volta já possui contrato."; "Enviar pedido" desativado sem aluno disponível (R2c); com testes de widget
-- [ ] 1.6 Rodar `make lint` e `make test`
+- [x] 1.5 Dias e trechos (R2a): cadeado no trecho travado e linha genérica "Ida/Volta já possui contrato."; "Enviar pedido" desativado sem aluno disponível (R2c); com testes de widget
+- [x] 1.6 Rodar `make lint` e `make test`
 - [ ] 1.7 Teste manual no aparelho e abrir PR
 
 ## Phase 2 (branch name: [VAN-33/2-contract-term-detail])
