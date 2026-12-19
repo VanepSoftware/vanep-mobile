@@ -16,17 +16,17 @@
 - [x] 1.7 Teste manual no aparelho e abrir PR
 
 ## Phase 2 (branch name: [VAN-33/2-contract-term-detail])
-- [ ] 2.1 Domínio: fase do contrato pela data (`upcoming`, `startsToday`, `inForce`, `ended`), a partir do status, do `startsOn` e de hoje, com testes
-- [ ] 2.2 l10n: "Em vigor" como rótulo do status ativo e os textos novos do contrato
-- [ ] 2.3 Visão do detalhe, com testes:
+- [x] 2.1 Domínio: fase do contrato pela data (`upcoming`, `startsToday`, `inForce`, `ended`), a partir do status, do `startsOn` e de hoje, com testes
+- [x] 2.2 l10n: "Em vigor" como rótulo do status ativo e os textos novos do contrato
+- [x] 2.3 Visão do detalhe, com testes:
   - cartão de status e cartão de início para o futuro (contagem para o responsável, "entra na rota da <turno> nesse dia" para o motorista);
   - linha do dia do início (só o responsável);
   - aviso de encerrado por parte
-- [ ] 2.4 Ações do detalhe, com testes de widget:
+- [x] 2.4 Ações do detalhe, com testes de widget:
   - "Ver alunos da van" (motorista, futuro);
   - rota de hoje abrindo a Início (em vigor);
   - "Pedir novo orçamento" com o mesmo motorista (responsável, encerrado)
-- [ ] 2.5 Rodar `make lint` e `make test`
+- [x] 2.5 Rodar `make lint` e `make test`
 - [ ] 2.6 Teste manual no aparelho e abrir PR
 
 ## Phase 3 (branch name: [VAN-33/3-contract-term-lists])

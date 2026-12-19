@@ -75,6 +75,9 @@ import 'modules/driver_vans/driver_vans_fixtures.dart';
 import 'modules/driver_vans/driver_vans_mocks.dart';
 import 'modules/negotiations/negotiations_fixtures.dart';
 
+// The signed page is for a contract that has not started yet.
+final upcomingStart = DateTime.now().add(const Duration(days: 40));
+
 void main() {
   late List<String> openedTokens;
   late List<bool?> detailCanRequestLink;
@@ -541,6 +544,7 @@ void main() {
           contract: TestContract(
             token: 'c1',
             status: ContractStatus.signed,
+            startsOn: upcomingStart,
             driverToken: 'driver-1',
             items: const [TestContractItem()],
             signature: TestContractSignature(
@@ -778,6 +782,7 @@ void main() {
           contract: TestContract(
             token: 'c1',
             status: ContractStatus.signed,
+            startsOn: upcomingStart,
             vehicleToken: vehicleToken,
             items: const [TestContractItem()],
             signature: TestContractSignature(

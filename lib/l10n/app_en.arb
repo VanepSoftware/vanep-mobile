@@ -4176,7 +4176,7 @@
   },
   "contractStatusAwaitingSignatures": "Awaiting signatures",
   "contractStatusSigned": "Signed",
-  "contractStatusActive": "Active",
+  "contractStatusActive": "In force",
   "contractStatusSuspended": "Suspended",
   "contractStatusEnded": "Ended",
   "contractStatusTerminated": "Terminated",
@@ -4929,5 +4929,26 @@
         "type": "String"
       }
     }
-  }
+  },
+  "contractDaysUntilStart": "{count, plural, =1{1 day to go} other{{count} days to go}}",
+  "@contractDaysUntilStart": {"placeholders": {"count": {"type": "int"}}},
+  "contractDriverJoinsRouteOnShift": "{count, plural, =1{{students} joins the {shift} route on this day} other{{students} join the {shift} route on this day}}",
+  "@contractDriverJoinsRouteOnShift": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}, "shift": {"type": "String"}}},
+  "contractDriverJoinsRoute": "{count, plural, =1{{students} joins the route on this day} other{{students} join the route on this day}}",
+  "@contractDriverJoinsRoute": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}}},
+  "contractShiftOfMorning": "morning",
+  "contractShiftOfAfternoon": "afternoon",
+  "contractShiftOfNight": "night",
+  "contractStartedToday": "Transport for {students} started today.",
+  "@contractStartedToday": {"placeholders": {"students": {"type": "String"}}},
+  "contractEndedTitle": "Contract ended",
+  "contractEndedOn": "Ended on {date}.",
+  "@contractEndedOn": {"placeholders": {"date": {"type": "String"}}},
+  "contractEndedClientNotice": "{count, plural, =1{{students} left {driver}'s route. The times are free for a new contract.} other{{students} left {driver}'s route. The times are free for a new contract.}}",
+  "@contractEndedClientNotice": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}, "driver": {"type": "String"}}},
+  "contractEndedDriverNotice": "{count, plural, =1{{students} left the route and the van's student list.} other{{students} left the route and the van's student list.}}",
+  "@contractEndedDriverNotice": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}}},
+  "contractFollowTodayRoute": "Follow today's route",
+  "contractSeeTodayRoute": "See today's route",
+  "contractRequestNewQuote": "Ask for a new quote"
 }

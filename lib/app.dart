@@ -786,6 +786,10 @@ ContractDetailActions contractDetailActions(
       context,
       title: AppLocalizations.of(context)!.contractBlockedSupport,
     ),
+    onOpenTodayRoute: () =>
+        context.read<PushNavigationCubit>().openTarget(const HomePushTarget()),
+    onRequestQuote: (contract) =>
+        openQuoteRequest(context, contract.driverToken),
   );
 }
 

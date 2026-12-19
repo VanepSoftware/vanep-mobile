@@ -24,6 +24,9 @@ import '../contracts_mocks.dart';
 
 const pedro = TestContractItem(dependentName: 'Pedro Oliveira');
 
+// The signed page is for the contract that has not started yet.
+DateTime beforeTheStart() => DateTime(2026, 12, 20);
+
 void main() {
   late MockContractDetailCubit detail;
   late MockContractSigningCubit signing;
@@ -81,6 +84,7 @@ void main() {
     Stream<ContractSigningState> signingChanges = const Stream.empty(),
     ContractViewer viewer = ContractViewer.client,
     ContractRefusalOutcome? refusal,
+    DateTime Function() clock = DateTime.now,
   }) async {
     tester.view.physicalSize = const Size(430, 3000);
     tester.view.devicePixelRatio = 1;
@@ -108,6 +112,7 @@ void main() {
             BlocProvider<ContractSigningCubit>.value(value: signing),
           ],
           child: ContractDetailPage(
+            clock: clock,
             viewer: viewer,
             actions: ContractDetailActions(
               onOpenClauses: (_) => calls.add('clauses'),
@@ -124,6 +129,9 @@ void main() {
               onOpenReadOnlyContract: () => calls.add('read_only'),
               onOpenPersonalData: () => calls.add('personal_data'),
               onTalkToVanep: () => calls.add('support'),
+              onOpenTodayRoute: () => calls.add('today route'),
+              onRequestQuote: (contract) =>
+                  calls.add('quote ${contract.token}'),
             ),
           ),
         ),
@@ -260,11 +268,13 @@ void main() {
         driverSigned: driverSignedAt,
         signedPdfSha256: 'sha-signed',
       ),
+      clock: beforeTheStart,
     );
 
     expect(find.byType(ContractSignedBody), findsOneWidget);
     expect(find.byType(CloseButton), findsOneWidget);
     expect(find.text('Contrato assinado!'), findsOneWidget);
+    expect(find.textContaining('Início em'), findsNothing);
     expect(find.text('Início do transporte'), findsOneWidget);
     expect(find.text('Segunda, 1º de fevereiro'), findsOneWidget);
     expect(find.text('FEV'), findsOneWidget);
@@ -295,6 +305,7 @@ void main() {
     await pumpDetail(
       tester,
       contractOf(SignatureStatus.signed, contractStatus: ContractStatus.signed),
+      clock: beforeTheStart,
     );
 
     expect(find.text('Contrato assinado!'), findsOneWidget);
@@ -570,10 +581,12 @@ void main() {
       WidgetTester tester,
       Contract contract, {
       ContractSigningPhase phase = ContractSigningPhase.none,
+      DateTime Function() clock = DateTime.now,
     }) => pumpDetail(
       tester,
       contract,
       phase: phase,
+      clock: clock,
       viewer: ContractViewer.driver,
     );
 
@@ -703,6 +716,7 @@ void main() {
           driverSigned: driverSignedAt,
           signedPdfSha256: 'sha-signed',
         ),
+        clock: beforeTheStart,
       );
 
       expect(find.text('Contrato assinado!'), findsOneWidget);
