@@ -10,12 +10,15 @@ import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/shift_seats.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_service_request_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_service_request_state.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_closed_request_card.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_negotiation_actions.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_request_sections.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_van_seats.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_turn.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
+import 'package:vanep_mobile/modules/negotiations/presentation/widgets/request_closure_card.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
 class DriverServiceRequestPage extends StatelessWidget {
@@ -80,6 +83,7 @@ class DriverServiceRequestPage extends StatelessWidget {
                 onRefresh: cubit.load,
                 child: DriverServiceRequestBody(
                   request: request,
+                  closure: requestClosureOf(request),
                   now: clock(),
                   seats: state.canAnswer ? state.seats : const [],
                   onDecline: state.canAnswer ? decline : null,
@@ -107,6 +111,10 @@ class DriverServiceRequestPage extends StatelessWidget {
                     ),
                   ),
                 )
+              : request != null && requestClosureOf(request) != null
+              ? DriverClosedRequestFooter(
+                  onOpenNegotiations: actions.onOpenNegotiations,
+                )
               : null,
         );
       },
@@ -118,6 +126,7 @@ class DriverServiceRequestBody extends StatelessWidget {
   const DriverServiceRequestBody({
     required this.request,
     required this.now,
+    this.closure,
     this.seats = const [],
     this.onDecline,
     super.key,
@@ -125,6 +134,7 @@ class DriverServiceRequestBody extends StatelessWidget {
 
   final DriverServiceRequest request;
   final DateTime now;
+  final RequestClosure? closure;
   final List<ShiftSeats> seats;
   final VoidCallback? onDecline;
 
@@ -134,9 +144,14 @@ class DriverServiceRequestBody extends StatelessWidget {
     final notes = request.notes;
     final onDecline = this.onDecline;
     final isOpen = onDecline != null;
+    final closure = this.closure;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
+        if (closure != null) ...[
+          RequestClosureCard(closure: closure, isDriver: true),
+          const SizedBox(height: detailSectionSpacing),
+        ],
         DriverRequestHeaderCard(
           request: request,
           status: isOpen ? l10n.driverProposalsNewRequest : null,

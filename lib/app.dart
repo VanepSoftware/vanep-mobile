@@ -1241,6 +1241,9 @@ DriverNegotiationActions driverNegotiationActions(BuildContext context) {
     ),
     onOpenContract: (contractToken) =>
         openContract(context, contractToken, viewer: ContractViewer.driver),
+    onOpenNegotiations: () => context.read<PushNavigationCubit>().openTarget(
+      const ProposalPushTarget(),
+    ),
   );
 }
 

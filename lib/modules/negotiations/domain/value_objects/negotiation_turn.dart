@@ -1,5 +1,6 @@
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 
 enum ClientTurn {
   requestSent,
@@ -8,6 +9,7 @@ enum ClientTurn {
   accepted,
   declinedByDriver,
   closedByClient,
+  contractedElsewhere,
   expired;
 
   bool get isClientsTurn => this == proposalReceived;
@@ -27,6 +29,18 @@ enum DriverTurn {
   bool get isDriversTurn => this == newRequest || this == adjustmentRequested;
 }
 
+// Why a withdrawn request ended: the family signed with another driver, or
+// cancelled it. A request without a reason was cancelled by the family.
+enum RequestClosure { contractedElsewhere, cancelledByFamily }
+
+RequestClosure? requestClosureOf(ServiceRequest request) {
+  if (request.status != ServiceRequestStatus.withdrawn) return null;
+  return request.withdrawalReason ==
+          ServiceRequestWithdrawalReason.contractedElsewhere
+      ? RequestClosure.contractedElsewhere
+      : RequestClosure.cancelledByFamily;
+}
+
 bool isAdjustmentPending(ServiceRequest request) {
   return request.currentProposal?.hasPendingAdjustment ?? false;
 }
@@ -39,7 +53,10 @@ ClientTurn clientTurnOf(ServiceRequest request) {
     ServiceRequestStatus.answered => ClientTurn.proposalReceived,
     ServiceRequestStatus.converted => ClientTurn.accepted,
     ServiceRequestStatus.declined => ClientTurn.declinedByDriver,
-    ServiceRequestStatus.withdrawn => ClientTurn.closedByClient,
+    ServiceRequestStatus.withdrawn => switch (requestClosureOf(request)) {
+      RequestClosure.contractedElsewhere => ClientTurn.contractedElsewhere,
+      _ => ClientTurn.closedByClient,
+    },
     ServiceRequestStatus.expired => ClientTurn.expired,
   };
 }

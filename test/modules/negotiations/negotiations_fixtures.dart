@@ -14,6 +14,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 
 final requestCreatedAt = DateTime.utc(2026, 10, 1, 12);
 
@@ -149,6 +150,7 @@ class TestDriverServiceRequest implements DriverServiceRequest {
     DateTime? desiredStartDate,
     this.notes,
     this.declineReason,
+    this.withdrawalReason,
     DateTime? expiresAt,
     this.currentProposal,
     this.clientFirstName = 'Maria',
@@ -181,6 +183,9 @@ class TestDriverServiceRequest implements DriverServiceRequest {
 
   @override
   final String? declineReason;
+
+  @override
+  final ServiceRequestWithdrawalReason? withdrawalReason;
 
   @override
   final DateTime expiresAt;
@@ -247,6 +252,7 @@ class TestClientServiceRequest implements ClientServiceRequest {
     DateTime? desiredStartDate,
     this.notes,
     this.declineReason,
+    this.withdrawalReason,
     DateTime? expiresAt,
     this.currentProposal,
     this.driverToken = 'driver-carlos',
@@ -281,6 +287,9 @@ class TestClientServiceRequest implements ClientServiceRequest {
 
   @override
   final String? declineReason;
+
+  @override
+  final ServiceRequestWithdrawalReason? withdrawalReason;
 
   @override
   final DateTime expiresAt;
