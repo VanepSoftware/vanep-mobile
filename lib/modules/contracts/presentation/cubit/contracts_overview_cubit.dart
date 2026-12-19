@@ -1,12 +1,12 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/result/result.dart';
-import 'package:vanep_mobile/modules/contracts/domain/entities/contract_list_item.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/count_my_contracts.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/list_my_contracts.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_counts.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_state.dart';
 
 const contractPreviewSize = 5;
@@ -42,6 +42,7 @@ class ContractsOverviewCubit extends Cubit<ContractsOverviewState> {
               counts: state.counts,
               pending: state.pending,
               active: state.active,
+              hasEveryActive: state.hasEveryActive,
             )
           : const ContractsOverviewState(
               status: ContractsOverviewStatus.loading,
@@ -59,6 +60,7 @@ class ContractsOverviewCubit extends Cubit<ContractsOverviewState> {
             counts: state.counts,
             pending: state.pending,
             active: state.active,
+            hasEveryActive: state.hasEveryActive,
             actionFailure: failure,
           ),
         );
@@ -80,30 +82,32 @@ class ContractsOverviewCubit extends Cubit<ContractsOverviewState> {
         return Err(error);
     }
     final [pending, active] = await Future.wait([
-      previewOf(ContractListGroup.pending, total: counts.pending),
-      previewOf(ContractListGroup.active, total: counts.active),
+      firstPageOf(ContractListGroup.pending, total: counts.pending),
+      firstPageOf(ContractListGroup.active, total: counts.active),
     ]);
     return switch ((pending, active)) {
-      (Ok(value: final pendingRows), Ok(value: final activeRows)) => Ok(
+      (Ok(value: final pendingPage), Ok(value: final activePage)) => Ok(
         ContractsOverviewState(
           status: ContractsOverviewStatus.ready,
           counts: counts,
-          pending: pendingRows,
-          active: activeRows,
+          pending: pendingPage.items.take(contractPreviewSize).toList(),
+          active: activePage.items,
+          hasEveryActive: activePage.isLast,
         ),
       ),
       (Err(:final error), _) || (_, Err(:final error)) => Err(error),
     };
   }
 
-  Future<Result<ContractFailure, List<ContractListItem>>> previewOf(
+  Future<Result<ContractFailure, ContractListPage>> firstPageOf(
     ContractListGroup group, {
     required int total,
   }) async {
-    if (total == 0) return const Ok([]);
-    return (await listMyContracts(group: group, page: 0)).fold(
-      Err.new,
-      (page) => Ok(page.items.take(contractPreviewSize).toList()),
-    );
+    if (total == 0) {
+      return const Ok(
+        ContractListPage(items: [], isLast: true, totalElements: 0),
+      );
+    }
+    return listMyContracts(group: group, page: 0);
   }
 }

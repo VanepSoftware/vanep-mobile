@@ -137,7 +137,12 @@ class ContractGroupBody extends StatelessWidget {
           ContractListCard(
             rows: [
               for (final item in state.items)
-                contractListRowViewOf(l10n, item, viewer: viewer),
+                contractListRowViewOf(
+                  l10n,
+                  item,
+                  viewer: viewer,
+                  today: DateTime.now(),
+                ),
             ],
             onRowTapped: (row) => onOpenContract(row.token),
           ),

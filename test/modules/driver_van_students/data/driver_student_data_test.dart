@@ -60,6 +60,16 @@ void main() {
       expect(student.schoolShift, isNull);
       expect(student.familyMatch, isNull);
       expect(student.dependentToken, 'dep-bruno');
+      expect(student.startsOn, isNull);
+    });
+
+    test('reads the start of the contract when the API sends it', () {
+      final student = DriverStudentDto.fromJson({
+        ...contractStudentJson,
+        'startsOn': '2027-02-01',
+      });
+
+      expect(student.startsOn, DateTime(2027, 2));
     });
 
     test('an unknown family status is unreadable', () {

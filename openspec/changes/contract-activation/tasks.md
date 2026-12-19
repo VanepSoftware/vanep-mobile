@@ -30,12 +30,12 @@
 - [x] 2.6 Teste manual no aparelho e abrir PR
 
 ## Phase 3 (branch name: [VAN-33/3-contract-term-lists])
-- [ ] 3.1 Lista de contratos do responsável: "Início dd/MM" para o contrato futuro no lugar de "Em vigor" (R6), com testes
-- [ ] 3.2 Aba de contratos do motorista: seções "Início em breve" e "Em vigor", com a contagem (M8), com testes
-- [ ] 3.3 Alunos da van (M5), com testes:
+- [x] 3.1 Lista de contratos do responsável: "Início dd/MM" para o contrato futuro no lugar de "Em vigor" (R6), com testes
+- [x] 3.2 Aba de contratos do motorista: seções "Início em breve" e "Em vigor", com a contagem (M8), com testes
+- [x] 3.3 Alunos da van (M5), com testes:
   - `startsOn` no DTO e na entidade;
   - seção "Início em breve" acima da rota, com "Início dd/MM"
-- [ ] 3.4 Rodar `make lint` e `make test`
+- [x] 3.4 Rodar `make lint` e `make test`
 - [ ] 3.5 Teste manual no aparelho e abrir PR
 
 ## Phase 4 (branch name: [VAN-33/4-requests-closed-elsewhere])
