@@ -178,10 +178,32 @@ class VanepMenuWarningSubtitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return VanepMenuIconSubtitle(
+      text: text,
+      icon: Icons.error_outline,
+      color: context.palette.warning,
+    );
+  }
+}
+
+class VanepMenuIconSubtitle extends StatelessWidget {
+  const VanepMenuIconSubtitle({
+    required this.text,
+    required this.icon,
+    required this.color,
+    super.key,
+  });
+
+  final String text;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.error_outline, size: 13, color: context.palette.warning),
+        Icon(icon, size: 13, color: color),
         const SizedBox(width: 4),
         Flexible(
           child: Text(
@@ -189,7 +211,7 @@ class VanepMenuWarningSubtitle extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.typography.cardSubtitle.copyWith(
-              color: context.palette.warning,
+              color: color,
               fontSize: 12,
             ),
           ),

@@ -990,6 +990,10 @@
   "quoteRequestStudentsTitle": "Alunos",
   "quoteRequestNoStudents": "Cadastre um dependente para pedir orçamento.",
   "quoteRequestIncomplete": "Cadastro incompleto",
+  "quoteRequestContracted": "Já possui contrato",
+  "quoteLockedOutbound": "Ida já possui contrato.",
+  "quoteLockedHomebound": "Volta já possui contrato.",
+  "quoteLockedBothLegs": "Ida e volta já possuem contrato.",
   "quoteRequestLimitReached": "Você atingiu o limite de {limit} pedidos abertos.",
   "quoteRequestClientGapsTitle": "Para pedir orçamento, complete seu cadastro:",
   "quoteRequestGapPhone": "Telefone",
@@ -2431,5 +2435,6 @@
   "driverSeatsShiftTitle": "Ocupação · {shift}",
   "driverSeatsMeterLabel": "{shift}: {passengers} de {capacity} lugares ocupados, {requested} deste pedido",
   "detailQuotedText": "“{text}”",
-  "studentDetailNoLeg": "{day}, sem {leg}"
+  "studentDetailNoLeg": "{day}, sem {leg}",
+  "studentDetailLockedLeg": "{day}, {leg} já possui contrato"
 }

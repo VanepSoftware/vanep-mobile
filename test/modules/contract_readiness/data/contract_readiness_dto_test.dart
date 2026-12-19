@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
+import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/contract_readiness/data/dtos/contract_readiness_dto.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
 
@@ -53,5 +55,36 @@ void main() {
         field: ContractReadinessField.birthDate,
       ),
     ]);
+  });
+
+  test('reads the contracted slots and leaves out the incomplete ones', () {
+    final readiness = contractReadinessFromJson(const {
+      'ready': true,
+      'missing': [],
+      'contractedSlots': [
+        {
+          'dependentToken': 'dep-pedro',
+          'weekday': 'MONDAY',
+          'leg': 'OUTBOUND',
+          'endsOn': '2027-12-17',
+        },
+        {'dependentToken': 'dep-pedro', 'weekday': 'MONDAY', 'leg': 'UP'},
+        {'weekday': 'TUESDAY', 'leg': 'RETURN', 'endsOn': '2027-12-17'},
+      ],
+    });
+
+    expect(readiness.contractedSlots, [
+      ContractedSlot(
+        dependentToken: 'dep-pedro',
+        weekday: Weekday.monday,
+        leg: RouteLeg.outbound,
+        endsOn: DateTime(2027, 12, 17),
+      ),
+    ]);
+    expect(readiness.contractedSlotsOf('dep-ana'), isEmpty);
+  });
+
+  test('an answer without contracted slots has none', () {
+    expect(contractReadinessFromJson(readinessJson).contractedSlots, isEmpty);
   });
 }

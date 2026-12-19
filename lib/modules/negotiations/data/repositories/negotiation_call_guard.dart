@@ -46,6 +46,7 @@ const Map<String, _NegotiationErrorKind> _kindsByCode = {
   // Business rejections
   ApiErrorCodes.serviceRequestOpenLimit: _NegotiationErrorKind.rejected,
   ApiErrorCodes.serviceRequestLinkBlocked: _NegotiationErrorKind.rejected,
+  ApiErrorCodes.serviceRequestItemSlotTaken: _NegotiationErrorKind.rejected,
   ApiErrorCodes.serviceRequestDriverNotAvailable:
       _NegotiationErrorKind.rejected,
   ApiErrorCodes.proposalExpired: _NegotiationErrorKind.rejected,

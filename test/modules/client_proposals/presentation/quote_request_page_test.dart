@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
+import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/quote_request_setup.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_state.dart';
@@ -42,6 +43,7 @@ void main() {
   );
 
   QuoteRequestState readyState({
+    List<QuoteStudent>? withStudents,
     ServiceRequestDraft? draft,
     DriverProfileDto driver = testQuoteDriver,
     Set<ContractReadinessField> clientGaps = const {},
@@ -53,7 +55,10 @@ void main() {
       status: QuoteRequestStatus.ready,
       setup: QuoteRequestSetup(
         driver: driver,
-        students: QuoteStudents(students: students, clientGaps: clientGaps),
+        students: QuoteStudents(
+          students: withStudents ?? students,
+          clientGaps: clientGaps,
+        ),
         openRequests: [
           for (var index = 0; index < openCount; index++)
             TestClientServiceRequest(token: 'open-$index'),
@@ -194,6 +199,101 @@ void main() {
 
       expect(find.text('Trajeto'), findsNothing);
       expect(find.bySemanticsLabel('Quarta, Volta'), findsNothing);
+    });
+
+    testWidgets('an incomplete student has no checkbox', (tester) async {
+      await pumpQuote(tester, readyState());
+
+      expect(find.byType(Checkbox), findsOneWidget);
+    });
+
+    group('with contracts', () {
+      final endsOn = DateTime(2027, 12, 17);
+      final start = DateTime(2027, 2, 1);
+      final biaFullyContracted = QuoteStudent(
+        dependent: testBia,
+        week: testBiaWeek,
+        contractedSlots: testBiaContractedSlots(
+          endsOn: endsOn,
+          legs: RouteLeg.values.toSet(),
+        ),
+      );
+      final laura = QuoteStudent(dependent: testLaura, week: testBiaWeek);
+
+      testWidgets(
+        'a fully contracted student has no checkbox and goes to the end',
+        (tester) async {
+          await pumpQuote(
+            tester,
+            readyState(
+              withStudents: [biaFullyContracted, students.last, laura],
+              draft: emptyDraft.withDesiredStartDate(start),
+            ),
+          );
+
+          expect(find.text('Já possui contrato'), findsOneWidget);
+          expect(find.byIcon(Icons.event_busy_outlined), findsOneWidget);
+          expect(find.byType(Checkbox), findsOneWidget);
+          final names = ['Laura Souza', 'Bia Souza', 'Davi Souza'];
+          final tops = [
+            for (final name in names) tester.getTopLeft(find.text(name)).dy,
+          ];
+          expect(tops, [...tops]..sort());
+
+          await tester.tap(find.text('Bia Souza'));
+          await tester.pump();
+          verifyNever(() => cubit.toggleStudent(testBia.token));
+          expect(calls, isEmpty);
+        },
+      );
+
+      testWidgets('the only student fully contracted cannot be sent', (
+        tester,
+      ) async {
+        await pumpQuote(
+          tester,
+          readyState(
+            withStudents: [biaFullyContracted],
+            draft: emptyDraft.withDesiredStartDate(start),
+          ),
+        );
+
+        expect(find.text('Já possui contrato'), findsOneWidget);
+        final send = tester.widget<VanepPrimaryButton>(
+          find.byType(VanepPrimaryButton),
+        );
+        expect(send.onPressed, isNull);
+      });
+
+      testWidgets('the detail locks the contracted legs with a note', (
+        tester,
+      ) async {
+        final biaWithOutbound = QuoteStudent(
+          dependent: testBia,
+          week: testBiaWeek,
+          contractedSlots: testBiaContractedSlots(endsOn: endsOn),
+        );
+        final draft = emptyDraft
+            .withDesiredStartDate(start)
+            .withStudent(testBia.token, weekdaysMondayToFriday);
+        await pumpQuote(
+          tester,
+          readyState(withStudents: [biaWithOutbound], draft: draft),
+        );
+
+        await tester.tap(find.text('Bia Souza'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Ida já possui contrato.'), findsOneWidget);
+        expect(find.byIcon(Icons.lock_outline), findsNWidgets(6));
+        await tester.tap(
+          find.bySemanticsLabel('Segunda, ida já possui contrato'),
+        );
+        verifyNever(
+          () =>
+              cubit.toggleLeg(testBia.token, Weekday.monday, RouteLeg.outbound),
+        );
+      });
     });
 
     testWidgets('a checked student opens the detail where legs are chosen', (
