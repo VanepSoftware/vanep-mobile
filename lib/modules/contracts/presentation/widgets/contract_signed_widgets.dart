@@ -154,6 +154,15 @@ class ContractSignedStartCard extends StatelessWidget {
                   style: context.typography.cardSubtitle,
                 ),
                 Text(view.startDate, style: context.typography.cardTitle),
+                if (view.startNote case final note?) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    note,
+                    style: context.typography.cardSubtitle.copyWith(
+                      color: context.palette.success,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

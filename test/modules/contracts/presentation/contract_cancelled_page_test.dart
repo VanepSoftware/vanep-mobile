@@ -117,6 +117,9 @@ void main() {
               onOpenReadOnlyContract: () => calls.add('read_only'),
               onOpenPersonalData: () => calls.add('personal_data'),
               onTalkToVanep: () => calls.add('support'),
+              onOpenTodayRoute: () => calls.add('today route'),
+              onRequestQuote: (contract) =>
+                  calls.add('quote ${contract.token}'),
             ),
           ),
         ),
