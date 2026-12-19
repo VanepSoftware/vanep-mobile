@@ -54,6 +54,7 @@ DriverStudentDto studentFixture({
   DateTime? invitedAt,
   FamilyMatchDto? familyMatch,
   String? dependentToken,
+  DateTime? startsOn,
 }) {
   return DriverStudentDto(
     token: token,
@@ -66,6 +67,7 @@ DriverStudentDto studentFixture({
     invitedAt: invitedAt,
     familyMatch: familyMatch,
     dependentToken: dependentToken,
+    startsOn: startsOn,
   );
 }
 

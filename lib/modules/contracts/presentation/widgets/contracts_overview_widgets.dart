@@ -89,33 +89,49 @@ class ContractsOverview extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final counts = state.counts;
+    final today = DateTime.now();
+    final seeAllActive = l10n.contractListSeeAllActive(counts.active);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (group, total, items, seeAll) in [
-          (
-            ContractListGroup.pending,
-            counts.pending,
-            state.pending,
-            l10n.contractListSeeAllPending(counts.pending),
+        if (state.pending.isNotEmpty)
+          ContractsPreview(
+            title: contractListGroupTitle(l10n, ContractListGroup.pending),
+            viewer: viewer,
+            total: counts.pending,
+            items: state.pending,
+            seeAllLabel: l10n.contractListSeeAllPending(counts.pending),
+            onOpenContract: onOpenContract,
+            onSeeAll: () => onOpenGroup(ContractListGroup.pending),
+            today: today,
           ),
-          (
-            ContractListGroup.active,
-            counts.active,
-            state.active,
-            l10n.contractListSeeAllActive(counts.active),
-          ),
-        ])
-          if (items.isNotEmpty)
+        if (viewer == ContractViewer.driver && state.hasEveryActive)
+          for (final part in driverActivePartsOf(state, today: today))
             ContractsPreview(
-              title: contractListGroupTitle(l10n, group),
+              title: switch (part.kind) {
+                DriverActivePart.upcoming => l10n.contractListUpcomingTitle,
+                DriverActivePart.inForce => l10n.contractListInForceTitle,
+              },
               viewer: viewer,
-              total: total,
-              items: items,
-              seeAllLabel: seeAll,
+              total: part.total,
+              items: part.items,
+              seeAllLabel: seeAllActive,
+              showsSeeAll: part.showsSeeAll,
               onOpenContract: onOpenContract,
-              onSeeAll: () => onOpenGroup(group),
-            ),
+              onSeeAll: () => onOpenGroup(ContractListGroup.active),
+              today: today,
+            )
+        else if (state.active.isNotEmpty)
+          ContractsPreview(
+            title: contractListGroupTitle(l10n, ContractListGroup.active),
+            viewer: viewer,
+            total: counts.active,
+            items: state.active.take(contractPreviewSize).toList(),
+            seeAllLabel: seeAllActive,
+            onOpenContract: onOpenContract,
+            onSeeAll: () => onOpenGroup(ContractListGroup.active),
+            today: today,
+          ),
         if (counts.closed > 0)
           ContractClosedCard(
             onTap: () => onOpenGroup(ContractListGroup.closed),
@@ -134,6 +150,8 @@ class ContractsPreview extends StatelessWidget {
     required this.seeAllLabel,
     required this.onOpenContract,
     required this.onSeeAll,
+    required this.today,
+    this.showsSeeAll,
     super.key,
   });
 
@@ -144,6 +162,9 @@ class ContractsPreview extends StatelessWidget {
   final String seeAllLabel;
   final OpenContractCallback onOpenContract;
   final VoidCallback onSeeAll;
+  final DateTime today;
+  // By default, when the group has more than the preview.
+  final bool? showsSeeAll;
 
   @override
   Widget build(BuildContext context) {
@@ -156,10 +177,10 @@ class ContractsPreview extends StatelessWidget {
         child: ContractListCard(
           rows: [
             for (final item in items)
-              contractListRowViewOf(l10n, item, viewer: viewer),
+              contractListRowViewOf(l10n, item, viewer: viewer, today: today),
           ],
           onRowTapped: (row) => onOpenContract(row.token),
-          footer: total > contractPreviewSize
+          footer: showsSeeAll ?? total > contractPreviewSize
               ? Center(
                   child: VanepLinkButton(
                     label: seeAllLabel,
@@ -171,4 +192,55 @@ class ContractsPreview extends StatelessWidget {
       ),
     );
   }
+}
+
+enum DriverActivePart { upcoming, inForce }
+
+class DriverActivePreview {
+  const DriverActivePreview({
+    required this.kind,
+    required this.items,
+    required this.total,
+    required this.showsSeeAll,
+  });
+
+  final DriverActivePart kind;
+  final List<ContractListItem> items;
+  final int total;
+  final bool showsSeeAll;
+}
+
+// The driver reads the contracts in progress in two parts when the first page
+// holds the whole group; a longer group stays in one section, since a part
+// left on a later page could not be shown nor counted.
+List<DriverActivePreview> driverActivePartsOf(
+  ContractsOverviewState state, {
+  required DateTime today,
+}) {
+  final upcoming = [
+    for (final item in state.active)
+      if (isUpcomingContract(item, today)) item,
+  ];
+  final inForce = [
+    for (final item in state.active)
+      if (!isUpcomingContract(item, today)) item,
+  ];
+  final parts = [
+    (DriverActivePart.upcoming, upcoming),
+    (DriverActivePart.inForce, inForce),
+  ].where((part) => part.$2.isNotEmpty).toList();
+  final shown = parts.fold(
+    0,
+    (sum, part) => sum + part.$2.take(contractPreviewSize).length,
+  );
+  final leftOut = shown < state.counts.active;
+  return [
+    for (final (index, (kind, items)) in parts.indexed)
+      DriverActivePreview(
+        kind: kind,
+        items: items.take(contractPreviewSize).toList(),
+        total: items.length,
+        showsSeeAll: leftOut && index == parts.length - 1,
+      ),
+  ];
 }

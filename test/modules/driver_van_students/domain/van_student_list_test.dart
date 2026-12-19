@@ -153,4 +153,26 @@ void main() {
       );
     });
   });
+
+  test('a student whose contract starts after today is about to start', () {
+    final today = DateTime(2026, 12, 20, 18);
+    final pedro = studentFixture(
+      token: 'item-pedro',
+      name: 'Pedro Oliveira',
+      startsOn: DateTime(2027, 2),
+    );
+    final startsToday = studentFixture(
+      token: 'item-ana',
+      startsOn: DateTime(2026, 12, 20),
+    );
+
+    final (upcoming, onRoute) = splitByStart([
+      pedro,
+      startsToday,
+      contractedBruno,
+    ], today);
+
+    expect(upcoming, [pedro]);
+    expect(onRoute, [startsToday, contractedBruno]);
+  });
 }

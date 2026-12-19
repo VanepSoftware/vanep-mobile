@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
@@ -10,8 +11,10 @@ import '../contracts_fixtures.dart';
 
 void main() {
   late AppLocalizations l10n;
+  final today = DateTime(2026, 12, 20);
 
   setUpAll(() async {
+    await initializeDateFormatting('pt');
     l10n = await AppLocalizations.delegate.load(const Locale('pt'));
   });
 
@@ -19,7 +22,7 @@ void main() {
     TestContractListItem item, {
     ContractViewer viewer = ContractViewer.driver,
   }) {
-    return contractListRowViewOf(l10n, item, viewer: viewer);
+    return contractListRowViewOf(l10n, item, viewer: viewer, today: today);
   }
 
   group('title and subtitle', () {
@@ -121,23 +124,51 @@ void main() {
   });
 
   group('active', () {
-    test('the guardian sees Ativo on SIGNED and ACTIVE', () {
+    final started = DateTime(2026, 2);
+    final future = DateTime(2027, 2);
+
+    test('the guardian sees Em vigor once the contract started', () {
       for (final status in [ContractStatus.signed, ContractStatus.active]) {
-        expect(
-          rowOf(
-            TestContractListItem(status: status),
-            viewer: ContractViewer.client,
-          ).badge,
-          ContractListBadge.active,
+        final row = rowOf(
+          TestContractListItem(status: status, startsOn: started),
+          viewer: ContractViewer.client,
         );
+        expect(row.badge, ContractListBadge.active);
+        expect(row.badgeText, isNull);
       }
     });
 
-    test('the driver sees no badge on SIGNED and ACTIVE', () {
-      for (final status in [ContractStatus.signed, ContractStatus.active]) {
-        expect(rowOf(TestContractListItem(status: status)).badge, isNull);
-      }
+    test('the guardian sees the start of a signed contract to come', () {
+      final row = rowOf(
+        TestContractListItem(status: ContractStatus.signed, startsOn: future),
+        viewer: ContractViewer.client,
+      );
+
+      expect(row.badge, ContractListBadge.upcoming);
+      expect(row.badgeText, 'Início 01/02');
     });
+
+    test(
+      'the driver sees the start of a contract to come and no badge after',
+      () {
+        expect(
+          rowOf(
+            TestContractListItem(
+              status: ContractStatus.signed,
+              startsOn: future,
+            ),
+          ).badgeText,
+          'Início 01/02',
+        );
+        for (final status in [ContractStatus.signed, ContractStatus.active]) {
+          expect(
+            rowOf(TestContractListItem(status: status, startsOn: started))
+                .badge,
+            isNull,
+          );
+        }
+      },
+    );
 
     test('both see Suspenso', () {
       for (final viewer in ContractViewer.values) {

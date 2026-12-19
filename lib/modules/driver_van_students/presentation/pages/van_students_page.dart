@@ -3,12 +3,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/share/text_sharer.dart';
 import 'package:vanep_mobile/core/ui/vanep_empty_message.dart';
 import 'package:vanep_mobile/core/ui/vanep_confirm_dialog.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
+import 'package:vanep_mobile/core/ui/vanep_student_detail.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
@@ -118,10 +120,21 @@ class VanStudentsPage extends StatelessWidget {
             body: VanStudentsBody(
               clock: clock,
               onConfirmFamily: (student) => confirmFamily(context, student),
+              onOpenStudent: (student) => openStudent(context, student),
             ),
           );
         },
       ),
+    );
+  }
+
+  Future<void> openStudent(BuildContext context, DriverStudent student) {
+    final l10n = AppLocalizations.of(context)!;
+    return openStudentDetail(
+      context,
+      title: firstNameOf(student.name),
+      caption: vanCaption,
+      content: vanStudentDetailContent(l10n, student),
     );
   }
 
@@ -156,11 +169,13 @@ class VanStudentsBody extends StatelessWidget {
   const VanStudentsBody({
     required this.clock,
     required this.onConfirmFamily,
+    required this.onOpenStudent,
     super.key,
   });
 
   final DateTime Function() clock;
   final ValueChanged<DriverStudent> onConfirmFamily;
+  final ValueChanged<DriverStudent> onOpenStudent;
 
   @override
   Widget build(BuildContext context) {
@@ -185,6 +200,7 @@ class VanStudentsBody extends StatelessWidget {
               state: state,
               now: clock(),
               onConfirmFamily: onConfirmFamily,
+              onOpenStudent: onOpenStudent,
             ),
           ),
         };
@@ -198,12 +214,14 @@ class VanStudentsContent extends StatelessWidget {
     required this.state,
     required this.now,
     required this.onConfirmFamily,
+    required this.onOpenStudent,
     super.key,
   });
 
   final VanStudentsState state;
   final DateTime now;
   final ValueChanged<DriverStudent> onConfirmFamily;
+  final ValueChanged<DriverStudent> onOpenStudent;
 
   @override
   Widget build(BuildContext context) {
@@ -257,21 +275,16 @@ class VanStudentsContent extends StatelessWidget {
                 : l10n.vanStudentsEmptyFiltered,
           )
         else
-          VanStudentsListCard(
+          VanStudentsSections(
             students: visible,
             now: now,
             isBusy: state.isBusy,
             actions: VanStudentActions(
               onInvite: cubit.inviteFamily,
               onConfirmFamily: onConfirmFamily,
+              onOpenStudent: onOpenStudent,
             ),
           ),
-        const SizedBox(height: 16),
-        Text(
-          l10n.vanStudentsListFooter,
-          textAlign: TextAlign.center,
-          style: context.typography.cardSubtitle.copyWith(fontSize: 12),
-        ),
       ],
     );
   }

@@ -11,10 +11,7 @@ final now = DateTime(2026, 11, 8, 10);
 
 void main() {
   test('each family state has its subtitle', () {
-    expect(
-      studentRowSubtitle(l10n, uninvitedLaura, now),
-      'Col. Horizonte · manhã · ida e volta',
-    );
+    expect(studentRowSubtitle(l10n, uninvitedLaura, now), 'Col. Horizonte');
     expect(
       studentRowSubtitle(l10n, invitedSofia, now),
       'Convite enviado há 2 dias',
@@ -25,11 +22,8 @@ void main() {
     );
   });
 
-  test('a contracted student takes the shift from its slots', () {
-    expect(
-      studentRowSubtitle(l10n, contractedBruno, now),
-      'Col. Horizonte · manhã, tarde · ida e volta',
-    );
+  test('a contracted student shows only the school', () {
+    expect(studentRowSubtitle(l10n, contractedBruno, now), 'Col. Horizonte');
   });
 
   test('an invite sent today or yesterday reads naturally', () {

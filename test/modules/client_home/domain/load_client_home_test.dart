@@ -227,7 +227,10 @@ void main() {
 
       expect(home.today, isA<FirstStepsSection>());
       expect(home.headline, HomeHeadline.hello);
-      expect(home.enabledShortcuts, {HomeShortcut.proposals});
+      expect(home.enabledShortcuts, {
+        HomeShortcut.proposals,
+        HomeShortcut.contracts,
+      });
     });
 
     test('prioritizes and caps the pending items', () async {
