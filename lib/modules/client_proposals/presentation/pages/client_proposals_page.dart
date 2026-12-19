@@ -204,6 +204,7 @@ class ClientProposalsContent extends StatelessWidget {
         else
           ClosedProposalsTab(
             feed: feed,
+            actions: actions,
             isLoadingMore: state.isLoadingMoreClosed,
           ),
       ],
@@ -322,11 +323,13 @@ class OpenProposalsTab extends StatelessWidget {
 class ClosedProposalsTab extends StatelessWidget {
   const ClosedProposalsTab({
     required this.feed,
+    required this.actions,
     this.isLoadingMore = false,
     super.key,
   });
 
   final ProposalsFeed feed;
+  final ClientProposalsActions actions;
   final bool isLoadingMore;
 
   @override
@@ -343,7 +346,11 @@ class ClosedProposalsTab extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final request in feed.closed) ...[
-          ClosedProposalCard(request: request),
+          ClosedProposalCard(
+            request: request,
+            onTap: () =>
+                openAndReloadProposals(context, actions.onSeeRequest, request),
+          ),
           const SizedBox(height: proposalsCardSpacing),
         ],
         if (isLoadingMore)

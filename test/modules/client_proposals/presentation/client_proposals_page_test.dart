@@ -188,8 +188,8 @@ void main() {
       );
 
       expect(find.byType(ClosedProposalCard), findsNWidgets(2));
-      expect(find.text('Encerrada por você'), findsOneWidget);
-      expect(find.text('Aceita'), findsOneWidget);
+      expect(find.text('Cancelado'), findsOneWidget);
+      expect(find.text('Contratado'), findsOneWidget);
       expect(find.text('Pendentes'), findsNothing);
 
       await tester.drag(find.byType(ListView), const Offset(0, -200));
@@ -307,9 +307,10 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         localizedHarness(
-          const Scaffold(
+          Scaffold(
             body: ClosedProposalsTab(
-              feed: ProposalsFeed(),
+              feed: const ProposalsFeed(),
+              actions: actions(),
               isLoadingMore: true,
             ),
           ),

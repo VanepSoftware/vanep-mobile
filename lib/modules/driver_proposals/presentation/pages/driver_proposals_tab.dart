@@ -13,6 +13,7 @@ import 'package:vanep_mobile/modules/contracts/presentation/widgets/contracts_ov
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_negotiations.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_state.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_closed_request_card.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_negotiation_actions.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_negotiation_card.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
@@ -37,8 +38,10 @@ class DriverProposalsTabActions {
   final OpenContractCallback onOpenContract;
   final OpenContractGroupCallback onOpenContractGroup;
 
+  // A request with no proposal opens as a request, even once closed.
   DriverRequestCallback openerOf(DriverServiceRequest request) {
-    return driverTurnOf(request) == DriverTurn.newRequest
+    return driverTurnOf(request) == DriverTurn.newRequest ||
+            request.currentProposal == null
         ? onOpenRequest
         : onOpenProposal;
   }
@@ -198,6 +201,22 @@ class DriverNegotiationsList extends StatelessWidget {
               height: proposalsSectionSpacing - proposalsCardSpacing,
             ),
           ],
+        if (negotiations.closed.isNotEmpty) ...[
+          ProposalsSectionTitle(title: l10n.driverProposalsClosedTitle),
+          for (final request in negotiations.closed)
+            if (requestClosureOf(request) case final closure?) ...[
+              DriverClosedRequestCard(
+                request: request,
+                closure: closure,
+                onTap: () => openAndReloadNegotiations(
+                  context,
+                  actions.openerOf(request),
+                  request,
+                ),
+              ),
+              const SizedBox(height: proposalsCardSpacing),
+            ],
+        ],
         if (isLoadingMore)
           Center(
             child: Padding(

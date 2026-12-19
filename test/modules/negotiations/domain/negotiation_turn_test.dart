@@ -1,15 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_turn.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 
 import '../negotiations_fixtures.dart';
 
 TestDriverServiceRequest requestWith(
   ServiceRequestStatus status, {
   bool? hasPendingAdjustment,
+  ServiceRequestWithdrawalReason? withdrawalReason,
 }) {
   return TestDriverServiceRequest(
     status: status,
+    withdrawalReason: withdrawalReason,
     currentProposal: hasPendingAdjustment == null
         ? null
         : TestProposalSummary(hasPendingAdjustment: hasPendingAdjustment),
@@ -63,6 +66,27 @@ void main() {
 
     expect(clientTurnOf(request), ClientTurn.closedByClient);
     expect(driverTurnOf(request), DriverTurn.closed);
+    expect(requestClosureOf(request), RequestClosure.cancelledByFamily);
+  });
+
+  test('a withdrawn request contracted elsewhere is closed as such', () {
+    final request = requestWith(
+      ServiceRequestStatus.withdrawn,
+      withdrawalReason: ServiceRequestWithdrawalReason.contractedElsewhere,
+    );
+
+    expect(clientTurnOf(request), ClientTurn.contractedElsewhere);
+    expect(clientTurnOf(request).isClosed, isTrue);
+    expect(driverTurnOf(request), DriverTurn.closed);
+    expect(requestClosureOf(request), RequestClosure.contractedElsewhere);
+  });
+
+  test('non-withdrawn requests carry no closure reason', () {
+    expect(requestClosureOf(requestWith(ServiceRequestStatus.open)), isNull);
+    expect(
+      requestClosureOf(requestWith(ServiceRequestStatus.converted)),
+      isNull,
+    );
   });
 
   test('an expired request is closed as expired', () {
