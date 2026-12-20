@@ -87,7 +87,7 @@ void main() {
     test('there is no pending adjustment while the family decides', () {
       final detail = DriverProposalDetail(
         request: awaitingRequest,
-        proposal: versionWithAdjustment,
+        proposal: keptVersion,
       );
 
       expect(detail.pendingAdjustment, isNull);

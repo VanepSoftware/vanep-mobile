@@ -31,6 +31,20 @@ void main() {
     }
   });
 
+  test('a kept proposal push points at that proposal', () {
+    expect(
+      pushNavigationTargetFrom(const {
+        'type': 'PROPOSAL_KEPT',
+        'proposalToken': 'proposal-1',
+      }),
+      const ProposalPushTarget(proposalToken: 'proposal-1'),
+    );
+    expect(
+      pushNavigationTargetFrom(const {'type': 'PROPOSAL_KEPT'}),
+      const ProposalPushTarget(),
+    );
+  });
+
   test('contract types in English and Portuguese open contracts', () {
     for (final type in ['contract', 'contrato']) {
       expect(

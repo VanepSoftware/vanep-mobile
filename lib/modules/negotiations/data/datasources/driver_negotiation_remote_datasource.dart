@@ -88,4 +88,11 @@ class DriverNegotiationRemoteDataSource {
     );
     return readOne(response.data, ProposalDto.fromJson);
   }
+
+  Future<Proposal> keepProposal(String token) async {
+    final response = await dio.post<Map<String, dynamic>>(
+      negotiationPath(proposalsEndpoint, token, 'keep'),
+    );
+    return readOne(response.data, ProposalDto.fromJson);
+  }
 }

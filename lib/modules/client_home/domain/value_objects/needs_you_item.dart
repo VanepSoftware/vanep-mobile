@@ -61,6 +61,8 @@ final class NewProposalItem extends NeedsYouItem {
 
   DateTime? get expiresAt => request.currentProposal?.validUntil;
 
+  bool get isKept => request.currentProposal?.keptAt != null;
+
   @override
   NeedsYouTier get tier => NeedsYouTier.proposal;
 

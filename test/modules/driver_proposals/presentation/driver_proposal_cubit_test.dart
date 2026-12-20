@@ -19,7 +19,9 @@ void main() {
     versions: [versionWithAdjustment],
   );
 
-  setUp(() => loadProposal = MockLoadDriverProposal());
+  setUp(() {
+    loadProposal = MockLoadDriverProposal();
+  });
 
   DriverProposalCubit build() => DriverProposalCubit(
     requestToken: 'request-adjust',
@@ -86,5 +88,18 @@ void main() {
         actionFailure: const NegotiationNetworkFailure(),
       ),
     ],
+  );
+
+  blocTest<DriverProposalCubit, DriverProposalState>(
+    'a kept version clears the pending adjustment before any reload',
+    build: build,
+    seed: () =>
+        DriverProposalState(status: DriverProposalStatus.ready, detail: detail),
+    act: (cubit) => cubit.showKept(keptVersion),
+    verify: (cubit) {
+      expect(cubit.state.detail!.pendingAdjustment, isNull);
+      expect(cubit.state.detail!.versions, [keptVersion]);
+      verifyZeroInteractions(loadProposal);
+    },
   );
 }

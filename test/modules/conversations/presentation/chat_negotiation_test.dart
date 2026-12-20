@@ -13,8 +13,8 @@ import 'package:vanep_mobile/modules/conversations/presentation/cubit/chat_state
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/negotiation_timeline_cubit.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/negotiation_timeline_state.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/pages/chat_page.dart';
-import 'package:vanep_mobile/modules/conversations/presentation/widgets/conversation_message_bubble.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/widgets/negotiation_chat_cards.dart';
+import 'package:vanep_mobile/modules/conversations/presentation/widgets/conversation_message_bubble.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
@@ -392,5 +392,42 @@ void main() {
       tester.widgetList(find.byType(ConversationMessageBubble)).length,
       lessThan(150),
     );
+  });
+
+  testWidgets('a kept version moves the family actions to its card', (
+    tester,
+  ) async {
+    final kept = TestProposal(
+      token: 'proposal-v2',
+      version: 2,
+      validUntil: DateTime(2026, 10, 31, 12),
+      createdAt: DateTime(2026, 10, 23, 9),
+      adjustments: [
+        TestProposalAdjustment(
+          createdAt: DateTime(2026, 10, 23, 10),
+          answeredAt: DateTime(2026, 10, 24, 10),
+        ),
+      ],
+    );
+    await pumpChat(
+      tester,
+      NegotiationTimelineState<ClientServiceRequest>(
+        status: NegotiationTimelineStatus.ready,
+        negotiation: ConversationNegotiation<ClientServiceRequest>(
+          request: request,
+          versions: [version1, kept],
+        ),
+      ),
+    );
+
+    final card = find.byType(NegotiationKeptCard);
+    expect(find.text('Proposta mantida'), findsOneWidget);
+    for (final label in ['Ver proposta', 'Aceitar']) {
+      expect(find.text(label), findsOneWidget);
+      expect(
+        find.descendant(of: card, matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
   });
 }

@@ -59,6 +59,7 @@ void main() {
         at: adjustmentAt,
         field: ProposalAdjustmentField.price,
         suggestedValue: 'R\$ 290',
+        isAnswered: true,
       ),
       ProposalSentEvent(
         at: versionTwoSentAt,
@@ -67,6 +68,30 @@ void main() {
         isOpen: true,
       ),
     ]);
+  });
+
+  test('a kept version shows once after the adjustments it answered', () {
+    final keptAt = DateTime.utc(2026, 10, 2, 18);
+    final history = buildNegotiationHistory(TestDriverServiceRequest(), [
+      TestProposal(
+        createdAt: versionOneSentAt,
+        adjustments: [
+          TestProposalAdjustment(createdAt: adjustmentAt, answeredAt: keptAt),
+          TestProposalAdjustment(
+            createdAt: adjustmentAt.add(const Duration(hours: 1)),
+            answeredAt: keptAt,
+          ),
+        ],
+      ),
+    ]);
+
+    expect(history.whereType<ProposalKeptEvent>(), [
+      ProposalKeptEvent(at: keptAt, proposalToken: 'proposal-v1', version: 1),
+    ]);
+    expect(
+      history.last,
+      ProposalKeptEvent(at: keptAt, proposalToken: 'proposal-v1', version: 1),
+    );
   });
 
   test('an adjustment without a value keeps its subject', () {
