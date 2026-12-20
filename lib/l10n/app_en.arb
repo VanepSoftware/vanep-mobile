@@ -1273,19 +1273,9 @@
   "clientProposalsFilterSheetTitle": "See proposals of",
   "clientProposalsTabOpen": "Open",
   "clientProposalsTabClosed": "Closed",
-  "clientProposalsOpenRequests": "{count} of {limit} open requests",
-  "@clientProposalsOpenRequests": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "limit": {
-        "type": "int"
-      }
-    }
-  },
   "clientProposalsPendingTitle": "Pending",
   "clientProposalsAwaitingTitle": "Awaiting reply",
+  "clientProposalsAwaitingSignatureTitle": "Awaiting signature",
   "clientProposalsForChild": "For {name}",
   "@clientProposalsForChild": {
     "placeholders": {
@@ -1751,9 +1741,12 @@
   "negotiationClientTurnRequestSent": "Request sent",
   "negotiationClientTurnProposalReceived": "Proposal received",
   "negotiationClientTurnAdjustmentRequested": "Adjustment requested",
-  "negotiationClientTurnAccepted": "Accepted",
+  "negotiationClientTurnAwaitingSignature": "Awaiting signature",
+  "negotiationClientTurnAccepted": "Hired",
+  "negotiationClientTurnContractCancelled": "Cancelled",
   "negotiationClientTurnDeclinedByDriver": "Declined by the driver",
-  "negotiationClientTurnClosedByClient": "Closed by you",
+  "negotiationClientTurnClosedByClient": "Cancelled",
+  "negotiationClientTurnContractedElsewhere": "Closed",
   "negotiationClientTurnExpired": "Expired",
   "negotiationLegOutbound": "Outbound",
   "negotiationLegHomebound": "Return",
@@ -2574,6 +2567,7 @@
   "vanStudentsEmptyFiltered": "No students match these filters.",
   "vanStudentsAdd": "Add student",
   "vanStudentsLoadError": "Could not load the students.",
+  "vanStudentDetailLoadError": "Could not load the student.",
   "vanStudentsInviteShareText": "Hi! I'm {studentName}'s van driver. Get Vanep to receive the ride notices: {url}",
   "@vanStudentsInviteShareText": {
     "placeholders": {
@@ -4956,5 +4950,27 @@
   "vanStudentsUpcomingTitle": "Starting soon",
   "vanStudentsOnRouteTitle": "On the route",
   "vanStudentsStartsOn": "Starts {date}",
-  "@vanStudentsStartsOn": {"placeholders": {"date": {"type": "String"}}}
+  "@vanStudentsStartsOn": {"placeholders": {"date": {"type": "String"}}},
+  "requestClosedTitle": "Request closed",
+  "requestCancelledTitle": "Request cancelled",
+  "requestClosedClientReason": "Contract signed with another driver",
+  "requestClosedDriverReason": "The family hired another driver",
+  "requestCancelledReason": "Request cancelled by the family",
+  "requestOpenChat": "Open chat",
+  "driverProposalsClosedTitle": "Closed",
+  "driverClosedContractedElsewhere": "Hired another driver",
+  "driverClosedOutcome": "Closed",
+  "driverCancelledOutcome": "Cancelled",
+  "driverSeeNegotiations": "See negotiations",
+  "proposalClosedStatus": "Closed",
+  "contractCancelledReasonContractedElsewhereClient": "Contract signed with another driver",
+  "contractCancelledDetailContractedElsewhereClient": "{count, plural, =1{{students} already has a signed contract for the same days and legs.} other{{students} already have a signed contract for the same days and legs.}}",
+  "@contractCancelledDetailContractedElsewhereClient": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}}},
+  "contractCancelledReasonContractedElsewhereDriver": "The family hired another driver",
+  "contractCancelledDetailContractedElsewhereDriver": "{client} signed with another driver.",
+  "@contractCancelledDetailContractedElsewhereDriver": {"placeholders": {"client": {"type": "String"}}},
+  "contractCancelledStepContractedElsewhereClient": "Cancelled: contract signed with another driver",
+  "contractCancelledStepContractedElsewhereDriver": "Cancelled: the family hired another driver",
+  "contractCancelledNextDriverContractedElsewhere": "The seat in the van is still free.",
+  "contractCancelledSeeContracts": "See contracts"
 }

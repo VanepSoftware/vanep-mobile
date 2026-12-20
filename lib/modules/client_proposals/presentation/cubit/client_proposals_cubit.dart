@@ -64,6 +64,7 @@ class ClientProposalsCubit extends Cubit<ClientProposalsState> {
     final nextPage = proposals.closedPage + 1;
     final result = await listServiceRequests(
       statuses: closedServiceRequestStatuses,
+      awaitingSignature: false,
       page: nextPage,
     );
     if (isClosed || !identical(state.proposals, proposals)) return;

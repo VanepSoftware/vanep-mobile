@@ -1,6 +1,4 @@
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
-import 'package:vanep_mobile/core/formatters/student_detail_labels.dart';
-import 'package:vanep_mobile/core/ui/vanep_student_detail.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/failures/driver_student_failure.dart';
@@ -52,20 +50,6 @@ String studentRowSubtitle(
     ),
     _ => student.schoolName,
   };
-}
-
-// The list knows the school by name and the student's slots; the detail shows
-// what it has.
-VanepStudentDetailContent vanStudentDetailContent(
-  AppLocalizations l10n,
-  DriverStudent student,
-) {
-  return VanepStudentDetailContent(
-    name: student.name,
-    seed: student.token,
-    school: VanepStudentPlace(title: student.schoolName),
-    days: studentDaysOfSlots(l10n, student.slots),
-  );
 }
 
 String familyNameOf(String fullName) {

@@ -6,6 +6,7 @@ import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/driver_van_students/data/datasources/driver_student_remote_datasource.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/family_invite.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/entities/unlinked_passenger.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/failures/driver_student_failure.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/repositories/driver_student_repository.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/unlinked_passenger_draft.dart';
@@ -49,6 +50,13 @@ class DriverStudentRepositoryImpl implements DriverStudentRepository {
     return guardDriverStudentCall(
       () => remote.listStudents(vehicleToken: vehicleToken),
     );
+  }
+
+  @override
+  Future<Result<DriverStudentFailure, UnlinkedPassenger>> findUnlinkedPassenger(
+    String token,
+  ) {
+    return guardDriverStudentCall(() => remote.findUnlinkedPassenger(token));
   }
 
   @override

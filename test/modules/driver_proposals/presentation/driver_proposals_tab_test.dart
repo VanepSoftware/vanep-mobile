@@ -6,10 +6,14 @@ import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_state.dart';
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_negotiations.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_proposals_tab.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 
 import '../../../core/ui/localized_harness.dart';
 import '../../contracts/contracts_mocks.dart';
@@ -223,5 +227,45 @@ void main() {
       findsOneWidget,
     );
     verify(() => cubit.load()).called(1);
+  });
+
+  testWidgets('lists closed withdrawn requests with reason and outcome', (
+    tester,
+  ) async {
+    final closedWithProposal = TestDriverServiceRequest(
+      token: 'request-elsewhere-proposal',
+      status: ServiceRequestStatus.withdrawn,
+      withdrawalReason: ServiceRequestWithdrawalReason.contractedElsewhere,
+      clientFirstName: 'Maria',
+      currentProposal: TestProposalSummary(status: ProposalStatus.withdrawn),
+    );
+    await pumpTab(
+      tester,
+      DriverNegotiationsState(
+        status: DriverNegotiationsStatus.ready,
+        negotiations: DriverNegotiations(
+          requests: const [],
+          closed: [closedWithProposal, cancelledByFamilyRequest],
+          totalCount: 0,
+          loadedAt: DateTime(2026, 10, 2, 9),
+        ),
+      ),
+    );
+
+    expect(find.text('Encerradas'), findsOneWidget);
+    expect(find.text('Contratou outro motorista'), findsOneWidget);
+    expect(find.text('Encerrado'), findsOneWidget);
+    expect(find.text('Pedido cancelado pela família'), findsOneWidget);
+    expect(find.text('Cancelado'), findsOneWidget);
+
+    await tester.tap(find.text('Contratou outro motorista'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pedido cancelado pela família'));
+    await tester.pumpAndSettle();
+
+    expect(opened, [
+      'proposal request-elsewhere-proposal',
+      'request request-cancelled',
+    ]);
   });
 }

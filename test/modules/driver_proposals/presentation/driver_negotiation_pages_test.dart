@@ -56,6 +56,7 @@ void main() {
       return composeOutcome;
     },
     onOpenContract: (contractToken) => calls.add('contract $contractToken'),
+    onOpenNegotiations: () => calls.add('negotiations'),
   );
 
   setUp(() {
@@ -173,8 +174,10 @@ void main() {
       Finder legOf<T extends Widget>(RouteLeg leg) => find.byWidgetPredicate(
         (widget) => switch (widget) {
           VanepStudentLegChip(:final dayName, leg: final chipLeg) ||
-          VanepStudentNoLeg(:final dayName, leg: final chipLeg) =>
-            widget is T && dayName == 'Quarta' && chipLeg == leg,
+          VanepStudentNoLeg(
+            :final dayName,
+            leg: final chipLeg,
+          ) => widget is T && dayName == 'Quarta' && chipLeg == leg,
           _ => false,
         },
       );
@@ -374,6 +377,18 @@ void main() {
       expect(find.text('Montar proposta'), findsNothing);
       expect(find.text('Recusar pedido'), findsNothing);
       expect(find.text('PEDIDO NOVO'), findsNothing);
+    });
+    testWidgets('a request cancelled by the family shows cancellation on request page', (
+      tester,
+    ) async {
+      await pumpRequest(tester, cancelledByFamilyRequest);
+
+      expect(find.text('PEDIDO CANCELADO'), findsOneWidget);
+      expect(find.text('Pedido cancelado pela família'), findsOneWidget);
+
+      await tester.tap(find.text('Ver negociações'));
+
+      expect(calls, ['negotiations']);
     });
   });
 
@@ -676,6 +691,26 @@ void main() {
       await tester.tap(find.byTooltip('Conversar'));
 
       expect(calls, ['chat conversation-1']);
+    });
+
+    testWidgets('a request withdrawn for another contract shows closure and action', (
+      tester,
+    ) async {
+      await pumpProposal(
+        tester,
+        DriverProposalDetail(
+          request: contractedElsewhereRequest,
+          proposal: TestProposal(status: ProposalStatus.withdrawn),
+        ),
+      );
+
+      expect(find.text('PEDIDO ENCERRADO'), findsOneWidget);
+      expect(find.text('A família contratou outro motorista'), findsOneWidget);
+      expect(find.text('Encerrada'), findsOneWidget);
+
+      await tester.tap(find.text('Ver negociações'));
+
+      expect(calls, ['negotiations']);
     });
   });
 }

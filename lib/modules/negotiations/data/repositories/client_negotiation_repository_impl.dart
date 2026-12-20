@@ -28,12 +28,14 @@ class ClientNegotiationRepositoryImpl implements ClientNegotiationRepository {
   listMyServiceRequests({
     required Set<ServiceRequestStatus> statuses,
     String? conversationToken,
+    bool? awaitingSignature,
     int page = 0,
   }) {
     return guardNegotiationCall(
       () => remote.listMyServiceRequests(
         statuses: statuses,
         conversationToken: conversationToken,
+        awaitingSignature: awaitingSignature,
         page: page,
       ),
     );
