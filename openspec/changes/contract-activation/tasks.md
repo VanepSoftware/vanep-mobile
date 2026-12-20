@@ -36,7 +36,7 @@
   - `startsOn` no DTO e na entidade;
   - seção "Início em breve" acima da rota, com "Início dd/MM"
 - [x] 3.4 Rodar `make lint` e `make test`
-- [ ] 3.5 Teste manual no aparelho e abrir PR
+- [x] 3.5 Teste manual no aparelho e abrir PR
 
 ## Phase 4 (branch name: [VAN-33/4-requests-closed-elsewhere])
 - [ ] 4.1 Dados: `withdrawalReason` nos DTOs e nas entidades das duas visões da solicitação (opcional), com testes
