@@ -44,7 +44,7 @@
 - [x] 4.3 Responsável: rótulos da lista de encerradas "Contratado", "Encerrado" e "Cancelado" (R7) e cabeçalhos do detalhe da solicitação (R9, R10), com testes de widget
 - [x] 4.4 Motorista: seção "Encerradas" carregando as solicitações `WITHDRAWN` (M1) e cabeçalhos do detalhe com "Ver negociações" (M2, M3), com testes
 - [x] 4.5 Rodar `make lint` e `make test`
-- [ ] 4.6 Teste manual no aparelho e abrir PR
+- [x] 4.6 Teste manual no aparelho e abrir PR
 
 ## Phase 5 (branch name: [VAN-33/5-competing-contract-cancelled])
 - [ ] 5.1 Domínio: `ContractCancelReason.contractedElsewhere`, com testes
