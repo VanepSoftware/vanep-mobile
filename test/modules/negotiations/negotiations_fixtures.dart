@@ -1,3 +1,6 @@
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_contract.dart';
 import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/core/domain/postal_address.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
@@ -84,6 +87,23 @@ class TestDriverRequestItem implements DriverRequestItem {
   final List<RequestedDay> days;
 }
 
+class TestProposalContract implements ProposalContract {
+  const TestProposalContract({
+    this.token = 'contract-1',
+    this.status = ContractStatus.awaitingSignatures,
+    this.cancelReason,
+  });
+
+  @override
+  final String token;
+
+  @override
+  final ContractStatus status;
+
+  @override
+  final ContractCancelReason? cancelReason;
+}
+
 class TestProposalSummary implements ProposalSummary {
   TestProposalSummary({
     this.token = 'proposal-v1',
@@ -99,6 +119,7 @@ class TestProposalSummary implements ProposalSummary {
     this.keptAt,
     this.awaitingCredentials = false,
     this.pendingCredentials,
+    this.contract,
   }) : validUntil = validUntil ?? DateTime.utc(2026, 10, 9),
        startsOn = startsOn ?? DateTime(2027, 2, 1);
 
@@ -143,6 +164,9 @@ class TestProposalSummary implements ProposalSummary {
 
   @override
   final List<PendingCredential>? pendingCredentials;
+
+  @override
+  final ProposalContract? contract;
 }
 
 class TestDriverServiceRequest implements DriverServiceRequest {

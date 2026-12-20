@@ -34,14 +34,22 @@ class LoadClientProposals {
   final DateTime Function() clock;
 
   Future<Result<ClientProposalsFailure, ClientProposals>> call() async {
-    final (openResult, closedResult, childrenResult) = await (
+    final (openResult, awaitingResult, closedResult, childrenResult) = await (
       listServiceRequests(statuses: openServiceRequestStatuses),
-      listServiceRequests(statuses: closedServiceRequestStatuses),
+      listServiceRequests(
+        statuses: const {ServiceRequestStatus.converted},
+        awaitingSignature: true,
+      ),
+      listServiceRequests(
+        statuses: closedServiceRequestStatuses,
+        awaitingSignature: false,
+      ),
       findMyDependents(),
     ).wait;
 
     final failure =
         openResult.errorOrNull ??
+        awaitingResult.errorOrNull ??
         closedResult.errorOrNull ??
         childrenResult.errorOrNull;
     if (failure != null) return Err(clientProposalsFailureFrom(failure));
@@ -53,6 +61,7 @@ class LoadClientProposals {
         children: childrenResult.valueOrNull!,
         feed: ProposalsFeed(
           open: openResult.valueOrNull!.items,
+          awaitingSignature: awaitingResult.valueOrNull!.items,
           closed: closedPage.items,
           closedCount: closedPage.totalElements,
         ),

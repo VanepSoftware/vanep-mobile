@@ -1,3 +1,6 @@
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_contract.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
@@ -6,7 +9,9 @@ enum ClientTurn {
   requestSent,
   proposalReceived,
   adjustmentRequested,
+  awaitingSignature,
   accepted,
+  contractCancelled,
   declinedByDriver,
   closedByClient,
   contractedElsewhere,
@@ -17,7 +22,8 @@ enum ClientTurn {
   bool get isWaitingForDriver =>
       this == requestSent || this == adjustmentRequested;
 
-  bool get isClosed => !isClientsTurn && !isWaitingForDriver;
+  bool get isClosed =>
+      !isClientsTurn && !isWaitingForDriver && this != awaitingSignature;
 }
 
 enum DriverTurn {
@@ -51,13 +57,27 @@ ClientTurn clientTurnOf(ServiceRequest request) {
     ServiceRequestStatus.answered when isAdjustmentPending(request) =>
       ClientTurn.adjustmentRequested,
     ServiceRequestStatus.answered => ClientTurn.proposalReceived,
-    ServiceRequestStatus.converted => ClientTurn.accepted,
+    ServiceRequestStatus.converted => clientTurnOfContract(
+      request.currentProposal?.contract,
+    ),
     ServiceRequestStatus.declined => ClientTurn.declinedByDriver,
     ServiceRequestStatus.withdrawn => switch (requestClosureOf(request)) {
       RequestClosure.contractedElsewhere => ClientTurn.contractedElsewhere,
       _ => ClientTurn.closedByClient,
     },
     ServiceRequestStatus.expired => ClientTurn.expired,
+  };
+}
+
+ClientTurn clientTurnOfContract(ProposalContract? contract) {
+  return switch (contract?.status) {
+    ContractStatus.awaitingSignatures => ClientTurn.awaitingSignature,
+    ContractStatus.cancelled
+        when contract?.cancelReason ==
+            ContractCancelReason.contractedElsewhere =>
+      ClientTurn.contractedElsewhere,
+    ContractStatus.cancelled => ClientTurn.contractCancelled,
+    _ => ClientTurn.accepted,
   };
 }
 

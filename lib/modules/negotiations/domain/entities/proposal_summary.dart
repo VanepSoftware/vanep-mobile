@@ -1,4 +1,5 @@
 import 'package:vanep_mobile/modules/negotiations/domain/entities/pending_credential.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_contract.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 
 abstract class ProposalSummary {
@@ -27,4 +28,6 @@ abstract class ProposalSummary {
   bool get awaitingCredentials;
 
   List<PendingCredential>? get pendingCredentials;
+
+  ProposalContract? get contract;
 }
