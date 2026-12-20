@@ -17,11 +17,14 @@ import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/drive
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_proposal_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_proposal_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/formatters/driver_proposals_labels.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_closed_request_card.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_adjustment_footer.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_negotiation_actions.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_turn.dart';
+import 'package:vanep_mobile/modules/negotiations/presentation/widgets/request_closure_card.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
@@ -145,6 +148,10 @@ class DriverProposalPage extends StatelessWidget {
                     previousVersion: detail.proposal,
                     reload: cubit.load,
                   ),
+                )
+              : detail != null && requestClosureOf(detail.request) != null
+              ? DriverClosedRequestFooter(
+                  onOpenNegotiations: actions.onOpenNegotiations,
                 )
               : contractFooterOf(detail),
         );
@@ -486,11 +493,15 @@ class DriverProposalBody extends StatelessWidget {
     final proposal = detail.proposal;
     final vehicle = proposal.vehicle;
     final message = proposal.message;
+    final closure = requestClosureOf(detail.request);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
-        if (!detail.isOpen) ...[
+        if (closure != null) ...[
+          RequestClosureCard(closure: closure, isDriver: true),
+          const SizedBox(height: detailSectionSpacing),
+        ] else if (!detail.isOpen) ...[
           VanepCard(
             child: DetailNotice(
               text: l10n.proposalDetailClosed(
@@ -500,7 +511,11 @@ class DriverProposalBody extends StatelessWidget {
           ),
           const SizedBox(height: detailSectionSpacing),
         ],
-        ProposalValueCard(proposal: proposal, today: today),
+        ProposalValueCard(
+          proposal: proposal,
+          today: today,
+          statusLabel: closure != null ? l10n.proposalClosedStatus : null,
+        ),
         if (vehicle != null) ...[
           const SizedBox(height: 10),
           DetailNotice(

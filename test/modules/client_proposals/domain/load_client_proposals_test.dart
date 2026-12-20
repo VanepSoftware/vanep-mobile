@@ -19,10 +19,15 @@ void main() {
 
   void answerList(
     Set<ServiceRequestStatus> statuses,
-    Result<NegotiationFailure, NegotiationPage<ClientServiceRequest>> result,
-  ) {
-    when(() => listServiceRequests(statuses: statuses))
-        .thenAnswer((_) async => result);
+    Result<NegotiationFailure, NegotiationPage<ClientServiceRequest>> result, {
+    bool? awaitingSignature,
+  }) {
+    when(
+      () => listServiceRequests(
+        statuses: statuses,
+        awaitingSignature: awaitingSignature,
+      ),
+    ).thenAnswer((_) async => result);
   }
 
   setUp(() {
@@ -44,6 +49,11 @@ void main() {
       ),
     );
     answerList(
+      const {ServiceRequestStatus.converted},
+      const Ok(NegotiationPage(items: [], isLast: true, totalElements: 0)),
+      awaitingSignature: true,
+    );
+    answerList(
       closedServiceRequestStatuses,
       Ok(
         NegotiationPage(
@@ -52,6 +62,7 @@ void main() {
           totalElements: 25,
         ),
       ),
+      awaitingSignature: false,
     );
     when(findMyDependents.call)
         .thenAnswer((_) async => const Ok([testPedro, testAna, testLucas]));
@@ -66,10 +77,26 @@ void main() {
     );
   });
 
+  test('the contracts awaiting signatures join the open tab', () async {
+    final awaiting = testAwaitingSignatureForPedro;
+    answerList(
+      const {ServiceRequestStatus.converted},
+      Ok(NegotiationPage(items: [awaiting], isLast: true, totalElements: 1)),
+      awaitingSignature: true,
+    );
+
+    final proposals = (await loadClientProposals()).valueOrNull!;
+
+    expect(proposals.feed.awaitingSignature, [awaiting]);
+    expect(proposals.feed.openTabCount, testOpenRequests.length + 1);
+    expect(proposals.openRequestsCount, testOpenRequests.length);
+  });
+
   test('a negotiation list without connection is a network failure', () async {
     answerList(
       closedServiceRequestStatuses,
       const Err(NegotiationNetworkFailure()),
+      awaitingSignature: false,
     );
 
     final result = await loadClientProposals();

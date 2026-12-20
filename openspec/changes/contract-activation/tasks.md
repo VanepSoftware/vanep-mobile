@@ -30,27 +30,27 @@
 - [x] 2.6 Teste manual no aparelho e abrir PR
 
 ## Phase 3 (branch name: [VAN-33/3-contract-term-lists])
-- [ ] 3.1 Lista de contratos do responsável: "Início dd/MM" para o contrato futuro no lugar de "Em vigor" (R6), com testes
-- [ ] 3.2 Aba de contratos do motorista: seções "Início em breve" e "Em vigor", com a contagem (M8), com testes
-- [ ] 3.3 Alunos da van (M5), com testes:
+- [x] 3.1 Lista de contratos do responsável: "Início dd/MM" para o contrato futuro no lugar de "Em vigor" (R6), com testes
+- [x] 3.2 Aba de contratos do motorista: seções "Início em breve" e "Em vigor", com a contagem (M8), com testes
+- [x] 3.3 Alunos da van (M5), com testes:
   - `startsOn` no DTO e na entidade;
   - seção "Início em breve" acima da rota, com "Início dd/MM"
-- [ ] 3.4 Rodar `make lint` e `make test`
-- [ ] 3.5 Teste manual no aparelho e abrir PR
+- [x] 3.4 Rodar `make lint` e `make test`
+- [x] 3.5 Teste manual no aparelho e abrir PR
 
 ## Phase 4 (branch name: [VAN-33/4-requests-closed-elsewhere])
-- [ ] 4.1 Dados: `withdrawalReason` nos DTOs e nas entidades das duas visões da solicitação (opcional), com testes
-- [ ] 4.2 Domínio: `ClientTurn.contractedElsewhere` e o motivo de encerramento do motorista pelo status e pelo `withdrawalReason`, com testes
-- [ ] 4.3 Responsável: rótulos da lista de encerradas "Contratado", "Encerrado" e "Cancelado" (R7) e cabeçalhos do detalhe da solicitação (R9, R10), com testes de widget
-- [ ] 4.4 Motorista: seção "Encerradas" carregando as solicitações `WITHDRAWN` (M1) e cabeçalhos do detalhe com "Ver negociações" (M2, M3), com testes
-- [ ] 4.5 Rodar `make lint` e `make test`
-- [ ] 4.6 Teste manual no aparelho e abrir PR
+- [x] 4.1 Dados: `withdrawalReason` nos DTOs e nas entidades das duas visões da solicitação (opcional), com testes
+- [x] 4.2 Domínio: `ClientTurn.contractedElsewhere` e o motivo de encerramento do motorista pelo status e pelo `withdrawalReason`, com testes
+- [x] 4.3 Responsável: rótulos da lista de encerradas "Contratado", "Encerrado" e "Cancelado" (R7) e cabeçalhos do detalhe da solicitação (R9, R10), com testes de widget
+- [x] 4.4 Motorista: seção "Encerradas" carregando as solicitações `WITHDRAWN` (M1) e cabeçalhos do detalhe com "Ver negociações" (M2, M3), com testes
+- [x] 4.5 Rodar `make lint` e `make test`
+- [x] 4.6 Teste manual no aparelho e abrir PR
 
 ## Phase 5 (branch name: [VAN-33/5-competing-contract-cancelled])
-- [ ] 5.1 Domínio: `ContractCancelReason.contractedElsewhere`, com testes
-- [ ] 5.2 Visão do contrato cancelado (R8, M4), com testes:
+- [x] 5.1 Domínio: `ContractCancelReason.contractedElsewhere`, com testes
+- [x] 5.2 Visão do contrato cancelado (R8, M4), com testes:
   - motivo, etapa da assinatura e aviso por parte;
   - "Ver contratos" (responsável) e "Ver negociações" (motorista)
-- [ ] 5.2a Proposta aceita pela situação do contrato: "Aguardando assinatura" nas abertas, abrindo o contrato; "Contratado", "Encerrado" ou "Cancelado" nas encerradas, com testes
-- [ ] 5.3 Rodar `make lint` e `make test`
-- [ ] 5.4 Teste manual no aparelho e abrir PR
+- [x] 5.2a Proposta aceita pela situação do contrato: "Aguardando assinatura" nas abertas, abrindo o contrato; "Contratado", "Encerrado" ou "Cancelado" nas encerradas, com testes
+- [x] 5.3 Rodar `make lint` e `make test`
+- [x] 5.4 Teste manual no aparelho e abrir PR

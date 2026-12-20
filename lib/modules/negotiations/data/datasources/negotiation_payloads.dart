@@ -12,6 +12,7 @@ String negotiationPath(String endpoint, String token, [String? action]) {
 Map<String, Object?> listQuery({
   required Set<ServiceRequestStatus> statuses,
   String? conversationToken,
+  bool? awaitingSignature,
   required int page,
 }) {
   final sortedStatuses = [...statuses]
@@ -20,6 +21,7 @@ Map<String, Object?> listQuery({
     if (sortedStatuses.isNotEmpty)
       'status': sortedStatuses.map((status) => status.apiName).join(','),
     'conversationToken': ?conversationToken,
+    'awaitingSignature': ?awaitingSignature,
     'page': page,
   };
 }

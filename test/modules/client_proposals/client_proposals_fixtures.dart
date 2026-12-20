@@ -116,6 +116,17 @@ final testClosedForAna = TestClientServiceRequest(
   items: [testItemFor(testAna)],
 );
 
+final testAwaitingSignatureForPedro = TestClientServiceRequest(
+  token: 'request-awaiting-signature-pedro',
+  status: ServiceRequestStatus.converted,
+  driverName: 'Helena Prado',
+  items: [testItemFor(testPedro)],
+  currentProposal: TestProposalSummary(
+    status: ProposalStatus.accepted,
+    contract: const TestProposalContract(token: 'contract-rita'),
+  ),
+);
+
 final testOpenRequests = <ClientServiceRequest>[
   testProposalForSiblings,
   testAdjustmentForPedro,
@@ -126,6 +137,7 @@ final testOpenRequests = <ClientServiceRequest>[
 ClientProposals testClientProposals({
   List<Dependent> children = const [testPedro, testAna, testLucas],
   List<ClientServiceRequest>? open,
+  List<ClientServiceRequest> awaitingSignature = const [],
   List<ClientServiceRequest>? closed,
   int? closedCount,
   int closedPage = 0,
@@ -137,6 +149,7 @@ ClientProposals testClientProposals({
     children: children,
     feed: ProposalsFeed(
       open: open ?? testOpenRequests,
+      awaitingSignature: awaitingSignature,
       closed: closedRequests,
       closedCount: closedCount ?? closedRequests.length,
     ),

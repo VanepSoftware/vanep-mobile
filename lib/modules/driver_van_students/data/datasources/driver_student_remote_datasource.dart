@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:vanep_mobile/core/data/json_readers.dart';
 import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/modules/driver_van_students/data/dtos/driver_student_dto.dart';
+import 'package:vanep_mobile/modules/driver_van_students/data/dtos/unlinked_passenger_dto.dart';
 import 'package:vanep_mobile/modules/driver_van_students/data/dtos/unlinked_passenger_request_body.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/unlinked_passenger_draft.dart';
 
@@ -24,6 +25,13 @@ class DriverStudentRemoteDataSource {
       for (final json in (response.data ?? const []).whereType<Map>())
         DriverStudentDto.fromJson(Map<String, Object?>.from(json)),
     ];
+  }
+
+  Future<UnlinkedPassengerDto> findUnlinkedPassenger(String token) async {
+    final response = await dio.get<Map<String, dynamic>>(
+      environment.unlinkedPassengerEndpoint(token),
+    );
+    return UnlinkedPassengerDto.fromJson(readBody(response.data));
   }
 
   Future<FamilyInviteDto> inviteFamily(String studentToken) async {

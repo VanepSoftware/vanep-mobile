@@ -1,14 +1,16 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_list_item.dart';
 import 'package:vanep_mobile/modules/contracts/domain/signature_rules.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_phase.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 
-enum ContractListBadge { sign, waiting, active, suspended }
+enum ContractListBadge { sign, waiting, upcoming, active, suspended }
 
 class ContractListRowView extends Equatable {
   const ContractListRowView({
@@ -17,6 +19,7 @@ class ContractListRowView extends Equatable {
     required this.subtitle,
     required this.isClosed,
     required this.badge,
+    this.badgeText,
   });
 
   final String token;
@@ -29,15 +32,27 @@ class ContractListRowView extends Equatable {
 
   final ContractListBadge? badge;
 
+  // The text of a badge that carries a date: "Início 01/02".
+  final String? badgeText;
+
   @override
-  List<Object?> get props => [token, title, subtitle, isClosed, badge];
+  List<Object?> get props => [
+    token,
+    title,
+    subtitle,
+    isClosed,
+    badge,
+    badgeText,
+  ];
 }
 
 ContractListRowView contractListRowViewOf(
   AppLocalizations l10n,
   ContractListItem item, {
   required ContractViewer viewer,
+  required DateTime today,
 }) {
+  final badge = contractListBadgeOf(item, viewer, today: today);
   final dependents = joinFirstNames(l10n, item.dependentNames);
   final counterpart = switch (viewer) {
     ContractViewer.client => item.driverName,
@@ -52,14 +67,27 @@ ContractListRowView contractListRowViewOf(
     title: title,
     subtitle: names.isEmpty ? null : names,
     isClosed: ContractListGroup.of(item.status) == ContractListGroup.closed,
-    badge: contractListBadgeOf(item, viewer),
+    badge: badge,
+    badgeText: badge == ContractListBadge.upcoming
+        ? l10n.contractListStartsOn(formatDayAndMonth(l10n, item.startsOn))
+        : null,
   );
 }
 
+bool isUpcomingContract(ContractListItem item, DateTime today) =>
+    contractPhaseOf(
+      status: item.status,
+      startsOn: item.startsOn,
+      today: today,
+    ) ==
+    ContractPhase.upcoming;
+
 ContractListBadge? contractListBadgeOf(
   ContractListItem item,
-  ContractViewer viewer,
-) {
+  ContractViewer viewer, {
+  required DateTime today,
+}) {
+  if (isUpcomingContract(item, today)) return ContractListBadge.upcoming;
   return switch (item.status) {
     ContractStatus.awaitingSignatures =>
       signatureTurnOfStatus(item.signatureStatus) == viewer

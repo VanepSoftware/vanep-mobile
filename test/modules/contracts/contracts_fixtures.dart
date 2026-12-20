@@ -14,6 +14,7 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_st
 
 class TestContractItem implements ContractItem {
   const TestContractItem({
+    this.token = 'item-test-01',
     this.dependentToken = 'dep-test-01',
     this.dependentName = 'Lucas Silva',
     this.dependentAge,
@@ -29,6 +30,8 @@ class TestContractItem implements ContractItem {
     this.slots = const [],
   });
 
+  @override
+  final String token;
   @override
   final String dependentToken;
   @override

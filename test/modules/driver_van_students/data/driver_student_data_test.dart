@@ -7,6 +7,7 @@ import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/driver_van_students/data/datasources/driver_student_remote_datasource.dart';
 import 'package:vanep_mobile/modules/driver_van_students/data/dtos/driver_student_dto.dart';
+import 'package:vanep_mobile/modules/driver_van_students/data/dtos/unlinked_passenger_dto.dart';
 import 'package:vanep_mobile/modules/driver_van_students/data/dtos/unlinked_passenger_request_body.dart';
 import 'package:vanep_mobile/modules/driver_van_students/data/repositories/driver_student_repository_impl.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/failures/driver_student_failure.dart';
@@ -60,6 +61,21 @@ void main() {
       expect(student.schoolShift, isNull);
       expect(student.familyMatch, isNull);
       expect(student.dependentToken, 'dep-bruno');
+      expect(student.startsOn, isNull);
+      expect(student.contractToken, 'contract-bruno');
+    });
+
+    test('an unlinked student has no contract token', () {
+      expect(DriverStudentDto.fromJson(studentJson).contractToken, isNull);
+    });
+
+    test('reads the start of the contract when the API sends it', () {
+      final student = DriverStudentDto.fromJson({
+        ...contractStudentJson,
+        'startsOn': '2027-02-01',
+      });
+
+      expect(student.startsOn, DateTime(2027, 2));
     });
 
     test('an unknown family status is unreadable', () {
@@ -67,6 +83,43 @@ void main() {
         () => DriverStudentDto.fromJson({
           ...studentJson,
           'familyStatus': 'SOMETHING',
+        }),
+        throwsFormatException,
+      );
+    });
+  });
+
+  group('UnlinkedPassengerDto', () {
+    test('reads the school with address, the pickup address and the slots', () {
+      final passenger = UnlinkedPassengerDto.fromJson(unlinkedPassengerJson);
+
+      expect(passenger.token, 'student-1');
+      expect(passenger.name, 'Laura Mendes');
+      expect(passenger.schoolName, 'Col. Horizonte');
+      expect(passenger.schoolAddress?.street, 'Avenida Paulista');
+      expect(passenger.schoolAddress?.cityName, 'São Paulo');
+      expect(passenger.address?.street, 'Rua das Flores');
+      expect(passenger.address?.number, '100');
+      expect(passenger.address?.complement, 'Ap 3');
+      expect(passenger.address?.neighborhood, 'Centro');
+      expect(passenger.slots, hasLength(2));
+      expect(passenger.slots.last.leg, RouteLeg.homebound);
+    });
+
+    test('a school without address reads as null', () {
+      final passenger = UnlinkedPassengerDto.fromJson({
+        ...unlinkedPassengerJson,
+        'schoolAddress': null,
+      });
+
+      expect(passenger.schoolAddress, isNull);
+    });
+
+    test('a passenger without token is unreadable', () {
+      expect(
+        () => UnlinkedPassengerDto.fromJson({
+          ...unlinkedPassengerJson,
+          'token': null,
         }),
         throwsFormatException,
       );
@@ -145,6 +198,18 @@ void main() {
       ).called(1);
     });
 
+    test('reads one unlinked passenger by its token', () async {
+      when(() => dio.get<Map<String, dynamic>>(any())).thenAnswer(
+        (_) async => okResponse(Map<String, dynamic>.of(unlinkedPassengerJson)),
+      );
+
+      final passenger = await remote.findUnlinkedPassenger('student-1');
+
+      expect(passenger.schoolAddress?.street, 'Avenida Paulista');
+      verify(() => dio.get<Map<String, dynamic>>('$passengersUrl/student-1'))
+          .called(1);
+    });
+
     test('invites, merges and dismisses on the passenger paths', () async {
       when(() => dio.post<Map<String, dynamic>>(any())).thenAnswer(
         (_) async => okResponse(Map<String, dynamic>.of(inviteJson)),
@@ -214,6 +279,26 @@ void main() {
       final result = await repository.listStudents(vehicleToken: 'van-1');
 
       expect(result.valueOrNull, [uninvitedLaura]);
+    });
+
+    test('answers one unlinked passenger', () async {
+      when(() => remote.findUnlinkedPassenger('student-1'))
+          .thenAnswer((_) async => unlinkedLaura);
+
+      final result = await repository.findUnlinkedPassenger('student-1');
+
+      expect(result.valueOrNull, unlinkedLaura);
+    });
+
+    test('a passenger that is gone is a not found failure', () async {
+      when(() => remote.findUnlinkedPassenger('student-1')).thenThrow(
+        statusError(404, body: {'code': 'unlinked_passenger.not_found'}),
+      );
+
+      expect(
+        (await repository.findUnlinkedPassenger('student-1')).errorOrNull,
+        const DriverStudentNotFoundFailure(),
+      );
     });
 
     test('maps HTTP errors to failures', () async {

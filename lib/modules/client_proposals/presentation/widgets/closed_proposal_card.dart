@@ -14,20 +14,23 @@ import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 (Color, Color) outcomeChipColors(VanepPalette palette, ClientTurn outcome) {
   return switch (outcome) {
     ClientTurn.accepted => (palette.avatarGreenSurface, palette.success),
+    ClientTurn.awaitingSignature ||
     ClientTurn.expired => (palette.warningSurface, palette.warning),
     _ => (palette.surface, palette.textSecondary),
   };
 }
 
 class ClosedProposalCard extends StatelessWidget {
-  const ClosedProposalCard({required this.request, super.key});
+  const ClosedProposalCard({required this.request, this.onTap, super.key});
 
   final ClientServiceRequest request;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return VanepCard(
+      onTap: onTap,
       child: ProposalDriverHeader(
         request: request,
         subtitle: l10n.clientProposalsForChild(
