@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/family_status.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/student_family_filter.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_cubit.dart';
@@ -22,11 +23,13 @@ void main() {
   late MockVanStudentsCubit cubit;
   late MockTextSharer sharer;
   String? addedStudent;
+  late List<DriverStudent> openedStudents;
 
   setUp(() {
     cubit = MockVanStudentsCubit();
     sharer = MockTextSharer();
     addedStudent = null;
+    openedStudents = [];
     when(() => sharer.shareText(any())).thenAnswer((_) async {});
     when(() => cubit.refresh()).thenAnswer((_) async {});
     when(() => cubit.inviteFamily(any())).thenAnswer((_) async {});
@@ -48,6 +51,7 @@ void main() {
             sharer: sharer,
             clock: () => DateTime(2026, 11, 8, 10),
             onAddStudent: () async => addedStudent,
+            onOpenStudent: openedStudents.add,
           ),
         ),
       ),
@@ -75,9 +79,7 @@ void main() {
     expect(find.text('Reenviar'), findsOneWidget);
   });
 
-  testWidgets('tapping a student opens the detail with school and days', (
-    tester,
-  ) async {
+  testWidgets('tapping a student asks to open its detail', (tester) async {
     await pumpPage(tester, loadedState);
 
     expect(find.byIcon(Icons.chevron_right), findsNWidgets(2));
@@ -85,11 +87,7 @@ void main() {
     await tester.tap(find.text('Bruno Costa'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bruno'), findsOneWidget);
-    expect(find.text('Sprinter · SDF4E21'), findsOneWidget);
-    expect(find.text('Escola'), findsOneWidget);
-    expect(find.text('Col. Horizonte'), findsOneWidget);
-    expect(find.text('Dias e trechos'), findsOneWidget);
+    expect(openedStudents, [contractedBruno]);
   });
 
   testWidgets('tapping invite calls the cubit with the student', (

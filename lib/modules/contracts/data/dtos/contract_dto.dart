@@ -18,6 +18,7 @@ part 'contract_dto.g.dart';
 @Freezed(toJson: false)
 abstract class ContractItemDto with _$ContractItemDto implements ContractItem {
   const factory ContractItemDto({
+    @JsonKey(fromJson: readToken) required String token,
     @JsonKey(fromJson: readToken) required String dependentToken,
     @JsonKey(fromJson: readText) required String dependentName,
     int? dependentAge,

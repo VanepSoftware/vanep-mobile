@@ -1124,6 +1124,7 @@
   "vanStudentsEmptyFiltered": "Nenhum aluno com esses filtros.",
   "vanStudentsAdd": "Adicionar aluno",
   "vanStudentsLoadError": "Não foi possível carregar os alunos.",
+  "vanStudentDetailLoadError": "Não foi possível carregar o aluno.",
   "vanStudentsInviteShareText": "Oi! Sou o motorista da van de {studentName}. Baixe o Vanep para receber os avisos do transporte: {url}",
   "vanStudentsGroupShareText": "Oi, famílias! Baixem o Vanep para receber os avisos da van: {url}",
   "vanStudentsMerged": "{studentName} agora está com a família no app.",
