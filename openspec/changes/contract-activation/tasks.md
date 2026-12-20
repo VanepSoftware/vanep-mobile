@@ -27,7 +27,7 @@
   - rota de hoje abrindo a Início (em vigor);
   - "Pedir novo orçamento" com o mesmo motorista (responsável, encerrado)
 - [x] 2.5 Rodar `make lint` e `make test`
-- [ ] 2.6 Teste manual no aparelho e abrir PR
+- [x] 2.6 Teste manual no aparelho e abrir PR
 
 ## Phase 3 (branch name: [VAN-33/3-contract-term-lists])
 - [ ] 3.1 Lista de contratos do responsável: "Início dd/MM" para o contrato futuro no lugar de "Em vigor" (R6), com testes
