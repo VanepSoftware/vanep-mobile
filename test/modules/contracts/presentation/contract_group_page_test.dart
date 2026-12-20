@@ -90,10 +90,10 @@ void main() {
 
     await pumpPage(tester, ContractListGroup.active, ContractViewer.driver);
 
-    expect(find.text('Ativos'), findsOneWidget);
+    expect(find.text('Em andamento'), findsOneWidget);
     expect(find.byType(VanepSearchField), findsOneWidget);
     expect(find.text('Buscar responsável'), findsOneWidget);
-    expect(find.text('19 contratos ativos'), findsOneWidget);
+    expect(find.text('19 contratos em andamento'), findsOneWidget);
     expect(find.text('Carla Mendes'), findsOneWidget);
     expect(find.text('Ana e Pedro'), findsOneWidget);
   });
@@ -122,7 +122,7 @@ void main() {
     await pumpPage(tester, ContractListGroup.active, ContractViewer.client);
 
     expect(find.byType(VanepSearchField), findsNothing);
-    expect(find.text('Ativo'), findsOneWidget);
+    expect(find.text('Em vigor'), findsOneWidget);
   });
 
   testWidgets('an empty closed group says so, without search', (tester) async {

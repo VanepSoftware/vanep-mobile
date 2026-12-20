@@ -117,6 +117,9 @@ void main() {
               onOpenReadOnlyContract: () => calls.add('read_only'),
               onOpenPersonalData: () => calls.add('personal_data'),
               onTalkToVanep: () => calls.add('support'),
+              onOpenTodayRoute: () => calls.add('today route'),
+              onRequestQuote: (contract) =>
+                  calls.add('quote ${contract.token}'),
             ),
           ),
         ),
@@ -342,5 +345,65 @@ void main() {
     expect(find.byType(VanepOutcomeHeader), findsNothing);
     expect(find.text('Contrato'), findsOneWidget);
     expect(find.text('Cancelado'), findsOneWidget);
+  });
+
+  testWidgets('competing contract cancelled for client (R8)', (tester) async {
+    await pumpCancelled(
+      tester,
+      cancelled(ContractCancelReason.contractedElsewhere),
+    );
+
+    expect(find.text('Contrato cancelado'), findsOneWidget);
+    expect(find.text('Contrato firmado com outro motorista'), findsOneWidget);
+    expect(
+      find.text(
+        'Pedro já tem contrato assinado para os mesmos dias e trechos.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      timelineLabels(tester).last,
+      'Cancelado: contrato firmado com outro motorista',
+    );
+    expect(
+      find.widgetWithText(VanepPrimaryButton, 'Ver contratos'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Ver contratos'));
+    await tester.pump();
+    expect(calls, ['seeContracts driver-1']);
+  });
+
+  testWidgets('competing contract cancelled for driver (M4)', (tester) async {
+    await pumpCancelled(
+      tester,
+      cancelled(ContractCancelReason.contractedElsewhere),
+      viewer: ContractViewer.driver,
+    );
+
+    expect(find.text('Contrato cancelado'), findsOneWidget);
+    expect(find.text('A família contratou outro motorista'), findsOneWidget);
+    expect(
+      find.text('Maria Oliveira assinou com outro motorista.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Este contrato não vale para nenhuma das partes.'),
+      findsOneWidget,
+    );
+    expect(
+      timelineLabels(tester).last,
+      'Cancelado: a família contratou outro motorista',
+    );
+    expect(find.text('A vaga na van continua livre.'), findsOneWidget);
+    expect(
+      find.widgetWithText(VanepPrimaryButton, 'Ver negociações'),
+      findsOneWidget,
+    );
+    expect(
+      find.widgetWithText(VanepSecondaryButton, 'Falar com a equipe Vanep'),
+      findsOneWidget,
+    );
   });
 }

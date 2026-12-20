@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
@@ -12,6 +14,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 
 import '../../../core/data/postal_address_json_fixture.dart';
 import '../negotiation_json_fixtures.dart';
@@ -87,6 +90,45 @@ void main() {
       );
     });
 
+    test('reads the contract an accepted proposal generated', () {
+      final summary = ClientServiceRequestDto.fromJson(
+        clientServiceRequestJson(
+          status: 'CONVERTED',
+          currentProposal: proposalSummaryJson(
+            contract: {
+              'token': 'contract-1',
+              'status': 'CANCELLED',
+              'cancelReason': 'CONTRACTED_ELSEWHERE',
+            },
+          ),
+        ),
+      ).currentProposal!;
+      final sent = ClientServiceRequestDto.fromJson(
+        clientServiceRequestJson(currentProposal: proposalSummaryJson()),
+      ).currentProposal!;
+
+      expect(summary.contract!.token, 'contract-1');
+      expect(summary.contract!.status, ContractStatus.cancelled);
+      expect(
+        summary.contract!.cancelReason,
+        ContractCancelReason.contractedElsewhere,
+      );
+      expect(sent.contract, isNull);
+    });
+
+    test('a contract status this build does not know reads as no contract', () {
+      final summary = ClientServiceRequestDto.fromJson(
+        clientServiceRequestJson(
+          status: 'CONVERTED',
+          currentProposal: proposalSummaryJson(
+            contract: {'token': 'contract-1', 'status': 'ARCHIVED'},
+          ),
+        ),
+      ).currentProposal!;
+
+      expect(summary.contract, isNull);
+    });
+
     test('a request without a proposal or a rating reads them as absent', () {
       final request = ClientServiceRequestDto.fromJson(
         clientServiceRequestJson(status: 'OPEN', driverRating: null),
@@ -104,6 +146,31 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('reads withdrawalReason as optional and ignores unknown values', () {
+      final contracted = ClientServiceRequestDto.fromJson(
+        clientServiceRequestJson(
+          status: 'WITHDRAWN',
+          withdrawalReason: 'CONTRACTED_ELSEWHERE',
+        ),
+      );
+      final absent = ClientServiceRequestDto.fromJson(
+        clientServiceRequestJson(status: 'WITHDRAWN'),
+      );
+      final unknown = ClientServiceRequestDto.fromJson(
+        clientServiceRequestJson(
+          status: 'WITHDRAWN',
+          withdrawalReason: 'FUTURE_REASON',
+        ),
+      );
+
+      expect(
+        contracted.withdrawalReason,
+        ServiceRequestWithdrawalReason.contractedElsewhere,
+      );
+      expect(absent.withdrawalReason, isNull);
+      expect(unknown.withdrawalReason, isNull);
+    });
   });
 
   test('the driver view reads the first name and age only', () {
@@ -116,6 +183,21 @@ void main() {
     expect(request.items.single.dependentFirstName, 'Theo');
     expect(request.items.single.dependentAge, 9);
     expect(request.notes, isNull);
+    expect(request.withdrawalReason, isNull);
+  });
+
+  test('the driver view reads withdrawalReason when present', () {
+    final request = DriverServiceRequestDto.fromJson(
+      driverServiceRequestJson(
+        status: 'WITHDRAWN',
+        withdrawalReason: 'CONTRACTED_ELSEWHERE',
+      ),
+    );
+
+    expect(
+      request.withdrawalReason,
+      ServiceRequestWithdrawalReason.contractedElsewhere,
+    );
   });
 
   group('a proposal', () {

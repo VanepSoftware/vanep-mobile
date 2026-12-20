@@ -12,17 +12,23 @@ class DriverNegotiations extends Equatable {
     required this.totalCount,
     this.page = 0,
     this.isLastPage = true,
+    this.closed = const [],
+    this.closedPage = 0,
+    this.isLastClosedPage = true,
   });
 
   factory DriverNegotiations.fromFirstPage(
     NegotiationPage<DriverServiceRequest> firstPage, {
     required DateTime loadedAt,
+    NegotiationPage<DriverServiceRequest>? closedFirstPage,
   }) {
     return DriverNegotiations(
       requests: firstPage.items,
       loadedAt: loadedAt,
       totalCount: firstPage.totalElements,
       isLastPage: firstPage.isLast,
+      closed: closedFirstPage?.items ?? const [],
+      isLastClosedPage: closedFirstPage?.isLast ?? true,
     );
   }
 
@@ -35,6 +41,13 @@ class DriverNegotiations extends Equatable {
   final int page;
 
   final bool isLastPage;
+
+  // The requests the family withdrew, listed apart from the open ones.
+  final List<DriverServiceRequest> closed;
+
+  final int closedPage;
+
+  final bool isLastClosedPage;
 
   List<DriverServiceRequest> get pending => [
     for (final request in requests)
@@ -49,9 +62,11 @@ class DriverNegotiations extends Equatable {
         request,
   ];
 
-  bool get isEmpty => pending.isEmpty && awaiting.isEmpty;
+  bool get isEmpty => pending.isEmpty && awaiting.isEmpty && closed.isEmpty;
 
   bool get hasMore => !isLastPage;
+
+  bool get hasMoreClosed => !isLastClosedPage;
 
   DriverNegotiations withNextPage(
     NegotiationPage<DriverServiceRequest> nextPage, {
@@ -68,11 +83,44 @@ class DriverNegotiations extends Equatable {
       totalCount: nextPage.totalElements,
       page: page,
       isLastPage: nextPage.isLast,
+      closed: closed,
+      closedPage: closedPage,
+      isLastClosedPage: isLastClosedPage,
+    );
+  }
+
+  DriverNegotiations withNextClosedPage(
+    NegotiationPage<DriverServiceRequest> nextPage, {
+    required int page,
+  }) {
+    final knownTokens = {for (final request in closed) request.token};
+    return DriverNegotiations(
+      requests: requests,
+      loadedAt: loadedAt,
+      totalCount: totalCount,
+      page: this.page,
+      isLastPage: isLastPage,
+      closed: [
+        ...closed,
+        for (final request in nextPage.items)
+          if (!knownTokens.contains(request.token)) request,
+      ],
+      closedPage: page,
+      isLastClosedPage: nextPage.isLast,
     );
   }
 
   @override
-  List<Object?> get props => [requests, loadedAt, totalCount, page, isLastPage];
+  List<Object?> get props => [
+    requests,
+    loadedAt,
+    totalCount,
+    page,
+    isLastPage,
+    closed,
+    closedPage,
+    isLastClosedPage,
+  ];
 }
 
 bool isHeldOnDriverSide(DriverServiceRequest request) {

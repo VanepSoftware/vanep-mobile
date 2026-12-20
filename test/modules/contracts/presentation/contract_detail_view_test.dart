@@ -201,10 +201,106 @@ void main() {
     final active = viewOf(status: ContractStatus.active);
     final unknown = viewOf(status: null);
 
-    expect(active.statusLine, 'Ativo');
+    expect(active.statusLine, 'Em vigor');
     expect(active.showsSignActions, isFalse);
     expect(unknown.statusLine, 'Situação não informada');
     expect(unknown.showsSignActions, isFalse);
+  });
+
+  group('the term of the contract', () {
+    final startsOn = DateTime(2027, 2);
+    final endsOn = DateTime(2027, 12, 17);
+
+    ContractDetailView termView(
+      ContractStatus status,
+      DateTime now, {
+      ContractViewer viewer = ContractViewer.client,
+    }) {
+      return buildContractDetailView(
+        l10n,
+        now: now,
+        contract: TestContract(
+          status: status,
+          clientName: 'Maria Oliveira',
+          driverName: 'João Pedro Lima',
+          startsOn: startsOn,
+          endsOn: endsOn,
+          items: const [pedro],
+        ),
+        summary: TestContractSummary(),
+        viewer: viewer,
+      );
+    }
+
+    test('on the first day the client reads that the transport started', () {
+      final client = termView(ContractStatus.active, startsOn);
+      final driver = termView(
+        ContractStatus.active,
+        startsOn,
+        viewer: ContractViewer.driver,
+      );
+
+      expect(client.statusLine, 'Em vigor');
+      expect(client.statusHint, 'Transporte de Pedro iniciado hoje.');
+      expect(client.termActions, [
+        ContractTermAction.followTodayRoute,
+        ContractTermAction.talkToDriver,
+      ]);
+      expect(client.showsAmendmentNote, isTrue);
+      expect(driver.statusHint, isNull);
+      expect(driver.termActions, [ContractTermAction.seeTodayRoute]);
+    });
+
+    test('a signed contract past its start reads as in force', () {
+      final view = termView(ContractStatus.signed, DateTime(2027, 2, 3));
+
+      expect(view.statusLine, 'Em vigor');
+      expect(view.termActions, [
+        ContractTermAction.followTodayRoute,
+        ContractTermAction.talkToDriver,
+      ]);
+    });
+
+    test('a day later the start line is gone', () {
+      expect(
+        termView(ContractStatus.active, DateTime(2027, 2, 10)).statusHint,
+        isNull,
+      );
+    });
+
+    test('a suspended contract has no route of today', () {
+      expect(
+        termView(ContractStatus.suspended, DateTime(2027, 3)).termActions,
+        [ContractTermAction.talkToDriver],
+      );
+    });
+
+    test('an ended contract tells where the students went', () {
+      final client = termView(ContractStatus.ended, DateTime(2027, 12, 20));
+      final driver = termView(
+        ContractStatus.ended,
+        DateTime(2027, 12, 20),
+        viewer: ContractViewer.driver,
+      );
+
+      expect(client.statusLine, 'Contrato encerrado');
+      expect(client.statusHint, 'Terminou em 17 de dezembro de 2027.');
+      expect(
+        client.endedNotice,
+        'Pedro saiu da rota de João Pedro Lima. '
+        'Horários disponíveis para um novo contrato.',
+      );
+      expect(client.termActions, [
+        ContractTermAction.requestQuote,
+        ContractTermAction.talkToDriver,
+      ]);
+      expect(client.showsAmendmentNote, isFalse);
+      expect(
+        driver.endedNotice,
+        'Pedro saiu da rota e da lista de alunos da van.',
+      );
+      expect(driver.termActions, isEmpty);
+    });
   });
 
   test('every status has its label', () {
@@ -216,7 +312,7 @@ void main() {
       [
         'Aguardando assinaturas',
         'Assinado',
-        'Ativo',
+        'Em vigor',
         'Suspenso',
         'Encerrado',
         'Rescindido',

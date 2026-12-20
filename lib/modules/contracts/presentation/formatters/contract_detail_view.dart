@@ -8,6 +8,7 @@ import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_phase.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
@@ -72,6 +73,14 @@ class ContractParty extends Equatable {
 
 enum ContractStatusTone { positive, attention, neutral, negative }
 
+// What the footer of a contract in its term offers.
+enum ContractTermAction {
+  followTodayRoute,
+  seeTodayRoute,
+  requestQuote,
+  talkToDriver,
+}
+
 ContractStatusTone contractStatusToneOf(ContractStatus? status) {
   return switch (status) {
     ContractStatus.active ||
@@ -117,6 +126,9 @@ class ContractDetailView extends Equatable {
     this.showsRefusal = false,
     this.showsAmendmentNote = true,
     this.signedPdfVersion,
+    this.phase,
+    this.endedNotice,
+    this.termActions = const [],
   });
 
   final String statusLine;
@@ -179,6 +191,13 @@ class ContractDetailView extends Equatable {
   // original (D10).
   final String? signedPdfVersion;
 
+  final ContractPhase? phase;
+
+  // Where the students went once the contract ended.
+  final String? endedNotice;
+
+  final List<ContractTermAction> termActions;
+
   @override
   List<Object?> get props => [
     statusLine,
@@ -210,6 +229,9 @@ class ContractDetailView extends Equatable {
     showsRefusal,
     showsAmendmentNote,
     signedPdfVersion,
+    phase,
+    endedNotice,
+    termActions,
   ];
 }
 
@@ -378,12 +400,24 @@ ContractDetailView buildContractDetailView(
   final originalPdfLabel = isClient
       ? l10n.contractPdfRow
       : l10n.contractFullPdfRow;
+  final phase = contractPhaseOf(
+    status: contract.status,
+    startsOn: contract.startsOn,
+    today: now,
+  );
   return ContractDetailView(
-    statusLine: contractStatusLineOf(l10n, contract, viewer),
+    statusLine: switch (phase) {
+      _ when isRunning(phase, contract.status) => l10n.contractStatusActive,
+      ContractPhase.ended => l10n.contractEndedTitle,
+      _ => contractStatusLineOf(l10n, contract, viewer),
+    },
     statusTone: contractStatusToneOf(contract.status),
-    statusHint: isClient && isAwaiting
-        ? l10n.contractStatusAwaitingYourSignatureHint
-        : null,
+    statusHint: contractStatusHintOf(
+      l10n,
+      contract: contract,
+      viewer: viewer,
+      phase: phase,
+    ),
     totalAmount: formatMoney(l10n, contract.totalAmountCents),
     installmentsLine: l10n.contractInstallmentsLine(
       formatInstallments(
@@ -457,9 +491,87 @@ ContractDetailView buildContractDetailView(
       showsRefusal: showsRefusal,
     ),
     showsRefusal: showsRefusal,
-    showsAmendmentNote: showsAmendmentNoteOf(signatureView),
+    showsAmendmentNote:
+        phase != ContractPhase.ended && showsAmendmentNoteOf(signatureView),
     signedPdfVersion: signedPdfVersion,
+    phase: phase,
+    endedNotice: phase == ContractPhase.ended
+        ? contractEndedNoticeOf(l10n, contract: contract, viewer: viewer)
+        : null,
+    termActions: contractTermActionsOf(
+      status: contract.status,
+      phase: phase,
+      viewer: viewer,
+    ),
   );
+}
+
+// In force and not suspended: the van runs today.
+bool isRunning(ContractPhase? phase, ContractStatus? status) =>
+    (phase == ContractPhase.startsToday || phase == ContractPhase.inForce) &&
+    status != ContractStatus.suspended;
+
+String? contractStatusHintOf(
+  AppLocalizations l10n, {
+  required Contract contract,
+  required ContractViewer viewer,
+  required ContractPhase? phase,
+}) {
+  final isClient = viewer == ContractViewer.client;
+  if (contract.status == ContractStatus.awaitingSignatures) {
+    return isClient ? l10n.contractStatusAwaitingYourSignatureHint : null;
+  }
+  return switch (phase) {
+    ContractPhase.startsToday when isClient => l10n.contractStartedToday(
+      contractStudentsOf(l10n, contract),
+    ),
+    ContractPhase.ended => l10n.contractEndedOn(
+      formatLongCalendarDate(l10n, contract.endsOn),
+    ),
+    _ => null,
+  };
+}
+
+String contractEndedNoticeOf(
+  AppLocalizations l10n, {
+  required Contract contract,
+  required ContractViewer viewer,
+}) {
+  final students = contractStudentsOf(l10n, contract);
+  final count = contract.items.length;
+  return switch (viewer) {
+    ContractViewer.client => l10n.contractEndedClientNotice(
+      count,
+      students,
+      contract.driverName,
+    ),
+    ContractViewer.driver => l10n.contractEndedDriverNotice(count, students),
+  };
+}
+
+// The signed contract before its start has a page of its own, with its own
+// footer; this one is for the contract in force or ended.
+List<ContractTermAction> contractTermActionsOf({
+  required ContractStatus? status,
+  required ContractPhase? phase,
+  required ContractViewer viewer,
+}) {
+  final isClient = viewer == ContractViewer.client;
+  final runsToday = isRunning(phase, status);
+  return switch (phase) {
+    ContractPhase.startsToday || ContractPhase.inForce => [
+      if (runsToday)
+        isClient
+            ? ContractTermAction.followTodayRoute
+            : ContractTermAction.seeTodayRoute,
+      if (isClient) ContractTermAction.talkToDriver,
+    ],
+    ContractPhase.ended when isClient => const [
+      ContractTermAction.requestQuote,
+      ContractTermAction.talkToDriver,
+    ],
+    _ => const [],
+  };
 }
 
 String contractStatusLineOf(

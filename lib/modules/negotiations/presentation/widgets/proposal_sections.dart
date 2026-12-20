@@ -74,6 +74,7 @@ class ProposalValueCard extends StatelessWidget {
   const ProposalValueCard({
     required this.proposal,
     required this.today,
+    this.statusLabel,
     this.previousVersion,
     this.onCompare,
     super.key,
@@ -81,6 +82,7 @@ class ProposalValueCard extends StatelessWidget {
 
   final Proposal proposal;
   final DateTime today;
+  final String? statusLabel;
   final Proposal? previousVersion;
   final VoidCallback? onCompare;
 
@@ -88,6 +90,7 @@ class ProposalValueCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final previous = previousVersion;
+    final closedLabel = statusLabel;
 
     return VanepCard(
       padding: previous == null
@@ -104,12 +107,15 @@ class ProposalValueCard extends StatelessWidget {
                   style: context.typography.overline,
                 ),
               ),
-              VanepExpiryChip(
-                label: l10n.proposalDetailExpiresOn(
-                  formatDayAndMonth(l10n, proposal.validUntil),
+              if (closedLabel != null)
+                ProposalStatusText(text: closedLabel)
+              else
+                VanepExpiryChip(
+                  label: l10n.proposalDetailExpiresOn(
+                    formatDayAndMonth(l10n, proposal.validUntil),
+                  ),
+                  isUrgent: isExpiryUrgent(today, proposal.validUntil),
                 ),
-                isUrgent: isExpiryUrgent(today, proposal.validUntil),
-              ),
             ],
           ),
           const SizedBox(height: 12),

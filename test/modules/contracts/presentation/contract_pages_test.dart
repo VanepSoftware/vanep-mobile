@@ -9,6 +9,7 @@ import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
+import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_clause_key.dart';
@@ -99,6 +100,9 @@ void main() {
               onOpenReadOnlyContract: () => calls.add('read_only'),
               onOpenPersonalData: () => calls.add('personal_data'),
               onTalkToVanep: () => calls.add('support'),
+              onOpenTodayRoute: () => calls.add('today route'),
+              onRequestQuote: (contract) =>
+                  calls.add('quote ${contract.token}'),
             ),
           ),
         ),
@@ -195,17 +199,82 @@ void main() {
     expect(find.text('Revisar e assinar'), findsNothing);
   });
 
-  testWidgets('another status has no footer', (tester) async {
-    await pumpDetail(
-      tester,
-      ready(
-        with_: TestContract(token: 'c1', status: ContractStatus.active),
-      ),
+  group('the term of the contract', () {
+    final today = DateTime.now();
+    final inForce = TestContract(
+      token: 'c1',
+      status: ContractStatus.active,
+      startsOn: today.subtract(const Duration(days: 30)),
+      endsOn: today.add(const Duration(days: 200)),
+    );
+    final ended = TestContract(
+      token: 'c2',
+      status: ContractStatus.ended,
+      driverName: 'João Pedro Lima',
+      startsOn: today.subtract(const Duration(days: 300)),
+      endsOn: today.subtract(const Duration(days: 10)),
+      items: const [TestContractItem(dependentName: 'Pedro Oliveira')],
     );
 
-    expect(find.text('Ativo'), findsOneWidget);
-    expect(find.text('Revisar e assinar'), findsNothing);
-    expect(find.text('Recusar contrato'), findsNothing);
+    testWidgets(
+      'the client follows the route of today or talks to the driver',
+      (tester) async {
+        await pumpDetail(tester, ready(with_: inForce));
+
+        expect(find.text('Em vigor'), findsOneWidget);
+        expect(find.text('Revisar e assinar'), findsNothing);
+        expect(find.text('Recusar contrato'), findsNothing);
+        await tester.tap(find.text('Acompanhar a rota de hoje'));
+        await tester.tap(find.text('Falar com o motorista'));
+
+        expect(calls, ['today route', 'chat c1']);
+      },
+    );
+
+    testWidgets('the driver sees the route of today', (tester) async {
+      await pumpDetail(
+        tester,
+        ready(with_: inForce),
+        viewer: ContractViewer.driver,
+      );
+
+      await tester.tap(find.text('Ver a rota de hoje'));
+
+      expect(find.text('Falar com o motorista'), findsNothing);
+      expect(calls, ['today route']);
+    });
+
+    testWidgets('after the end the client asks the same driver for a quote', (
+      tester,
+    ) async {
+      await pumpDetail(tester, ready(with_: ended));
+
+      expect(find.text('Contrato encerrado'), findsOneWidget);
+      expect(
+        find.text(
+          'Pedro saiu da rota de João Pedro Lima. '
+          'Horários disponíveis para um novo contrato.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Pedir novo orçamento'));
+
+      expect(calls, ['quote c2']);
+    });
+
+    testWidgets('after the end the driver has no footer', (tester) async {
+      await pumpDetail(
+        tester,
+        ready(with_: ended),
+        viewer: ContractViewer.driver,
+      );
+
+      expect(
+        find.text('Pedro saiu da rota e da lista de alunos da van.'),
+        findsOneWidget,
+      );
+      expect(find.byType(VanepPrimaryButton), findsNothing);
+    });
   });
 
   testWidgets('the driver waits for the PDF without the signature line', (
@@ -444,6 +513,8 @@ void main() {
                         onOpenReadOnlyContract: () {},
                         onOpenPersonalData: () {},
                         onTalkToVanep: () {},
+                        onOpenTodayRoute: () {},
+                        onRequestQuote: (_) {},
                       ),
                     ),
                   ),
@@ -523,6 +594,8 @@ void main() {
       onOpenReadOnlyContract: () {},
       onOpenPersonalData: () {},
       onTalkToVanep: () {},
+      onOpenTodayRoute: () {},
+      onRequestQuote: (_) {},
     );
 
     actions.onOpenClauses(summary);

@@ -1,19 +1,13 @@
-import 'package:vanep_mobile/core/domain/schedule/legs_summary.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
-import 'package:vanep_mobile/core/formatters/schedule_labels.dart';
-import 'package:vanep_mobile/core/formatters/school_shift_label.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/failures/driver_student_failure.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/family_status.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/student_family_filter.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/unlinked_passenger_draft.dart';
-import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/van_student_list.dart';
 import 'package:vanep_mobile/modules/ibge_locations/domain/failures/cep_failure.dart';
 import 'package:vanep_mobile/modules/ibge_locations/domain/failures/ibge_locations_failure.dart';
 import 'package:vanep_mobile/modules/schools/domain/failures/school_failure.dart';
-
-const studentDetailSeparator = ' · ';
 
 String familyFilterLabel(AppLocalizations l10n, StudentFamilyFilter filter) {
   return switch (filter) {
@@ -21,24 +15,6 @@ String familyFilterLabel(AppLocalizations l10n, StudentFamilyFilter filter) {
     StudentFamilyFilter.withFamily => l10n.vanStudentsFilterWithFamily,
     StudentFamilyFilter.withoutFamily => l10n.vanStudentsFilterWithoutFamily,
   };
-}
-
-String studentShiftLabel(AppLocalizations l10n, DriverStudent student) {
-  final schoolShift = student.schoolShift;
-  if (schoolShift != null) return formatShift(l10n, schoolShift).toLowerCase();
-  return [
-    for (final shift in shiftsInUse([student]))
-      operationShiftLabel(l10n, shift).toLowerCase(),
-  ].join(', ');
-}
-
-String studentScheduleDetail(AppLocalizations l10n, DriverStudent student) {
-  final legs = summarizeSlots(student.slots);
-  return [
-    student.schoolName,
-    studentShiftLabel(l10n, student),
-    if (legs != null) legsSummaryLabel(l10n, legs),
-  ].where((part) => part.isNotEmpty).join(studentDetailSeparator);
 }
 
 int daysBetween(DateTime from, DateTime to) {
@@ -72,7 +48,7 @@ String studentRowSubtitle(
       invitedAt,
       now,
     ),
-    _ => studentScheduleDetail(l10n, student),
+    _ => student.schoolName,
   };
 }
 

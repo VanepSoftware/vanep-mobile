@@ -227,6 +227,9 @@ class Environment {
   String get driverUnlinkedPassengersEndpoint =>
       '$driversMeEndpoint/unlinked-passengers';
 
+  String unlinkedPassengerEndpoint(String studentToken) =>
+      '$driverUnlinkedPassengersEndpoint/${Uri.encodeComponent(studentToken)}';
+
   String unlinkedPassengerInviteEndpoint(String studentToken) =>
       '$driverUnlinkedPassengersEndpoint/${Uri.encodeComponent(studentToken)}/invite';
 

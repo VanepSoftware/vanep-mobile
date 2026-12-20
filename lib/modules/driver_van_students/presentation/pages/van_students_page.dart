@@ -22,6 +22,7 @@ class VanStudentsPage extends StatelessWidget {
     required this.vanCaption,
     required this.sharer,
     required this.onAddStudent,
+    required this.onOpenStudent,
     this.clock = DateTime.now,
     super.key,
   });
@@ -29,6 +30,7 @@ class VanStudentsPage extends StatelessWidget {
   final String vanCaption;
   final TextSharer sharer;
   final Future<String?> Function() onAddStudent;
+  final ValueChanged<DriverStudent> onOpenStudent;
   final DateTime Function() clock;
 
   String shareTextOf(AppLocalizations l10n, VanStudentsShareRequest request) {
@@ -118,6 +120,7 @@ class VanStudentsPage extends StatelessWidget {
             body: VanStudentsBody(
               clock: clock,
               onConfirmFamily: (student) => confirmFamily(context, student),
+              onOpenStudent: onOpenStudent,
             ),
           );
         },
@@ -156,11 +159,13 @@ class VanStudentsBody extends StatelessWidget {
   const VanStudentsBody({
     required this.clock,
     required this.onConfirmFamily,
+    required this.onOpenStudent,
     super.key,
   });
 
   final DateTime Function() clock;
   final ValueChanged<DriverStudent> onConfirmFamily;
+  final ValueChanged<DriverStudent> onOpenStudent;
 
   @override
   Widget build(BuildContext context) {
@@ -185,6 +190,7 @@ class VanStudentsBody extends StatelessWidget {
               state: state,
               now: clock(),
               onConfirmFamily: onConfirmFamily,
+              onOpenStudent: onOpenStudent,
             ),
           ),
         };
@@ -198,12 +204,14 @@ class VanStudentsContent extends StatelessWidget {
     required this.state,
     required this.now,
     required this.onConfirmFamily,
+    required this.onOpenStudent,
     super.key,
   });
 
   final VanStudentsState state;
   final DateTime now;
   final ValueChanged<DriverStudent> onConfirmFamily;
+  final ValueChanged<DriverStudent> onOpenStudent;
 
   @override
   Widget build(BuildContext context) {
@@ -257,21 +265,16 @@ class VanStudentsContent extends StatelessWidget {
                 : l10n.vanStudentsEmptyFiltered,
           )
         else
-          VanStudentsListCard(
+          VanStudentsSections(
             students: visible,
             now: now,
             isBusy: state.isBusy,
             actions: VanStudentActions(
               onInvite: cubit.inviteFamily,
               onConfirmFamily: onConfirmFamily,
+              onOpenStudent: onOpenStudent,
             ),
           ),
-        const SizedBox(height: 16),
-        Text(
-          l10n.vanStudentsListFooter,
-          textAlign: TextAlign.center,
-          style: context.typography.cardSubtitle.copyWith(fontSize: 12),
-        ),
       ],
     );
   }

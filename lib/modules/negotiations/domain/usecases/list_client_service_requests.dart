@@ -14,11 +14,13 @@ class ListClientServiceRequests {
   call({
     required Set<ServiceRequestStatus> statuses,
     String? conversationToken,
+    bool? awaitingSignature,
     int page = 0,
   }) {
     return repository.listMyServiceRequests(
       statuses: statuses,
       conversationToken: conversationToken,
+      awaitingSignature: awaitingSignature,
       page: page,
     );
   }

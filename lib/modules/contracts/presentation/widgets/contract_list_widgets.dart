@@ -53,10 +53,12 @@ VanepMenuItem contractListMenuItem(
             mainAxisSize: MainAxisSize.min,
             children: [
               VanepStatusText(
-                text: contractListBadgeLabel(
-                  AppLocalizations.of(context)!,
-                  badge,
-                ),
+                text:
+                    row.badgeText ??
+                    contractListBadgeLabel(
+                      AppLocalizations.of(context)!,
+                      badge,
+                    ),
                 color: contractListBadgeColor(context, badge),
               ),
               Icon(Icons.chevron_right, color: context.palette.textMuted),
@@ -70,6 +72,7 @@ String contractListBadgeLabel(AppLocalizations l10n, ContractListBadge badge) {
   return switch (badge) {
     ContractListBadge.sign => l10n.contractListSign,
     ContractListBadge.waiting => l10n.contractListWaiting,
+    ContractListBadge.upcoming ||
     ContractListBadge.active => l10n.contractListActive,
     ContractListBadge.suspended => l10n.contractListSuspended,
   };
@@ -80,6 +83,7 @@ Color contractListBadgeColor(BuildContext context, ContractListBadge badge) {
   return switch (badge) {
     ContractListBadge.sign => palette.warning,
     ContractListBadge.active => palette.success,
+    ContractListBadge.upcoming => palette.textSecondary,
     ContractListBadge.waiting ||
     ContractListBadge.suspended => palette.textSecondary,
   };

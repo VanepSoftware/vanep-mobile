@@ -12,6 +12,7 @@ class ContractsOverviewState extends Equatable {
     this.counts = const ContractListCounts(pending: 0, active: 0, closed: 0),
     this.pending = const [],
     this.active = const [],
+    this.hasEveryActive = true,
     this.actionFailure,
   });
 
@@ -21,10 +22,22 @@ class ContractsOverviewState extends Equatable {
 
   final List<ContractListItem> pending;
 
+  // The first page of the contracts in progress, which the driver splits
+  // into "Início em breve" and "Em vigor".
   final List<ContractListItem> active;
+
+  // Whether that page holds the whole group, so each part can be counted.
+  final bool hasEveryActive;
 
   final ContractFailure? actionFailure;
 
   @override
-  List<Object?> get props => [status, counts, pending, active, actionFailure];
+  List<Object?> get props => [
+    status,
+    counts,
+    pending,
+    active,
+    hasEveryActive,
+    actionFailure,
+  ];
 }

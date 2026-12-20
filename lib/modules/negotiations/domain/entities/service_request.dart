@@ -2,6 +2,7 @@ import 'package:vanep_mobile/core/domain/postal_address.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_summary.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 
 abstract class ServiceRequest {
@@ -18,6 +19,8 @@ abstract class ServiceRequest {
   String? get notes;
 
   String? get declineReason;
+
+  ServiceRequestWithdrawalReason? get withdrawalReason;
 
   DateTime get expiresAt;
 

@@ -852,4 +852,85 @@ void main() {
     expect(view.lines.last.detail, isNull);
     expect(view.lines.where((line) => line.detail != null), hasLength(2));
   });
+
+  group('contracted elsewhere (R8, M4)', () {
+    test('client sees contracted elsewhere reason, step and Ver contratos', () {
+      final view = viewOf(
+        cancelled(ContractCancelReason.contractedElsewhere),
+        client,
+      );
+
+      expect(view.cancelledCase, ContractCancelledCase.contractedElsewhere);
+      expect(
+        view.reason,
+        const ContractCancelledReasonView(
+          mark: ContractCancelledReasonMark.otherContract,
+          title: 'Contrato firmado com outro motorista',
+          reason:
+              'Pedro já tem contrato assinado para os mesmos dias e trechos.',
+          validity: 'Este contrato não vale para nenhuma das partes.',
+        ),
+      );
+      expect(
+        view.lines.last,
+        const ContractTimelineLineView(
+          label: 'Cancelado: contrato firmado com outro motorista',
+          state: ContractTimelineStepState.failed,
+          isEmphasized: true,
+        ),
+      );
+      expect(view.nextStep, isNull);
+      expect(view.actions, const [ContractCancelledAction.seeContracts]);
+    });
+
+    test(
+      'client pluralizes the contracted elsewhere reason for two students',
+      () {
+        final view = viewOf(
+          cancelled(
+            ContractCancelReason.contractedElsewhere,
+            items: const [pedro, ana],
+          ),
+          client,
+        );
+
+        expect(
+          view.reason.reason,
+          'Pedro e Ana já têm contrato assinado para os mesmos dias e trechos.',
+        );
+      },
+    );
+
+    test('driver sees family hired another driver, free seat and actions', () {
+      final view = viewOf(
+        cancelled(ContractCancelReason.contractedElsewhere),
+        driver,
+      );
+
+      expect(view.cancelledCase, ContractCancelledCase.contractedElsewhere);
+      expect(
+        view.reason,
+        const ContractCancelledReasonView(
+          mark: ContractCancelledReasonMark.otherContract,
+          title: 'A família contratou outro motorista',
+          reason: 'Maria Oliveira assinou com outro motorista.',
+          validity: 'Este contrato não vale para nenhuma das partes.',
+        ),
+      );
+      expect(
+        view.lines.last,
+        const ContractTimelineLineView(
+          label: 'Cancelado: a família contratou outro motorista',
+          state: ContractTimelineStepState.failed,
+          isEmphasized: true,
+        ),
+      );
+      expect(view.nextStep, 'A vaga na van continua livre.');
+      expect(view.nextStepMark, ContractCancelledNextMark.seat);
+      expect(view.actions, const [
+        ContractCancelledAction.seeNegotiations,
+        ContractCancelledAction.talkToVanep,
+      ]);
+    });
+  });
 }
