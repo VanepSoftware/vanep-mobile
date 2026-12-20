@@ -1273,19 +1273,9 @@
   "clientProposalsFilterSheetTitle": "See proposals of",
   "clientProposalsTabOpen": "Open",
   "clientProposalsTabClosed": "Closed",
-  "clientProposalsOpenRequests": "{count} of {limit} open requests",
-  "@clientProposalsOpenRequests": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "limit": {
-        "type": "int"
-      }
-    }
-  },
   "clientProposalsPendingTitle": "Pending",
   "clientProposalsAwaitingTitle": "Awaiting reply",
+  "clientProposalsAwaitingSignatureTitle": "Awaiting signature",
   "clientProposalsForChild": "For {name}",
   "@clientProposalsForChild": {
     "placeholders": {
@@ -1751,7 +1741,9 @@
   "negotiationClientTurnRequestSent": "Request sent",
   "negotiationClientTurnProposalReceived": "Proposal received",
   "negotiationClientTurnAdjustmentRequested": "Adjustment requested",
+  "negotiationClientTurnAwaitingSignature": "Awaiting signature",
   "negotiationClientTurnAccepted": "Hired",
+  "negotiationClientTurnContractCancelled": "Cancelled",
   "negotiationClientTurnDeclinedByDriver": "Declined by the driver",
   "negotiationClientTurnClosedByClient": "Cancelled",
   "negotiationClientTurnContractedElsewhere": "Closed",
@@ -2575,6 +2567,7 @@
   "vanStudentsEmptyFiltered": "No students match these filters.",
   "vanStudentsAdd": "Add student",
   "vanStudentsLoadError": "Could not load the students.",
+  "vanStudentDetailLoadError": "Could not load the student.",
   "vanStudentsInviteShareText": "Hi! I'm {studentName}'s van driver. Get Vanep to receive the ride notices: {url}",
   "@vanStudentsInviteShareText": {
     "placeholders": {
@@ -4969,5 +4962,15 @@
   "driverClosedOutcome": "Closed",
   "driverCancelledOutcome": "Cancelled",
   "driverSeeNegotiations": "See negotiations",
-  "proposalClosedStatus": "Closed"
+  "proposalClosedStatus": "Closed",
+  "contractCancelledReasonContractedElsewhereClient": "Contract signed with another driver",
+  "contractCancelledDetailContractedElsewhereClient": "{count, plural, =1{{students} already has a signed contract for the same days and legs.} other{{students} already have a signed contract for the same days and legs.}}",
+  "@contractCancelledDetailContractedElsewhereClient": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}}},
+  "contractCancelledReasonContractedElsewhereDriver": "The family hired another driver",
+  "contractCancelledDetailContractedElsewhereDriver": "{client} signed with another driver.",
+  "@contractCancelledDetailContractedElsewhereDriver": {"placeholders": {"client": {"type": "String"}}},
+  "contractCancelledStepContractedElsewhereClient": "Cancelled: contract signed with another driver",
+  "contractCancelledStepContractedElsewhereDriver": "Cancelled: the family hired another driver",
+  "contractCancelledNextDriverContractedElsewhere": "The seat in the van is still free.",
+  "contractCancelledSeeContracts": "See contracts"
 }

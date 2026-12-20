@@ -5,6 +5,7 @@ enum ContractCancelReason {
   driverRefused('DRIVER_REFUSED'),
   signatureExpired('SIGNATURE_EXPIRED'),
   slotTaken('SLOT_TAKEN'),
+  contractedElsewhere('CONTRACTED_ELSEWHERE'),
   adminCancelled('ADMIN_CANCELLED');
 
   const ContractCancelReason(this.apiName);

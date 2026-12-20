@@ -151,6 +151,7 @@ void main() {
       when(
         () => listServiceRequests(
           statuses: closedServiceRequestStatuses,
+          awaitingSignature: false,
           page: 1,
         ),
       ).thenAnswer(
@@ -165,6 +166,7 @@ void main() {
       when(
         () => listServiceRequests(
           statuses: closedServiceRequestStatuses,
+          awaitingSignature: false,
           page: 2,
         ),
       ).thenAnswer(
@@ -211,6 +213,7 @@ void main() {
       setUp: () => when(
         () => listServiceRequests(
           statuses: closedServiceRequestStatuses,
+          awaitingSignature: false,
           page: 1,
         ),
       ).thenAnswer((_) async => const Err(NegotiationNetworkFailure())),
@@ -222,6 +225,7 @@ void main() {
         verify(
           () => listServiceRequests(
             statuses: closedServiceRequestStatuses,
+            awaitingSignature: false,
             page: 1,
           ),
         ).called(1);
@@ -236,6 +240,7 @@ void main() {
           when(
             () => listServiceRequests(
               statuses: closedServiceRequestStatuses,
+              awaitingSignature: false,
               page: 1,
             ),
           ).thenAnswer(
@@ -281,6 +286,7 @@ void main() {
       setUp: () => when(
         () => listServiceRequests(
           statuses: closedServiceRequestStatuses,
+          awaitingSignature: false,
           page: 1,
         ),
       ).thenAnswer((_) async => const Err(NegotiationNetworkFailure())),
@@ -306,6 +312,7 @@ void main() {
         when(
           () => listServiceRequests(
             statuses: closedServiceRequestStatuses,
+            awaitingSignature: false,
             page: 1,
           ),
         ).thenAnswer((_) => page.future);
@@ -340,6 +347,7 @@ void main() {
           when(
             () => listServiceRequests(
               statuses: closedServiceRequestStatuses,
+              awaitingSignature: false,
               page: 1,
             ),
           ).thenAnswer(

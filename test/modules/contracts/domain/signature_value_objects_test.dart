@@ -71,6 +71,7 @@ void main() {
         'DRIVER_REFUSED',
         'SIGNATURE_EXPIRED',
         'SLOT_TAKEN',
+        'CONTRACTED_ELSEWHERE',
         'ADMIN_CANCELLED',
       ].map(ContractCancelReason.fromApi),
       ContractCancelReason.values,

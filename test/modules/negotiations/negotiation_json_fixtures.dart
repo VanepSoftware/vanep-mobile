@@ -15,6 +15,7 @@ Map<String, Object?> proposalSummaryJson({
   bool hasPendingAdjustment = false,
   bool awaitingCredentials = false,
   List<Map<String, Object?>>? pendingCredentials,
+  Map<String, Object?>? contract,
 }) {
   return {
     'token': 'proposal-v2',
@@ -29,6 +30,7 @@ Map<String, Object?> proposalSummaryJson({
     'hasPendingAdjustment': hasPendingAdjustment,
     'awaitingCredentials': awaitingCredentials,
     'pendingCredentials': pendingCredentials,
+    'contract': contract,
   };
 }
 

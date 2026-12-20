@@ -47,10 +47,10 @@
 - [x] 4.6 Teste manual no aparelho e abrir PR
 
 ## Phase 5 (branch name: [VAN-33/5-competing-contract-cancelled])
-- [ ] 5.1 Domínio: `ContractCancelReason.contractedElsewhere`, com testes
-- [ ] 5.2 Visão do contrato cancelado (R8, M4), com testes:
+- [x] 5.1 Domínio: `ContractCancelReason.contractedElsewhere`, com testes
+- [x] 5.2 Visão do contrato cancelado (R8, M4), com testes:
   - motivo, etapa da assinatura e aviso por parte;
   - "Ver contratos" (responsável) e "Ver negociações" (motorista)
-- [ ] 5.2a Proposta aceita pela situação do contrato: "Aguardando assinatura" nas abertas, abrindo o contrato; "Contratado", "Encerrado" ou "Cancelado" nas encerradas, com testes
-- [ ] 5.3 Rodar `make lint` e `make test`
-- [ ] 5.4 Teste manual no aparelho e abrir PR
+- [x] 5.2a Proposta aceita pela situação do contrato: "Aguardando assinatura" nas abertas, abrindo o contrato; "Contratado", "Encerrado" ou "Cancelado" nas encerradas, com testes
+- [x] 5.3 Rodar `make lint` e `make test`
+- [x] 5.4 Teste manual no aparelho e abrir PR

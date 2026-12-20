@@ -62,6 +62,7 @@ void main() {
 
       final item = contract.items.first;
       expect(contract.items, hasLength(2));
+      expect(item.token, '752d8c74324542ee8e760e968');
       expect(item.dependentToken, '83b7943131fb4404bb5063b62');
       expect(item.dependentName, 'Pedro Dias');
       expect(item.schoolName, 'Escola Municipal Seed');

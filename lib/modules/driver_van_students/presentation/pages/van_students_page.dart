@@ -3,14 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
-import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/share/text_sharer.dart';
 import 'package:vanep_mobile/core/ui/vanep_empty_message.dart';
 import 'package:vanep_mobile/core/ui/vanep_confirm_dialog.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
-import 'package:vanep_mobile/core/ui/vanep_student_detail.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
@@ -24,6 +22,7 @@ class VanStudentsPage extends StatelessWidget {
     required this.vanCaption,
     required this.sharer,
     required this.onAddStudent,
+    required this.onOpenStudent,
     this.clock = DateTime.now,
     super.key,
   });
@@ -31,6 +30,7 @@ class VanStudentsPage extends StatelessWidget {
   final String vanCaption;
   final TextSharer sharer;
   final Future<String?> Function() onAddStudent;
+  final ValueChanged<DriverStudent> onOpenStudent;
   final DateTime Function() clock;
 
   String shareTextOf(AppLocalizations l10n, VanStudentsShareRequest request) {
@@ -120,21 +120,11 @@ class VanStudentsPage extends StatelessWidget {
             body: VanStudentsBody(
               clock: clock,
               onConfirmFamily: (student) => confirmFamily(context, student),
-              onOpenStudent: (student) => openStudent(context, student),
+              onOpenStudent: onOpenStudent,
             ),
           );
         },
       ),
-    );
-  }
-
-  Future<void> openStudent(BuildContext context, DriverStudent student) {
-    final l10n = AppLocalizations.of(context)!;
-    return openStudentDetail(
-      context,
-      title: firstNameOf(student.name),
-      caption: vanCaption,
-      content: vanStudentDetailContent(l10n, student),
     );
   }
 

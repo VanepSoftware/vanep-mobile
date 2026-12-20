@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
@@ -86,6 +88,45 @@ void main() {
         held.pendingCredentials!.map((credential) => credential.inReview),
         [true, false],
       );
+    });
+
+    test('reads the contract an accepted proposal generated', () {
+      final summary = ClientServiceRequestDto.fromJson(
+        clientServiceRequestJson(
+          status: 'CONVERTED',
+          currentProposal: proposalSummaryJson(
+            contract: {
+              'token': 'contract-1',
+              'status': 'CANCELLED',
+              'cancelReason': 'CONTRACTED_ELSEWHERE',
+            },
+          ),
+        ),
+      ).currentProposal!;
+      final sent = ClientServiceRequestDto.fromJson(
+        clientServiceRequestJson(currentProposal: proposalSummaryJson()),
+      ).currentProposal!;
+
+      expect(summary.contract!.token, 'contract-1');
+      expect(summary.contract!.status, ContractStatus.cancelled);
+      expect(
+        summary.contract!.cancelReason,
+        ContractCancelReason.contractedElsewhere,
+      );
+      expect(sent.contract, isNull);
+    });
+
+    test('a contract status this build does not know reads as no contract', () {
+      final summary = ClientServiceRequestDto.fromJson(
+        clientServiceRequestJson(
+          status: 'CONVERTED',
+          currentProposal: proposalSummaryJson(
+            contract: {'token': 'contract-1', 'status': 'ARCHIVED'},
+          ),
+        ),
+      ).currentProposal!;
+
+      expect(summary.contract, isNull);
     });
 
     test('a request without a proposal or a rating reads them as absent', () {

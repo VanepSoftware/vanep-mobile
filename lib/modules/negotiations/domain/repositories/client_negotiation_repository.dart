@@ -17,6 +17,7 @@ abstract class ClientNegotiationRepository {
   listMyServiceRequests({
     required Set<ServiceRequestStatus> statuses,
     String? conversationToken,
+    bool? awaitingSignature,
     int page = 0,
   });
 
