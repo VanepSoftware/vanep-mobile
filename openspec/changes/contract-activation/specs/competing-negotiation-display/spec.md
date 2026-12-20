@@ -12,12 +12,33 @@ Na lista de propostas encerradas e no detalhe, a solicitação do responsável S
 |---|---|---|
 | `WITHDRAWN` com `withdrawalReason` `CONTRACTED_ELSEWHERE` | "Encerrado" | "Pedido encerrado" com "Contrato firmado com outro motorista" |
 | Retirada pela família | "Cancelado" | "Pedido cancelado" com "Pedido cancelado pela família" |
-| Aceita | "Contratado" | — |
+| Aceita, com o contrato cancelado porque outro foi assinado | "Encerrado" | — |
+| Aceita, com o contrato cancelado por outro motivo | "Cancelado" | — |
+| Aceita, com o contrato em qualquer outra situação | "Contratado" | — |
 
 #### Scenario: Lista de encerradas depois da assinatura (R7)
 
 - **WHEN** o responsável assinou com João Pedro Lima, a solicitação a Carlos Souza foi retirada e a família cancelou a de Marcos Teixeira
 - **THEN** a lista de encerradas mostra João Pedro Lima "Contratado", Carlos Souza "Encerrado" e Marcos Teixeira "Cancelado"
+
+#### Scenario: Duas propostas aceitas e uma assinada
+
+- **WHEN** o responsável aceitou as propostas de João Pedro Lima e de Rita Alves para Pedro e assinou o contrato com João Pedro Lima
+- **THEN** a lista de encerradas mostra João Pedro Lima "Contratado" e Rita Alves "Encerrado"
+
+### Requirement: Proposta aceita aguardando assinatura fica nas abertas
+
+A solicitação aceita cujo contrato aguarda as assinaturas:
+
+- SHALL aparecer na aba "Abertas", na seção "Aguardando assinatura", acima de "Pendentes", e não nas "Encerradas";
+- SHALL abrir o contrato ao ser tocada;
+- SHALL contar no número da aba "Abertas";
+- SHALL NOT contar no limite de solicitações abertas.
+
+#### Scenario: Duas propostas aceitas antes da assinatura
+
+- **WHEN** o responsável aceitou as propostas de João Pedro Lima e de Rita Alves para Pedro e nenhum contrato foi assinado
+- **THEN** "Abertas" mostra os dois em "Aguardando assinatura", "Encerradas" não mostra nenhum, e tocar em Rita Alves abre o contrato dela
 
 #### Scenario: Detalhe da solicitação retirada (R9)
 
