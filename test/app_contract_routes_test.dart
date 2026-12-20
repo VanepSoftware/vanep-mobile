@@ -33,7 +33,10 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_docum
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/client_contracts_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_pdf_page.dart';
@@ -1077,6 +1080,25 @@ void main() {
 
       expect(find.byType(QuoteRequestPage), findsOneWidget);
       expect(drivers, ['driver-1']);
+    });
+
+    testWidgets('"Ver contratos" opens the client contracts list', (
+      tester,
+    ) async {
+      final overview = MockContractsOverviewCubit();
+      whenListen(
+        overview,
+        const Stream<ContractsOverviewState>.empty(),
+        initialState: const ContractsOverviewState(
+          status: ContractsOverviewStatus.ready,
+        ),
+      );
+      when(overview.load).thenAnswer((_) async {});
+      getIt.registerFactory<ContractsOverviewCubit>(() => overview);
+
+      await act(tester, ContractCancelledAction.seeContracts);
+
+      expect(find.byType(ClientContractsPage), findsOneWidget);
     });
 
     testWidgets('"Ver minhas vans" goes where a contract push goes', (

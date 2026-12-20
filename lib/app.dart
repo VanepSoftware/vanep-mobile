@@ -868,6 +868,8 @@ void openContractCancelledAction(
       context.read<PushNavigationCubit>().openTarget(
         const ContractPushTarget(),
       );
+    case ContractCancelledAction.seeContracts:
+      openClientContracts(context);
     case ContractCancelledAction.talkToVanep:
       openVanepSupport(
         context,

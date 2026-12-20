@@ -2475,5 +2475,13 @@
   "driverClosedOutcome": "Encerrado",
   "driverCancelledOutcome": "Cancelado",
   "driverSeeNegotiations": "Ver negociações",
-  "proposalClosedStatus": "Encerrada"
+  "proposalClosedStatus": "Encerrada",
+  "contractCancelledReasonContractedElsewhereClient": "Contrato firmado com outro motorista",
+  "contractCancelledDetailContractedElsewhereClient": "{count, plural, =1{{students} já tem contrato assinado para os mesmos dias e trechos.} other{{students} já têm contrato assinado para os mesmos dias e trechos.}}",
+  "contractCancelledReasonContractedElsewhereDriver": "A família contratou outro motorista",
+  "contractCancelledDetailContractedElsewhereDriver": "{client} assinou com outro motorista.",
+  "contractCancelledStepContractedElsewhereClient": "Cancelado: contrato firmado com outro motorista",
+  "contractCancelledStepContractedElsewhereDriver": "Cancelado: a família contratou outro motorista",
+  "contractCancelledNextDriverContractedElsewhere": "A vaga na van continua livre.",
+  "contractCancelledSeeContracts": "Ver contratos"
 }
