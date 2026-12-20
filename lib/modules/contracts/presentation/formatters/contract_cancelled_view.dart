@@ -23,14 +23,22 @@ enum ContractCancelledCase {
   yourDeadline,
   otherDeadline,
   slotTaken,
+  contractedElsewhere,
   byVanep,
   unknown,
 }
 
 // What stands beside the title of the reason card: the avatar of whoever
-// refused, you included, an icon for a deadline, a seat or an unknown reason,
-// or the Vanep mark.
-enum ContractCancelledReasonMark { person, deadline, seat, vanep, unknown }
+// refused, you included, an icon for a deadline, a seat, another contract or
+// an unknown reason, or the Vanep mark.
+enum ContractCancelledReasonMark {
+  person,
+  deadline,
+  seat,
+  otherContract,
+  vanep,
+  unknown,
+}
 
 enum ContractCancelledNextMark { search, info, quote, vans, seat, support }
 
@@ -39,6 +47,7 @@ enum ContractCancelledAction {
   searchDrivers,
   requestQuote,
   seeVans,
+  seeContracts,
   seeNegotiations,
   talkToVanep,
 }
@@ -106,7 +115,7 @@ class ContractCancelledView extends Equatable {
 
   final List<ContractDetailRow> summaryRows;
 
-  final String nextStep;
+  final String? nextStep;
 
   final ContractCancelledNextMark nextStepMark;
 
@@ -151,6 +160,8 @@ ContractCancelledCase contractCancelledCaseOf(
     ContractCancelReason.signatureExpired =>
       ContractCancelledCase.otherDeadline,
     ContractCancelReason.slotTaken => ContractCancelledCase.slotTaken,
+    ContractCancelReason.contractedElsewhere =>
+      ContractCancelledCase.contractedElsewhere,
     ContractCancelReason.adminCancelled => ContractCancelledCase.byVanep,
     null => ContractCancelledCase.unknown,
   };
@@ -251,6 +262,25 @@ ContractCancelledReasonView cancelledReasonOf(
       reason: l10n.contractCancelledSlotTaken(count, students),
       validity: validity,
     ),
+    ContractCancelledCase.contractedElsewhere =>
+      viewer == ContractViewer.client
+          ? ContractCancelledReasonView(
+              mark: ContractCancelledReasonMark.otherContract,
+              title: l10n.contractCancelledReasonContractedElsewhereClient,
+              reason: l10n.contractCancelledDetailContractedElsewhereClient(
+                count,
+                students,
+              ),
+              validity: validity,
+            )
+          : ContractCancelledReasonView(
+              mark: ContractCancelledReasonMark.otherContract,
+              title: l10n.contractCancelledReasonContractedElsewhereDriver,
+              reason: l10n.contractCancelledDetailContractedElsewhereDriver(
+                contract.clientName,
+              ),
+              validity: validity,
+            ),
     ContractCancelledCase.byVanep => ContractCancelledReasonView(
       mark: ContractCancelledReasonMark.vanep,
       title: l10n.contractCancelledReasonByVanep,
@@ -272,6 +302,10 @@ List<ContractTimelineLineView> cancelledLinesOf(
 }) {
   final finalLine = switch (signature.cancelReason) {
     ContractCancelReason.slotTaken => l10n.contractCancelledStepSlotTaken,
+    ContractCancelReason.contractedElsewhere =>
+      viewer == ContractViewer.client
+          ? l10n.contractCancelledStepContractedElsewhereClient
+          : l10n.contractCancelledStepContractedElsewhereDriver,
     ContractCancelReason.adminCancelled => l10n.contractCancelledStepByVanep,
     _ => null,
   };
@@ -343,7 +377,7 @@ ContractTimelineLineView cancelledPartyLineOf(
   );
 }
 
-String cancelledNextStepOf(
+String? cancelledNextStepOf(
   AppLocalizations l10n, {
   required ContractCancelledCase cancelledCase,
   required Contract contract,
@@ -366,6 +400,7 @@ String cancelledNextStepOf(
         l10n.contractCancelledNextClientOtherDeadline(count, students, driver),
       ContractCancelledCase.slotTaken =>
         l10n.contractCancelledNextClientSlotTaken(students),
+      ContractCancelledCase.contractedElsewhere => null,
       ContractCancelledCase.byVanep ||
       ContractCancelledCase.unknown => l10n.contractCancelledNextClientVanep,
     };
@@ -384,6 +419,8 @@ String cancelledNextStepOf(
       l10n.contractCancelledNextDriverOtherDeadline(count, students, client),
     ContractCancelledCase.slotTaken =>
       l10n.contractCancelledNextDriverSlotTaken(students),
+    ContractCancelledCase.contractedElsewhere =>
+      l10n.contractCancelledNextDriverContractedElsewhere,
     ContractCancelledCase.byVanep || ContractCancelledCase.unknown =>
       l10n.contractCancelledNextDriverVanep(count, students),
   };
@@ -407,6 +444,10 @@ ContractCancelledNextMark cancelledNextStepMarkOf(
     ContractCancelledCase.slotTaken =>
       isClient
           ? ContractCancelledNextMark.vans
+          : ContractCancelledNextMark.seat,
+    ContractCancelledCase.contractedElsewhere =>
+      isClient
+          ? ContractCancelledNextMark.info
           : ContractCancelledNextMark.seat,
     ContractCancelledCase.byVanep ||
     ContractCancelledCase.unknown => ContractCancelledNextMark.support,
@@ -436,6 +477,9 @@ List<ContractCancelledAction> cancelledActionsOf(
     ContractCancelledCase.slotTaken => const [
       ContractCancelledAction.seeVans,
       ContractCancelledAction.talkToVanep,
+    ],
+    ContractCancelledCase.contractedElsewhere => const [
+      ContractCancelledAction.seeContracts,
     ],
     ContractCancelledCase.otherRefused ||
     ContractCancelledCase.byVanep ||

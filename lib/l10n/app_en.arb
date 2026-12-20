@@ -4969,5 +4969,15 @@
   "driverClosedOutcome": "Closed",
   "driverCancelledOutcome": "Cancelled",
   "driverSeeNegotiations": "See negotiations",
-  "proposalClosedStatus": "Closed"
+  "proposalClosedStatus": "Closed",
+  "contractCancelledReasonContractedElsewhereClient": "Contract signed with another driver",
+  "contractCancelledDetailContractedElsewhereClient": "{count, plural, =1{{students} already has a signed contract for the same days and legs.} other{{students} already have a signed contract for the same days and legs.}}",
+  "@contractCancelledDetailContractedElsewhereClient": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}}},
+  "contractCancelledReasonContractedElsewhereDriver": "The family hired another driver",
+  "contractCancelledDetailContractedElsewhereDriver": "{client} signed with another driver.",
+  "@contractCancelledDetailContractedElsewhereDriver": {"placeholders": {"client": {"type": "String"}}},
+  "contractCancelledStepContractedElsewhereClient": "Cancelled: contract signed with another driver",
+  "contractCancelledStepContractedElsewhereDriver": "Cancelled: the family hired another driver",
+  "contractCancelledNextDriverContractedElsewhere": "The seat in the van is still free.",
+  "contractCancelledSeeContracts": "See contracts"
 }
