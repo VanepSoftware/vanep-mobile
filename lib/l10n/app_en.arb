@@ -2574,6 +2574,7 @@
   "vanStudentsEmptyFiltered": "No students match these filters.",
   "vanStudentsAdd": "Add student",
   "vanStudentsLoadError": "Could not load the students.",
+  "vanStudentDetailLoadError": "Could not load the student.",
   "vanStudentsInviteShareText": "Hi! I'm {studentName}'s van driver. Get Vanep to receive the ride notices: {url}",
   "@vanStudentsInviteShareText": {
     "placeholders": {
