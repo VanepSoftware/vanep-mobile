@@ -27,11 +27,16 @@ List<ClientServiceRequest> requestsForChild(
 class ProposalsFeed extends Equatable {
   const ProposalsFeed({
     this.open = const [],
+    this.awaitingSignature = const [],
     this.closed = const [],
     this.closedCount = 0,
   });
 
+  // Requests waiting for the client or a driver; only these count towards
+  // the open requests limit.
   final List<ClientServiceRequest> open;
+
+  final List<ClientServiceRequest> awaitingSignature;
 
   final List<ClientServiceRequest> closed;
 
@@ -46,18 +51,21 @@ class ProposalsFeed extends Equatable {
 
   int get openCount => open.length;
 
+  int get openTabCount => open.length + awaitingSignature.length;
+
   ProposalsFeed forChild(String? childToken) {
     if (childToken == null) return this;
     final closedOfChild = requestsForChild(closed, childToken);
     return ProposalsFeed(
       open: requestsForChild(open, childToken),
+      awaitingSignature: requestsForChild(awaitingSignature, childToken),
       closed: closedOfChild,
       closedCount: closedOfChild.length,
     );
   }
 
   @override
-  List<Object?> get props => [open, closed, closedCount];
+  List<Object?> get props => [open, awaitingSignature, closed, closedCount];
 }
 
 class ClientProposals extends Equatable {
@@ -83,9 +91,6 @@ class ClientProposals extends Equatable {
 
   int get openRequestsCount => feed.openCount;
 
-  bool get hasReachedOpenRequestsLimit =>
-      reachesOpenRequestsLimit(openRequestsCount);
-
   ProposalsFeed feedFor(String? childToken) => feed.forChild(childToken);
 
   Dependent? childWithToken(String? childToken) {
@@ -105,6 +110,7 @@ class ClientProposals extends Equatable {
       children: children,
       feed: ProposalsFeed(
         open: feed.open,
+        awaitingSignature: feed.awaitingSignature,
         closed: [
           ...feed.closed,
           for (final request in nextPage.items)
@@ -126,6 +132,7 @@ class ClientProposals extends Equatable {
           for (final request in feed.open)
             if (request.token != closedRequest.token) request,
         ],
+        awaitingSignature: feed.awaitingSignature,
         closed: [closedRequest, ...feed.closed],
         closedCount: feed.closedCount + 1,
       ),

@@ -1,4 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_contract.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_turn.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
@@ -52,6 +56,65 @@ void main() {
 
     expect(clientTurnOf(request), ClientTurn.accepted);
     expect(driverTurnOf(request), DriverTurn.closed);
+  });
+
+  group('a converted request follows the contract it generated', () {
+    TestDriverServiceRequest convertedWith(ProposalContract contract) {
+      return TestDriverServiceRequest(
+        status: ServiceRequestStatus.converted,
+        currentProposal: TestProposalSummary(
+          status: ProposalStatus.accepted,
+          contract: contract,
+        ),
+      );
+    }
+
+    test('awaiting signatures, it is still open', () {
+      final turn = clientTurnOf(convertedWith(const TestProposalContract()));
+
+      expect(turn, ClientTurn.awaitingSignature);
+      expect(turn.isClosed, isFalse);
+    });
+
+    test('signed or in force, it is contracted', () {
+      for (final status in [
+        ContractStatus.signed,
+        ContractStatus.active,
+        ContractStatus.ended,
+      ]) {
+        expect(
+          clientTurnOf(convertedWith(TestProposalContract(status: status))),
+          ClientTurn.accepted,
+        );
+      }
+    });
+
+    test('cancelled for a contract signed elsewhere, it is closed as such', () {
+      final turn = clientTurnOf(
+        convertedWith(
+          const TestProposalContract(
+            status: ContractStatus.cancelled,
+            cancelReason: ContractCancelReason.contractedElsewhere,
+          ),
+        ),
+      );
+
+      expect(turn, ClientTurn.contractedElsewhere);
+    });
+
+    test('cancelled for any other reason, it is cancelled', () {
+      final turn = clientTurnOf(
+        convertedWith(
+          const TestProposalContract(
+            status: ContractStatus.cancelled,
+            cancelReason: ContractCancelReason.driverRefused,
+          ),
+        ),
+      );
+
+      expect(turn, ClientTurn.contractCancelled);
+      expect(turn.isClosed, isTrue);
+    });
   });
 
   test('a declined request is closed by the driver', () {

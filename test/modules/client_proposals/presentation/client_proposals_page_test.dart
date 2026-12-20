@@ -44,6 +44,7 @@ void main() {
     onSeeProposal: (request) async => calls.add('proposal ${request.token}'),
     onSeeRequest: (request) async => calls.add('request ${request.token}'),
     onChat: (request) async => calls.add('chat ${request.token}'),
+    onOpenContract: (token) async => calls.add('contract $token'),
   );
 
   Future<void> pumpPage(
@@ -108,7 +109,7 @@ void main() {
   ) async {
     await pumpPage(tester, readyWith(testClientProposals()));
 
-    expect(find.text('4 de 5 solicitações abertas'), findsOneWidget);
+    expect(find.textContaining('solicitações abertas'), findsNothing);
     expect(find.text('Pendentes'), findsOneWidget);
     expect(find.byType(PendingProposalCard), findsOneWidget);
     expect(find.text('Aguardando resposta'), findsOneWidget);
@@ -134,7 +135,6 @@ void main() {
     );
 
     expect(find.text('Pedro Souza'), findsOneWidget);
-    expect(find.text('4 de 5 solicitações abertas'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
     expect(find.text('Marta Dias'), findsNothing);
@@ -215,6 +215,33 @@ void main() {
     ]);
     verify(cubit.loadProposals).called(2);
   });
+
+  testWidgets(
+    'a contract awaiting signatures stays in the open tab and opens the contract',
+    (tester) async {
+      await pumpPage(
+        tester,
+        readyWith(
+          testClientProposals(
+            awaitingSignature: [testAwaitingSignatureForPedro],
+          ),
+        ),
+      );
+
+      expect(find.text('5'), findsOneWidget);
+      expect(find.text('Helena Prado'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Aguardando assinatura')).dy,
+        lessThan(tester.getTopLeft(find.text('Pendentes')).dy),
+      );
+
+      await tester.tap(find.text('Helena Prado'));
+      await tester.pump();
+
+      expect(calls, ['contract contract-rita']);
+      verify(cubit.loadProposals).called(1);
+    },
+  );
 
   testWidgets('a negotiation without a conversation has no chat button', (
     tester,

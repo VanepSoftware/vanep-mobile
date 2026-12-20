@@ -39,6 +39,7 @@ class ClientNegotiationRemoteDataSource {
   Future<NegotiationPage<ClientServiceRequest>> listMyServiceRequests({
     required Set<ServiceRequestStatus> statuses,
     String? conversationToken,
+    bool? awaitingSignature,
     int page = 0,
   }) async {
     final response = await dio.get<Map<String, dynamic>>(
@@ -46,6 +47,7 @@ class ClientNegotiationRemoteDataSource {
       queryParameters: listQuery(
         statuses: statuses,
         conversationToken: conversationToken,
+        awaitingSignature: awaitingSignature,
         page: page,
       ),
     );

@@ -407,6 +407,7 @@ Route<void> clientProposalsRoute(BuildContext context) {
           onSeeProposal: (request) => openProposalDetail(context, request),
           onSeeRequest: (request) => openProposalDetail(context, request),
           onChat: (request) => openClientNegotiationChat(context, request),
+          onOpenContract: (token) => openContract(context, token),
         ),
       ),
     ),

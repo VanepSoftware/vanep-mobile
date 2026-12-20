@@ -64,7 +64,9 @@ String clientTurnLabel(AppLocalizations l10n, ClientTurn turn) {
     ClientTurn.proposalReceived => l10n.negotiationClientTurnProposalReceived,
     ClientTurn.adjustmentRequested =>
       l10n.negotiationClientTurnAdjustmentRequested,
+    ClientTurn.awaitingSignature => l10n.negotiationClientTurnAwaitingSignature,
     ClientTurn.accepted => l10n.negotiationClientTurnAccepted,
+    ClientTurn.contractCancelled => l10n.negotiationClientTurnContractCancelled,
     ClientTurn.declinedByDriver => l10n.negotiationClientTurnDeclinedByDriver,
     ClientTurn.closedByClient => l10n.negotiationClientTurnClosedByClient,
     ClientTurn.contractedElsewhere =>

@@ -14,6 +14,7 @@ import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 (Color, Color) outcomeChipColors(VanepPalette palette, ClientTurn outcome) {
   return switch (outcome) {
     ClientTurn.accepted => (palette.avatarGreenSurface, palette.success),
+    ClientTurn.awaitingSignature ||
     ClientTurn.expired => (palette.warningSurface, palette.warning),
     _ => (palette.surface, palette.textSecondary),
   };

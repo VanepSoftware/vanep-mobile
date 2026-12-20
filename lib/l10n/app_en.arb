@@ -1273,19 +1273,9 @@
   "clientProposalsFilterSheetTitle": "See proposals of",
   "clientProposalsTabOpen": "Open",
   "clientProposalsTabClosed": "Closed",
-  "clientProposalsOpenRequests": "{count} of {limit} open requests",
-  "@clientProposalsOpenRequests": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "limit": {
-        "type": "int"
-      }
-    }
-  },
   "clientProposalsPendingTitle": "Pending",
   "clientProposalsAwaitingTitle": "Awaiting reply",
+  "clientProposalsAwaitingSignatureTitle": "Awaiting signature",
   "clientProposalsForChild": "For {name}",
   "@clientProposalsForChild": {
     "placeholders": {
@@ -1751,7 +1741,9 @@
   "negotiationClientTurnRequestSent": "Request sent",
   "negotiationClientTurnProposalReceived": "Proposal received",
   "negotiationClientTurnAdjustmentRequested": "Adjustment requested",
+  "negotiationClientTurnAwaitingSignature": "Awaiting signature",
   "negotiationClientTurnAccepted": "Hired",
+  "negotiationClientTurnContractCancelled": "Cancelled",
   "negotiationClientTurnDeclinedByDriver": "Declined by the driver",
   "negotiationClientTurnClosedByClient": "Cancelled",
   "negotiationClientTurnContractedElsewhere": "Closed",
