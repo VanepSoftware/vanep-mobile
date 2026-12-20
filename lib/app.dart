@@ -120,9 +120,12 @@ import 'package:vanep_mobile/modules/driver_search/presentation/pages/driver_sea
 import 'package:vanep_mobile/modules/driver_service_areas/presentation/cubit/driver_service_areas_cubit.dart';
 import 'package:vanep_mobile/modules/driver_service_areas/presentation/pages/driver_service_areas_page.dart';
 import 'package:vanep_mobile/modules/driver_van_central/presentation/cubit/van_central_cubit.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/unlinked_passenger_form_cubit.dart';
+import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_student_detail_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/pages/unlinked_passenger_form_page.dart';
+import 'package:vanep_mobile/modules/driver_van_students/presentation/pages/van_student_detail_page.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/pages/van_students_page.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/usecases/list_my_vans.dart';
@@ -1731,7 +1734,26 @@ Future<void> openDriverVanStudents(BuildContext context, DriverVan van) {
           sharer: getIt<TextSharer>(),
           onAddStudent: () =>
               openUnlinkedPassengerForm(pageContext, van.token, vanCaption),
+          onOpenStudent: (student) =>
+              openDriverVanStudentDetail(pageContext, student, vanCaption),
         ),
+      ),
+    ),
+  );
+}
+
+Future<void> openDriverVanStudentDetail(
+  BuildContext context,
+  DriverStudent student,
+  String vanCaption,
+) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/driver/vans/students/detail'),
+      builder: (_) => BlocProvider<VanStudentDetailCubit>(
+        create: (_) => getIt<VanStudentDetailCubit>(param1: student)..load(),
+        child: VanStudentDetailPage(vanCaption: vanCaption),
       ),
     ),
   );

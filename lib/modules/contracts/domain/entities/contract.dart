@@ -44,6 +44,8 @@ abstract class Contract {
 }
 
 abstract class ContractItem {
+  String get token;
+
   String get dependentToken;
 
   String get dependentName;
