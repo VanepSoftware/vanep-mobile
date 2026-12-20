@@ -237,7 +237,7 @@ void main() {
 
     expect(find.text('Nenhum aluno por aqui ainda.'), findsOneWidget);
     expect(find.text('0 de 0 com família no app'), findsNothing);
-    expect(find.text('Mandar link no grupo de pais'), findsNothing);
+    expect(find.text('Enviar link'), findsNothing);
   });
 
   testWidgets('a failed load offers a retry', (tester) async {

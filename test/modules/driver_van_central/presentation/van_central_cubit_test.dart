@@ -4,8 +4,6 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
-import 'package:vanep_mobile/modules/driver_service_areas/domain/entities/service_area.dart';
-import 'package:vanep_mobile/modules/driver_service_areas/domain/failures/service_area_failure.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_attendance.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_occupancy.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/failures/van_central_failure.dart';
@@ -71,18 +69,12 @@ void main() {
           VanCentralFailure.network,
         ),
       );
-      when(() => mocks.findMyServiceAreas()).thenAnswer(
-        (_) async => const Err<ServiceAreaFailure, List<ServiceArea>>(
-          ServiceAreaFailure.network,
-        ),
-      );
     },
     build: buildCubit,
     act: (cubit) => cubit.load(),
     verify: (cubit) {
       expect(cubit.state.status, VanCentralStatus.loaded);
       expect(cubit.state.occupancy, isNull);
-      expect(cubit.state.serviceAreas, isNull);
       expect(cubit.state.attendance, testAttendance);
     },
   );
@@ -183,14 +175,6 @@ void main() {
     );
   });
 
-  test('the team is working when an assistant is active', () {
-    expect(loadedCentral.hasWorkingAssistant, isTrue);
-    expect(
-      loadedCentral.copyWith(assistants: const []).hasWorkingAssistant,
-      isFalse,
-    );
-  });
-
   test('with several vans each one shows its own occupancy', () {
     expect(loadedCentral.selectedVanOccupancy, testOccupancy);
     expect(
@@ -271,7 +255,6 @@ const loadedCentral = VanCentralState(
   vanOccupancies: {'van-1': testOccupancy, 'van-2': testNightOccupancy},
   attendance: testAttendance,
   assistants: testAssistants,
-  serviceAreas: testServiceAreas,
 );
 
 const closedAttendance = TestDriverAttendance(acceptingStudents: false);

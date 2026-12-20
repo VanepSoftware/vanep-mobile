@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-import 'package:vanep_mobile/modules/driver_service_areas/domain/entities/service_area.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_attendance.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_occupancy.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/van_assistant.dart';
@@ -28,7 +27,6 @@ class VanCentralState extends Equatable {
     this.vanOccupancies = const {},
     this.attendance,
     this.assistants,
-    this.serviceAreas,
     this.isChangingAttendance = false,
     this.notice,
   });
@@ -40,7 +38,6 @@ class VanCentralState extends Equatable {
   final Map<String, DriverOccupancy> vanOccupancies;
   final DriverAttendance? attendance;
   final List<VanAssistant>? assistants;
-  final List<ServiceArea>? serviceAreas;
   final bool isChangingAttendance;
   final VanCentralNotice? notice;
 
@@ -57,8 +54,6 @@ class VanCentralState extends Equatable {
     return vans.first;
   }
 
-  bool get hasWorkingAssistant => (assistants ?? const []).working.isNotEmpty;
-
   VanCentralState copyWith({
     VanCentralStatus? status,
     List<DriverVan>? vans,
@@ -67,7 +62,6 @@ class VanCentralState extends Equatable {
     Map<String, DriverOccupancy>? vanOccupancies,
     DriverAttendance? attendance,
     List<VanAssistant>? assistants,
-    List<ServiceArea>? serviceAreas,
     bool? isChangingAttendance,
     VanCentralNotice? notice,
   }) {
@@ -79,7 +73,6 @@ class VanCentralState extends Equatable {
       vanOccupancies: vanOccupancies ?? this.vanOccupancies,
       attendance: attendance ?? this.attendance,
       assistants: assistants ?? this.assistants,
-      serviceAreas: serviceAreas ?? this.serviceAreas,
       isChangingAttendance: isChangingAttendance ?? false,
       notice: notice,
     );
@@ -94,7 +87,6 @@ class VanCentralState extends Equatable {
     vanOccupancies,
     attendance,
     assistants,
-    serviceAreas,
     isChangingAttendance,
     notice,
   ];

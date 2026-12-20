@@ -41,12 +41,6 @@ class VanRegisterPrompt extends StatelessWidget {
               fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.vanCentralRegisterHint,
-            textAlign: TextAlign.center,
-            style: context.typography.cardSubtitle,
-          ),
           const SizedBox(height: 18),
           VanepPrimaryButton(
             label: l10n.vanCentralRegisterAction,

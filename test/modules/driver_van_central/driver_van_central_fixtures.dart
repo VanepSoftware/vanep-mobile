@@ -1,4 +1,3 @@
-import 'package:vanep_mobile/modules/driver_service_areas/domain/entities/service_area.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_attendance.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_occupancy.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/van_assistant.dart';
@@ -125,20 +124,3 @@ const secondVan = DriverVanDto(
   capacity: 12,
   active: false,
 );
-
-const testServiceAreas = [
-  ServiceArea(
-    token: 'area-1',
-    name: 'Taguatinga',
-    cityName: 'Brasília',
-    stateUf: 'DF',
-    coversWholeCity: false,
-  ),
-  ServiceArea(
-    token: 'area-2',
-    name: 'Águas Claras',
-    cityName: 'Brasília',
-    stateUf: 'DF',
-    coversWholeCity: false,
-  ),
-];
