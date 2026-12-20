@@ -13,7 +13,7 @@
   - disponíveis primeiro, depois por nome
 - [x] 1.5 Dias e trechos (R2a): cadeado no trecho travado e linha genérica "Ida/Volta já possui contrato."; "Enviar pedido" desativado sem aluno disponível (R2c); com testes de widget
 - [x] 1.6 Rodar `make lint` e `make test`
-- [ ] 1.7 Teste manual no aparelho e abrir PR
+- [x] 1.7 Teste manual no aparelho e abrir PR
 
 ## Phase 2 (branch name: [VAN-33/2-contract-term-detail])
 - [ ] 2.1 Domínio: fase do contrato pela data (`upcoming`, `startsToday`, `inForce`, `ended`), a partir do status, do `startsOn` e de hoje, com testes
