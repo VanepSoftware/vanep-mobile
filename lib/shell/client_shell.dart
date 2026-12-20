@@ -13,7 +13,6 @@ import 'package:vanep_mobile/modules/client_home/presentation/pages/client_home_
 import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/helpers/client_van_chat_launcher.dart';
-import 'package:vanep_mobile/modules/client_vans/presentation/pages/client_van_detail_page.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/pages/client_vans_page.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation_message.dart';
@@ -133,14 +132,9 @@ class ClientShellState extends State<ClientShell> {
             ),
             ClientVansPage(
               onSearchTapped: () => widget.openDriverSearch(context),
-              onVanTapped: (van) => openClientVanDetail(
-                context,
-                van: van,
-                onChatWithDriver: () => _openChatWithDriver(van),
-                onContractTapped: (contractToken) =>
-                    widget.openContract(context, contractToken),
-              ),
               onChatTapped: _openChatWithDriver,
+              onContractTapped: (contractToken) =>
+                  widget.openContract(context, contractToken),
             ),
             ConversationsInboxTab(
               viewerSide: ConversationParticipant.client,

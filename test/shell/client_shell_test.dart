@@ -305,53 +305,47 @@ void main() {
     expect(opened, isTrue);
   });
 
-  testWidgets(
-    'tapping van card on Vans tab opens detail page and allows chatting with driver',
-    (tester) async {
-      conversationsCubit = readyConversationsCubit([
-        const TestConversation(
-          token: 'conv-driver-test-01',
-          driverToken: 'driver-test-01',
-          driverName: 'Carlos Alberto Silva',
-        ),
-      ]);
-      whenListen(
-        clientVansCubit,
-        const Stream<ClientVansState>.empty(),
-        initialState: ClientVansState(
-          status: ClientVansStatus.loaded,
-          vans: [testClientVan],
-        ),
-      );
+  testWidgets('the Vans tab shows the van and allows chatting with driver', (
+    tester,
+  ) async {
+    conversationsCubit = readyConversationsCubit([
+      const TestConversation(
+        token: 'conv-driver-test-01',
+        driverToken: 'driver-test-01',
+        driverName: 'Carlos Alberto Silva',
+      ),
+    ]);
+    whenListen(
+      clientVansCubit,
+      const Stream<ClientVansState>.empty(),
+      initialState: ClientVansState(
+        status: ClientVansStatus.loaded,
+        vans: [testClientVan],
+      ),
+    );
 
-      final opened = <Conversation>[];
-      await tester.pumpWidget(
-        harness(
-          openConversationChat: (_, conversation) async =>
-              opened.add(conversation),
-        ),
-      );
+    final opened = <Conversation>[];
+    await tester.pumpWidget(
+      harness(
+        openConversationChat: (_, conversation) async =>
+            opened.add(conversation),
+      ),
+    );
 
-      await tester.tap(find.bySemanticsLabel('Vans'));
-      await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Vans'));
+    await tester.pumpAndSettle();
 
-      // Tap minimal card to open detail page
-      await tester.tap(find.text('Mercedes-Benz Sprinter 415 CDI'));
-      await tester.pumpAndSettle();
+    expect(find.text('ABC-4E21'), findsOneWidget);
 
-      expect(find.text('ABC-4E21'), findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('Conversar com motorista'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Conversar com motorista'));
+    await tester.pumpAndSettle();
 
-      // Tap chat with driver on the detail page
-      await tester.ensureVisible(find.byTooltip('Conversar com motorista'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Conversar com motorista'));
-      await tester.pumpAndSettle();
-
-      expect(opened, isNotEmpty);
-      expect(opened.first.token, 'conv-driver-test-01');
-      expect(opened.first.driverToken, 'driver-test-01');
-    },
-  );
+    expect(opened, isNotEmpty);
+    expect(opened.first.token, 'conv-driver-test-01');
+    expect(opened.first.driverToken, 'driver-test-01');
+  });
 
   testWidgets(
     'does not fall back to van token or driver name match when conversation is absent',
@@ -381,9 +375,6 @@ void main() {
       );
 
       await tester.tap(find.bySemanticsLabel('Vans'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Mercedes-Benz Sprinter 415 CDI'));
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(find.byTooltip('Conversar com motorista'));

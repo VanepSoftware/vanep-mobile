@@ -6,7 +6,9 @@ import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/core/formatters/schedule_labels.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/client_vans/data/datasources/client_vans_datasource.dart';
+import 'package:vanep_mobile/modules/client_vans/data/datasources/contract_credentials_payload.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
+import 'package:vanep_mobile/modules/client_vans/domain/entities/contract_credentials.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/value_objects/van_contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
@@ -113,6 +115,16 @@ class ClientVansRemoteDataSource implements ClientVansDataSource {
     }
 
     return vans;
+  }
+
+  @override
+  Future<ContractCredentials> fetchContractCredentials(
+    String contractToken,
+  ) async {
+    final response = await dio.get<Map<String, dynamic>>(
+      environment.contractCredentialsEndpoint(contractToken),
+    );
+    return readContractCredentials(response.data ?? const {});
   }
 
   Future<List<Contract>> contractsOfLink(String linkToken) async {

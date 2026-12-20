@@ -1073,11 +1073,12 @@ Future<void> openContractVanStudents(BuildContext context, Contract contract) {
   });
 }
 
-/// [canRequestQuote] is false when the driver looks at their own profile.
+/// [onEditProfile] is given when the driver looks at their own profile: the
+/// footer edits it instead of asking for a quote.
 Future<void> openDriverProfile(
   BuildContext context,
   String driverToken, {
-  bool canRequestQuote = true,
+  Future<void> Function()? onEditProfile,
 }) {
   return Navigator.of(context).push(
     rolePageRoute<void>(
@@ -1087,9 +1088,10 @@ Future<void> openDriverProfile(
         create: (_) =>
             getIt<DriverProfileCubit>(param1: driverToken)..loadProfile(),
         child: DriverProfilePage(
-          onQuoteRequested: canRequestQuote
+          onQuoteRequested: onEditProfile == null
               ? (driverToken) => openQuoteRequest(context, driverToken)
               : null,
+          onEditRequested: onEditProfile,
         ),
       ),
     ),
@@ -1469,7 +1471,8 @@ Future<void> openDriverProfessionalData(BuildContext context) {
                 onOpenPublicProfile: (driverToken) => openDriverProfile(
                   pageContext,
                   driverToken,
-                  canRequestQuote: false,
+                  onEditProfile: () =>
+                      openDriverProfessionalDataEdit(pageContext, driverToken),
                 ),
               ),
             );

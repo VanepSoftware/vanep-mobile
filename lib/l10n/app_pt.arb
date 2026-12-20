@@ -1221,38 +1221,15 @@
   "clientVansEmptyTitle": "Nenhuma van vinculada",
   "clientVansEmptyMessage": "Você ainda não possui vans vinculadas aos seus dependentes. Encontre motoristas escolares para solicitar um transporte seguro.",
   "clientVansFindVanButton": "Buscar vans escolares",
-  "clientVansAddNewVan": "Buscar outra van",
   "clientVansDriverSection": "Motorista responsável",
   "clientVansDependentsSection": "Dependentes nesta van",
   "clientVansChatDriver": "Conversar com motorista",
   "clientVansContractDetails": "Ver contrato",
-  "clientVansActiveBadge": "Ativa",
-  "clientVansPendingBadge": "Pendente",
-  "clientVansDueDay": "Vencimento todo dia {day}",
-  "@clientVansDueDay": {
-    "placeholders": {
-      "day": {
-        "type": "int"
-      }
-    }
-  },
-  "clientVansSeats": "{count} lugares",
-  "@clientVansSeats": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "clientVansLoadError": "Não foi possível carregar suas vans.",
   "clientVansRetry": "Tentar novamente",
   "clientVanDetailTitle": "Detalhes da van",
   "clientVanDetailCaption": "Informações completas e contrato",
   "clientVanDetailVehicleSection": "Veículo",
-  "clientVanDetailPlate": "Placa",
-  "clientVanDetailColor": "Cor",
-  "clientVanDetailYear": "Ano de fabricação",
-  "clientVanDetailCapacity": "Capacidade",
   "clientVanDetailShift": "Turno",
   "clientVanDetailSchedule": "Horários",
   "clientVanDetailPickupAddress": "Ponto de embarque",
@@ -1267,6 +1244,28 @@
   },
   "clientVansDependentNoVan": "Nenhuma van vinculada a este dependente.",
   "clientVansAnotherVanChip": "Outra van",
+  "clientVansVanPillLabel": "{driver} · {students}",
+  "@clientVansVanPillLabel": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      },
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "clientVansStudentNamesPair": "{first} e {second}",
+  "@clientVansStudentNamesPair": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
   "clientVansVanSelectorTitle": "Van de {driver}",
   "@clientVansVanSelectorTitle": {
     "placeholders": {
@@ -1291,27 +1290,26 @@
   "clientVansRoutineSection": "Rotina",
   "clientVansScheduleStopsTitle": "Horários e paradas",
   "clientVansReportAbsenceTitle": "Avisar falta",
-  "clientVansReportAbsenceSubtitle": "Hoje ou em dias futuros",
   "clientVansAdjustStopTitle": "Ajustar parada",
-  "clientVansAdjustStopSubtitle": "Só vale para o dia; o motorista aprova",
   "clientVansTripHistoryTitle": "Histórico de viagens",
-  "clientVansTripHistorySubtitle": "Embarques e chegadas, dia a dia",
   "clientVansContractPaymentsSection": "Contrato e pagamentos",
   "clientVansContractRowTitle": "Contrato",
-  "clientVansContractUntilSummary": "Até {date} · {amount}/mês",
-  "@clientVansContractUntilSummary": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "clientVansPaymentsRowTitle": "Pagamentos",
   "clientVansSecuritySection": "Segurança",
-  "clientVansDocumentsTitle": "Documentos do motorista e da van",
+  "clientVansDocumentsTitle": "Documentos",
+  "clientVanCredentialsDriverSection": "Motorista",
+  "clientVanCredentialsVehicleSection": "Van",
+  "clientVanCredentialDriverLicense": "CNH para transporte escolar",
+  "clientVanCredentialSchoolDriverCourse": "Curso de condutor escolar",
+  "clientVanCredentialCriminalRecord": "Antecedentes criminais",
+  "clientVanCredentialVehicleRegistration": "Licenciamento (CRLV)",
+  "clientVanCredentialVehicleInspection": "Vistoria",
+  "clientVanCredentialSchoolVehicleAuthorization": "Autorização de veículo escolar",
+  "clientVanCredentialMunicipalAuthorization": "Alvará municipal",
+  "clientVanCredentialValid": "Em dia",
+  "clientVanCredentialExpired": "Vencido",
+  "clientVanCredentialMissing": "Não comprovado",
+  "clientVanCredentialsLoadError": "Não foi possível carregar os documentos.",
   "clientVansRateDriverTitle": "Avaliar {name}",
   "@clientVansRateDriverTitle": {
     "placeholders": {
@@ -1320,9 +1318,7 @@
       }
     }
   },
-  "clientVansRateDriverSubtitle": "Anônimo, uma vez por contrato",
   "clientVansCancelContractTitle": "Cancelar contrato",
-  "clientVansCancelContractSubtitle": "Aviso de 30 dias e multa de 10% do saldo",
   "clientVanNoDependents": "Nenhum dependente vinculado a esta van ainda.",
   "clientVanNoContract": "Contrato pendente de ativação",
   "clientVanDriverPhoneTitle": "Telefone do motorista",
@@ -1330,7 +1326,6 @@
   "clientVanCopyPhone": "Copiar número",
   "clientVanPhoneCopied": "Número copiado.",
   "dependentNoLinkedVan": "Este dependente ainda não está vinculado a uma van.",
-  "clientVanDetailBrandModel": "Marca / Modelo",
   "clientVanDetailSchool": "Colégio",
   "clientVanDetailOutboundTime": "Ida: {time}",
   "@clientVanDetailOutboundTime": {
@@ -1348,28 +1343,8 @@
       }
     }
   },
-  "clientVansScheduleBothTimes": "Embarque {pickup} · volta {returnTime}",
-  "@clientVansScheduleBothTimes": {
-    "placeholders": {
-      "pickup": {
-        "type": "String"
-      },
-      "returnTime": {
-        "type": "String"
-      }
-    }
-  },
-  "clientVansSchedulePickupOnly": "Embarque {pickup}",
-  "@clientVansSchedulePickupOnly": {
-    "placeholders": {
-      "pickup": {
-        "type": "String"
-      }
-    }
-  },
   "clientVansNoConversationYet": "Ainda não há uma conversa iniciada com este motorista.",
-  "findVanPrototypeSubtitle": "Quem atende o trajeto do seu filho",
-  "findVanHaveInvite": "Tenho\nconvite",
+  "findVanHaveInvite": "Tenho convite",
   "findVanHaveInviteTitle": "Entrar com convite",
   "findVanHaveInviteSubtitle": "Digite o código ou cole o link enviado pelo motorista.",
   "findVanHaveInviteHint": "Código do convite",
@@ -1388,14 +1363,6 @@
     }
   },
   "findVanForLabel": "Para",
-  "findVanDriversCount": "{count, plural, =1{1 motorista atende esse trajeto} other{{count} motoristas atendem esse trajeto}}",
-  "@findVanDriversCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "findVanSortNearest": "Mais próximos",
   "findVanSortRating": "Melhor avaliação",
   "findVanSortExperience": "Mais experientes",
@@ -1405,6 +1372,25 @@
   "@findVanExperienceYearsShort": {
     "placeholders": {
       "years": {
+        "type": "int"
+      }
+    }
+  },
+  "serviceAreasPair": "{first} e {second}",
+  "@serviceAreasPair": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceAreasMore": "e mais {count}",
+  "@serviceAreasMore": {
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }
@@ -1444,7 +1430,6 @@
     }
   },
   "driverProfileVerifiedBadge": "Verificado pela Vanep",
-  "driverProfileBioSectionTitle": "Apresentação",
   "driverProfileVacanciesSectionTitle": "Vagas",
   "driverProfileVansSectionTitle": "Vans",
   "driverProfileVanModelYear": "{model} · {year}",
@@ -1458,42 +1443,73 @@
       }
     }
   },
-  "driverProfileVanWithAssistant": "com auxiliar",
   "driverProfileServiceSectionTitle": "Atendimento",
-  "driverProfileServiceAreasLabel": "Bairros",
-  "driverProfileWorkHoursLabel": "Expediente",
-  "driverProfileWorkHoursValue": "{start} às {end} · {days}",
-  "@driverProfileWorkHoursValue": {
-    "placeholders": {
-      "start": {
-        "type": "String"
-      },
-      "end": {
-        "type": "String"
-      },
-      "days": {
-        "type": "String"
-      }
-    }
-  },
-  "driverProfileWaitToleranceLabel": "Espera no ponto",
-  "driverProfileWaitToleranceValue": "{minutes, plural, =1{Até 1 min} other{Até {minutes} min}}",
-  "@driverProfileWaitToleranceValue": {
+  "driverProfileWaitToleranceSummary": "Espera no ponto até {minutes} min",
+  "@driverProfileWaitToleranceSummary": {
     "placeholders": {
       "minutes": {
         "type": "int"
       }
     }
   },
+  "driverProfileWorkHoursRange": "{start} às {end}",
+  "@driverProfileWorkHoursRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "driverProfileHourWhole": "{hour}h",
+  "@driverProfileHourWhole": {
+    "placeholders": {
+      "hour": {
+        "type": "int"
+      }
+    }
+  },
+  "driverProfileHourWithMinutes": "{hour}h{minutes}",
+  "@driverProfileHourWithMinutes": {
+    "placeholders": {
+      "hour": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "driverProfileServiceAreasTitle": "Bairros atendidos",
+  "driverProfileServiceAreasCount": "{count, plural, =1{1 bairro} other{{count} bairros}}",
+  "@driverProfileServiceAreasCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "driverProfileServiceAreasSeeAll": "Ver todos os {count} bairros",
+  "@driverProfileServiceAreasSeeAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "driverProfileSeeAllPhotos": "Ver fotos",
   "driverProfileVerifiedCardTitle": "Verificado pela Vanep",
-  "driverProfileVerifiedCardSubtitle": "Habilitação, antecedentes e documentos das vans",
   "driverProfileReviewsSectionTitle": "Avaliações",
   "driverProfileSeeAllReviews": "Ver todas",
   "driverProfileNoReviewsYet": "Ainda sem avaliações publicadas.",
   "driverProfileRequestQuoteButton": "Pedir orçamento",
+  "driverProfileEditPublicButton": "Editar perfil público",
   "driverProfilePhotosTitle": "Fotos",
   "driverProfilePhotosEmpty": "Nenhuma foto cadastrada ainda.",
   "driverProfileRatingsTitle": "Avaliações",
+  "driverRatingsLoadError": "Não foi possível carregar as avaliações.",
   "driverProfileVerifiedSheetIntro": "A Vanep confere os documentos antes de liberar o motorista na busca e acompanha os vencimentos.",
   "driverProfileVerifiedDocCnh": "CNH categoria D ou E",
   "driverProfileVerifiedDocCourse": "Curso de transporte escolar",
@@ -1526,15 +1542,24 @@
     }
   },
   "proposalDetailPrivacyNotice": "O motorista vê apenas o bairro até o aceite.",
-  "findVanPrivacyNotice": "Até você aceitar uma proposta, o motorista vê só o bairro e o primeiro nome do seu filho.",
   "findVanSearchSheetTitleOrigin": "Local de embarque",
   "findVanSearchSheetTitleDestination": "Escola ou destino",
   "findVanUseMyAddress": "Usar meu endereço",
-  "findVanFiltersButton": "Filtros",
+  "findVanFiltersButton": "Filtrar",
+  "findVanSortButton": "Ordenar",
+  "findVanFiltersAppliedCount": "{count, plural, =1{1 filtro aplicado} other{{count} filtros aplicados}}",
+  "@findVanFiltersAppliedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "findVanFiltersSheetTitle": "Filtros",
   "findVanFiltersDependentSubtitle": "Escolha para quem você procura uma van",
   "findVanFiltersNoDependents": "Nenhum dependente cadastrado no momento.",
   "findVanFiltersApply": "Aplicar",
+  "findVanFiltersClear": "Limpar",
   "driverDocumentsPersonalTitle": "Documentos pessoais",
   "driverDocumentsVansTitle": "Documentos das vans",
   "driverDocumentsVanTitle": "Documentos da van",

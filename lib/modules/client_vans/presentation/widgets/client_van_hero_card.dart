@@ -7,7 +7,6 @@ import 'package:vanep_mobile/core/ui/vanep_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_person_avatar.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
-import 'package:vanep_mobile/modules/client_vans/presentation/formatters/client_vans_labels.dart';
 
 class ClientVanHeroCard extends StatelessWidget {
   const ClientVanHeroCard({
@@ -37,9 +36,6 @@ class ClientVanHeroCard extends StatelessWidget {
     final statusDotColor = van.isActive
         ? context.palette.success
         : context.palette.warning;
-    final vehicleSubtitle = vehicle == null
-        ? ''
-        : clientVanVehicleSubtitle(l10n, vehicle);
 
     return Material(
       color: context.palette.card,
@@ -61,47 +57,19 @@ class ClientVanHeroCard extends StatelessWidget {
                 statusDotColor: statusDotColor,
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  vehicle.displayName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.typography.cardTitle.copyWith(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                              if (vehicle.manufactureYear != null)
-                                Text(
-                                  ' · ${vehicle.manufactureYear}',
-                                  style: context.typography.cardTitle.copyWith(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                            ],
-                          ),
-                          if (vehicleSubtitle.isNotEmpty) ...[
-                            const SizedBox(height: 3),
-                            Text(
-                              vehicleSubtitle,
-                              style: context.typography.cardSubtitle.copyWith(
-                                fontSize: 12.5,
-                              ),
-                            ),
-                          ],
-                        ],
+                      child: Text(
+                        _vehicleTitle(vehicle),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.typography.cardTitle.copyWith(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                     if (vehicle.plate != null && vehicle.plate!.isNotEmpty) ...[
@@ -124,14 +92,21 @@ class ClientVanHeroCard extends StatelessWidget {
                   ),
                 ),
               ),
-            Divider(height: 1, thickness: 1, color: context.palette.divider),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Divider(
+                height: 1,
+                thickness: 1,
+                color: context.palette.divider,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               child: Row(
                 children: [
                   VanepAvatar(
                     photoUrl: driver.photoUrl,
-                    size: 42,
+                    size: 40,
                     initials: initialsOf(driver.name),
                     backgroundColor: context.palette.avatarBlueSurface,
                     foregroundColor: context.palette.avatarBlueText,
@@ -146,7 +121,7 @@ class ClientVanHeroCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: context.typography.cardTitle.copyWith(
-                            fontSize: 14.5,
+                            fontSize: 15,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -156,14 +131,14 @@ class ClientVanHeroCard extends StatelessWidget {
                             Text(
                               l10n.clientVansDriverRole,
                               style: context.typography.cardSubtitle.copyWith(
-                                fontSize: 12.5,
+                                fontSize: 13,
                               ),
                             ),
                             if (driver.rating != null) ...[
                               Text(
                                 ' · ',
                                 style: context.typography.cardSubtitle.copyWith(
-                                  fontSize: 12.5,
+                                  fontSize: 13,
                                 ),
                               ),
                               const Icon(
@@ -175,7 +150,7 @@ class ClientVanHeroCard extends StatelessWidget {
                               Text(
                                 _formatRating(l10n, driver.rating!),
                                 style: TextStyle(
-                                  fontSize: 12.5,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                   color: context.palette.textPrimary,
                                 ),
@@ -197,7 +172,7 @@ class ClientVanHeroCard extends StatelessWidget {
                   if (driver.phone != null && driver.phone!.isNotEmpty) ...[
                     const SizedBox(width: 8),
                     _CircleActionIconButton(
-                      icon: Icons.phone_outlined,
+                      icon: Icons.call_outlined,
                       tooltip: l10n.clientVansCallDriver(driver.name),
                       onTap: onCallTapped ?? onTap,
                     ),
@@ -209,6 +184,14 @@ class ClientVanHeroCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// "Sprinter 415 · 2021": o modelo basta, a marca fica no cadastro.
+  String _vehicleTitle(ClientVanVehicle vehicle) {
+    final model = vehicle.model.trim();
+    final name = model.isNotEmpty ? model : vehicle.displayName;
+    final year = vehicle.manufactureYear;
+    return year == null ? name : '$name · $year';
   }
 
   String _formatRating(AppLocalizations l10n, double rating) {
@@ -239,7 +222,7 @@ class _VehiclePhotoBanner extends StatelessWidget {
     final image = apiImageFor(context, photo);
 
     return SizedBox(
-      height: 156,
+      height: 150,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -274,8 +257,8 @@ class _VehiclePhotoBanner extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.directions_bus_rounded,
-              size: 44,
+              Icons.airport_shuttle_rounded,
+              size: 56,
               color: context.palette.avatarBlueText,
             ),
             const SizedBox(height: 6),
@@ -352,30 +335,32 @@ class _LicensePlateBadge extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: context.palette.card,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: context.palette.textPrimary, width: 1.4),
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: context.palette.textPrimary, width: 1.5),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            height: 4,
-            width: 72,
-            color: VanepColors.brandNavy,
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Text(
-              plate.toUpperCase(),
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.6,
-                color: context.palette.textPrimary,
+      child: IntrinsicWidth(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const ColoredBox(
+              color: Color(0xFF0B3C99),
+              child: SizedBox(height: 6),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              child: Text(
+                plate.toUpperCase(),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.1,
+                  color: context.palette.textPrimary,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -405,13 +390,9 @@ class _CircleActionIconButton extends StatelessWidget {
           onTap: onTap,
           customBorder: const CircleBorder(),
           child: SizedBox(
-            width: 38,
-            height: 38,
-            child: Icon(
-              icon,
-              size: 18,
-              color: context.palette.textPrimary,
-            ),
+            width: 44,
+            height: 44,
+            child: Icon(icon, size: 20, color: context.palette.textPrimary),
           ),
         ),
       ),

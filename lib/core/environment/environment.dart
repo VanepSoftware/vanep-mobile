@@ -134,6 +134,9 @@ class Environment {
   String driverProfileEndpoint(String driverToken) =>
       '$driversEndpoint/${Uri.encodeComponent(driverToken)}/profile';
 
+  String driverPublicRatingsEndpoint(String driverToken) =>
+      '$driversEndpoint/${Uri.encodeComponent(driverToken)}/ratings';
+
   String familyInviteEndpoint(String code) =>
       '$authBaseUrl/api/family-invites/${Uri.encodeComponent(code)}';
 
@@ -162,6 +165,9 @@ class Environment {
 
   String contractSummaryEndpoint(String contractToken) =>
       '${contractEndpoint(contractToken)}/summary';
+
+  String contractCredentialsEndpoint(String contractToken) =>
+      '${contractEndpoint(contractToken)}/school-transport-credentials';
 
   String contractDocumentEndpoint(String contractToken) =>
       '${contractEndpoint(contractToken)}/document';
