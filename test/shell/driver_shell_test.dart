@@ -154,7 +154,6 @@ VanCentralCubit readyVanCentralCubit() {
       vans: [firstVan],
       occupancy: testOccupancy,
       attendance: testAttendance,
-      serviceAreas: testServiceAreas,
     ),
   );
   when(() => cubit.refresh()).thenAnswer((_) async {});

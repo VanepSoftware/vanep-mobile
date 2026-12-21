@@ -1397,12 +1397,9 @@
   "clientProposalsRetry": "Try again",
   "vanCentralNoVanSubtitle": "Your whole operation starts with the van",
   "vanCentralRegisterTitle": "Register your van",
-  "vanCentralRegisterHint": "Plate, model, capacity and two photos.",
   "vanCentralRegisterAction": "Register van",
   "vanCentralAddVan": "Register another van",
   "vanCentralChooseVan": "Choose van",
-  "vanCentralLockedSection": "Opens once the van is registered",
-  "vanCentralReadySection": "You can already set up",
   "vanCentralVanPill": "{model} · {plate}",
   "vanCentralVanTitle": "{model} · {year}",
   "@vanCentralVanTitle": {
@@ -1411,28 +1408,6 @@
         "type": "String"
       },
       "year": {
-        "type": "int"
-      }
-    }
-  },
-  "vanCentralVanDetails": "{color} · {capacity} seats",
-  "@vanCentralVanDetails": {
-    "placeholders": {
-      "color": {
-        "type": "String"
-      },
-      "capacity": {
-        "type": "int"
-      }
-    }
-  },
-  "vanCentralVanDetailsWithAssistant": "{color} · {capacity} seats · with assistant",
-  "@vanCentralVanDetailsWithAssistant": {
-    "placeholders": {
-      "color": {
-        "type": "String"
-      },
-      "capacity": {
         "type": "int"
       }
     }
@@ -1482,31 +1457,10 @@
   "vanCentralVan": "Van",
   "vanCentralAttendance": "General service",
   "vanCentralRoute": "Route and stops",
-  "vanCentralRouteHint": "Stop order per shift",
   "vanCentralStudents": "Students",
-  "vanCentralStudentsHint": "Seats come from the van capacity",
-  "vanCentralStudentsCount": "{count, plural, =0{No students yet} =1{1 student} other{{count} students}}",
-  "@vanCentralStudentsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "vanCentralStudentsWithFamily": "{count} with family on the app",
-  "@vanCentralStudentsWithFamily": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "vanCentralAbsences": "Absences and changes",
-  "vanCentralAbsencesHint": "Today's absences and change requests",
   "vanCentralHistory": "Trip history",
-  "vanCentralHistoryHint": "Check-offs, times and reports",
   "vanCentralAssistants": "Assistants",
-  "vanCentralAssistantsHint": "Who checks students off with you",
   "vanAssistantsEmpty": "You have no assistants yet. Invite someone to help you with check-ins.",
   "vanAssistantsLoadError": "We couldn't load your assistants. Pull to try again.",
   "vanAssistantStatusActive": "Active",
@@ -1525,14 +1479,9 @@
     }
   },
   "vanCentralVanData": "Details and photos",
-  "vanCentralVanDataHint": "Plate, model, capacity",
   "vanCentralVanDocuments": "Van documents",
-  "vanCentralVanDocumentsHint": "Registration, inspection and school authorization",
   "vanCentralAccepting": "Accepting new students",
-  "vanCentralListJoin": "{first} and {last}",
   "vanCentralServiceAreas": "Service areas",
-  "vanCentralServiceAreasHint": "Neighborhoods and schools you serve",
-  "vanCentralServiceAreasNone": "No areas yet",
   "vanCentralLoadError": "Could not load the van hub.",
   "vanCentralAttendanceError": "Could not change whether you accept new students. Try again.",
   "negotiationShiftVaries": "shift varies",
@@ -2507,7 +2456,7 @@
       }
     }
   },
-  "vanStudentsShareGroupLink": "Send link to the parents' group",
+  "vanStudentsShareGroupLink": "Send link",
   "vanStudentsMatchTitle": "Is it the same {firstName}?",
   "@vanStudentsMatchTitle": {
     "placeholders": {
@@ -2761,38 +2710,15 @@
   "clientVansEmptyTitle": "No linked vans",
   "clientVansEmptyMessage": "You don't have any school vans linked to your dependents yet. Find school drivers to request transportation.",
   "clientVansFindVanButton": "Find school vans",
-  "clientVansAddNewVan": "Find another van",
   "clientVansDriverSection": "Assigned driver",
   "clientVansDependentsSection": "Dependents in this van",
   "clientVansChatDriver": "Chat with driver",
   "clientVansContractDetails": "View contract",
-  "clientVansActiveBadge": "Active",
-  "clientVansPendingBadge": "Pending",
-  "clientVansDueDay": "Due every day {day}",
-  "@clientVansDueDay": {
-    "placeholders": {
-      "day": {
-        "type": "int"
-      }
-    }
-  },
-  "clientVansSeats": "{count} seats",
-  "@clientVansSeats": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "clientVansLoadError": "Could not load your vans.",
   "clientVansRetry": "Try again",
   "clientVanDetailTitle": "Van details",
   "clientVanDetailCaption": "Full information and contract",
   "clientVanDetailVehicleSection": "Vehicle",
-  "clientVanDetailPlate": "Plate",
-  "clientVanDetailColor": "Color",
-  "clientVanDetailYear": "Manufacture year",
-  "clientVanDetailCapacity": "Capacity",
   "clientVanDetailShift": "Shift",
   "clientVanDetailSchedule": "Schedule",
   "clientVanDetailPickupAddress": "Pickup point",
@@ -2807,6 +2733,28 @@
   },
   "clientVansDependentNoVan": "No van linked to this dependent.",
   "clientVansAnotherVanChip": "Another van",
+  "clientVansVanPillLabel": "{driver} · {students}",
+  "@clientVansVanPillLabel": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      },
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "clientVansStudentNamesPair": "{first} and {second}",
+  "@clientVansStudentNamesPair": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
   "clientVansVanSelectorTitle": "{driver}'s van",
   "@clientVansVanSelectorTitle": {
     "placeholders": {
@@ -2831,27 +2779,26 @@
   "clientVansRoutineSection": "Routine",
   "clientVansScheduleStopsTitle": "Schedule and stops",
   "clientVansReportAbsenceTitle": "Report absence",
-  "clientVansReportAbsenceSubtitle": "Today or future days",
   "clientVansAdjustStopTitle": "Adjust stop",
-  "clientVansAdjustStopSubtitle": "For today only; driver approves",
   "clientVansTripHistoryTitle": "Trip history",
-  "clientVansTripHistorySubtitle": "Pickups and arrivals, day by day",
   "clientVansContractPaymentsSection": "Contract and payments",
   "clientVansContractRowTitle": "Contract",
-  "clientVansContractUntilSummary": "Until {date} · {amount}/mo",
-  "@clientVansContractUntilSummary": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "clientVansPaymentsRowTitle": "Payments",
   "clientVansSecuritySection": "Safety",
-  "clientVansDocumentsTitle": "Driver and van documents",
+  "clientVansDocumentsTitle": "Documents",
+  "clientVanCredentialsDriverSection": "Driver",
+  "clientVanCredentialsVehicleSection": "Van",
+  "clientVanCredentialDriverLicense": "School transport license",
+  "clientVanCredentialSchoolDriverCourse": "School driver course",
+  "clientVanCredentialCriminalRecord": "Criminal record check",
+  "clientVanCredentialVehicleRegistration": "Vehicle registration",
+  "clientVanCredentialVehicleInspection": "Inspection",
+  "clientVanCredentialSchoolVehicleAuthorization": "School vehicle permit",
+  "clientVanCredentialMunicipalAuthorization": "City permit",
+  "clientVanCredentialValid": "Up to date",
+  "clientVanCredentialExpired": "Expired",
+  "clientVanCredentialMissing": "Not verified",
+  "clientVanCredentialsLoadError": "Couldn't load the documents.",
   "clientVansRateDriverTitle": "Rate {name}",
   "@clientVansRateDriverTitle": {
     "placeholders": {
@@ -2860,9 +2807,7 @@
       }
     }
   },
-  "clientVansRateDriverSubtitle": "Anonymous, once per contract",
   "clientVansCancelContractTitle": "Cancel contract",
-  "clientVansCancelContractSubtitle": "30-day notice and 10% remaining balance fee",
   "clientVanNoDependents": "No dependents linked to this van yet.",
   "clientVanNoContract": "Contract pending activation",
   "clientVanDriverPhoneTitle": "Driver phone",
@@ -2870,7 +2815,6 @@
   "clientVanCopyPhone": "Copy number",
   "clientVanPhoneCopied": "Number copied.",
   "dependentNoLinkedVan": "This dependent is not linked to a van yet.",
-  "clientVanDetailBrandModel": "Make / Model",
   "clientVanDetailSchool": "School",
   "clientVanDetailOutboundTime": "Outbound: {time}",
   "@clientVanDetailOutboundTime": {
@@ -2888,28 +2832,8 @@
       }
     }
   },
-  "clientVansScheduleBothTimes": "Pickup {pickup} · return {returnTime}",
-  "@clientVansScheduleBothTimes": {
-    "placeholders": {
-      "pickup": {
-        "type": "String"
-      },
-      "returnTime": {
-        "type": "String"
-      }
-    }
-  },
-  "clientVansSchedulePickupOnly": "Pickup {pickup}",
-  "@clientVansSchedulePickupOnly": {
-    "placeholders": {
-      "pickup": {
-        "type": "String"
-      }
-    }
-  },
   "clientVansNoConversationYet": "There is no conversation started with this driver yet.",
-  "findVanPrototypeSubtitle": "Who serves your child's route",
-  "findVanHaveInvite": "I have\nan invite",
+  "findVanHaveInvite": "I have an invite",
   "findVanHaveInviteTitle": "Join with invite",
   "findVanHaveInviteSubtitle": "Enter the code or paste the link sent by the driver.",
   "findVanHaveInviteHint": "Invite code",
@@ -2928,14 +2852,6 @@
     }
   },
   "findVanForLabel": "For",
-  "findVanDriversCount": "{count, plural, =1{1 driver serves this route} other{{count} drivers serve this route}}",
-  "@findVanDriversCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "findVanSortNearest": "Nearest",
   "findVanSortRating": "Highest rated",
   "findVanSortExperience": "Most experienced",
@@ -2945,6 +2861,25 @@
   "@findVanExperienceYearsShort": {
     "placeholders": {
       "years": {
+        "type": "int"
+      }
+    }
+  },
+  "serviceAreasPair": "{first} and {second}",
+  "@serviceAreasPair": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceAreasMore": "and {count} more",
+  "@serviceAreasMore": {
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }
@@ -2984,7 +2919,6 @@
     }
   },
   "driverProfileVerifiedBadge": "Verified by Vanep",
-  "driverProfileBioSectionTitle": "Introduction",
   "driverProfileVacanciesSectionTitle": "Spots",
   "driverProfileVansSectionTitle": "Vans",
   "driverProfileVanModelYear": "{model} · {year}",
@@ -2998,42 +2932,73 @@
       }
     }
   },
-  "driverProfileVanWithAssistant": "with assistant",
   "driverProfileServiceSectionTitle": "Service details",
-  "driverProfileServiceAreasLabel": "Neighborhoods",
-  "driverProfileWorkHoursLabel": "Working hours",
-  "driverProfileWorkHoursValue": "{start} to {end} · {days}",
-  "@driverProfileWorkHoursValue": {
-    "placeholders": {
-      "start": {
-        "type": "String"
-      },
-      "end": {
-        "type": "String"
-      },
-      "days": {
-        "type": "String"
-      }
-    }
-  },
-  "driverProfileWaitToleranceLabel": "Wait at stop",
-  "driverProfileWaitToleranceValue": "{minutes, plural, =1{Up to 1 min} other{Up to {minutes} min}}",
-  "@driverProfileWaitToleranceValue": {
+  "driverProfileWaitToleranceSummary": "Waits at the stop up to {minutes} min",
+  "@driverProfileWaitToleranceSummary": {
     "placeholders": {
       "minutes": {
         "type": "int"
       }
     }
   },
+  "driverProfileWorkHoursRange": "{start} to {end}",
+  "@driverProfileWorkHoursRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "driverProfileHourWhole": "{hour}:00",
+  "@driverProfileHourWhole": {
+    "placeholders": {
+      "hour": {
+        "type": "int"
+      }
+    }
+  },
+  "driverProfileHourWithMinutes": "{hour}:{minutes}",
+  "@driverProfileHourWithMinutes": {
+    "placeholders": {
+      "hour": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "driverProfileServiceAreasTitle": "Neighborhoods served",
+  "driverProfileServiceAreasCount": "{count, plural, =1{1 neighborhood} other{{count} neighborhoods}}",
+  "@driverProfileServiceAreasCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "driverProfileServiceAreasSeeAll": "See all {count} neighborhoods",
+  "@driverProfileServiceAreasSeeAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "driverProfileSeeAllPhotos": "See photos",
   "driverProfileVerifiedCardTitle": "Verified by Vanep",
-  "driverProfileVerifiedCardSubtitle": "License, background check, and van documents",
   "driverProfileReviewsSectionTitle": "Reviews",
   "driverProfileSeeAllReviews": "See all",
   "driverProfileNoReviewsYet": "No published reviews yet.",
   "driverProfileRequestQuoteButton": "Request quote",
+  "driverProfileEditPublicButton": "Edit public profile",
   "driverProfilePhotosTitle": "Photos",
   "driverProfilePhotosEmpty": "No photos added yet.",
   "driverProfileRatingsTitle": "Reviews",
+  "driverRatingsLoadError": "Couldn't load the reviews.",
   "driverProfileVerifiedSheetIntro": "Vanep checks all documents before listing the driver in search and tracks expiration dates.",
   "driverProfileVerifiedDocCnh": "Category D or E driver license",
   "driverProfileVerifiedDocCourse": "School transport certification",
@@ -3066,15 +3031,24 @@
     }
   },
   "proposalDetailPrivacyNotice": "The driver sees only the neighborhood until acceptance.",
-  "findVanPrivacyNotice": "Until you accept a proposal, the driver only sees your neighborhood and your child's first name.",
   "findVanSearchSheetTitleOrigin": "Pickup location",
   "findVanSearchSheetTitleDestination": "School or destination",
   "findVanUseMyAddress": "Use my address",
-  "findVanFiltersButton": "Filters",
+  "findVanFiltersButton": "Filter",
+  "findVanSortButton": "Sort",
+  "findVanFiltersAppliedCount": "{count, plural, =1{1 filter applied} other{{count} filters applied}}",
+  "@findVanFiltersAppliedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "findVanFiltersSheetTitle": "Filters",
   "findVanFiltersDependentSubtitle": "Choose who you are looking for a van for",
   "findVanFiltersNoDependents": "No dependents registered yet.",
   "findVanFiltersApply": "Apply",
+  "findVanFiltersClear": "Clear",
   "driverDocumentsPersonalTitle": "Personal documents",
   "driverDocumentsVansTitle": "Van documents",
   "driverDocumentsVanTitle": "Van documents",

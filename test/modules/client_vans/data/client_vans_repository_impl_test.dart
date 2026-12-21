@@ -106,4 +106,24 @@ void main() {
       },
     );
   }
+
+  group('findContractCredentials', () {
+    test('returns the credentials from the datasource', () async {
+      when(() => dataSource.fetchContractCredentials('ctr-1'))
+          .thenAnswer((_) async => testContractCredentials);
+
+      final result = await repository.findContractCredentials('ctr-1');
+
+      expect(result.valueOrNull, testContractCredentials);
+    });
+
+    test('maps a dropped connection to network', () async {
+      when(() => dataSource.fetchContractCredentials('ctr-1'))
+          .thenThrow(_dioError(null));
+
+      final result = await repository.findContractCredentials('ctr-1');
+
+      expect(result.errorOrNull, ClientVansFailure.network);
+    });
+  });
 }

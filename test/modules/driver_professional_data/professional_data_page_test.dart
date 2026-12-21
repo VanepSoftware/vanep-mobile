@@ -48,7 +48,7 @@ void main() {
     onOpenPersonalDocuments: () => opened.add('personal'),
     onOpenVanDocuments: () => opened.add('vans'),
     onOpenEdit: (token) async => opened.add('edit:$token'),
-    onOpenPublicProfile: (token) => opened.add('public:$token'),
+    onOpenPublicProfile: (token) async => opened.add('public:$token'),
   );
 
   Future<void> pump(
@@ -224,6 +224,18 @@ void main() {
     await tester.tap(find.text('Ver perfil público'));
 
     expect(opened, ['edit:driver-1', 'public:driver-1']);
+  });
+
+  testWidgets('coming back from the public profile reloads the data', (
+    tester,
+  ) async {
+    when(() => cubit.load()).thenAnswer((_) async {});
+    await pump(tester, ready(approvedDriver));
+
+    await tester.tap(find.text('Ver perfil público'));
+    await tester.pump();
+
+    verify(() => cubit.load()).called(1);
   });
 
   testWidgets('the CNPJ row is optional and opens the edit screen', (

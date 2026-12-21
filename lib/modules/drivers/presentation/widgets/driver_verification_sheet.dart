@@ -9,10 +9,7 @@ class DriverVerificationSheet extends StatelessWidget {
 
   final String driverName;
 
-  static Future<void> show(
-    BuildContext context, {
-    required String driverName,
-  }) {
+  static Future<void> show(BuildContext context, {required String driverName}) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/di/service_locator.dart';
+import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_confirm_dialog.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
@@ -177,15 +178,10 @@ class DependentDetailView extends StatelessWidget {
                   ],
                 ),
               ),
-              Center(
-                child: TextButton(
-                  onPressed: () => confirmRemoval(context, dependent),
-                  style: TextButton.styleFrom(
-                    foregroundColor: context.palette.danger,
-                    minimumSize: const Size(44, 44),
-                  ),
-                  child: Text(l10n.dependentRemove),
-                ),
+              VanepSecondaryButton(
+                label: l10n.dependentRemove,
+                isDestructive: true,
+                onPressed: () => confirmRemoval(context, dependent),
               ),
             ], 20),
           ),

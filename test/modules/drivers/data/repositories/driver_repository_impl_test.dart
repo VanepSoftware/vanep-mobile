@@ -4,6 +4,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/drivers/data/repositories/driver_repository_impl.dart';
 import 'package:vanep_mobile/modules/drivers/domain/failures/driver_failure.dart';
+import 'package:vanep_mobile/modules/drivers/domain/value_objects/driver_rating_list_page.dart';
 
 import '../drivers_data_mocks.dart';
 import '../../drivers_fixtures.dart';
@@ -96,5 +97,39 @@ void main() {
         expect(result.errorOrNull, const UnexpectedDriverFailure('Detalhes.'));
       },
     );
+  });
+
+  group('listRatings', () {
+    test('returns the page the datasource read', () async {
+      final page = DriverRatingListPage(
+        items: [ratingOf('Ana L.')],
+        isLast: true,
+      );
+      when(() => remote.fetchRatings('driver-1', page: 0))
+          .thenAnswer((_) async => page);
+
+      final result = await repository.listRatings('driver-1', page: 0);
+
+      expect(result.valueOrNull, page);
+    });
+
+    test('maps a request error to a driver failure', () async {
+      when(() => remote.fetchRatings('driver-1', page: 1)).thenThrow(
+        DioException(requestOptions: RequestOptions(), message: 'boom'),
+      );
+
+      final result = await repository.listRatings('driver-1', page: 1);
+
+      expect(result.errorOrNull, isA<NetworkDriverFailure>());
+    });
+
+    test('maps an unreadable page to an unexpected failure', () async {
+      when(() => remote.fetchRatings('driver-1', page: 0))
+          .thenThrow(const FormatException('Unreadable page.'));
+
+      final result = await repository.listRatings('driver-1', page: 0);
+
+      expect(result.errorOrNull, isA<UnexpectedDriverFailure>());
+    });
   });
 }

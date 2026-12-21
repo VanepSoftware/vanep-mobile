@@ -7,6 +7,7 @@ import 'package:vanep_mobile/modules/drivers/domain/entities/driver.dart';
 import 'package:vanep_mobile/modules/drivers/domain/entities/driver_profile.dart';
 import 'package:vanep_mobile/modules/drivers/domain/failures/driver_failure.dart';
 import 'package:vanep_mobile/modules/drivers/domain/repositories/driver_repository.dart';
+import 'package:vanep_mobile/modules/drivers/domain/value_objects/driver_rating_list_page.dart';
 import 'package:vanep_mobile/modules/drivers/data/datasources/driver_remote_datasource.dart';
 
 class DriverRepositoryImpl implements DriverRepository {
@@ -34,6 +35,20 @@ class DriverRepositoryImpl implements DriverRepository {
   ) async {
     try {
       return Ok(await remote.fetchProfile(driverToken));
+    } on DioException catch (error) {
+      return Err(driverProfileFailureFrom(error));
+    } on Object catch (error) {
+      return Err(UnexpectedDriverFailure(error.toString()));
+    }
+  }
+
+  @override
+  Future<Result<DriverFailure, DriverRatingListPage>> listRatings(
+    String driverToken, {
+    required int page,
+  }) async {
+    try {
+      return Ok(await remote.fetchRatings(driverToken, page: page));
     } on DioException catch (error) {
       return Err(driverProfileFailureFrom(error));
     } on Object catch (error) {

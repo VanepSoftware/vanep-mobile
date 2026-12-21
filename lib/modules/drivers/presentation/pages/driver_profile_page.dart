@@ -2,11 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
-import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
-import 'package:vanep_mobile/core/ui/vanep_section.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/drivers/domain/entities/driver_profile.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/cubit/driver_profile_cubit.dart';
@@ -15,9 +13,16 @@ import 'package:vanep_mobile/modules/drivers/presentation/formatters/driver_prof
 import 'package:vanep_mobile/modules/drivers/presentation/widgets/driver_profile_sections.dart';
 
 class DriverProfilePage extends StatelessWidget {
-  const DriverProfilePage({this.onQuoteRequested, super.key});
+  const DriverProfilePage({
+    this.onQuoteRequested,
+    this.onEditRequested,
+    super.key,
+  });
 
   final ValueChanged<String>? onQuoteRequested;
+
+  /// Set when the driver previews their own profile.
+  final Future<void> Function()? onEditRequested;
 
   @override
   Widget build(BuildContext context) {
@@ -29,18 +34,27 @@ class DriverProfilePage extends StatelessWidget {
         final failure = state.failure;
 
         return Scaffold(
-          backgroundColor: context.palette.surface,
+          backgroundColor: context.palette.card,
           appBar: profile != null
               ? null
               : VanepAppBar(title: l10n.findVanProfileButton),
-          bottomNavigationBar: profile == null
-              ? null
-              : _DriverProfileBottomBar(
-                  available: profile.available,
-                  onPressed: profile.available && onQuoteRequested != null
-                      ? () => onQuoteRequested!(profile.token)
-                      : null,
-                ),
+          bottomNavigationBar: switch ((profile, onEditRequested)) {
+            (null, _) => null,
+            (_, final onEdit?) => _DriverProfileEditBar(
+              onPressed: () async {
+                await onEdit();
+                if (context.mounted) {
+                  await context.read<DriverProfileCubit>().loadProfile();
+                }
+              },
+            ),
+            (final profile?, null) => _DriverProfileBottomBar(
+              available: profile.available,
+              onPressed: profile.available && onQuoteRequested != null
+                  ? () => onQuoteRequested!(profile.token)
+                  : null,
+            ),
+          },
           body: switch ((profile, failure)) {
             (final profile?, _) => _DriverProfileBody(profile: profile),
             (null, final failure?) => VanepErrorView(
@@ -63,8 +77,15 @@ class _DriverProfileBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final bio = profile.bio?.trim();
+    final sections = <Widget>[
+      if (bio != null && bio.isNotEmpty) DriverProfileBioSection(bio: bio),
+      DriverProfileVacanciesSection(profile: profile),
+      DriverProfileServiceSection(profile: profile),
+      DriverProfileVansSection(profile: profile),
+      DriverProfileRatingsSection(profile: profile),
+      if (profile.verified) DriverProfileVerifiedCard(profile: profile),
+    ];
 
     return Stack(
       children: [
@@ -73,36 +94,15 @@ class _DriverProfileBody extends StatelessWidget {
           children: [
             DriverProfileCoverCarousel(profile: profile),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   DriverProfileIdentityBlock(profile: profile),
-                  if (bio != null && bio.isNotEmpty) ...[
-                    const SizedBox(height: 18),
-                    VanepSection(
-                      title: l10n.driverProfileBioSectionTitle,
-                      child: VanepCard(
-                        child: Text(
-                          bio,
-                          style: context.typography.body.copyWith(
-                            fontSize: 14,
-                            height: 1.45,
-                          ),
-                        ),
-                      ),
-                    ),
+                  for (final section in sections) ...[
+                    const SizedBox(height: 28),
+                    section,
                   ],
-                  const SizedBox(height: 18),
-                  DriverProfileVacanciesCard(profile: profile),
-                  const SizedBox(height: 18),
-                  DriverProfileVansSection(profile: profile),
-                  DriverProfileServiceSection(profile: profile),
-                  if (profile.verified) ...[
-                    const SizedBox(height: 18),
-                    DriverProfileVerifiedCard(profile: profile),
-                  ],
-                  DriverProfileRatingsSection(profile: profile),
                 ],
               ),
             ),
@@ -171,6 +171,33 @@ class _DriverProfileBottomBar extends StatelessWidget {
               onPressed: onPressed,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DriverProfileEditBar extends StatelessWidget {
+  const _DriverProfileEditBar({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        color: context.palette.card,
+        border: Border(top: BorderSide(color: context.palette.divider)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: VanepPrimaryButton(
+          label: l10n.driverProfileEditPublicButton,
+          leadingIcon: Icons.edit_outlined,
+          onPressed: onPressed,
         ),
       ),
     );

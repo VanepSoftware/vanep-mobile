@@ -41,6 +41,36 @@ void main() {
   );
 
   blocTest<DriverProfileCubit, DriverProfileState>(
+    'reloads over the profile already shown instead of going back to loading',
+    setUp: () {
+      final answers = [
+        const Ok<DriverFailure, DriverProfile>(testDriverProfile),
+        Ok<DriverFailure, DriverProfile>(
+          testDriverProfile.copyWith(bio: 'Nova apresentação.'),
+        ),
+      ];
+      when(() => findDriverProfile('driver-1'))
+          .thenAnswer((_) async => answers.removeAt(0));
+    },
+    build: buildCubit,
+    act: (cubit) async {
+      await cubit.loadProfile();
+      await cubit.loadProfile();
+    },
+    expect: () => [
+      const DriverProfileState(),
+      const DriverProfileState(
+        status: DriverProfileStatus.loaded,
+        profile: testDriverProfile,
+      ),
+      DriverProfileState(
+        status: DriverProfileStatus.loaded,
+        profile: testDriverProfile.copyWith(bio: 'Nova apresentação.'),
+      ),
+    ],
+  );
+
+  blocTest<DriverProfileCubit, DriverProfileState>(
     'emits the failure when the driver cannot be loaded',
     setUp: () => when(() => findDriverProfile('driver-1')).thenAnswer(
       (_) async =>

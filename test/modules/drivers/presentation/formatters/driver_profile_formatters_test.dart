@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/l10n/app_localizations_pt.dart';
 import 'package:vanep_mobile/modules/drivers/data/dtos/driver_profile_dto.dart';
 import 'package:vanep_mobile/modules/drivers/domain/failures/driver_failure.dart';
@@ -18,11 +19,34 @@ void main() {
     expect(formatVanDetails(l10n, van), '15 lugares · Branca');
   });
 
-  test('lists the regions by their full names, skipping blanks', () {
+  test('writes the working hours short, days first', () {
     expect(
-      formatServiceAreaList(const ['Taguatinga', ' ', 'Águas Claras']),
-      'Taguatinga, Águas Claras',
+      formatDriverWorkHours(
+        l10n,
+        '06:00:00',
+        '19:00:00',
+        weekdaysMondayToFriday,
+      ),
+      'Seg a sex · 6h às 19h',
     );
+    expect(
+      formatDriverWorkHours(l10n, '06:30', '18:30', const []),
+      '6h30 às 18h30',
+    );
+    expect(
+      formatDriverWorkHours(l10n, '07:00', '12:00', const [Weekday.saturday]),
+      'Sáb · 7h às 12h',
+    );
+    expect(
+      formatDriverWorkHours(l10n, 'manhã', '19:00', const []),
+      'manhã às 19h',
+    );
+  });
+
+  test('rounds a rating to the whole stars it shows', () {
+    expect(ratingStars(4.49), 4);
+    expect(ratingStars(4.5), 5);
+    expect(ratingStars(1), 1);
   });
 
   test('labels a missing driver apart from a loading error', () {

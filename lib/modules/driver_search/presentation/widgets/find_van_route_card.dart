@@ -2,19 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
-import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
-import 'package:vanep_mobile/modules/dependents/presentation/formatters/dependent_labels.dart';
 
-class FindVanRouteFilterCard extends StatelessWidget {
-  const FindVanRouteFilterCard({
+class FindVanRouteCard extends StatelessWidget {
+  const FindVanRouteCard({
     required this.originLabel,
     required this.destinationLabel,
     required this.onOriginTapped,
     required this.onDestinationTapped,
     required this.onSwapTapped,
-    required this.dependents,
-    required this.selectedDependentTokens,
-    required this.onFiltersTapped,
     super.key,
   });
 
@@ -23,14 +18,9 @@ class FindVanRouteFilterCard extends StatelessWidget {
   final VoidCallback onOriginTapped;
   final VoidCallback onDestinationTapped;
   final VoidCallback onSwapTapped;
-  final List<Dependent> dependents;
-  final Set<String> selectedDependentTokens;
-  final VoidCallback onFiltersTapped;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -38,44 +28,14 @@ class FindVanRouteFilterCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: context.palette.cardBorder),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _RouteInputsBox(
-            originLabel: originLabel,
-            destinationLabel: destinationLabel,
-            onOriginTapped: onOriginTapped,
-            onDestinationTapped: onDestinationTapped,
-            onSwapTapped: onSwapTapped,
-          ),
-          const SizedBox(height: 12),
-          _FiltersButton(
-            label: _filterButtonLabel(l10n),
-            hasCustomSelection: _hasCustomDependentSelection,
-            onTap: onFiltersTapped,
-          ),
-        ],
+      child: _RouteInputsBox(
+        originLabel: originLabel,
+        destinationLabel: destinationLabel,
+        onOriginTapped: onOriginTapped,
+        onDestinationTapped: onDestinationTapped,
+        onSwapTapped: onSwapTapped,
       ),
     );
-  }
-
-  bool get _hasCustomDependentSelection =>
-      dependents.length > 1 &&
-      selectedDependentTokens.isNotEmpty &&
-      selectedDependentTokens.length < dependents.length;
-
-  String _filterButtonLabel(AppLocalizations l10n) {
-    final base = l10n.findVanFiltersButton;
-    if (dependents.isEmpty) return base;
-    final selected = dependents
-        .where((d) => selectedDependentTokens.contains(d.token))
-        .map((d) => dependentFirstName(d.name))
-        .toList();
-    if (selected.isEmpty ||
-        (dependents.length > 1 && selected.length == dependents.length)) {
-      return base;
-    }
-    return '$base · ${selected.join(', ')}';
   }
 }
 
@@ -130,11 +90,7 @@ class _RouteInputsBox extends StatelessWidget {
                 ),
                 onTap: onOriginTapped,
               ),
-              Divider(
-                height: 1,
-                thickness: 1,
-                color: context.palette.divider,
-              ),
+              Divider(height: 1, thickness: 1, color: context.palette.divider),
               _RoutePointRow(
                 leading: Icon(
                   Icons.location_on,
@@ -245,67 +201,6 @@ class _RoutePointRow extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _FiltersButton extends StatelessWidget {
-  const _FiltersButton({
-    required this.label,
-    required this.hasCustomSelection,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool hasCustomSelection;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final highlight = hasCustomSelection;
-    return Material(
-      color: highlight ? context.palette.actionSurface : context.palette.surface,
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: highlight
-              ? context.palette.actionBorder
-              : context.palette.inputBorder,
-        ),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const StadiumBorder(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.tune_rounded,
-                size: 16,
-                color: highlight
-                    ? context.palette.action
-                    : context.palette.textPrimary,
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: highlight
-                        ? context.palette.action
-                        : context.palette.textPrimary,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
