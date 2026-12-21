@@ -108,85 +108,93 @@ class _DriverProfileCoverCarouselState
     final l10n = AppLocalizations.of(context)!;
     final photos = collectDriverVehiclePhotos(l10n, widget.profile);
 
-    return GestureDetector(
-      onTap: photos.isEmpty
-          ? null
-          : () => _openVanPhotos(context, widget.profile),
-      child: SizedBox(
-        height: 246,
-        width: double.infinity,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (photos.isEmpty)
-              const _NoPhotoPlaceholder(iconSize: 56)
-            else
-              PageView.builder(
-                controller: _controller,
-                itemCount: photos.length,
-                onPageChanged: (index) => setState(() => _index = index),
-                itemBuilder: (context, index) {
-                  final entry = photos[index];
-                  final image = apiImageFor(context, entry.url);
-                  if (image == null) {
-                    return const _NoPhotoPlaceholder(iconSize: 56);
-                  }
-                  return Image(
-                    image: image,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) =>
-                        const _NoPhotoPlaceholder(iconSize: 56),
-                  );
-                },
+    return Semantics(
+      button: photos.isNotEmpty,
+      label: photos.isEmpty ? null : l10n.driverProfileOpenPhotos,
+      child: GestureDetector(
+        onTap: photos.isEmpty
+            ? null
+            : () => openDriverPhotoViewer(
+                context,
+                photos: driverVehicleViewerItems(photos),
+                initialIndex: _index,
               ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 24,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: context.palette.card,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(24),
+        child: SizedBox(
+          height: 246,
+          width: double.infinity,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (photos.isEmpty)
+                const _NoPhotoPlaceholder(iconSize: 56)
+              else
+                PageView.builder(
+                  controller: _controller,
+                  itemCount: photos.length,
+                  onPageChanged: (index) => setState(() => _index = index),
+                  itemBuilder: (context, index) {
+                    final entry = photos[index];
+                    final image = apiImageFor(context, entry.url);
+                    if (image == null) {
+                      return const _NoPhotoPlaceholder(iconSize: 56);
+                    }
+                    return Image(
+                      image: image,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          const _NoPhotoPlaceholder(iconSize: 56),
+                    );
+                  },
+                ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 24,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: context.palette.card,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(24),
+                    ),
                   ),
                 ),
               ),
-            ),
-            if (photos.isNotEmpty)
-              Positioned(
-                right: 12,
-                bottom: 36,
-                child: Container(
-                  height: 30,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  decoration: BoxDecoration(
-                    color: VanepColors.brandNavy.withValues(alpha: 0.72),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.photo_library_outlined,
-                        size: 16,
-                        color: VanepColors.onBrand,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        l10n.driverProfilePhotoCounter(
-                          _index + 1,
-                          photos.length,
-                        ),
-                        style: context.typography.ratingLabel.copyWith(
+              if (photos.isNotEmpty)
+                Positioned(
+                  right: 12,
+                  bottom: 36,
+                  child: Container(
+                    height: 30,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: VanepColors.brandNavy.withValues(alpha: 0.72),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.photo_library_outlined,
+                          size: 16,
                           color: VanepColors.onBrand,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 5),
+                        Text(
+                          l10n.driverProfilePhotoCounter(
+                            _index + 1,
+                            photos.length,
+                          ),
+                          style: context.typography.ratingLabel.copyWith(
+                            color: VanepColors.onBrand,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

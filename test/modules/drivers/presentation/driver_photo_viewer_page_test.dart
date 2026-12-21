@@ -148,13 +148,25 @@ void main() {
     expect(find.text('2 de 2'), findsOneWidget);
   });
 
-  testWidgets('the cover still opens the photos page', (tester) async {
+  testWidgets('the cover opens the viewer on the photo it shows', (
+    tester,
+  ) async {
     await pumpProfile(tester);
 
+    await tester.fling(
+      find.descendant(
+        of: find.byType(DriverProfileCoverCarousel),
+        matching: find.byType(PageView),
+      ),
+      const Offset(-400, 0),
+      1000,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(DriverProfileCoverCarousel));
     await tester.pumpAndSettle();
 
-    expect(find.byType(DriverVanPhotosPage), findsOneWidget);
-    expect(find.byType(DriverPhotoViewerPage), findsNothing);
+    expect(find.byType(DriverPhotoViewerPage), findsOneWidget);
+    expect(find.text('2 de 2'), findsOneWidget);
+    expect(_inViewer('Lateral'), findsOneWidget);
   });
 }

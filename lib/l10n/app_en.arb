@@ -2997,6 +2997,7 @@
   "driverProfileEditPublicButton": "Edit public profile",
   "driverProfilePhotosTitle": "Photos",
   "driverProfilePhotosEmpty": "No photos added yet.",
+  "driverProfileOpenPhotos": "Open van photos in full screen",
   "driverProfileOpenProfilePhoto": "Open profile photo in full screen",
   "driverProfilePhotoTitle": "Profile photo",
   "driverPhotoViewerClose": "Close",

@@ -1508,6 +1508,7 @@
   "driverProfileEditPublicButton": "Editar perfil público",
   "driverProfilePhotosTitle": "Fotos",
   "driverProfilePhotosEmpty": "Nenhuma foto cadastrada ainda.",
+  "driverProfileOpenPhotos": "Abrir fotos da van em tela cheia",
   "driverProfileOpenProfilePhoto": "Abrir foto de perfil em tela cheia",
   "driverProfilePhotoTitle": "Foto de perfil",
   "driverPhotoViewerClose": "Fechar",
