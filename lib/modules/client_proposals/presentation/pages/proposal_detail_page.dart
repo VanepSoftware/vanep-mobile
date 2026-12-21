@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
-import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_confirm_dialog.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
@@ -21,13 +20,15 @@ import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposa
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/accept_consent_sheet.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/accept_rejection_sheet.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_detail_sections.dart';
+import 'package:vanep_mobile/modules/negotiations/presentation/widgets/request_closure_card.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_turn.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/item_groups.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
+import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_students_section.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
@@ -282,6 +283,7 @@ class ProposalDetailBody extends StatelessWidget {
     final proposal = state.proposal;
     final previous = state.previousVersion;
     final notes = request.notes;
+    final closure = requestClosureOf(request);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -295,7 +297,10 @@ class ProposalDetailBody extends StatelessWidget {
               message: l10n.proposalAwaitingReleaseMessage,
             ),
           ),
-        if (proposal != null)
+        if (closure != null) ...[
+          RequestClosureCard(closure: closure, isDriver: false),
+          const SizedBox(height: detailSectionSpacing),
+        ] else if (proposal != null)
           ProposalVersionBanner(state: state, proposal: proposal),
         DetailDriverCard(request: request, proposal: proposal),
         const SizedBox(height: detailSectionSpacing),
@@ -303,6 +308,7 @@ class ProposalDetailBody extends StatelessWidget {
           ProposalValueCard(
             proposal: proposal,
             today: today,
+            statusLabel: closure != null ? l10n.proposalClosedStatus : null,
             previousVersion: previous,
             onCompare: previous == null
                 ? null
@@ -314,34 +320,16 @@ class ProposalDetailBody extends StatelessWidget {
           ),
           const SizedBox(height: detailSectionSpacing),
         ],
-        DetailStudentsSection(request: request, today: today),
-        const SizedBox(height: detailSectionSpacing),
-        DetailWeekLegsSection(
-          gridsByChildren: proposal == null
-              ? [
-                  for (final group in groupItemsByDays(request.items))
-                    (
-                      joinFirstNames(
-                        l10n,
-                        group.map((item) => item.dependentName),
-                      ),
-                      weekLegsRowsOfDays(l10n, group.first.days),
-                    ),
-                ]
-              : [
-                  for (final group in groupItemsBySchedule(proposal.items))
-                    (
-                      joinNames(l10n, [
-                        for (final item in group) item.dependentFirstName,
-                      ]),
-                      weekLegsRowsOfSlots(l10n, group.first.slots),
-                    ),
-                ],
-        ),
+        if (proposal != null)
+          ProposalStudentsSection(
+            proposal: proposal,
+            counterpartName: request.driverName,
+            isDriver: false,
+          )
+        else
+          DetailStudentsSection(request: request),
         const SizedBox(height: detailSectionSpacing),
         if (proposal != null) ...[
-          DetailScheduleSection(proposal: proposal),
-          const SizedBox(height: detailSectionSpacing),
           DetailConditionsSection(proposal: proposal),
           const SizedBox(height: detailSectionSpacing),
           if (proposal.message case final message? when message.isNotEmpty) ...[
@@ -352,7 +340,7 @@ class ProposalDetailBody extends StatelessWidget {
             const SizedBox(height: detailSectionSpacing),
           ],
         ] else ...[
-          RequestTermsCard(request: request),
+          RequestStartSection(request: request),
           const SizedBox(height: detailSectionSpacing),
           if (notes != null && notes.isNotEmpty) ...[
             DetailTextSection(
@@ -385,25 +373,29 @@ class ProposalDetailBody extends StatelessWidget {
   }
 }
 
-class RequestTermsCard extends StatelessWidget {
-  const RequestTermsCard({required this.request, super.key});
+class RequestStartSection extends StatelessWidget {
+  const RequestStartSection({required this.request, super.key});
 
   final ClientServiceRequest request;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return VanepCard(
+    final isOpen = request.status == ServiceRequestStatus.open;
+    return DetailSection(
+      title: l10n.requestStartTitle,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DetailInfoRow(
-            label: l10n.proposalDetailDesiredStart,
-            values: [formatCalendarDate(l10n, request.desiredStartDate)],
+          Text(
+            formatCalendarDate(l10n, request.desiredStartDate),
+            style: context.typography.fieldValue,
           ),
-          DetailInfoRow(
-            label: l10n.proposalDetailAnswerBy,
-            values: [formatDayMonthAndTime(l10n, request.expiresAt)],
-          ),
+          if (isOpen)
+            DetailInfoRow(
+              label: l10n.proposalDetailAnswerBy,
+              values: [formatDayMonthAndTime(l10n, request.expiresAt)],
+            ),
         ],
       ),
     );
@@ -506,6 +498,13 @@ class DetailFooter extends StatelessWidget {
             ),
           ),
         ],
+      );
+    } else if (requestClosureOf(request) != null &&
+        request.conversationToken != null) {
+      content = VanepSecondaryButton(
+        label: l10n.requestOpenChat,
+        icon: Icons.chat_bubble_outline,
+        onPressed: () => actions.onChat(request),
       );
     } else if (state.isRequestMode &&
         request.status == ServiceRequestStatus.open) {

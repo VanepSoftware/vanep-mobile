@@ -64,9 +64,12 @@ void main() {
       'Pedido enviado',
       'Proposta recebida',
       'Ajuste solicitado',
-      'Aceita',
+      'Aguardando assinatura',
+      'Contratado',
+      'Cancelado',
       'Recusada pelo motorista',
-      'Encerrada por você',
+      'Cancelado',
+      'Encerrado',
       'Expirada',
     ]);
   });
@@ -87,10 +90,7 @@ void main() {
       adjustmentPolicyLabel(english, ProposalAdjustmentPolicy.none),
       'No adjustment',
     );
-    expect(
-      clientTurnLabel(english, ClientTurn.closedByClient),
-      'Closed by you',
-    );
+    expect(clientTurnLabel(english, ClientTurn.closedByClient), 'Cancelled');
     expect(
       legsSummaryLabel(english, LegsSummary.outboundOnly),
       'outbound only',
@@ -207,6 +207,13 @@ void main() {
     expect(
       negotiationEventTitle(l10n, ProposalDeclinedEvent(at: at, version: 2)),
       'Proposta recusada',
+    );
+    expect(
+      negotiationEventTitle(
+        l10n,
+        ProposalKeptEvent(at: at, proposalToken: 'proposal-v2', version: 2),
+      ),
+      'Versão 2 mantida pelo motorista',
     );
     expect(
       negotiationEventTitle(l10n, RequestDeclinedEvent(at: at)),

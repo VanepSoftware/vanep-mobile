@@ -1,4 +1,8 @@
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_contract.dart';
 import 'package:vanep_mobile/core/domain/document_type.dart';
+import 'package:vanep_mobile/core/domain/postal_address.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/pending_credential.dart';
@@ -13,6 +17,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 
 final requestCreatedAt = DateTime.utc(2026, 10, 1, 12);
 
@@ -50,6 +55,7 @@ class TestDriverRequestItem implements DriverRequestItem {
     this.pickupCityName = 'Brasília',
     this.pickupStateUf = 'DF',
     this.pickupNeighborhood = 'Taguatinga',
+    this.schoolAddress,
     List<RequestedDay>? days,
   }) : days = days ?? roundTripOn(weekdaysMondayToFriday);
 
@@ -61,6 +67,9 @@ class TestDriverRequestItem implements DriverRequestItem {
 
   @override
   final int? dependentAge;
+
+  @override
+  final PostalAddress? schoolAddress;
 
   @override
   final String? schoolName;
@@ -78,6 +87,23 @@ class TestDriverRequestItem implements DriverRequestItem {
   final List<RequestedDay> days;
 }
 
+class TestProposalContract implements ProposalContract {
+  const TestProposalContract({
+    this.token = 'contract-1',
+    this.status = ContractStatus.awaitingSignatures,
+    this.cancelReason,
+  });
+
+  @override
+  final String token;
+
+  @override
+  final ContractStatus status;
+
+  @override
+  final ContractCancelReason? cancelReason;
+}
+
 class TestProposalSummary implements ProposalSummary {
   TestProposalSummary({
     this.token = 'proposal-v1',
@@ -90,8 +116,10 @@ class TestProposalSummary implements ProposalSummary {
     DateTime? validUntil,
     DateTime? startsOn,
     this.hasPendingAdjustment = false,
+    this.keptAt,
     this.awaitingCredentials = false,
     this.pendingCredentials,
+    this.contract,
   }) : validUntil = validUntil ?? DateTime.utc(2026, 10, 9),
        startsOn = startsOn ?? DateTime(2027, 2, 1);
 
@@ -129,10 +157,16 @@ class TestProposalSummary implements ProposalSummary {
   final bool hasPendingAdjustment;
 
   @override
+  final DateTime? keptAt;
+
+  @override
   final bool awaitingCredentials;
 
   @override
   final List<PendingCredential>? pendingCredentials;
+
+  @override
+  final ProposalContract? contract;
 }
 
 class TestDriverServiceRequest implements DriverServiceRequest {
@@ -144,6 +178,7 @@ class TestDriverServiceRequest implements DriverServiceRequest {
     DateTime? desiredStartDate,
     this.notes,
     this.declineReason,
+    this.withdrawalReason,
     DateTime? expiresAt,
     this.currentProposal,
     this.clientFirstName = 'Maria',
@@ -176,6 +211,9 @@ class TestDriverServiceRequest implements DriverServiceRequest {
 
   @override
   final String? declineReason;
+
+  @override
+  final ServiceRequestWithdrawalReason? withdrawalReason;
 
   @override
   final DateTime expiresAt;
@@ -242,6 +280,7 @@ class TestClientServiceRequest implements ClientServiceRequest {
     DateTime? desiredStartDate,
     this.notes,
     this.declineReason,
+    this.withdrawalReason,
     DateTime? expiresAt,
     this.currentProposal,
     this.driverToken = 'driver-carlos',
@@ -276,6 +315,9 @@ class TestClientServiceRequest implements ClientServiceRequest {
 
   @override
   final String? declineReason;
+
+  @override
+  final ServiceRequestWithdrawalReason? withdrawalReason;
 
   @override
   final DateTime expiresAt;
@@ -339,6 +381,13 @@ class TestProposalItem implements ProposalItem {
     this.dependentToken = 'dep-theo',
     this.dependentName,
     this.dependentFirstName = 'Theo',
+    this.dependentAge,
+    this.schoolName,
+    this.schoolAddress,
+    this.pickupNeighborhood,
+    this.pickupCityName,
+    this.pickupStateUf,
+    this.pickupAddress,
     List<ScheduleSlot>? slots,
   }) : slots = slots ?? roundTripSlotsOn(weekdaysMondayToFriday);
 
@@ -350,6 +399,27 @@ class TestProposalItem implements ProposalItem {
 
   @override
   final String dependentFirstName;
+
+  @override
+  final int? dependentAge;
+
+  @override
+  final String? schoolName;
+
+  @override
+  final PostalAddress? schoolAddress;
+
+  @override
+  final String? pickupNeighborhood;
+
+  @override
+  final String? pickupCityName;
+
+  @override
+  final String? pickupStateUf;
+
+  @override
+  final PostalAddress? pickupAddress;
 
   @override
   final List<ScheduleSlot> slots;
@@ -394,7 +464,11 @@ class TestProposalAdjustment implements ProposalAdjustment {
     this.field = ProposalAdjustmentField.price,
     this.suggestedValue = 'R\$ 290',
     this.note,
+    this.answeredAt,
   });
+
+  @override
+  final DateTime? answeredAt;
 
   @override
   final ProposalAdjustmentField field;
@@ -436,6 +510,7 @@ class TestProposal implements Proposal {
     this.pendingCredentials,
     List<ProposalItem>? items,
     this.adjustments = const [],
+    this.driverWaitToleranceMinutes,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) : validUntil = validUntil ?? DateTime.utc(2026, 10, 9),
@@ -522,6 +597,9 @@ class TestProposal implements Proposal {
 
   @override
   final List<ProposalAdjustment> adjustments;
+
+  @override
+  final int? driverWaitToleranceMinutes;
 
   @override
   final DateTime createdAt;

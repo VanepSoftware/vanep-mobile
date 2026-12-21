@@ -1,6 +1,6 @@
 import 'package:vanep_mobile/core/formatters/school_shift_label.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
@@ -15,8 +15,12 @@ import 'package:vanep_mobile/modules/assistant/presentation/pages/assistant_stud
 import 'package:vanep_mobile/modules/assistant/presentation/pages/assistant_vans_page.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/widgets/assistant_van_selector_sheet.dart';
 import 'package:vanep_mobile/modules/auth/domain/entities/user_profile.dart';
+import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
+import 'package:vanep_mobile/modules/push_notifications/presentation/widgets/push_navigation_listener.dart';
 import 'package:vanep_mobile/shell/assistant_bottom_nav.dart';
 import 'package:vanep_mobile/shell/shell_account_drawer.dart';
+
+const assistantHomeTabIndex = 0;
 
 const assistantStudentsTabIndex = 2;
 
@@ -35,6 +39,13 @@ class AssistantShellState extends State<AssistantShell> {
 
   @override
   Widget build(BuildContext context) {
+    return PushNavigationListener(
+      openTarget: openPushTarget,
+      child: buildScaffold(context),
+    );
+  }
+
+  Widget buildScaffold(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
@@ -239,6 +250,17 @@ class AssistantShellState extends State<AssistantShell> {
         onDestinationSelected: selectShellTab,
       ),
     );
+  }
+
+  /// The assistant has no screen per link yet: every link or push (the
+  /// assistant invite included, which the home already shows) opens the home.
+  /// Consuming it here also keeps it from firing later in another account.
+  Future<void> openPushTarget(
+    BuildContext context,
+    PushNavigationTarget target,
+  ) async {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    selectShellTab(assistantHomeTabIndex);
   }
 
   void selectShellTab(int index) {

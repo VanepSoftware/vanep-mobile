@@ -187,6 +187,7 @@ void main() {
     late MockFindDriverOccupancy findOccupancy;
     late MockListDriverStudents listStudents;
     final request = TestDriverServiceRequest(items: afternoonSiblings);
+    final startDate = request.desiredStartDate;
 
     setUp(() {
       listMyVans = MockListMyVans();
@@ -194,7 +195,7 @@ void main() {
       listStudents = MockListDriverStudents();
       when(() => listStudents()).thenAnswer((_) async => const Ok([]));
       when(() => listMyVans()).thenAnswer((_) async => const Ok([masterVan]));
-      when(() => findOccupancy())
+      when(() => findOccupancy(day: startDate))
           .thenAnswer((_) async => const Ok(afternoonOccupancy));
     });
 
@@ -208,8 +209,26 @@ void main() {
       expect(await useCase()(request), [afternoonSeats]);
     });
 
+    test(
+      'counts the seats held on the start of the current proposal',
+      () async {
+        final march = DateTime(2027, 3, 2);
+        when(() => findOccupancy(day: march))
+            .thenAnswer((_) async => const Ok(afternoonOccupancy));
+
+        final seats = await useCase()(
+          TestDriverServiceRequest(
+            items: afternoonSiblings,
+            currentProposal: TestProposalSummary(startsOn: march),
+          ),
+        );
+
+        expect(seats, [afternoonSeats]);
+      },
+    );
+
     test('shows no seats when the occupancy fails', () async {
-      when(() => findOccupancy())
+      when(() => findOccupancy(day: startDate))
           .thenAnswer((_) async => const Err(VanCentralFailure.network));
 
       expect(await useCase()(request), isEmpty);
@@ -253,9 +272,9 @@ void main() {
       setUp(() {
         when(() => listMyVans())
             .thenAnswer((_) async => const Ok([masterVan, sprinterVan]));
-        when(() => findOccupancy.ofVan('van-master'))
+        when(() => findOccupancy.ofVan('van-master', day: startDate))
             .thenAnswer((_) async => const Ok(afternoonOccupancy));
-        when(() => findOccupancy.ofVan('van-sprinter'))
+        when(() => findOccupancy.ofVan('van-sprinter', day: startDate))
             .thenAnswer((_) async => const Ok(sprinterOccupancy));
         when(() => listStudents(vehicleToken: any(named: 'vehicleToken')))
             .thenAnswer((_) async => const Ok([]));
@@ -277,7 +296,7 @@ void main() {
       });
 
       test('a van whose occupancy fails shows no seats', () async {
-        when(() => findOccupancy.ofVan('van-sprinter'))
+        when(() => findOccupancy.ofVan('van-sprinter', day: startDate))
             .thenAnswer((_) async => const Err(VanCentralFailure.network));
 
         final seats = await useCase()(request);

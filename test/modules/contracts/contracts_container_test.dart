@@ -5,15 +5,20 @@ import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/core/network/dio_client.dart';
 import 'package:vanep_mobile/modules/contracts/contracts_container.dart';
 import 'package:vanep_mobile/modules/contracts/domain/repositories/contract_repository.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/count_my_contracts.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/download_contract_document.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/download_signed_contract_document.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contracts_of_link.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/find_signature_link.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/list_my_contracts.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/refuse_contract.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_group_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 
@@ -35,10 +40,17 @@ void main() {
     expect(getIt<DownloadContractDocument>(), isA<DownloadContractDocument>());
     expect(getIt<FindContractsOfLink>(), isA<FindContractsOfLink>());
     expect(getIt<FindSignatureLink>(), isA<FindSignatureLink>());
+    expect(getIt<ListMyContracts>(), isA<ListMyContracts>());
+    expect(getIt<CountMyContracts>(), isA<CountMyContracts>());
     expect(getIt<RefuseContract>(), isA<RefuseContract>());
     expect(
       getIt<DownloadSignedContractDocument>(),
       isA<DownloadSignedContractDocument>(),
+    );
+    expect(getIt<ContractsOverviewCubit>(), isA<ContractsOverviewCubit>());
+    expect(
+      getIt<ContractGroupCubit>(param1: ContractListGroup.closed).group,
+      ContractListGroup.closed,
     );
     final detail = getIt<ContractDetailCubit>(param1: 'c1');
     expect(detail.contractToken, 'c1');

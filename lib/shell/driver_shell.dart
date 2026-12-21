@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
@@ -22,6 +22,8 @@ import 'package:vanep_mobile/shell/driver_home_navigation.dart';
 import 'package:vanep_mobile/shell/driver_bottom_nav.dart';
 import 'package:vanep_mobile/shell/shell_account_drawer.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+
+const driverShellHomeTabIndex = 0;
 
 const driverShellProposalsTabIndex = 2;
 
@@ -154,12 +156,21 @@ class DriverShellState extends State<DriverShell> {
     BuildContext context,
     PushNavigationTarget target,
   ) async {
+    // Every target opens from the shell's root, so a link to the chat that is
+    // already open does not stack it again.
+    Navigator.of(context).popUntil((route) => route.isFirst);
     switch (target) {
       case ChatPushTarget():
         await widget.openPushChat(context, target);
-      case ProposalPushTarget() || ContractPushTarget():
-        Navigator.of(context).popUntil((route) => route.isFirst);
+      case ProposalPushTarget() ||
+          ContractPushTarget() ||
+          ServiceRequestPushTarget():
         selectShellTab(driverShellProposalsTabIndex);
+      case DriverStatusPushTarget() ||
+          DriverDocumentsPushTarget() ||
+          FamilyInvitePushTarget() ||
+          HomePushTarget():
+        selectShellTab(driverShellHomeTabIndex);
     }
   }
 

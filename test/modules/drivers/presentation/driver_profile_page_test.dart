@@ -1,22 +1,30 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
+import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/network/api_image_loader.dart';
+import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/core/ui/vanep_photo_slot.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/drivers/data/dtos/driver_profile_dto.dart';
 import 'package:vanep_mobile/modules/drivers/domain/failures/driver_failure.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/cubit/driver_profile_cubit.dart';
+import 'package:vanep_mobile/modules/drivers/domain/value_objects/driver_rating_list_page.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/cubit/driver_profile_state.dart';
+import 'package:vanep_mobile/modules/drivers/presentation/cubit/driver_ratings_cubit.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_profile_page.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_ratings_page.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_van_photos_page.dart';
-import 'package:vanep_mobile/modules/drivers/presentation/widgets/driver_profile_sections.dart';
 
 import '../drivers_fixtures.dart';
+import '../drivers_mocks.dart';
 import 'drivers_presentation_mocks.dart';
 
 class MockApiImageLoader extends Mock implements ApiImageLoader {}
@@ -25,6 +33,7 @@ Widget harness(
   DriverProfileCubit cubit,
   ApiImageLoader loader, {
   ValueChanged<String>? onQuoteRequested,
+  Future<void> Function()? onEditRequested,
 }) {
   return RepositoryProvider<ApiImageLoader>.value(
     value: loader,
@@ -39,7 +48,10 @@ Widget harness(
       locale: const Locale('pt'),
       home: BlocProvider<DriverProfileCubit>.value(
         value: cubit,
-        child: DriverProfilePage(onQuoteRequested: onQuoteRequested),
+        child: DriverProfilePage(
+          onQuoteRequested: onQuoteRequested,
+          onEditRequested: onEditRequested,
+        ),
       ),
     ),
   );
@@ -90,7 +102,7 @@ void main() {
     expect(find.byIcon(Icons.verified), findsOneWidget);
     expect(find.text('8 anos de experiência'), findsOneWidget);
     expect(find.text('4,8'), findsWidgets);
-    expect(find.text('Taguatinga, Ceilândia, Águas Claras'), findsOneWidget);
+    expect(find.text('Taguatinga, Ceilândia e Águas Claras'), findsOneWidget);
     expect(find.text('Levo criança há 8 anos.'), findsOneWidget);
     expect(find.text('(61) 99999-0000'), findsNothing);
   });
@@ -108,7 +120,7 @@ void main() {
     await tester.pumpWidget(harness(cubit, loader));
 
     expect(find.text('Sprinter · 2021'), findsOneWidget);
-    expect(find.text('Branca · 15 lugares'), findsOneWidget);
+    expect(find.text('Branca · 15 lugares'), findsNothing);
 
     await tester.scrollUntilVisible(
       find.text('Sprinter · 2021'),
@@ -158,7 +170,7 @@ void main() {
     expect(find.text('1 de 1'), findsOneWidget);
   });
 
-  testWidgets('without van photos shows plain placeholder without counter pill', (
+  testWidgets('without van photos shows a plain background, no counter pill', (
     tester,
   ) async {
     seed(
@@ -171,7 +183,7 @@ void main() {
     await tester.pumpWidget(harness(cubit, loader));
 
     expect(find.text('1 de 1'), findsNothing);
-    expect(find.byType(DriverVanPhotoPlaceholder), findsWidgets);
+    expect(find.byType(Image), findsNothing);
   });
 
   testWidgets('verification card opens verified documents sheet', (
@@ -206,7 +218,25 @@ void main() {
     expect(find.text('CNH categoria D ou E'), findsNothing);
   });
 
-  testWidgets('reviews section opens all ratings screen', (tester) async {
+  testWidgets('reviews section opens every rating, page by page', (
+    tester,
+  ) async {
+    final listDriverRatings = MockListDriverRatings();
+    when(() => listDriverRatings('driver-1', page: 0)).thenAnswer(
+      (_) async => Ok(
+        DriverRatingListPage(
+          items: [ratingOf('Rodrigo M.', comment: 'Van sempre limpa.')],
+          isLast: true,
+        ),
+      ),
+    );
+    getIt.registerFactoryParam<DriverRatingsCubit, String, void>(
+      (driverToken, _) => DriverRatingsCubit(
+        listDriverRatings: listDriverRatings,
+        driverToken: driverToken,
+      ),
+    );
+    addTearDown(getIt.unregister<DriverRatingsCubit>);
     seed(
       DriverProfileState(
         status: DriverProfileStatus.loaded,
@@ -217,11 +247,11 @@ void main() {
             DriverRatingBreakdownDto(stars: 5, count: 28),
             DriverRatingBreakdownDto(stars: 4, count: 4),
           ],
-          ratings: const [
+          ratings: [
             DriverProfileRatingDto(
               authorName: 'Patrícia S.',
-              dateLabel: 'há 2 semanas',
-              stars: 5,
+              rating: 5,
+              createdAt: DateTime.utc(2026, 3, 12, 15),
               comment: 'Muito pontual e atencioso.',
             ),
           ],
@@ -242,19 +272,40 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(DriverRatingsPage), findsOneWidget);
-    expect(find.text('Muito pontual e atencioso.'), findsOneWidget);
+    expect(find.text('Van sempre limpa.'), findsOneWidget);
+    verify(() => listDriverRatings('driver-1', page: 0)).called(1);
   });
 
-  testWidgets('shows vacancies per shift and no price row', (
+  testWidgets('a driver nobody rated yet has no reviews section', (
     tester,
   ) async {
     seed(
       DriverProfileState(
         status: DriverProfileStatus.loaded,
         profile: testDriverProfile.copyWith(
+          ratingCount: 0,
+          ratingBreakdown: const [
+            DriverRatingBreakdownDto(stars: 5, count: 0),
+            DriverRatingBreakdownDto(stars: 1, count: 0),
+          ],
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(harness(cubit, loader));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ver todas'), findsNothing);
+  });
+
+  testWidgets('shows vacancies per shift and no price row', (tester) async {
+    seed(
+      DriverProfileState(
+        status: DriverProfileStatus.loaded,
+        profile: testDriverProfile.copyWith(
           shiftVacancies: const [
-            DriverShiftVacancyDto(shift: 'Manhã', spots: 3),
-            DriverShiftVacancyDto(shift: 'Tarde', spots: 0),
+            DriverShiftVacancyDto(shift: OperationShift.morning, spots: 3),
+            DriverShiftVacancyDto(shift: OperationShift.afternoon, spots: 0),
           ],
         ),
       ),
@@ -269,6 +320,77 @@ void main() {
     expect(find.text('A partir de'), findsNothing);
     expect(find.text('Vagas'), findsOneWidget);
     expect(find.byIcon(Icons.request_quote_outlined), findsOneWidget);
+  });
+
+  testWidgets('summarizes many neighborhoods and lists them all on tap', (
+    tester,
+  ) async {
+    seed(
+      DriverProfileState(
+        status: DriverProfileStatus.loaded,
+        profile: testDriverProfile.copyWith(
+          serviceAreas: const [
+            'Taguatinga',
+            'Ceilândia',
+            'Águas Claras',
+            'Samambaia',
+            'Vicente Pires',
+            'Guará',
+            'Arniqueira',
+            'Riacho Fundo',
+          ],
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(harness(cubit, loader));
+    await tester.scrollUntilVisible(
+      find.textContaining('Taguatinga, Ceilândia, Águas Claras'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(
+      find.textContaining('Taguatinga, Ceilândia, Águas Claras'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('e\u00a0mais\u00a05'), findsOneWidget);
+    expect(find.text('Riacho Fundo'), findsNothing);
+
+    await tester.tap(
+      find.textContaining('Taguatinga, Ceilândia, Águas Claras'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bairros atendidos'), findsOneWidget);
+    expect(find.text('8 bairros'), findsOneWidget);
+    expect(find.text('Riacho Fundo'), findsOneWidget);
+  });
+
+  testWidgets('shows the working hours and the wait at the stop', (
+    tester,
+  ) async {
+    seed(
+      DriverProfileState(
+        status: DriverProfileStatus.loaded,
+        profile: testDriverProfile.copyWith(
+          workStartTime: '06:00',
+          workEndTime: '19:00',
+          workDays: weekdaysMondayToFriday,
+          waitToleranceMinutes: 5,
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(harness(cubit, loader));
+    await tester.scrollUntilVisible(
+      find.text('Espera no ponto até 5 min'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(find.text('Seg a sex · 6h às 19h'), findsOneWidget);
+    expect(find.text('Espera no ponto até 5 min'), findsOneWidget);
   });
 
   testWidgets('says so when the driver has no van yet', (tester) async {
@@ -306,6 +428,30 @@ void main() {
 
     expect(requested, [testDriverProfile.token]);
     expect(find.text('Conversar com o motorista'), findsNothing);
+  });
+
+  testWidgets('the driver previewing their own profile edits it instead', (
+    tester,
+  ) async {
+    seed(
+      DriverProfileState(
+        status: DriverProfileStatus.loaded,
+        profile: testDriverProfile.copyWith(available: true),
+      ),
+    );
+    when(() => cubit.loadProfile()).thenAnswer((_) async {});
+    var edits = 0;
+
+    await tester.pumpWidget(
+      harness(cubit, loader, onEditRequested: () async => edits++),
+    );
+
+    expect(find.text('Pedir orçamento'), findsNothing);
+    await tester.tap(find.text('Editar perfil público'));
+    await tester.pump();
+
+    expect(edits, 1);
+    verify(() => cubit.loadProfile()).called(1);
   });
 
   testWidgets('a driver not taking students cannot get a quote request', (

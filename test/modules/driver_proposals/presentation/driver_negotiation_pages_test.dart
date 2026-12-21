@@ -1,11 +1,13 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
+import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
+import 'package:vanep_mobile/core/ui/vanep_student_detail.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
 import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
-import 'package:vanep_mobile/core/ui/vanep_week_legs_grid.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_proposal_detail.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/shift_seats.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_proposal_cubit.dart';
@@ -14,9 +16,11 @@ import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_service_request_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request_decline_state.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_van_seats.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_proposal_page.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_service_request_page.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_negotiation_actions.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
@@ -33,6 +37,7 @@ void main() {
   late List<String> calls;
   RequestDeclineOutcome? declineOutcome;
   ProposalComposerOutcome? composeOutcome;
+  Proposal? keptResult;
 
   final requestWithNotes = TestDriverServiceRequest(
     token: 'request-new',
@@ -53,12 +58,18 @@ void main() {
       return composeOutcome;
     },
     onOpenContract: (contractToken) => calls.add('contract $contractToken'),
+    onKeepCurrent: (request, proposal) async {
+      calls.add('keep ${proposal.version}');
+      return keptResult;
+    },
+    onOpenNegotiations: () => calls.add('negotiations'),
   );
 
   setUp(() {
     calls = [];
     declineOutcome = null;
     composeOutcome = null;
+    keptResult = null;
   });
 
   void useTallScreen(WidgetTester tester) {
@@ -121,59 +132,70 @@ void main() {
     testWidgets('shows the students by first name and age', (tester) async {
       await pumpRequest(tester, requestWithNotes);
 
-      expect(find.text('Maria'), findsOneWidget);
-      expect(find.text('Chegou ontem'), findsOneWidget);
-      expect(find.text('Theo'), findsWidgets);
-      expect(find.text('9 anos · Colégio Delta, tarde'), findsOneWidget);
-      expect(find.text('7 anos · Colégio Delta, tarde'), findsOneWidget);
+      expect(find.text('Maria'), findsNWidgets(2));
+      expect(find.text('PEDIDO NOVO'), findsOneWidget);
+      expect(find.text('Expira em 2 dias'), findsOneWidget);
+      expect(find.text('Theo'), findsOneWidget);
+      expect(find.text('9 anos'), findsOneWidget);
+      expect(find.text('Alice'), findsOneWidget);
+      expect(find.text('7 anos'), findsOneWidget);
+      expect(find.textContaining('Colégio Delta'), findsNothing);
     });
 
-    testWidgets('the route shows only the neighborhood', (tester) async {
-      await pumpRequest(tester, requestWithNotes);
-
-      expect(find.text('Trajeto'), findsOneWidget);
-      expect(find.text('Taguatinga'), findsWidgets);
-      expect(find.text('Endereço completo após o aceite.'), findsOneWidget);
-    });
-
-    testWidgets('shows the days, the desired start and the message', (
+    testWidgets('the route and the days move to the student detail', (
       tester,
     ) async {
       await pumpRequest(tester, requestWithNotes);
 
-      expect(find.text('Dias e trechos'), findsOneWidget);
-      expect(find.text('Início desejado'), findsOneWidget);
+      expect(find.text('Trajeto'), findsNothing);
+      expect(find.text('Dias e trechos'), findsNothing);
+      expect(find.text('Início'), findsOneWidget);
+      expect(find.text('A partir de'), findsOneWidget);
+      expect(find.text('Prazo de resposta'), findsNothing);
       expect(find.text('Mensagem da família'), findsOneWidget);
-      expect(find.text('A Alice sai mais cedo às sextas.'), findsOneWidget);
+      expect(find.text('“A Alice sai mais cedo às sextas.”'), findsOneWidget);
     });
 
-    testWidgets('a request outbound only on wednesday shows its grid', (
+    testWidgets('a student opens the detail with the neighborhood only', (
       tester,
     ) async {
       await pumpRequest(
         tester,
         TestDriverServiceRequest(
+          clientFirstName: 'Maria',
           items: [TestDriverRequestItem(days: wednesdayOutboundOnly)],
         ),
       );
 
-      bool isMarked(String label) => tester
-          .widget<WeekLegCellButton>(
-            find.byWidgetPredicate(
-              (widget) => widget is WeekLegCellButton && widget.label == label,
-            ),
-          )
-          .cell
-          .isSelected;
+      await tester.tap(find.text('Theo'));
+      await tester.pumpAndSettle();
 
-      expect(isMarked('Quarta, Ida'), isTrue);
-      expect(isMarked('Quarta, Volta'), isFalse);
+      expect(find.text('Pedido de Maria'), findsOneWidget);
+      expect(find.text('Colégio Delta'), findsOneWidget);
+      expect(find.text('Taguatinga'), findsOneWidget);
+      expect(
+        find.text('Nome completo e endereço completo só depois do aceite.'),
+        findsOneWidget,
+      );
+      expect(find.text('Dias e trechos'), findsOneWidget);
+      Finder legOf<T extends Widget>(RouteLeg leg) => find.byWidgetPredicate(
+        (widget) => switch (widget) {
+          VanepStudentLegChip(:final dayName, leg: final chipLeg) ||
+          VanepStudentNoLeg(
+            :final dayName,
+            leg: final chipLeg,
+          ) => widget is T && dayName == 'Quarta' && chipLeg == leg,
+          _ => false,
+        },
+      );
+      expect(legOf<VanepStudentLegChip>(RouteLeg.outbound), findsOneWidget);
+      expect(legOf<VanepStudentNoLeg>(RouteLeg.homebound), findsOneWidget);
     });
 
     testWidgets('chat opens the conversation of the request', (tester) async {
       await pumpRequest(tester, requestWithNotes);
 
-      await tester.tap(find.text('Conversar'));
+      await tester.tap(find.byTooltip('Conversar'));
 
       expect(calls, ['chat conversation-1']);
     });
@@ -183,15 +205,28 @@ void main() {
     ) async {
       await pumpRequest(tester, requestWithNotes);
 
-      expect(find.text('Recusar'), findsOneWidget);
-      expect(find.text('Montar proposta'), findsOneWidget);
+      expect(find.text('Recusar pedido'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(VanepBottomBar),
+          matching: find.text('Montar proposta'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(VanepBottomBar),
+          matching: find.text('Recusar pedido'),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('a declined request goes back to the list', (tester) async {
       declineOutcome = RequestDeclineOutcome.declined;
       await pumpRequest(tester, requestWithNotes);
 
-      await tester.tap(find.text('Recusar'));
+      await tester.tap(find.text('Recusar pedido'));
       await tester.pumpAndSettle();
 
       expect(calls, ['decline request-new']);
@@ -202,7 +237,7 @@ void main() {
       declineOutcome = RequestDeclineOutcome.outdated;
       await pumpRequest(tester, requestWithNotes);
 
-      await tester.tap(find.text('Recusar'));
+      await tester.tap(find.text('Recusar pedido'));
       await tester.pumpAndSettle();
 
       verify(() => cubit.load()).called(1);
@@ -243,9 +278,9 @@ void main() {
         ],
       );
 
-      expect(find.textContaining('JKL1A23'), findsOneWidget);
-      expect(find.textContaining('ABC1D23'), findsOneWidget);
-      expect(find.text('Tarde'), findsNWidgets(2));
+      expect(find.text('Master · JKL1A23'), findsOneWidget);
+      expect(find.text('Sprinter · ABC1D23'), findsOneWidget);
+      expect(find.text('Ocupação · Tarde'), findsNWidgets(2));
       expect(find.text('12 de 15 · 3 vagas'), findsOneWidget);
       expect(find.text('5 de 18 · 13 vagas'), findsOneWidget);
     });
@@ -257,9 +292,42 @@ void main() {
         seats: const [afternoonSeats],
       );
 
-      expect(find.text('Vagas na van'), findsOneWidget);
+      expect(find.text('Ocupação · Tarde'), findsOneWidget);
       expect(find.text('12 de 15 · 3 vagas'), findsOneWidget);
-      expect(find.text('Após o aceite: 14 de 15'), findsOneWidget);
+      expect(find.textContaining('aceite'), findsNothing);
+      expect(
+        find.bySemanticsLabel(
+          'Tarde: 12 de 15 lugares ocupados, 2 deste pedido',
+        ),
+        findsOneWidget,
+      );
+      final segments = find.descendant(
+        of: find.byType(DriverSeatsMeter),
+        matching: find.byType(ColoredBox),
+      );
+      expect(segments, findsNWidgets(3));
+      for (final segment in segments.evaluate()) {
+        expect(segment.size!.height, 10);
+      }
+    });
+
+    testWidgets('a request over the van capacity warns about it', (
+      tester,
+    ) async {
+      await pumpRequest(
+        tester,
+        requestWithNotes,
+        seats: const [
+          ShiftSeats(
+            shift: OperationShift.afternoon,
+            passengers: 14,
+            capacity: 15,
+            requested: 2,
+          ),
+        ],
+      );
+
+      expect(find.text('Acima da lotação: 16 de 15'), findsOneWidget);
     });
 
     testWidgets('without the projection only the current seats show', (
@@ -278,9 +346,9 @@ void main() {
         ],
       );
 
-      expect(find.text('Vagas na van'), findsOneWidget);
+      expect(find.text('Ocupação · Tarde'), findsOneWidget);
       expect(find.textContaining('12 de 15'), findsOneWidget);
-      expect(find.textContaining(RegExp('^Ap.s o aceite')), findsNothing);
+      expect(find.textContaining('lotação'), findsNothing);
     });
 
     testWidgets('a full van says lotada, not one vacancy', (tester) async {
@@ -304,7 +372,7 @@ void main() {
     testWidgets('without seats the section is hidden', (tester) async {
       await pumpRequest(tester, requestWithNotes);
 
-      expect(find.text('Vagas na van'), findsNothing);
+      expect(find.textContaining('Ocupação'), findsNothing);
     });
 
     testWidgets('an answered request has no footer', (tester) async {
@@ -314,6 +382,20 @@ void main() {
       );
 
       expect(find.text('Montar proposta'), findsNothing);
+      expect(find.text('Recusar pedido'), findsNothing);
+      expect(find.text('PEDIDO NOVO'), findsNothing);
+    });
+    testWidgets('a request cancelled by the family shows cancellation on request page', (
+      tester,
+    ) async {
+      await pumpRequest(tester, cancelledByFamilyRequest);
+
+      expect(find.text('PEDIDO CANCELADO'), findsOneWidget);
+      expect(find.text('Pedido cancelado pela família'), findsOneWidget);
+
+      await tester.tap(find.text('Ver negociações'));
+
+      expect(calls, ['negotiations']);
     });
   });
 
@@ -393,6 +475,17 @@ void main() {
       expect(find.text('Pedido de ajuste'), findsNothing);
       expect(find.text('Assunto'), findsNothing);
       expect(find.textContaining('Enviado em'), findsNothing);
+    });
+
+    testWidgets('the student row replaces the days and the pickup', (
+      tester,
+    ) async {
+      await pumpProposal(tester, adjustment);
+
+      expect(find.text('Aluno'), findsOneWidget);
+      expect(find.text('Theo'), findsOneWidget);
+      expect(find.text('Dias e trechos'), findsNothing);
+      expect(find.text('Embarque'), findsNothing);
     });
 
     testWidgets('a suggested price is compared with the open version', (
@@ -483,13 +576,32 @@ void main() {
       expect(find.text('Histórico'), findsOneWidget);
     });
 
-    testWidgets('keep current opens the conversation', (tester) async {
+    testWidgets('keep current swaps in the kept version and reloads', (
+      tester,
+    ) async {
+      keptResult = keptVersion;
+      when(() => cubit.isClosed).thenReturn(false);
       await pumpProposal(tester, adjustment);
 
-      expect(find.textContaining('avise a família no chat'), findsOneWidget);
+      expect(find.textContaining('sem mudar a proposta'), findsOneWidget);
       await tester.tap(find.text('Manter atual'));
+      await tester.pump();
 
-      expect(calls, ['chat conversation-1']);
+      expect(calls, ['keep 1']);
+      verify(() => cubit.showKept(keptVersion)).called(1);
+      verify(() => cubit.load()).called(1);
+    });
+
+    testWidgets('closing the keep sheet changes nothing on screen', (
+      tester,
+    ) async {
+      when(() => cubit.isClosed).thenReturn(false);
+      await pumpProposal(tester, adjustment);
+
+      await tester.tap(find.text('Manter atual'));
+      await tester.pump();
+
+      verifyNever(() => cubit.showKept(keptVersion));
     });
 
     testWidgets('there are no earnings', (tester) async {
@@ -542,7 +654,8 @@ void main() {
       );
 
       expect(find.text('Proposta'), findsOneWidget);
-      expect(find.text('Horários'), findsOneWidget);
+      expect(find.text('Theo'), findsOneWidget);
+      expect(find.text('Horários'), findsNothing);
       expect(find.text('Saio às 6h30.'), findsOneWidget);
       expect(find.text('Recusar'), findsNothing);
       expect(find.text('Nova versão'), findsNothing);
@@ -604,6 +717,26 @@ void main() {
       await tester.tap(find.byTooltip('Conversar'));
 
       expect(calls, ['chat conversation-1']);
+    });
+
+    testWidgets('a request withdrawn for another contract shows closure and action', (
+      tester,
+    ) async {
+      await pumpProposal(
+        tester,
+        DriverProposalDetail(
+          request: contractedElsewhereRequest,
+          proposal: TestProposal(status: ProposalStatus.withdrawn),
+        ),
+      );
+
+      expect(find.text('PEDIDO ENCERRADO'), findsOneWidget);
+      expect(find.text('A família contratou outro motorista'), findsOneWidget);
+      expect(find.text('Encerrada'), findsOneWidget);
+
+      await tester.tap(find.text('Ver negociações'));
+
+      expect(calls, ['negotiations']);
     });
   });
 }

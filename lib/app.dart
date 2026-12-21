@@ -1,8 +1,14 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
+import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/keep_proposal_cubit.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/keep_proposal_sheet.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_client_proposal.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_client_service_request.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
@@ -53,16 +59,21 @@ import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_group_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/client_contracts_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_group_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_pdf_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_review_page.dart';
@@ -113,9 +124,12 @@ import 'package:vanep_mobile/modules/driver_search/presentation/pages/driver_sea
 import 'package:vanep_mobile/modules/driver_service_areas/presentation/cubit/driver_service_areas_cubit.dart';
 import 'package:vanep_mobile/modules/driver_service_areas/presentation/pages/driver_service_areas_page.dart';
 import 'package:vanep_mobile/modules/driver_van_central/presentation/cubit/van_central_cubit.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/unlinked_passenger_form_cubit.dart';
+import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_student_detail_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/pages/unlinked_passenger_form_page.dart';
+import 'package:vanep_mobile/modules/driver_van_students/presentation/pages/van_student_detail_page.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/pages/van_students_page.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/usecases/list_my_vans.dart';
@@ -247,6 +261,9 @@ class AuthGate extends StatelessWidget {
                 BlocProvider<DriverNegotiationsCubit>(
                   create: (_) => getIt<DriverNegotiationsCubit>(),
                 ),
+                BlocProvider<ContractsOverviewCubit>(
+                  create: (_) => getIt<ContractsOverviewCubit>(),
+                ),
               ],
               child: DriverShell(
                 profile: session.profile,
@@ -272,6 +289,16 @@ class AuthGate extends StatelessWidget {
                       openDriverServiceRequest(context, request),
                   onOpenProposal: (request) =>
                       openDriverProposal(context, request),
+                  onOpenContract: (token) => openContract(
+                    context,
+                    token,
+                    viewer: ContractViewer.driver,
+                  ),
+                  onOpenContractGroup: (group) => openContractGroup(
+                    context,
+                    group,
+                    viewer: ContractViewer.driver,
+                  ),
                 ),
                 openPushChat: (context, target) => openPushChatTarget(
                   context,
@@ -329,6 +356,8 @@ class AuthGate extends StatelessWidget {
                       viewerSide: ConversationParticipant.client,
                     ),
                 openClientProposals: openClientProposals,
+                openClientContracts: openClientContracts,
+                openPushProposal: openPushProposal,
                 openFamilyInvite: openFamilyInvite,
                 openProposalDetail: openProposalDetail,
                 openNegotiationChat: openClientNegotiationChat,
@@ -386,6 +415,7 @@ Route<void> clientProposalsRoute(BuildContext context) {
           onSeeProposal: (request) => openProposalDetail(context, request),
           onSeeRequest: (request) => openProposalDetail(context, request),
           onChat: (request) => openClientNegotiationChat(context, request),
+          onOpenContract: (token) => openContract(context, token),
         ),
       ),
     ),
@@ -527,6 +557,22 @@ Future<void> openProposalDetail(
   );
 }
 
+/// Falls back to the list when the proposal cannot be read.
+Future<void> openPushProposal(
+  BuildContext context,
+  String proposalToken,
+) async {
+  final proposal = (await getIt<FindClientProposal>()(proposalToken))
+      .valueOrNull;
+  final request = proposal == null
+      ? null
+      : (await getIt<FindClientServiceRequest>()(proposal.serviceRequestToken))
+            .valueOrNull;
+  if (!context.mounted) return;
+  if (request == null) return openClientProposals(context);
+  return openProposalDetail(context, request);
+}
+
 Future<void> openProposalAcceptance(
   BuildContext context,
   ClientServiceRequest request,
@@ -656,6 +702,45 @@ AcceptedDocumentStep acceptedDocumentStepOf(ContractDetailState state) {
   };
 }
 
+Future<void> openClientContracts(BuildContext context) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/client/contracts'),
+      builder: (_) => BlocProvider<ContractsOverviewCubit>(
+        create: (_) => getIt<ContractsOverviewCubit>()..load(),
+        child: ClientContractsPage(
+          onOpenContract: (token) => openContract(context, token),
+          onOpenGroup: (group) =>
+              openContractGroup(context, group, viewer: ContractViewer.client),
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> openContractGroup(
+  BuildContext context,
+  ContractListGroup group, {
+  required ContractViewer viewer,
+}) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/contracts/group'),
+      builder: (_) => BlocProvider<ContractGroupCubit>(
+        create: (_) => getIt<ContractGroupCubit>(param1: group)..load(),
+        child: ContractGroupPage(
+          group: group,
+          viewer: viewer,
+          onOpenContract: (token) =>
+              openContract(context, token, viewer: viewer),
+        ),
+      ),
+    ),
+  );
+}
+
 Future<void> openContract(
   BuildContext context,
   String contractToken, {
@@ -726,6 +811,10 @@ ContractDetailActions contractDetailActions(
       context,
       title: AppLocalizations.of(context)!.contractBlockedSupport,
     ),
+    onOpenTodayRoute: () =>
+        context.read<PushNavigationCubit>().openTarget(const HomePushTarget()),
+    onRequestQuote: (contract) =>
+        openQuoteRequest(context, contract.driverToken),
   );
 }
 
@@ -783,6 +872,8 @@ void openContractCancelledAction(
       context.read<PushNavigationCubit>().openTarget(
         const ContractPushTarget(),
       );
+    case ContractCancelledAction.seeContracts:
+      openClientContracts(context);
     case ContractCancelledAction.talkToVanep:
       openVanepSupport(
         context,
@@ -982,11 +1073,12 @@ Future<void> openContractVanStudents(BuildContext context, Contract contract) {
   });
 }
 
-/// [canRequestQuote] is false when the driver looks at their own profile.
+/// [onEditProfile] is given when the driver looks at their own profile: the
+/// footer edits it instead of asking for a quote.
 Future<void> openDriverProfile(
   BuildContext context,
   String driverToken, {
-  bool canRequestQuote = true,
+  Future<void> Function()? onEditProfile,
 }) {
   return Navigator.of(context).push(
     rolePageRoute<void>(
@@ -996,9 +1088,10 @@ Future<void> openDriverProfile(
         create: (_) =>
             getIt<DriverProfileCubit>(param1: driverToken)..loadProfile(),
         child: DriverProfilePage(
-          onQuoteRequested: canRequestQuote
+          onQuoteRequested: onEditProfile == null
               ? (driverToken) => openQuoteRequest(context, driverToken)
               : null,
+          onEditRequested: onEditProfile,
         ),
       ),
     ),
@@ -1093,16 +1186,41 @@ Future<void> openConversationChat(
   );
 }
 
+/// A chat opened by an App Link has no counterpart name (only the push sends
+/// it): the name then comes from the user's conversations.
 Future<void> openPushChatTarget(
   BuildContext context,
   ChatPushTarget target, {
   required ConversationParticipant viewerSide,
-}) {
-  return openConversationChat(
+}) async {
+  final conversation = target.counterpartName.isEmpty
+      ? await findMyConversation(
+          getIt<ListMyConversations>(),
+          target.conversationToken,
+        )
+      : null;
+  if (!context.mounted) return;
+  await openConversationChat(
     context,
     conversationToken: target.conversationToken,
-    counterpartName: target.counterpartName,
+    counterpartName: conversation == null
+        ? target.counterpartName
+        : conversationCounterpartName(conversation, viewerSide),
     viewerSide: viewerSide,
+    driverToken: conversation?.driverToken,
+  );
+}
+
+Future<Conversation?> findMyConversation(
+  ListMyConversations listMyConversations,
+  String conversationToken,
+) async {
+  final result = await listMyConversations();
+  return result.fold(
+    (_) => null,
+    (conversations) => conversations
+        .where((conversation) => conversation.token == conversationToken)
+        .firstOrNull,
   );
 }
 
@@ -1152,6 +1270,30 @@ DriverNegotiationActions driverNegotiationActions(BuildContext context) {
     ),
     onOpenContract: (contractToken) =>
         openContract(context, contractToken, viewer: ContractViewer.driver),
+    onKeepCurrent: (request, proposal) =>
+        showKeepProposal(context, request, proposal),
+    onOpenNegotiations: () => context.read<PushNavigationCubit>().openTarget(
+      const ProposalPushTarget(),
+    ),
+  );
+}
+
+// No drag to close: it would close the sheet while the keep is on its way.
+Future<Proposal?> showKeepProposal(
+  BuildContext context,
+  DriverServiceRequest request,
+  Proposal proposal,
+) {
+  return showVanepSheet<Proposal>(
+    context: context,
+    enableDrag: false,
+    builder: (_) => BlocProvider<KeepProposalCubit>(
+      create: (_) => getIt<KeepProposalCubit>(
+        param1: proposal.token,
+        param2: request.conversationToken,
+      ),
+      child: KeepProposalSheet(proposal: proposal),
+    ),
   );
 }
 
@@ -1249,6 +1391,9 @@ NegotiationChatActions<DriverServiceRequest> driverNegotiationChatActions(
     onNewVersion: (request, proposal) async {
       await openProposalComposer(context, request, previousVersion: proposal);
     },
+    onKeep: (request, proposal) async {
+      await showKeepProposal(context, request, proposal);
+    },
   );
 }
 
@@ -1326,7 +1471,8 @@ Future<void> openDriverProfessionalData(BuildContext context) {
                 onOpenPublicProfile: (driverToken) => openDriverProfile(
                   pageContext,
                   driverToken,
-                  canRequestQuote: false,
+                  onEditProfile: () =>
+                      openDriverProfessionalDataEdit(pageContext, driverToken),
                 ),
               ),
             );
@@ -1636,7 +1782,26 @@ Future<void> openDriverVanStudents(BuildContext context, DriverVan van) {
           sharer: getIt<TextSharer>(),
           onAddStudent: () =>
               openUnlinkedPassengerForm(pageContext, van.token, vanCaption),
+          onOpenStudent: (student) =>
+              openDriverVanStudentDetail(pageContext, student, vanCaption),
         ),
+      ),
+    ),
+  );
+}
+
+Future<void> openDriverVanStudentDetail(
+  BuildContext context,
+  DriverStudent student,
+  String vanCaption,
+) {
+  return Navigator.of(context).push(
+    rolePageRoute<void>(
+      context: context,
+      settings: const RouteSettings(name: '/driver/vans/students/detail'),
+      builder: (_) => BlocProvider<VanStudentDetailCubit>(
+        create: (_) => getIt<VanStudentDetailCubit>(param1: student)..load(),
+        child: VanStudentDetailPage(vanCaption: vanCaption),
       ),
     ),
   );

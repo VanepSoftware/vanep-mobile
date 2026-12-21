@@ -152,6 +152,56 @@ void main() {
   );
 
   blocTest<ProposalComposerCubit, ProposalComposerState>(
+    'changing the start date reloads the seats of that day',
+    setUp: () {
+      loadsWith(const [masterVan]);
+      when(
+        () => loadComposer.findOccupanciesOf(const [
+          masterVan,
+        ], DateTime(2027, 3, 1)),
+      ).thenAnswer((_) async => {'van-master': afternoonOccupancy});
+    },
+    build: build,
+    act: (cubit) async {
+      await cubit.load();
+      await cubit.changeStartsOn(DateTime(2027, 3, 1));
+    },
+    verify: (cubit) => expect(cubit.state.setup!.occupancies, {
+      'van-master': afternoonOccupancy,
+    }),
+  );
+
+  blocTest<ProposalComposerCubit, ProposalComposerState>(
+    'seats that arrive after another date was picked are ignored',
+    setUp: () {
+      loadsWith(const [masterVan]);
+      when(
+        () => loadComposer.findOccupanciesOf(const [
+          masterVan,
+        ], DateTime(2027, 3, 1)),
+      ).thenAnswer(
+        (_) => Future.delayed(
+          const Duration(milliseconds: 10),
+          () => {'van-master': afternoonOccupancy},
+        ),
+      );
+      when(
+        () => loadComposer.findOccupanciesOf(const [
+          masterVan,
+        ], DateTime(2027, 4, 1)),
+      ).thenAnswer((_) async => {});
+    },
+    build: build,
+    act: (cubit) async {
+      await cubit.load();
+      final late = cubit.changeStartsOn(DateTime(2027, 3, 1));
+      await cubit.changeStartsOn(DateTime(2027, 4, 1));
+      await late;
+    },
+    verify: (cubit) => expect(cubit.state.setup!.occupancies, isEmpty),
+  );
+
+  blocTest<ProposalComposerCubit, ProposalComposerState>(
     'the same pickup applies to every day of the leg',
     setUp: () => loadsWith(const [masterVan]),
     build: build,

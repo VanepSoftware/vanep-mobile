@@ -1,4 +1,3 @@
-import 'package:vanep_mobile/core/domain/calendar_days.dart';
 import 'package:vanep_mobile/core/domain/document_situation.dart';
 import 'package:vanep_mobile/core/formatters/document_situation_label.dart';
 import 'package:vanep_mobile/core/formatters/document_type_label.dart';
@@ -93,22 +92,6 @@ String? formatDriverTurnDeadline(
   };
 }
 
-String formatRequestReceived(
-  AppLocalizations l10n,
-  DriverServiceRequest request,
-  DateTime now,
-) {
-  final daysAgo = calendarDaysBetween(request.createdAt.toLocal(), now);
-  return l10n.driverRequestReceived(daysAgo < 0 ? 0 : daysAgo);
-}
-
-String formatDriverStudentDetail(
-  AppLocalizations l10n,
-  DriverRequestItem item,
-) {
-  return formatStudentDetail(l10n, item, ageInYears: item.dependentAge);
-}
-
 String? proposalDraftErrorLabel(
   AppLocalizations l10n,
   ProposalDraftError error,
@@ -138,6 +121,8 @@ String? proposalDraftErrorLabel(
   };
 }
 
+String formatVanAndPlate(DriverVan van) => '${van.model} · ${van.plate}';
+
 String formatDriverVan(AppLocalizations l10n, DriverVan van) {
   return '${l10n.negotiationVehicle(van.model, van.manufactureYear, van.capacity)} · ${van.plate}';
 }
@@ -166,12 +151,10 @@ String formatVacancies(AppLocalizations l10n, ShiftSeats seats) {
       : l10n.vanCentralShiftVacancies(seats.vacancies);
 }
 
-String? formatSeatsAfterAccept(AppLocalizations l10n, ShiftSeats seats) {
+String? formatOverCapacity(AppLocalizations l10n, ShiftSeats seats) {
   final passengers = seats.passengersAfterAccept;
-  if (passengers == null) return null;
-  return seats.exceedsCapacity
-      ? l10n.driverSeatsAfterAcceptOverCapacity(passengers, seats.capacity)
-      : l10n.driverSeatsAfterAccept(passengers, seats.capacity);
+  if (passengers == null || !seats.exceedsCapacity) return null;
+  return l10n.driverSeatsAfterAcceptOverCapacity(passengers, seats.capacity);
 }
 
 String formatShiftVacancies(AppLocalizations l10n, ShiftSeats seats) {

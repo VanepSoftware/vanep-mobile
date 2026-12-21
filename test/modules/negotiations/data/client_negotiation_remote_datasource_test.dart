@@ -90,6 +90,26 @@ void main() {
     ).called(1);
   });
 
+  test('asks for the requests awaiting signatures or without them', () async {
+    answerGet(pageJson([]));
+
+    await remote.listMyServiceRequests(
+      statuses: {ServiceRequestStatus.converted},
+      awaitingSignature: true,
+    );
+
+    verify(
+      () => dio.get<Map<String, dynamic>>(
+        requestsUrl,
+        queryParameters: {
+          'status': 'CONVERTED',
+          'awaitingSignature': true,
+          'page': 0,
+        },
+      ),
+    ).called(1);
+  });
+
   test('lists every status without a filter', () async {
     answerGet(pageJson([]));
 

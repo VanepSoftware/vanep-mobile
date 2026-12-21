@@ -1,3 +1,6 @@
+import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
+import 'package:vanep_mobile/core/domain/weekday.dart';
+
 abstract class DriverProfileVehicle {
   String get token;
 
@@ -18,12 +21,11 @@ abstract class DriverProfileVehicle {
   String? get photoSideUrl;
 }
 
+/// Seats still open in a shift, added over every active van of the driver.
 abstract class DriverShiftVacancy {
-  String get shift;
+  OperationShift get shift;
 
-  int? get spots;
-
-  String? get status;
+  int get spots;
 }
 
 abstract class DriverRatingBreakdown {
@@ -35,11 +37,11 @@ abstract class DriverRatingBreakdown {
 abstract class DriverProfileRating {
   String get authorName;
 
-  String get dateLabel;
+  double get rating;
 
-  int get stars;
+  String? get comment;
 
-  String get comment;
+  DateTime get createdAt;
 }
 
 abstract class DriverProfile {
@@ -67,7 +69,7 @@ abstract class DriverProfile {
 
   String? get workEndTime;
 
-  String? get workDays;
+  List<Weekday> get workDays;
 
   int? get waitToleranceMinutes;
 

@@ -1,5 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -33,6 +33,7 @@ class HomeCallbacks {
   int addAddress = 0;
   int addDependent = 0;
   int proposals = 0;
+  int contracts = 0;
   int driverInvite = 0;
   final openedRequests = <String>[];
   final chats = <String>[];
@@ -51,6 +52,7 @@ Widget clientHomeHarness(ClientHomeCubit cubit, HomeCallbacks callbacks) {
           onAddAddressTapped: () => callbacks.addAddress++,
           onAddDependentTapped: () => callbacks.addDependent++,
           onProposalsTapped: () => callbacks.proposals++,
+          onContractsTapped: () => callbacks.contracts++,
           onDriverInviteTapped: () => callbacks.driverInvite++,
           onProposalTapped: (request) =>
               callbacks.openedRequests.add(request.token),
@@ -277,6 +279,20 @@ void main() {
 
     await tester.tap(find.text('Pedido para Rita expirou'));
     expect(callbacks.findVan, 1);
+  });
+
+  testWidgets('a kept proposal says so on the card', (tester) async {
+    await pumpReady(
+      tester,
+      testClientHome(
+        today: testNegotiatingSection,
+        needsYou: prioritized([testKeptProposal]),
+      ),
+    );
+
+    expect(find.text('PROPOSTA MANTIDA'), findsOneWidget);
+    expect(find.text('PROPOSTA NOVA'), findsNothing);
+    expect(find.text('O motorista manteve o valor proposto'), findsOneWidget);
   });
 
   testWidgets('a new proposal row shows the installments and opens it', (
@@ -551,6 +567,21 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(callbacks.proposals, 1);
+      expect(find.byType(VanepComingSoonPage), findsNothing);
+    });
+
+    testWidgets('the contracts shortcut opens the contracts screen', (
+      tester,
+    ) async {
+      await pumpReady(
+        tester,
+        testClientHome(enabledShortcuts: {HomeShortcut.contracts}),
+      );
+
+      await tester.tap(find.text('Contratos'));
+      await tester.pumpAndSettle();
+
+      expect(callbacks.contracts, 1);
       expect(find.byType(VanepComingSoonPage), findsNothing);
     });
   });

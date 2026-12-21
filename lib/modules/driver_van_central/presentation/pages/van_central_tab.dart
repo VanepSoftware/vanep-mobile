@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
@@ -154,7 +154,7 @@ class VanCentralBody extends StatelessWidget {
           const SizedBox(height: 22),
           VanRegisterPrompt(onRegisterVan: actions.onRegisterVan),
           const SizedBox(height: 22),
-          VanCentralLockedMenus(state: state, actions: actions),
+          VanCentralNoVanMenus(actions: actions),
         ],
       ),
       VanCentralStatus.loaded => Column(
@@ -171,10 +171,6 @@ class VanCentralBody extends StatelessWidget {
           VanSummaryCard(
             van: selectedVan!,
             occupancy: state.selectedVanOccupancy,
-            occupancyUnavailableMessage: state.vans.length > 1
-                ? l10n.vanCentralOccupancyPerVanUnavailable
-                : null,
-            withAssistant: state.hasWorkingAssistant,
           ),
           const SizedBox(height: 18),
           VanCentralMenus(state: state, actions: actions),

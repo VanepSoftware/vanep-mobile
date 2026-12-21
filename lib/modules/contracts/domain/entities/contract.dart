@@ -1,3 +1,4 @@
+import 'package:vanep_mobile/core/domain/postal_address.dart';
 import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_signature.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
@@ -32,6 +33,8 @@ abstract class Contract {
 
   List<ContractItem> get items;
 
+  int? get driverWaitToleranceMinutes;
+
   ContractDocumentInfo? get document;
 
   // Null on a contract created by the admin, which is never signed in the app.
@@ -41,11 +44,17 @@ abstract class Contract {
 }
 
 abstract class ContractItem {
+  String get token;
+
   String get dependentToken;
 
   String get dependentName;
 
+  int? get dependentAge;
+
   String get schoolName;
+
+  PostalAddress? get schoolAddress;
 
   String get pickupStreet;
 
@@ -56,6 +65,8 @@ abstract class ContractItem {
   String? get pickupNeighborhood;
 
   String get pickupCityName;
+
+  String? get pickupStateUf;
 
   String? get pickupZipCode;
 

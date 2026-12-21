@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
@@ -315,9 +315,11 @@ void main() {
     seed(readyWith([lucas]));
     await openDetail(tester, 'dep-test-01');
 
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(find.text('Em vigor até 20/12/2026'), findsOneWidget);
     expect(
       find.text('Mercedes-Benz Sprinter 415 CDI · Carlos Alberto Silva'),
-      findsOneWidget,
+      findsNothing,
     );
 
     await tester.tap(find.text('Van'));
@@ -357,6 +359,32 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(opened, [testClientVan.contract!.token]);
+  });
+
+  testWidgets('the contract row opens the contract detail directly', (
+    tester,
+  ) async {
+    final vansCubit = MockClientVansCubit();
+    whenListen(
+      vansCubit,
+      const Stream<ClientVansState>.empty(),
+      initialState: ClientVansState(
+        status: ClientVansStatus.loaded,
+        vans: [testClientVan],
+      ),
+    );
+    when(() => vansCubit.loadVans()).thenAnswer((_) async {});
+    getIt.registerSingleton<ClientVansCubit>(vansCubit);
+    final opened = <String>[];
+
+    const lucas = TestDependent(token: 'dep-test-01', name: 'Lucas Silva');
+    seed(readyWith([lucas]));
+    await openDetail(tester, 'dep-test-01', onOpenContract: opened.add);
+    await tester.tap(find.text('Contrato'));
+    await tester.pumpAndSettle();
+
+    expect(opened, [testClientVan.contract!.token]);
+    expect(find.byType(ClientVanDetailPage), findsNothing);
   });
 
   testWidgets('shows feedback when dependent has no linked van', (

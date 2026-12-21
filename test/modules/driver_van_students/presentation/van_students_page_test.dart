@@ -1,8 +1,10 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/family_status.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/student_family_filter.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_state.dart';
@@ -21,11 +23,13 @@ void main() {
   late MockVanStudentsCubit cubit;
   late MockTextSharer sharer;
   String? addedStudent;
+  late List<DriverStudent> openedStudents;
 
   setUp(() {
     cubit = MockVanStudentsCubit();
     sharer = MockTextSharer();
     addedStudent = null;
+    openedStudents = [];
     when(() => sharer.shareText(any())).thenAnswer((_) async {});
     when(() => cubit.refresh()).thenAnswer((_) async {});
     when(() => cubit.inviteFamily(any())).thenAnswer((_) async {});
@@ -47,6 +51,7 @@ void main() {
             sharer: sharer,
             clock: () => DateTime(2026, 11, 8, 10),
             onAddStudent: () async => addedStudent,
+            onOpenStudent: openedStudents.add,
           ),
         ),
       ),
@@ -67,11 +72,22 @@ void main() {
       find.textContaining('A família Costa cadastrou Rafael Costa, 9 anos.'),
       findsOneWidget,
     );
-    expect(find.text('Col. Horizonte · manhã · ida e volta'), findsOneWidget);
+    expect(find.text('Col. Horizonte'), findsWidgets);
     expect(find.text('Convite enviado há 2 dias'), findsOneWidget);
     expect(find.text('Família entrou · confirmar'), findsOneWidget);
     expect(find.text('Convidar'), findsNWidgets(2));
     expect(find.text('Reenviar'), findsOneWidget);
+  });
+
+  testWidgets('tapping a student asks to open its detail', (tester) async {
+    await pumpPage(tester, loadedState);
+
+    expect(find.byIcon(Icons.chevron_right), findsNWidgets(2));
+
+    await tester.tap(find.text('Bruno Costa'));
+    await tester.pumpAndSettle();
+
+    expect(openedStudents, [contractedBruno]);
   });
 
   testWidgets('tapping invite calls the cubit with the student', (
@@ -175,6 +191,45 @@ void main() {
         .called(1);
   });
 
+  testWidgets('a student about to start comes first, in its own section', (
+    tester,
+  ) async {
+    final pedro = studentFixture(
+      token: 'item-pedro',
+      name: 'Pedro Oliveira',
+      familyStatus: FamilyStatus.withFamily,
+      startsOn: DateTime(2027, 2),
+    );
+    await pumpPage(
+      tester,
+      VanStudentsState(
+        status: VanStudentsStatus.loaded,
+        students: [contractedBruno, pedro],
+      ),
+    );
+
+    expect(find.text('Início em breve'), findsOneWidget);
+    expect(find.text('Na rota'), findsOneWidget);
+    expect(find.text('Início 01/02'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Pedro Oliveira')).dy,
+      lessThan(tester.getTopLeft(find.text('Na rota')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('Bruno Costa')).dy,
+      greaterThan(tester.getTopLeft(find.text('Na rota')).dy),
+    );
+  });
+
+  testWidgets('without students about to start there are no sections', (
+    tester,
+  ) async {
+    await pumpPage(tester, loadedState);
+
+    expect(find.text('Início em breve'), findsNothing);
+    expect(find.text('Na rota'), findsNothing);
+  });
+
   testWidgets('an empty van shows the empty message without progress', (
     tester,
   ) async {
@@ -182,7 +237,7 @@ void main() {
 
     expect(find.text('Nenhum aluno por aqui ainda.'), findsOneWidget);
     expect(find.text('0 de 0 com família no app'), findsNothing);
-    expect(find.text('Mandar link no grupo de pais'), findsNothing);
+    expect(find.text('Enviar link'), findsNothing);
   });
 
   testWidgets('a failed load offers a retry', (tester) async {

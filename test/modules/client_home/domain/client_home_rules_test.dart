@@ -73,13 +73,16 @@ void main() {
       expect(resolve(testBeforeRouteSection), HomeShortcut.values.toSet());
     });
 
-    test('without a van only proposals is enabled', () {
-      expect(resolve(testNegotiatingSection), {HomeShortcut.proposals});
+    test('without a van only proposals and contracts are enabled', () {
+      expect(resolve(testNegotiatingSection), {
+        HomeShortcut.proposals,
+        HomeShortcut.contracts,
+      });
       expect(
         resolve(
           const FirstStepsSection(hasAddress: false, hasDependents: false),
         ),
-        {HomeShortcut.proposals},
+        {HomeShortcut.proposals, HomeShortcut.contracts},
       );
     });
   });

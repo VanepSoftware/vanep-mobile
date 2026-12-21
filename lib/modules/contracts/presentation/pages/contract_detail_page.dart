@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
@@ -16,9 +16,11 @@ import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_section.dart';
+import 'package:vanep_mobile/core/ui/vanep_student_detail.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_phase.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
@@ -27,14 +29,15 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signi
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_blocked_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_student_rows.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signed_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_blocked_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_cancelled_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_widgets.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_schedule_table.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_signature_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_signed_widgets.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_outcome_widgets.dart';
 
 const double contractSectionSpacing = 20;
 
@@ -50,6 +53,8 @@ class ContractDetailActions {
     required this.onOpenReadOnlyContract,
     required this.onOpenPersonalData,
     required this.onTalkToVanep,
+    required this.onOpenTodayRoute,
+    required this.onRequestQuote,
   });
 
   final void Function(ContractSummary summary) onOpenClauses;
@@ -64,17 +69,23 @@ class ContractDetailActions {
   final VoidCallback onOpenReadOnlyContract;
   final VoidCallback onOpenPersonalData;
   final VoidCallback onTalkToVanep;
+  // The route of the day is on the Início tab of each side.
+  final VoidCallback onOpenTodayRoute;
+  final void Function(Contract contract) onRequestQuote;
 }
 
 class ContractDetailPage extends StatelessWidget {
   const ContractDetailPage({
     required this.viewer,
     required this.actions,
+    this.clock = DateTime.now,
     super.key,
   });
 
   final ContractViewer viewer;
   final ContractDetailActions actions;
+  // Where the contract is in its term depends on today.
+  final DateTime Function() clock;
 
   void onStateChanged(BuildContext context, ContractDetailState state) {
     if (state.status != ContractDetailStatus.unavailable) return;
@@ -184,6 +195,18 @@ class ContractDetailPage extends StatelessWidget {
     }
   }
 
+  void onTermAction(Contract contract, ContractTermAction action) {
+    switch (action) {
+      case ContractTermAction.followTodayRoute ||
+          ContractTermAction.seeTodayRoute:
+        actions.onOpenTodayRoute();
+      case ContractTermAction.requestQuote:
+        actions.onRequestQuote(contract);
+      case ContractTermAction.talkToDriver:
+        actions.onTalkToDriver(contract);
+    }
+  }
+
   void onBlockedAction(BuildContext context, ContractBlockedAction action) {
     switch (action) {
       case ContractBlockedAction.openPersonalData:
@@ -232,6 +255,7 @@ class ContractDetailPage extends StatelessWidget {
               ),
             );
           }
+          final now = clock();
           final view = contract == null
               ? null
               : buildContractDetailView(
@@ -239,7 +263,7 @@ class ContractDetailPage extends StatelessWidget {
                   contract: contract,
                   summary: summary,
                   viewer: viewer,
-                  now: DateTime.now(),
+                  now: now,
                   isDocumentSlow: state.isDocumentSlow,
                   signingPhase: state.signingPhase,
                   hasTriedSigning: state.hasTriedSigning,
@@ -300,6 +324,7 @@ class ContractDetailPage extends StatelessWidget {
                   contract: contract,
                   summary: summary,
                   viewer: viewer,
+                  today: now,
                 );
           if (contract != null && signed != null) {
             return Scaffold(
@@ -396,9 +421,23 @@ class ContractDetailPage extends StatelessWidget {
                   ? ContractSignFooter(
                       onReview: () => actions.onReview(contract, summary),
                     )
-                  : documentFooter == null
-                  ? null
-                  : ContractDocumentFooter(footer: documentFooter),
+                  : documentFooter != null
+                  ? ContractDocumentFooter(footer: documentFooter)
+                  : view != null &&
+                        contract != null &&
+                        state.status == ContractDetailStatus.ready &&
+                        view.termActions.isNotEmpty
+                  ? ContractActionFooter(
+                      actions: [
+                        for (final action in view.termActions)
+                          ContractFooterAction(
+                            label: labelOfTermAction(l10n, action),
+                            icon: iconOfTermAction(action),
+                            onPressed: () => onTermAction(contract, action),
+                          ),
+                      ],
+                    )
+                  : null,
             ),
           );
         },
@@ -466,22 +505,9 @@ class ContractDetailBody extends StatelessWidget {
             ),
           ),
         ),
-        if (view.studentCards.isNotEmpty) ...[
+        if (view.students.isNotEmpty) ...[
           const SizedBox(height: contractSectionSpacing),
-          VanepSection(
-            title: view.studentCards.length == 1
-                ? l10n.contractRowStudent
-                : l10n.contractRowStudents,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (index, student) in view.studentCards.indexed) ...[
-                  if (index > 0) const SizedBox(height: 10),
-                  ContractStudentCardView(student: student),
-                ],
-              ],
-            ),
-          ),
+          ContractStudentsSection(students: view.students),
         ],
         if (view.signatureLines.isEmpty) ...[
           const SizedBox(height: contractSectionSpacing),
@@ -520,6 +546,10 @@ class ContractDetailBody extends StatelessWidget {
                 ),
             ],
           ),
+        ],
+        if (view.endedNotice case final notice?) ...[
+          const SizedBox(height: contractSectionSpacing),
+          VanepInlineNote(text: notice, icon: Icons.info_outline),
         ],
         if (view.signatureNote case final note?) ...[
           const SizedBox(height: contractSectionSpacing),
@@ -560,22 +590,68 @@ class ContractStatusCard extends StatelessWidget {
         message: statusHint,
       );
     }
-    final icon = view.showsSignatureIcon ? Icons.draw_outlined : null;
+    final palette = context.palette;
+    final (icon, color, surface) = switch (view.statusTone) {
+      _ when view.showsSignatureIcon => (
+        Icons.draw_outlined,
+        palette.warningText,
+        palette.warningSurface,
+      ),
+      _ when view.phase == ContractPhase.ended => (
+        Icons.event_available_outlined,
+        palette.textSecondary,
+        palette.avatarGraySurface,
+      ),
+      ContractStatusTone.positive
+          when view.phase == ContractPhase.startsToday ||
+              view.phase == ContractPhase.inForce =>
+        (
+          Icons.directions_bus_outlined,
+          palette.success,
+          palette.successSurface,
+        ),
+      ContractStatusTone.positive => (
+        Icons.check_rounded,
+        palette.success,
+        palette.successSurface,
+      ),
+      ContractStatusTone.attention => (
+        Icons.pause_rounded,
+        palette.warningText,
+        palette.warningSurface,
+      ),
+      ContractStatusTone.negative => (
+        Icons.close_rounded,
+        palette.dangerText,
+        palette.dangerSurface,
+      ),
+      ContractStatusTone.neutral => (
+        Icons.flag_outlined,
+        palette.textSecondary,
+        palette.avatarGraySurface,
+      ),
+    };
     return VanepCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 22, color: context.palette.warning),
-            const SizedBox(width: 12),
-          ],
+          DecoratedBox(
+            decoration: BoxDecoration(color: surface, shape: BoxShape.circle),
+            child: SizedBox.square(
+              dimension: 36,
+              child: Icon(icon, size: 20, color: color),
+            ),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(view.statusLine, style: context.typography.sectionTitle),
-                if (statusHint != null)
+                if (statusHint != null) ...[
+                  const SizedBox(height: 2),
                   Text(statusHint, style: context.typography.cardSubtitle),
+                ],
               ],
             ),
           ),
@@ -585,42 +661,32 @@ class ContractStatusCard extends StatelessWidget {
   }
 }
 
-class ContractStudentCardView extends StatelessWidget {
-  const ContractStudentCardView({required this.student, super.key});
+class ContractStudentsSection extends StatelessWidget {
+  const ContractStudentsSection({required this.students, super.key});
 
-  final ContractStudentCard student;
+  final List<ContractStudentRow> students;
 
   @override
   Widget build(BuildContext context) {
-    return VanepCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              VanepInitialAvatar(name: student.name, seed: student.name),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(student.name, style: context.typography.cardTitle),
-                    Text(
-                      student.subtitle,
-                      style: context.typography.cardSubtitle,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+    final l10n = AppLocalizations.of(context)!;
+    return VanepStudentsSection(
+      title: students.length == 1
+          ? l10n.contractRowStudent
+          : l10n.contractRowStudents,
+      items: [
+        for (final student in students)
+          studentMenuItem(
+            name: student.name,
+            seed: student.dependentToken,
+            subtitle: student.ageLabel,
+            onTap: () => openStudentDetail(
+              context,
+              title: student.detailTitle,
+              caption: student.detailCaption,
+              content: student.detail,
+            ),
           ),
-          Divider(height: 24, color: context.palette.divider),
-          for (final row in student.rows)
-            VanepInfoRow(label: row.label, values: row.values),
-          const SizedBox(height: 12),
-          ContractScheduleTable(days: student.scheduleDays),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -728,4 +794,22 @@ class ContractSignFooter extends StatelessWidget {
       ),
     );
   }
+}
+
+String labelOfTermAction(AppLocalizations l10n, ContractTermAction action) {
+  return switch (action) {
+    ContractTermAction.followTodayRoute => l10n.contractFollowTodayRoute,
+    ContractTermAction.seeTodayRoute => l10n.contractSeeTodayRoute,
+    ContractTermAction.requestQuote => l10n.contractRequestNewQuote,
+    ContractTermAction.talkToDriver => l10n.contractTalkToDriver,
+  };
+}
+
+IconData iconOfTermAction(ContractTermAction action) {
+  return switch (action) {
+    ContractTermAction.followTodayRoute ||
+    ContractTermAction.seeTodayRoute => Icons.route_outlined,
+    ContractTermAction.requestQuote => Icons.request_quote_outlined,
+    ContractTermAction.talkToDriver => Icons.chat_bubble_outline,
+  };
 }

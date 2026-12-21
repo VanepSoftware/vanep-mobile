@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/ui/vanep_brand_surface.dart';
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
@@ -9,18 +9,10 @@ import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
 class VanSummaryCard extends StatelessWidget {
-  const VanSummaryCard({
-    required this.van,
-    required this.occupancy,
-    this.occupancyUnavailableMessage,
-    required this.withAssistant,
-    super.key,
-  });
+  const VanSummaryCard({required this.van, required this.occupancy, super.key});
 
   final DriverVan van;
   final DriverOccupancy? occupancy;
-  final String? occupancyUnavailableMessage;
-  final bool withAssistant;
 
   @override
   Widget build(BuildContext context) {
@@ -33,10 +25,10 @@ class VanSummaryCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            VanSummaryHeader(van: van, withAssistant: withAssistant),
+            VanSummaryHeader(van: van),
             const SizedBox(height: 16),
             if (occupancy == null)
-              VanOccupancyUnavailable(message: occupancyUnavailableMessage)
+              const VanOccupancyUnavailable()
             else
               VanShiftMeters(occupancy: occupancy, capacity: van.capacity),
           ],
@@ -47,14 +39,9 @@ class VanSummaryCard extends StatelessWidget {
 }
 
 class VanSummaryHeader extends StatelessWidget {
-  const VanSummaryHeader({
-    required this.van,
-    required this.withAssistant,
-    super.key,
-  });
+  const VanSummaryHeader({required this.van, super.key});
 
   final DriverVan van;
-  final bool withAssistant;
 
   @override
   Widget build(BuildContext context) {
@@ -89,13 +76,6 @@ class VanSummaryHeader extends StatelessWidget {
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
                   color: VanepColors.onBrand,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                vanDetailsLabel(l10n, van, withAssistant: withAssistant),
-                style: context.typography.cardSubtitle.copyWith(
-                  color: VanepColors.onBrand.withValues(alpha: 0.75),
                 ),
               ),
               const SizedBox(height: 4),
@@ -238,16 +218,14 @@ class VanShiftMeter extends StatelessWidget {
 }
 
 class VanOccupancyUnavailable extends StatelessWidget {
-  const VanOccupancyUnavailable({this.message, super.key});
-
-  final String? message;
+  const VanOccupancyUnavailable({super.key});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
     return Text(
-      message ?? l10n.vanCentralOccupancyUnavailable,
+      l10n.vanCentralOccupancyUnavailable,
       style: context.typography.cardSubtitle.copyWith(
         color: VanepColors.onBrand.withValues(alpha: 0.72),
       ),

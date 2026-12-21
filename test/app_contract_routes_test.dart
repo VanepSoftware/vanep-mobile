@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -33,7 +33,10 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_docum
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/client_contracts_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_pdf_page.dart';
@@ -49,8 +52,11 @@ import 'package:vanep_mobile/modules/conversations/presentation/pages/chat_page.
 import 'package:vanep_mobile/modules/driver_search/presentation/cubit/driver_search_cubit.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/cubit/driver_search_state.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/pages/driver_search_page.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
+import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_student_detail_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_state.dart';
+import 'package:vanep_mobile/modules/driver_van_students/presentation/pages/van_student_detail_page.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/pages/van_students_page.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/failures/driver_van_failure.dart';
@@ -70,10 +76,15 @@ import 'modules/contracts/contracts_fixtures.dart';
 import 'modules/contracts/contracts_mocks.dart';
 import 'modules/conversations/conversations_fixtures.dart';
 import 'modules/conversations/conversations_mocks.dart';
+import 'modules/driver_van_students/driver_van_students_fixtures.dart'
+    show uninvitedLaura, unlinkedLaura;
 import 'modules/driver_van_students/driver_van_students_mocks.dart';
 import 'modules/driver_vans/driver_vans_fixtures.dart';
 import 'modules/driver_vans/driver_vans_mocks.dart';
 import 'modules/negotiations/negotiations_fixtures.dart';
+
+// The signed page is for a contract that has not started yet.
+final upcomingStart = DateTime.now().add(const Duration(days: 40));
 
 void main() {
   late List<String> openedTokens;
@@ -541,6 +552,7 @@ void main() {
           contract: TestContract(
             token: 'c1',
             status: ContractStatus.signed,
+            startsOn: upcomingStart,
             driverToken: 'driver-1',
             items: const [TestContractItem()],
             signature: TestContractSignature(
@@ -778,6 +790,7 @@ void main() {
           contract: TestContract(
             token: 'c1',
             status: ContractStatus.signed,
+            startsOn: upcomingStart,
             vehicleToken: vehicleToken,
             items: const [TestContractItem()],
             signature: TestContractSignature(
@@ -942,6 +955,53 @@ void main() {
       expect(opened, [testVan.token]);
     });
 
+    testWidgets('a student of the van opens its detail', (tester) async {
+      whenListen(
+        cubit,
+        const Stream<ContractDetailState>.empty(),
+        initialState: signedFor(vehicleToken: testVan.token),
+      );
+      final vans = MockListMyVans();
+      when(vans.call).thenAnswer((_) async => const Ok([testVan]));
+      final students = MockVanStudentsCubit();
+      whenListen(
+        students,
+        const Stream<VanStudentsState>.empty(),
+        initialState: VanStudentsState(
+          status: VanStudentsStatus.loaded,
+          students: [uninvitedLaura],
+        ),
+      );
+      when(students.load).thenAnswer((_) async {});
+      final findUnlinkedPassenger = MockFindUnlinkedPassenger();
+      when(() => findUnlinkedPassenger(uninvitedLaura.token))
+          .thenAnswer((_) async => Ok(unlinkedLaura));
+      getIt
+        ..registerFactory<ListMyVans>(() => vans)
+        ..registerFactory<TextSharer>(MockTextSharer.new)
+        ..registerFactoryParam<VanStudentsCubit, String, void>(
+          (_, _) => students,
+        )
+        ..registerFactoryParam<VanStudentDetailCubit, DriverStudent, void>(
+          (student, _) => VanStudentDetailCubit(
+            student: student,
+            findContract: MockFindContract(),
+            findUnlinkedPassenger: findUnlinkedPassenger,
+          ),
+        );
+      await pumpDriverContract(tester);
+      await tester.tap(find.text('Ver alunos da van'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      await tester.tap(find.text('Laura Mendes'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(VanStudentDetailPage), findsOneWidget);
+      expect(find.text('Laura'), findsOneWidget);
+      expect(find.text('Rua das Flores, 100, Ap 3'), findsOneWidget);
+    });
+
     final fallbacks = {
       'a van not in the list': (
         signedFor(vehicleToken: 'van-other'),
@@ -1072,6 +1132,25 @@ void main() {
 
       expect(find.byType(QuoteRequestPage), findsOneWidget);
       expect(drivers, ['driver-1']);
+    });
+
+    testWidgets('"Ver contratos" opens the client contracts list', (
+      tester,
+    ) async {
+      final overview = MockContractsOverviewCubit();
+      whenListen(
+        overview,
+        const Stream<ContractsOverviewState>.empty(),
+        initialState: const ContractsOverviewState(
+          status: ContractsOverviewStatus.ready,
+        ),
+      );
+      when(overview.load).thenAnswer((_) async {});
+      getIt.registerFactory<ContractsOverviewCubit>(() => overview);
+
+      await act(tester, ContractCancelledAction.seeContracts);
+
+      expect(find.byType(ClientContractsPage), findsOneWidget);
     });
 
     testWidgets('"Ver minhas vans" goes where a contract push goes', (

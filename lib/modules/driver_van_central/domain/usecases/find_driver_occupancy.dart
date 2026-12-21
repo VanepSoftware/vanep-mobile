@@ -8,13 +8,14 @@ class FindDriverOccupancy {
 
   final VanCentralRepository repository;
 
-  Future<Result<VanCentralFailure, DriverOccupancy>> call() {
-    return repository.findOccupancy();
+  Future<Result<VanCentralFailure, DriverOccupancy>> call({DateTime? day}) {
+    return repository.findOccupancy(day: day);
   }
 
   Future<Result<VanCentralFailure, DriverOccupancy>> ofVan(
-    String vehicleToken,
-  ) {
-    return repository.findVanOccupancy(vehicleToken);
+    String vehicleToken, {
+    DateTime? day,
+  }) {
+    return repository.findVanOccupancy(vehicleToken, day: day);
   }
 }

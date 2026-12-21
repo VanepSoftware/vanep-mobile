@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/formatters/installments_formatter.dart';
@@ -178,7 +178,8 @@ class ProposalDeclineSheetState extends State<ProposalDeclineSheet> {
                       child: SizedBox(
                         height: 52,
                         child: FilledButton(
-                          onPressed: reasonLabel != null &&
+                          onPressed:
+                              reasonLabel != null &&
                                   state.canSend &&
                                   !state.isSending
                               ? () => sendAfterConfirming(context, reasonLabel)

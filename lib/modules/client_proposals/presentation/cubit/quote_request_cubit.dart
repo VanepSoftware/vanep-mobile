@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/domain/weekday.dart';
+import 'package:vanep_mobile/core/network/api_error_codes.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/usecases/load_quote_request.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/quote_request_setup.dart';
@@ -58,15 +59,19 @@ class QuoteRequestCubit extends Cubit<QuoteRequestState> {
 
   void toggleStudent(String dependentToken) {
     final draft = state.draft;
+    final students = state.setup?.students;
     final student = state.studentWithToken(dependentToken);
-    if (draft == null || student == null || !student.isReady) return;
+    if (draft == null || students == null || student == null) return;
+    if (!student.isAvailable(draft.desiredStartDate)) return;
     emit(
       state.copyWith(
         draft: draft.isSelected(dependentToken)
             ? draft.withoutStudent(dependentToken)
-            : draft.withStudent(dependentToken, [
-                for (final day in student.week.days) day.weekday,
-              ]),
+            : students.fitDraft(
+                draft.withStudent(dependentToken, [
+                  for (final day in student.week.days) day.weekday,
+                ]),
+              ),
       ),
     );
   }
@@ -74,17 +79,17 @@ class QuoteRequestCubit extends Cubit<QuoteRequestState> {
   void toggleLeg(String dependentToken, Weekday weekday, RouteLeg leg) {
     final draft = state.draft;
     if (draft == null) return;
-    final item = draft.items.where(
-      (item) => item.dependentToken == dependentToken,
-    );
-    if (item.isEmpty) return;
+    final item = draft.itemOf(dependentToken);
+    final student = state.studentWithToken(dependentToken);
+    if (item == null || student == null) return;
+    if (student.isLegLocked(weekday, leg, draft.desiredStartDate)) return;
     emit(
       state.copyWith(
         draft: draft.withLeg(
           dependentToken,
           weekday,
           leg,
-          enabled: !item.single.hasLeg(weekday, leg),
+          enabled: !item.hasLeg(weekday, leg),
         ),
       ),
     );
@@ -92,8 +97,13 @@ class QuoteRequestCubit extends Cubit<QuoteRequestState> {
 
   void changeStartDate(DateTime date) {
     final draft = state.draft;
-    if (draft == null) return;
-    emit(state.copyWith(draft: draft.withDesiredStartDate(date)));
+    final students = state.setup?.students;
+    if (draft == null || students == null) return;
+    emit(
+      state.copyWith(
+        draft: students.fitDraft(draft.withDesiredStartDate(date)),
+      ),
+    );
   }
 
   void changeNotes(String notes) {
@@ -102,16 +112,24 @@ class QuoteRequestCubit extends Cubit<QuoteRequestState> {
     emit(state.copyWith(draft: draft.withNotes(notes)));
   }
 
-  Future<void> refreshReadiness() async {
+  Future<void> refreshReadiness() => reloadStudents();
+
+  // A failure shown with the reload keeps its message on screen.
+  Future<void> reloadStudents({NegotiationFailure? failure}) async {
     final result = await loadQuoteStudents();
     final setup = state.setup;
     final draft = state.draft;
     final students = result.valueOrNull;
-    if (isClosed || setup == null || draft == null || students == null) return;
+    if (isClosed || setup == null || draft == null) return;
+    if (students == null) {
+      if (failure != null) emit(state.copyWith(failure: failure));
+      return;
+    }
     emit(
       state.copyWith(
         setup: setup.copyWith(students: students),
-        draft: students.keepReadyStudents(draft),
+        draft: students.fitDraft(draft),
+        failure: failure,
       ),
     );
   }
@@ -127,6 +145,9 @@ class QuoteRequestCubit extends Cubit<QuoteRequestState> {
         emit(state.copyWith(sentRequest: value));
       case Err(error: final NegotiationConflictFailure failure):
         await showExistingNegotiation(failure);
+      case Err(error: final NegotiationRejectedFailure failure)
+          when failure.code == ApiErrorCodes.serviceRequestItemSlotTaken:
+        await reloadStudents(failure: failure);
       case Err(:final error):
         emit(state.copyWith(failure: error));
     }

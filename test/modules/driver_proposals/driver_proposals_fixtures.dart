@@ -9,6 +9,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/entities/service_reques
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 
 import '../driver_van_central/driver_van_central_fixtures.dart';
 import '../negotiations/negotiations_fixtures.dart';
@@ -64,6 +65,19 @@ final adjustmentRequest = TestDriverServiceRequest(
   clientFirstName: 'Joana',
 );
 
+final contractedElsewhereRequest = TestDriverServiceRequest(
+  token: 'request-elsewhere',
+  status: ServiceRequestStatus.withdrawn,
+  withdrawalReason: ServiceRequestWithdrawalReason.contractedElsewhere,
+  clientFirstName: 'Maria',
+);
+
+final cancelledByFamilyRequest = TestDriverServiceRequest(
+  token: 'request-cancelled',
+  status: ServiceRequestStatus.withdrawn,
+  clientFirstName: 'Bianca',
+);
+
 final awaitingRequest = TestDriverServiceRequest(
   token: 'request-awaiting',
   status: ServiceRequestStatus.answered,
@@ -100,6 +114,16 @@ final versionWithAdjustment = TestProposal(
     TestProposalAdjustment(
       createdAt: DateTime.utc(2026, 10, 3, 10),
       note: 'Consegue um pouco menos?',
+    ),
+  ],
+);
+
+final keptVersion = TestProposal(
+  serviceRequestToken: 'request-adjust',
+  adjustments: [
+    TestProposalAdjustment(
+      createdAt: DateTime.utc(2026, 10, 3, 10),
+      answeredAt: DateTime.utc(2026, 10, 3, 12),
     ),
   ],
 );

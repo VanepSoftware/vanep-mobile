@@ -6,7 +6,7 @@ The rules below are not negotiable, you must follow them.
 
 ## Stack
 
-Stack: Flutter (pinned via FVM / `.fvmrc`, currently `3.47.2`), Dart SDK `^3.13.2`, Android + iOS targets. Dev workflow via `Makefile` (`make install`, `make lint`, `make lint_fix`, `make test`, `make coverage`). Static analysis is strict: `flutter analyze --fatal-infos`.
+Stack: Flutter (pinned via FVM / `.fvmrc`, currently `3.50.3`), Dart SDK `^3.13.2`, Android + iOS targets. Dev workflow via `Makefile` (`make install`, `make lint`, `make lint_fix`, `make test`, `make coverage`). Static analysis is strict: `flutter analyze --fatal-infos`.
 
 ## Project rules
 
@@ -27,6 +27,7 @@ Stack: Flutter (pinned via FVM / `.fvmrc`, currently `3.47.2`), Dart SDK `^3.13.
 - R11 — **Spec before code.** Every feature starts with a spec (ADR or task breakdown). Write specs in English even when the user speaks another language.
 - R12 — **Branch naming.** Use `feat/`, `fix/`, or `chore/` prefixes.
 - R13 — **PR requirements.** CI must pass (lint + tests); at least one review. Run `make lint` and `make test`.
+- R13b — **Run the full test suite through the bundle (non-negotiable).** Never run the whole suite with a bare `flutter test`: it compiles each of the ~500 test files on its own and takes more than 10 minutes. Run `make test`, which calls `scripts/ci-bundle-tests.sh` to generate `test/_ci_bundle_test.dart` (one file importing every test, compiled once, the same one the CI runs) and then tests it in about a minute. The generated file is git-ignored; never edit or commit it. A bare `flutter test <file>` is fine for one or a few files while iterating.
 - R13a — **Screenshots and video in every PR (non-negotiable).** Every PR description includes screenshots **and** a screen recording (video or GIF) that prove what was done, captured from a real run of the app — an Android emulator (e.g. the `Pixel_9a` AVD), an iOS simulator, or a device — never mockups or design exports. Cover the happy path, each state the change delivers (empty, loading, error, locked, …) and the misuse the change validates. Host the media on the repo's `pr-assets` branch under `van-<N>/` and link it from the description. A PR without this evidence is not ready for review.
 - R14 — **Commits.** Use conventional commit messages.
 - R15 — **Codegen.** Run `dart run build_runner build --delete-conflicting-outputs` after any DTO or entity change.

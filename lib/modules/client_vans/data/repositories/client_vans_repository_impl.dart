@@ -6,6 +6,7 @@ import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/client_vans/data/datasources/client_vans_datasource.dart';
 import 'package:vanep_mobile/modules/client_vans/data/datasources/client_vans_remote_datasource.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
+import 'package:vanep_mobile/modules/client_vans/domain/entities/contract_credentials.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/failures/client_vans_failure.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/repositories/client_vans_repository.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
@@ -28,12 +29,28 @@ class ClientVansRepositoryImpl implements ClientVansRepository {
     } on ContractsOfLinkUnavailable catch (e) {
       return Err(clientVansFailureOfContracts(e.failure));
     } on DioException catch (e) {
-      final problem = ApiProblem.fromDioException(e);
-      if (problem.isNetworkFailure) return const Err(ClientVansFailure.network);
-      return Err(_failuresByCode[problem.code] ?? ClientVansFailure.unexpected);
+      return Err(_failureOf(e));
     } catch (_) {
       return const Err(ClientVansFailure.unexpected);
     }
+  }
+
+  @override
+  Future<Result<ClientVansFailure, ContractCredentials>>
+  findContractCredentials(String contractToken) async {
+    try {
+      return Ok(await dataSource.fetchContractCredentials(contractToken));
+    } on DioException catch (e) {
+      return Err(_failureOf(e));
+    } catch (_) {
+      return const Err(ClientVansFailure.unexpected);
+    }
+  }
+
+  ClientVansFailure _failureOf(DioException e) {
+    final problem = ApiProblem.fromDioException(e);
+    if (problem.isNetworkFailure) return ClientVansFailure.network;
+    return _failuresByCode[problem.code] ?? ClientVansFailure.unexpected;
   }
 }
 

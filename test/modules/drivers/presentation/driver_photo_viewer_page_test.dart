@@ -1,7 +1,9 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/network/api_image_loader.dart';
@@ -41,6 +43,11 @@ Finder _viewerPageView() => find.descendant(
   matching: find.byType(PageView),
 );
 
+Finder _inViewer(String text) => find.descendant(
+  of: find.byType(DriverPhotoViewerPage),
+  matching: find.text(text),
+);
+
 void main() {
   late MockApiImageLoader loader;
   late MockDriverProfileCubit cubit;
@@ -72,39 +79,48 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('cover opens the full-screen viewer and swipes between photos', (
+  Future<void> openViewerFromPhotos(WidgetTester tester, String slot) async {
+    await tester.pumpWidget(
+      _app(
+        loader,
+        const DriverVanPhotosPage(profile: testDriverProfileWithPhotos),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text(slot));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('photos page opens the viewer on the tapped photo', (
     tester,
   ) async {
-    await pumpProfile(tester);
-
-    await tester.tap(find.byType(DriverProfileCoverCarousel));
-    await tester.pumpAndSettle();
+    await openViewerFromPhotos(tester, 'Lateral');
 
     expect(find.byType(DriverPhotoViewerPage), findsOneWidget);
+    expect(find.text('2 de 2'), findsOneWidget);
+  });
+
+  testWidgets('swipes between the photos of the vans', (tester) async {
+    await openViewerFromPhotos(tester, 'Frente');
+
     expect(find.text('1 de 2'), findsOneWidget);
-    expect(find.text('Frente'), findsOneWidget);
-    expect(
-      find.text('Pinça para ampliar · deslize para trocar'),
-      findsOneWidget,
-    );
+    expect(_inViewer('Frente'), findsOneWidget);
 
     await tester.fling(_viewerPageView(), const Offset(-400, 0), 1000);
     await tester.pumpAndSettle();
 
     expect(find.text('2 de 2'), findsOneWidget);
-    expect(find.text('Lateral'), findsOneWidget);
+    expect(_inViewer('Lateral'), findsOneWidget);
   });
 
   testWidgets('close button leaves the viewer', (tester) async {
-    await pumpProfile(tester);
+    await openViewerFromPhotos(tester, 'Frente');
 
-    await tester.tap(find.byType(DriverProfileCoverCarousel));
-    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Fechar'));
     await tester.pumpAndSettle();
 
     expect(find.byType(DriverPhotoViewerPage), findsNothing);
-    expect(find.byType(DriverProfilePage), findsOneWidget);
+    expect(find.byType(DriverVanPhotosPage), findsOneWidget);
   });
 
   testWidgets('avatar opens the profile photo in full screen', (tester) async {
@@ -124,31 +140,21 @@ void main() {
   });
 
   testWidgets('thumbnail tap jumps to the chosen photo', (tester) async {
-    await pumpProfile(tester);
+    await openViewerFromPhotos(tester, 'Frente');
 
-    await tester.tap(find.byType(DriverProfileCoverCarousel));
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('driver-photo-thumb-1')));
     await tester.pumpAndSettle();
 
     expect(find.text('2 de 2'), findsOneWidget);
   });
 
-  testWidgets('photos page opens the viewer on the tapped photo', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _app(
-        loader,
-        const DriverVanPhotosPage(profile: testDriverProfileWithPhotos),
-      ),
-    );
-    await tester.pump();
+  testWidgets('the cover still opens the photos page', (tester) async {
+    await pumpProfile(tester);
 
-    await tester.tap(find.text('Lateral'));
+    await tester.tap(find.byType(DriverProfileCoverCarousel));
     await tester.pumpAndSettle();
 
-    expect(find.byType(DriverPhotoViewerPage), findsOneWidget);
-    expect(find.text('2 de 2'), findsOneWidget);
+    expect(find.byType(DriverVanPhotosPage), findsOneWidget);
+    expect(find.byType(DriverPhotoViewerPage), findsNothing);
   });
 }

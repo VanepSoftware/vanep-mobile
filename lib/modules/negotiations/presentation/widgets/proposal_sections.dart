@@ -1,24 +1,17 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/money_formatter.dart';
-import 'package:vanep_mobile/core/formatters/names_formatter.dart';
-import 'package:vanep_mobile/core/formatters/weekday_label.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_expiry_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_info_row.dart';
 import 'package:vanep_mobile/core/ui/vanep_inline_note.dart';
 import 'package:vanep_mobile/core/ui/vanep_installment_price.dart';
 import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
-import 'package:vanep_mobile/core/ui/vanep_week_legs_grid.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/item_groups.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/leg_times.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_history.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_comparison.dart';
-import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
@@ -48,52 +41,6 @@ TextStyle proposalInstallmentsSuffixStyle(VanepPalette palette) => TextStyle(
 );
 
 const historyConnectorWidth = timelineConnectorWidth;
-
-TextStyle scheduleTimeStyle(VanepPalette palette) => TextStyle(
-  fontSize: 15,
-  fontWeight: FontWeight.w700,
-  color: palette.textPrimary,
-  fontFeatures: [FontFeature.tabularFigures()],
-);
-
-List<VanepWeekLegsRow<RouteLeg>> weekLegsRowsOfSlots(
-  AppLocalizations l10n,
-  List<ScheduleSlot> slots,
-) {
-  return [
-    for (final leg in RouteLeg.values)
-      VanepWeekLegsRow(
-        leg: leg,
-        label: routeLegLabel(l10n, leg),
-        cells: {
-          for (final slot in slots)
-            if (slot.leg == leg)
-              slot.weekday: const VanepWeekLegCell(isSelected: true),
-        },
-      ),
-  ];
-}
-
-List<VanepWeekLegsRow<RouteLeg>> weekLegsRowsOfDays(
-  AppLocalizations l10n,
-  List<RequestedDay> days,
-) {
-  return [
-    for (final leg in RouteLeg.values)
-      VanepWeekLegsRow(
-        leg: leg,
-        label: routeLegLabel(l10n, leg),
-        cells: {
-          for (final day in days)
-            day.weekday: VanepWeekLegCell(
-              isSelected: leg == RouteLeg.outbound
-                  ? day.needsOutbound
-                  : day.needsReturn,
-            ),
-        },
-      ),
-  ];
-}
 
 class DetailSection extends StatelessWidget {
   const DetailSection({
@@ -127,6 +74,7 @@ class ProposalValueCard extends StatelessWidget {
   const ProposalValueCard({
     required this.proposal,
     required this.today,
+    this.statusLabel,
     this.previousVersion,
     this.onCompare,
     super.key,
@@ -134,6 +82,7 @@ class ProposalValueCard extends StatelessWidget {
 
   final Proposal proposal;
   final DateTime today;
+  final String? statusLabel;
   final Proposal? previousVersion;
   final VoidCallback? onCompare;
 
@@ -141,6 +90,7 @@ class ProposalValueCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final previous = previousVersion;
+    final closedLabel = statusLabel;
 
     return VanepCard(
       padding: previous == null
@@ -157,12 +107,15 @@ class ProposalValueCard extends StatelessWidget {
                   style: context.typography.overline,
                 ),
               ),
-              VanepExpiryChip(
-                label: l10n.proposalDetailExpiresOn(
-                  formatDayAndMonth(l10n, proposal.validUntil),
+              if (closedLabel != null)
+                ProposalStatusText(text: closedLabel)
+              else
+                VanepExpiryChip(
+                  label: l10n.proposalDetailExpiresOn(
+                    formatDayAndMonth(l10n, proposal.validUntil),
+                  ),
+                  isUrgent: isExpiryUrgent(today, proposal.validUntil),
                 ),
-                isUrgent: isExpiryUrgent(today, proposal.validUntil),
-              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -282,163 +235,6 @@ class PriceChangeSummary extends StatelessWidget {
   }
 }
 
-class DetailWeekLegsSection extends StatelessWidget {
-  const DetailWeekLegsSection({required this.gridsByChildren, super.key});
-
-  final List<(String, List<VanepWeekLegsRow<RouteLeg>>)> gridsByChildren;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final showsNames = gridsByChildren.length > 1;
-    return DetailSection(
-      title: l10n.proposalDetailDaysTitle,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (index, (names, rows)) in gridsByChildren.indexed) ...[
-            if (index > 0) const SizedBox(height: 12),
-            if (showsNames) Text(names, style: context.typography.fieldLabel),
-            VanepWeekLegsGrid<RouteLeg>(rows: rows),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class DetailScheduleSection extends StatelessWidget {
-  const DetailScheduleSection({required this.proposal, super.key});
-
-  final Proposal proposal;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final groups = groupItemsBySchedule(proposal.items);
-    final showsNames = groups.length > 1;
-    final tiles = <Widget>[
-      for (final group in groups) ...[
-        if (showsNames)
-          Text(
-            joinNames(l10n, [
-              for (final item in group) item.dependentFirstName,
-            ]),
-            style: context.typography.fieldLabel,
-          ),
-        for (final leg in RouteLeg.values)
-          if (timesOfLeg(group.first.slots, leg) case final times
-              when !times.isEmpty)
-            ScheduleLegTile(leg: leg, times: times),
-      ],
-    ];
-    return DetailSection(
-      title: l10n.proposalDetailScheduleTitle,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (index, tile) in tiles.indexed) ...[
-            if (index > 0)
-              tile is ScheduleLegTile
-                  ? Divider(height: 24, color: context.palette.divider)
-                  : const SizedBox(height: 16),
-            tile,
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class ScheduleLegTile extends StatelessWidget {
-  const ScheduleLegTile({required this.leg, required this.times, super.key});
-
-  final RouteLeg leg;
-  final LegTimes times;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final shared = times.shared;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: scheduleLegIconSize,
-          height: scheduleLegIconSize,
-          decoration: BoxDecoration(
-            color: context.palette.surface,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            leg == RouteLeg.outbound
-                ? Icons.home_outlined
-                : Icons.school_outlined,
-            size: 20,
-            color: context.palette.textSecondary,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          routeLegLabel(l10n, leg),
-                          style: context.typography.cardTitle,
-                        ),
-                        Text(
-                          leg == RouteLeg.outbound
-                              ? l10n.proposalDetailPickupAtHome
-                              : l10n.proposalDetailLeaveSchool,
-                          style: context.typography.cardSubtitle,
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (shared != null)
-                    Text(
-                      formatClockTime(shared),
-                      style: scheduleTimeStyle(context.palette),
-                    ),
-                ],
-              ),
-              if (shared == null)
-                for (final MapEntry(key: weekday, value: time)
-                    in times.byDay.entries)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: MergeSemantics(
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              weekdayShortLabel(l10n, weekday),
-                              style: context.typography.cardSubtitle,
-                            ),
-                          ),
-                          Text(
-                            formatClockTime(time),
-                            style: scheduleTimeStyle(context.palette),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class DetailConditionsSection extends StatelessWidget {
   const DetailConditionsSection({required this.proposal, super.key});
 
@@ -495,6 +291,32 @@ class DetailTextSection extends StatelessWidget {
         text,
         style: context.typography.body.copyWith(
           color: context.palette.textPrimary,
+        ),
+      ),
+    );
+  }
+}
+
+class DetailQuoteSection extends StatelessWidget {
+  const DetailQuoteSection({
+    required this.title,
+    required this.text,
+    super.key,
+  });
+
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return DetailSection(
+      title: title,
+      child: Text(
+        l10n.detailQuotedText(text),
+        style: context.typography.body.copyWith(
+          color: context.palette.textSecondary,
+          height: 1.5,
         ),
       ),
     );

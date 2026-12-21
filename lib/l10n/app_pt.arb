@@ -654,9 +654,9 @@
   "clientProposalsFilterSheetTitle": "Ver propostas de",
   "clientProposalsTabOpen": "Em aberto",
   "clientProposalsTabClosed": "Encerradas",
-  "clientProposalsOpenRequests": "{count} de {limit} solicitações abertas",
   "clientProposalsPendingTitle": "Pendentes",
   "clientProposalsAwaitingTitle": "Aguardando resposta",
+  "clientProposalsAwaitingSignatureTitle": "Aguardando assinatura",
   "clientProposalsForChild": "Para {name}",
   "clientProposalsSchoolAndShift": "{school}, {shift}",
   "weekdayRangeMondayToFriday": "Seg a sex",
@@ -685,16 +685,11 @@
   "clientProposalsRetry": "Tentar novamente",
   "vanCentralNoVanSubtitle": "Tudo da sua operação começa pela van",
   "vanCentralRegisterTitle": "Cadastre sua van",
-  "vanCentralRegisterHint": "Placa, modelo, capacidade e duas fotos.",
   "vanCentralRegisterAction": "Cadastrar Van",
   "vanCentralAddVan": "Cadastrar outra van",
   "vanCentralChooseVan": "Escolher van",
-  "vanCentralLockedSection": "Abre quando a van estiver cadastrada",
-  "vanCentralReadySection": "Já pode configurar",
   "vanCentralVanPill": "{model} · {plate}",
   "vanCentralVanTitle": "{model} · {year}",
-  "vanCentralVanDetails": "{color} · {capacity} lugares",
-  "vanCentralVanDetailsWithAssistant": "{color} · {capacity} lugares · com auxiliar",
   "vanCentralInOperation": "Em operação",
   "vanCentralOutOfOperation": "Fora de operação",
   "vanCentralShiftMorning": "Manhã",
@@ -705,23 +700,15 @@
   "vanCentralShiftSeats": "{passengers} de {capacity} lugares",
   "vanCentralShiftMeterLabel": "{shift}: {passengers} de {capacity}",
   "vanCentralOccupancyUnavailable": "Não foi possível carregar a ocupação agora.",
-  "vanCentralOccupancyPerVanUnavailable": "A ocupação total do motorista não pode ser atribuída a esta van.",
   "vanCentralOperation": "Operação",
   "vanCentralTeam": "Equipe",
   "vanCentralVan": "Van",
-  "vanCentralAttendance": "Atendimento",
+  "vanCentralAttendance": "Atendimento geral",
   "vanCentralRoute": "Rota e paradas",
-  "vanCentralRouteHint": "Ordem das paradas por turno",
   "vanCentralStudents": "Alunos",
-  "vanCentralStudentsHint": "Vagas vêm da capacidade da van",
-  "vanCentralStudentsCount": "{count, plural, =0{Nenhum aluno ainda} =1{1 aluno} other{{count} alunos}}",
-  "vanCentralStudentsWithFamily": "{count} com família no app",
   "vanCentralAbsences": "Ausências e ajustes",
-  "vanCentralAbsencesHint": "Ausências do dia e pedidos de ajuste",
   "vanCentralHistory": "Histórico de viagens",
-  "vanCentralHistoryHint": "Baixas, horários e relatórios",
   "vanCentralAssistants": "Auxiliares",
-  "vanCentralAssistantsHint": "Quem dá as baixas com você",
   "vanAssistantsEmpty": "Você ainda não tem auxiliares. Convide alguém para dar as baixas com você.",
   "vanAssistantsLoadError": "Não foi possível carregar seus auxiliares. Puxe para tentar de novo.",
   "vanAssistantStatusActive": "Ativo",
@@ -732,24 +719,9 @@
   "vanCentralAssistantsNone": "Nenhum auxiliar ainda",
   "vanCentralAssistantsPending": "{count, plural, =1{1 convite pendente} other{{count} convites pendentes}}",
   "vanCentralVanData": "Dados e fotos",
-  "vanCentralVanDataHint": "Placa, modelo, capacidade",
   "vanCentralVanDocuments": "Documentos da van",
-  "vanCentralVanDocumentsHint": "CRLV, vistoria e autorização escolar",
   "vanCentralAccepting": "Aceitando novos alunos",
-  "vanCentralAcceptingOneShift": "Só {shift} tem vaga",
-  "vanCentralAcceptingSeveralShifts": "Há vaga {shifts}",
-  "vanCentralAcceptingFull": "Todos os turnos estão lotados",
-  "vanCentralNotAccepting": "Você não aparece em novas buscas",
-  "vanCentralShiftArticleMorning": "a manhã",
-  "vanCentralShiftArticleAfternoon": "a tarde",
-  "vanCentralShiftArticleNight": "a noite",
-  "vanCentralShiftPrepositionMorning": "de manhã",
-  "vanCentralShiftPrepositionAfternoon": "à tarde",
-  "vanCentralShiftPrepositionNight": "à noite",
-  "vanCentralListJoin": "{first} e {last}",
   "vanCentralServiceAreas": "Áreas de atendimento",
-  "vanCentralServiceAreasHint": "Bairros e escolas que você atende",
-  "vanCentralServiceAreasNone": "Nenhuma área ainda",
   "vanCentralLoadError": "Não foi possível carregar a central da van.",
   "vanCentralAttendanceError": "Não foi possível mudar o aceite de novos alunos. Tente de novo.",
   "negotiationShiftVaries": "turno varia",
@@ -840,9 +812,12 @@
   "negotiationClientTurnRequestSent": "Pedido enviado",
   "negotiationClientTurnProposalReceived": "Proposta recebida",
   "negotiationClientTurnAdjustmentRequested": "Ajuste solicitado",
-  "negotiationClientTurnAccepted": "Aceita",
+  "negotiationClientTurnAwaitingSignature": "Aguardando assinatura",
+  "negotiationClientTurnAccepted": "Contratado",
+  "negotiationClientTurnContractCancelled": "Cancelado",
   "negotiationClientTurnDeclinedByDriver": "Recusada pelo motorista",
-  "negotiationClientTurnClosedByClient": "Encerrada por você",
+  "negotiationClientTurnClosedByClient": "Cancelado",
+  "negotiationClientTurnContractedElsewhere": "Encerrado",
   "negotiationClientTurnExpired": "Expirada",
   "negotiationLegOutbound": "Ida",
   "negotiationLegHomebound": "Volta",
@@ -866,6 +841,7 @@
   "negotiationHistoryAdjustment": "Ajuste pedido · {subject}",
   "negotiationHistoryAccepted": "Proposta aceita",
   "negotiationHistoryDeclined": "Proposta recusada",
+  "negotiationHistoryKept": "Versão {version} mantida pelo motorista",
   "negotiationHistoryCurrent": "Versão atual",
   "negotiationChatChildWithAge": "{name}, {age}",
   "negotiationChatStartsOn": "Início em {date}",
@@ -890,8 +866,6 @@
   "proposalDetailStudentsTitle": "{count, plural, =1{Aluno} other{Alunos}}",
   "proposalDetailDaysTitle": "Dias e trechos",
   "proposalDetailScheduleTitle": "Horários",
-  "proposalDetailPickupAtHome": "Embarque em casa",
-  "proposalDetailLeaveSchool": "Saída da escola",
   "proposalDetailConditionsTitle": "Condições",
   "proposalDetailPeriod": "Período do contrato",
   "proposalDetailDueDay": "Vencimento",
@@ -992,10 +966,10 @@
   "quoteRequestStudentsTitle": "Alunos",
   "quoteRequestNoStudents": "Cadastre um dependente para pedir orçamento.",
   "quoteRequestIncomplete": "Cadastro incompleto",
-  "quoteRequestComplete": "Completar",
-  "quoteRequestRouteTitle": "Trajeto",
-  "quoteRequestPickup": "Embarque",
-  "quoteRequestDestination": "Destino",
+  "quoteRequestContracted": "Já possui contrato",
+  "quoteLockedOutbound": "Ida já possui contrato.",
+  "quoteLockedHomebound": "Volta já possui contrato.",
+  "quoteLockedBothLegs": "Ida e volta já possuem contrato.",
   "quoteRequestLimitReached": "Você atingiu o limite de {limit} pedidos abertos.",
   "quoteRequestClientGapsTitle": "Para pedir orçamento, complete seu cadastro:",
   "quoteRequestGapPhone": "Telefone",
@@ -1017,8 +991,6 @@
   "driverProposalsEmptyTitle": "Nenhuma negociação aberta",
   "driverProposalsEmptyMessage": "Quando uma família pedir orçamento, o pedido aparece aqui.",
   "driverProposalsLoadError": "Não foi possível carregar as negociações.",
-  "driverRequestReceived": "{count, plural, =0{Chegou hoje} =1{Chegou ontem} other{Chegou há {count} dias}}",
-  "driverRequestAddressNotice": "Endereço completo após o aceite.",
   "driverRequestFamilyMessage": "Mensagem da família",
   "driverRequestComposeProposal": "Montar proposta",
   "driverRequestDeclineTitle": "Recusar pedido?",
@@ -1039,14 +1011,12 @@
   "driverAdjustmentSeeFullProposal": "Ver proposta completa",
   "driverAdjustmentReplacesNotice": "Uma nova versão substitui a anterior.",
   "driverProposalsNewVersion": "Nova versão",
-  "driverSeatsTitle": "Vagas na van",
   "driverSeatsOccupancy": "{passengers} de {capacity} · {vacancies}",
-  "driverSeatsAfterAccept": "Após o aceite: {passengers} de {capacity}",
   "driverSeatsAfterAcceptOverCapacity": "Acima da lotação: {passengers} de {capacity}",
   "driverSeatsShiftVacancies": "{shift}: {vacancies}",
-  "driverSeatsTodayNotice": "Considera a ocupação de hoje.",
   "driverAdjustmentKeepCurrent": "Manter atual",
-  "driverAdjustmentKeepCurrentNotice": "Para manter a versão atual, avise a família no chat. Ela vale até {date}.",
+  "driverAdjustmentKeepCurrentNotice": "Manter atual responde ao pedido sem mudar a proposta. Ela continua valendo até {date}.",
+  "driverAdjustmentKept": "Proposta mantida. A família foi avisada.",
   "driverAdjustmentEndNegotiation": "Encerrar negociação",
   "proposalComposerTitle": "Nova proposta",
   "proposalComposerLoadError": "Não foi possível abrir a proposta.",
@@ -1106,8 +1076,7 @@
   "vanStudentsSearchClose": "Fechar busca",
   "vanStudentsProgressTitle": "{withFamily} de {total} com família no app",
   "vanStudentsProgressPercent": "{percent}%",
-  "vanStudentsProgressHint": "Sem a família no app, os pais não recebem avisos.",
-  "vanStudentsShareGroupLink": "Mandar link no grupo de pais",
+  "vanStudentsShareGroupLink": "Enviar link",
   "vanStudentsMatchTitle": "É o mesmo {firstName}?",
   "vanStudentsMatchBody": "A família {familyName} cadastrou {dependentName}, {age, plural, =1{1 ano} other{{age} anos}}. Juntando, ele mantém a posição na rota.",
   "vanStudentsMatchBodyWithoutAge": "A família {familyName} cadastrou {dependentName}. Juntando, ele mantém a posição na rota.",
@@ -1126,11 +1095,11 @@
   "vanStudentsInvitedToday": "Convite enviado hoje",
   "vanStudentsInvitedDaysAgo": "{days, plural, =1{Convite enviado há 1 dia} other{Convite enviado há {days} dias}}",
   "vanStudentsFamilyJoined": "Família entrou · confirmar",
-  "vanStudentsListFooter": "Alunos com família no app aparecem em \"Com família\", com contrato e avisos.",
   "vanStudentsEmpty": "Nenhum aluno por aqui ainda.",
   "vanStudentsEmptyFiltered": "Nenhum aluno com esses filtros.",
   "vanStudentsAdd": "Adicionar aluno",
   "vanStudentsLoadError": "Não foi possível carregar os alunos.",
+  "vanStudentDetailLoadError": "Não foi possível carregar o aluno.",
   "vanStudentsInviteShareText": "Oi! Sou o motorista da van de {studentName}. Baixe o Vanep para receber os avisos do transporte: {url}",
   "vanStudentsGroupShareText": "Oi, famílias! Baixem o Vanep para receber os avisos da van: {url}",
   "vanStudentsMerged": "{studentName} agora está com a família no app.",
@@ -1252,38 +1221,15 @@
   "clientVansEmptyTitle": "Nenhuma van vinculada",
   "clientVansEmptyMessage": "Você ainda não possui vans vinculadas aos seus dependentes. Encontre motoristas escolares para solicitar um transporte seguro.",
   "clientVansFindVanButton": "Buscar vans escolares",
-  "clientVansAddNewVan": "Buscar outra van",
   "clientVansDriverSection": "Motorista responsável",
   "clientVansDependentsSection": "Dependentes nesta van",
   "clientVansChatDriver": "Conversar com motorista",
   "clientVansContractDetails": "Ver contrato",
-  "clientVansActiveBadge": "Ativa",
-  "clientVansPendingBadge": "Pendente",
-  "clientVansDueDay": "Vencimento todo dia {day}",
-  "@clientVansDueDay": {
-    "placeholders": {
-      "day": {
-        "type": "int"
-      }
-    }
-  },
-  "clientVansSeats": "{count} lugares",
-  "@clientVansSeats": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "clientVansLoadError": "Não foi possível carregar suas vans.",
   "clientVansRetry": "Tentar novamente",
   "clientVanDetailTitle": "Detalhes da van",
   "clientVanDetailCaption": "Informações completas e contrato",
   "clientVanDetailVehicleSection": "Veículo",
-  "clientVanDetailPlate": "Placa",
-  "clientVanDetailColor": "Cor",
-  "clientVanDetailYear": "Ano de fabricação",
-  "clientVanDetailCapacity": "Capacidade",
   "clientVanDetailShift": "Turno",
   "clientVanDetailSchedule": "Horários",
   "clientVanDetailPickupAddress": "Ponto de embarque",
@@ -1298,6 +1244,28 @@
   },
   "clientVansDependentNoVan": "Nenhuma van vinculada a este dependente.",
   "clientVansAnotherVanChip": "Outra van",
+  "clientVansVanPillLabel": "{driver} · {students}",
+  "@clientVansVanPillLabel": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      },
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "clientVansStudentNamesPair": "{first} e {second}",
+  "@clientVansStudentNamesPair": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
   "clientVansVanSelectorTitle": "Van de {driver}",
   "@clientVansVanSelectorTitle": {
     "placeholders": {
@@ -1322,27 +1290,26 @@
   "clientVansRoutineSection": "Rotina",
   "clientVansScheduleStopsTitle": "Horários e paradas",
   "clientVansReportAbsenceTitle": "Avisar falta",
-  "clientVansReportAbsenceSubtitle": "Hoje ou em dias futuros",
   "clientVansAdjustStopTitle": "Ajustar parada",
-  "clientVansAdjustStopSubtitle": "Só vale para o dia; o motorista aprova",
   "clientVansTripHistoryTitle": "Histórico de viagens",
-  "clientVansTripHistorySubtitle": "Embarques e chegadas, dia a dia",
   "clientVansContractPaymentsSection": "Contrato e pagamentos",
   "clientVansContractRowTitle": "Contrato",
-  "clientVansContractUntilSummary": "Até {date} · {amount}/mês",
-  "@clientVansContractUntilSummary": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "clientVansPaymentsRowTitle": "Pagamentos",
   "clientVansSecuritySection": "Segurança",
-  "clientVansDocumentsTitle": "Documentos do motorista e da van",
+  "clientVansDocumentsTitle": "Documentos",
+  "clientVanCredentialsDriverSection": "Motorista",
+  "clientVanCredentialsVehicleSection": "Van",
+  "clientVanCredentialDriverLicense": "CNH para transporte escolar",
+  "clientVanCredentialSchoolDriverCourse": "Curso de condutor escolar",
+  "clientVanCredentialCriminalRecord": "Antecedentes criminais",
+  "clientVanCredentialVehicleRegistration": "Licenciamento (CRLV)",
+  "clientVanCredentialVehicleInspection": "Vistoria",
+  "clientVanCredentialSchoolVehicleAuthorization": "Autorização de veículo escolar",
+  "clientVanCredentialMunicipalAuthorization": "Alvará municipal",
+  "clientVanCredentialValid": "Em dia",
+  "clientVanCredentialExpired": "Vencido",
+  "clientVanCredentialMissing": "Não comprovado",
+  "clientVanCredentialsLoadError": "Não foi possível carregar os documentos.",
   "clientVansRateDriverTitle": "Avaliar {name}",
   "@clientVansRateDriverTitle": {
     "placeholders": {
@@ -1351,9 +1318,7 @@
       }
     }
   },
-  "clientVansRateDriverSubtitle": "Anônimo, uma vez por contrato",
   "clientVansCancelContractTitle": "Cancelar contrato",
-  "clientVansCancelContractSubtitle": "Aviso de 30 dias e multa de 10% do saldo",
   "clientVanNoDependents": "Nenhum dependente vinculado a esta van ainda.",
   "clientVanNoContract": "Contrato pendente de ativação",
   "clientVanDriverPhoneTitle": "Telefone do motorista",
@@ -1361,15 +1326,6 @@
   "clientVanCopyPhone": "Copiar número",
   "clientVanPhoneCopied": "Número copiado.",
   "dependentNoLinkedVan": "Este dependente ainda não está vinculado a uma van.",
-  "clientVanDependentNotInList": "Não foi possível abrir o perfil de {name}.",
-  "@clientVanDependentNotInList": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "clientVanDetailBrandModel": "Marca / Modelo",
   "clientVanDetailSchool": "Colégio",
   "clientVanDetailOutboundTime": "Ida: {time}",
   "@clientVanDetailOutboundTime": {
@@ -1387,28 +1343,8 @@
       }
     }
   },
-  "clientVansScheduleBothTimes": "Embarque {pickup} · volta {returnTime}",
-  "@clientVansScheduleBothTimes": {
-    "placeholders": {
-      "pickup": {
-        "type": "String"
-      },
-      "returnTime": {
-        "type": "String"
-      }
-    }
-  },
-  "clientVansSchedulePickupOnly": "Embarque {pickup}",
-  "@clientVansSchedulePickupOnly": {
-    "placeholders": {
-      "pickup": {
-        "type": "String"
-      }
-    }
-  },
   "clientVansNoConversationYet": "Ainda não há uma conversa iniciada com este motorista.",
-  "findVanPrototypeSubtitle": "Quem atende o trajeto do seu filho",
-  "findVanHaveInvite": "Tenho\nconvite",
+  "findVanHaveInvite": "Tenho convite",
   "findVanHaveInviteTitle": "Entrar com convite",
   "findVanHaveInviteSubtitle": "Digite o código ou cole o link enviado pelo motorista.",
   "findVanHaveInviteHint": "Código do convite",
@@ -1427,14 +1363,6 @@
     }
   },
   "findVanForLabel": "Para",
-  "findVanDriversCount": "{count, plural, =1{1 motorista atende esse trajeto} other{{count} motoristas atendem esse trajeto}}",
-  "@findVanDriversCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "findVanSortNearest": "Mais próximos",
   "findVanSortRating": "Melhor avaliação",
   "findVanSortExperience": "Mais experientes",
@@ -1444,6 +1372,25 @@
   "@findVanExperienceYearsShort": {
     "placeholders": {
       "years": {
+        "type": "int"
+      }
+    }
+  },
+  "serviceAreasPair": "{first} e {second}",
+  "@serviceAreasPair": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceAreasMore": "e mais {count}",
+  "@serviceAreasMore": {
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }
@@ -1483,7 +1430,6 @@
     }
   },
   "driverProfileVerifiedBadge": "Verificado pela Vanep",
-  "driverProfileBioSectionTitle": "Apresentação",
   "driverProfileVacanciesSectionTitle": "Vagas",
   "driverProfileVansSectionTitle": "Vans",
   "driverProfileVanModelYear": "{model} · {year}",
@@ -1497,47 +1443,76 @@
       }
     }
   },
-  "driverProfileVanWithAssistant": "com auxiliar",
   "driverProfileServiceSectionTitle": "Atendimento",
-  "driverProfileServiceAreasLabel": "Bairros",
-  "driverProfileWorkHoursLabel": "Expediente",
-  "driverProfileWorkHoursValue": "{start} às {end} · {days}",
-  "@driverProfileWorkHoursValue": {
-    "placeholders": {
-      "start": {
-        "type": "String"
-      },
-      "end": {
-        "type": "String"
-      },
-      "days": {
-        "type": "String"
-      }
-    }
-  },
-  "driverProfileWaitToleranceLabel": "Espera no ponto",
-  "driverProfileWaitToleranceValue": "{minutes, plural, =1{Até 1 min} other{Até {minutes} min}}",
-  "@driverProfileWaitToleranceValue": {
+  "driverProfileWaitToleranceSummary": "Espera no ponto até {minutes} min",
+  "@driverProfileWaitToleranceSummary": {
     "placeholders": {
       "minutes": {
         "type": "int"
       }
     }
   },
+  "driverProfileWorkHoursRange": "{start} às {end}",
+  "@driverProfileWorkHoursRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "driverProfileHourWhole": "{hour}h",
+  "@driverProfileHourWhole": {
+    "placeholders": {
+      "hour": {
+        "type": "int"
+      }
+    }
+  },
+  "driverProfileHourWithMinutes": "{hour}h{minutes}",
+  "@driverProfileHourWithMinutes": {
+    "placeholders": {
+      "hour": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "driverProfileServiceAreasTitle": "Bairros atendidos",
+  "driverProfileServiceAreasCount": "{count, plural, =1{1 bairro} other{{count} bairros}}",
+  "@driverProfileServiceAreasCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "driverProfileServiceAreasSeeAll": "Ver todos os {count} bairros",
+  "@driverProfileServiceAreasSeeAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "driverProfileSeeAllPhotos": "Ver fotos",
   "driverProfileVerifiedCardTitle": "Verificado pela Vanep",
-  "driverProfileVerifiedCardSubtitle": "Habilitação, antecedentes e documentos das vans",
   "driverProfileReviewsSectionTitle": "Avaliações",
   "driverProfileSeeAllReviews": "Ver todas",
   "driverProfileNoReviewsYet": "Ainda sem avaliações publicadas.",
   "driverProfileRequestQuoteButton": "Pedir orçamento",
+  "driverProfileEditPublicButton": "Editar perfil público",
   "driverProfilePhotosTitle": "Fotos",
   "driverProfilePhotosEmpty": "Nenhuma foto cadastrada ainda.",
-  "driverProfileOpenPhotos": "Abrir fotos da van em tela cheia",
   "driverProfileOpenProfilePhoto": "Abrir foto de perfil em tela cheia",
   "driverProfilePhotoTitle": "Foto de perfil",
   "driverPhotoViewerClose": "Fechar",
-  "driverPhotoViewerZoomHint": "Pinça para ampliar · deslize para trocar",
   "driverProfileRatingsTitle": "Avaliações",
+  "driverRatingsLoadError": "Não foi possível carregar as avaliações.",
   "driverProfileVerifiedSheetIntro": "A Vanep confere os documentos antes de liberar o motorista na busca e acompanha os vencimentos.",
   "driverProfileVerifiedDocCnh": "CNH categoria D ou E",
   "driverProfileVerifiedDocCourse": "Curso de transporte escolar",
@@ -1556,7 +1531,6 @@
   "driverProfileShiftFull": "Lotada",
   "chatCounterpartDriverCaption": "Motorista",
   "chatViewDriverProfileTooltip": "Ver perfil do motorista",
-  "quoteRequestPrivacyNotice": "O motorista vê só o bairro e o primeiro nome até o aceite.",
   "quoteRequestOptionalBadge": "opcional",
   "quoteRequestNotesHint": "Algo que o motorista precise saber",
   "quoteRequestOpenCountFooter": "Resposta em até 72 h · {open} de {limit} pedidos abertos",
@@ -1571,15 +1545,24 @@
     }
   },
   "proposalDetailPrivacyNotice": "O motorista vê apenas o bairro até o aceite.",
-  "findVanPrivacyNotice": "Até você aceitar uma proposta, o motorista vê só o bairro e o primeiro nome do seu filho.",
   "findVanSearchSheetTitleOrigin": "Local de embarque",
   "findVanSearchSheetTitleDestination": "Escola ou destino",
   "findVanUseMyAddress": "Usar meu endereço",
-  "findVanFiltersButton": "Filtros",
+  "findVanFiltersButton": "Filtrar",
+  "findVanSortButton": "Ordenar",
+  "findVanFiltersAppliedCount": "{count, plural, =1{1 filtro aplicado} other{{count} filtros aplicados}}",
+  "@findVanFiltersAppliedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "findVanFiltersSheetTitle": "Filtros",
   "findVanFiltersDependentSubtitle": "Escolha para quem você procura uma van",
   "findVanFiltersNoDependents": "Nenhum dependente cadastrado no momento.",
   "findVanFiltersApply": "Aplicar",
+  "findVanFiltersClear": "Limpar",
   "driverDocumentsPersonalTitle": "Documentos pessoais",
   "driverDocumentsVansTitle": "Documentos das vans",
   "driverDocumentsVanTitle": "Documentos da van",
@@ -2197,7 +2180,7 @@
   "contractStatusAwaitingClientSignature": "Aguardando {name} assinar",
   "contractStatusAwaitingSignatures": "Aguardando assinaturas",
   "contractStatusSigned": "Assinado",
-  "contractStatusActive": "Ativo",
+  "contractStatusActive": "Em vigor",
   "contractStatusSuspended": "Suspenso",
   "contractStatusEnded": "Encerrado",
   "contractStatusTerminated": "Rescindido",
@@ -2210,13 +2193,10 @@
   "contractRowVan": "Van",
   "contractRowStudent": "Aluno",
   "contractRowStudents": "Alunos",
-  "contractScheduleTitle": "Dias e horários",
-  "contractScheduleNoTrip": "Sem viagem",
   "contractRowPeriod": "Período",
   "contractRowEnrollmentFee": "Taxa de reserva",
   "contractVanLine": "{model} · {plate}",
   "contractStudentLine": "{name} · {school}",
-  "contractBoardingTitle": "Embarque",
   "contractPartiesTitle": "Partes",
   "contractPartyClient": "Responsável",
   "contractPartyDriver": "Motorista",
@@ -2306,7 +2286,6 @@
   "contractTalkToDriver": "Falar com o motorista",
   "contractSeeVanStudents": "Ver alunos da van",
   "contractSignedPdfRow": "Contrato assinado (PDF)",
-  "contractSignedPdfRowHint": "Com as duas assinaturas e o registro de autenticidade",
   "contractPdfUnsignedHint": "Ainda sem as assinaturas.",
   "contractSigningServiceNote": "Abrimos um serviço seguro de assinatura eletrônica. Lá, confirme seus dados, assine e feche a página para voltar ao app.",
   "contractPreparingTitle": "Preparando a assinatura",
@@ -2420,5 +2399,103 @@
   "contractBlockedViewContract": "Ver contrato",
   "contractBlockedViewPersonalData": "Ver dados pessoais",
   "contractBlockedSupport": "Suporte Vanep",
-  "contractBlockedRefreshStatus": "Atualizar status"
+  "contractBlockedRefreshStatus": "Atualizar status",
+  "contractListSign": "Assinar",
+  "contractListWaiting": "Aguardando",
+  "contractListActive": "Em vigor",
+  "contractListSuspended": "Suspenso",
+  "contractListPendingTitle": "Pendentes",
+  "contractListActiveTitle": "Em andamento",
+  "contractListClosedTitle": "Encerrados",
+  "contractListActiveTotal": "{count, plural, =1{1 contrato em andamento} other{{count} contratos em andamento}}",
+  "contractListSearchHint": "Buscar responsável",
+  "contractListPendingEmpty": "Nenhum contrato pendente",
+  "contractListActiveEmpty": "Nenhum contrato em andamento",
+  "contractListClosedEmpty": "Nenhum contrato encerrado",
+  "contractListSearchEmpty": "Nenhum responsável encontrado",
+  "contractListLoadError": "Não foi possível carregar os contratos.",
+  "contractListSeeAllPending": "Ver todos os {count} pendentes",
+  "contractListSeeAllActive": "Ver todos os {count} em andamento",
+  "contractListEmpty": "Nenhum contrato ainda",
+  "contractListTitle": "Contratos",
+  "studentDetailSchoolTitle": "Escola",
+  "studentDetailPickupTitle": "Embarque",
+  "studentDetailDaysTitle": "Dias e trechos",
+  "studentDetailNoClass": "{day}, sem aula",
+  "studentDetailLegTimeLabel": "{day}, {leg}, {time}",
+  "studentDetailDriverPickupNote": "Nome completo e endereço completo só depois do aceite.",
+  "studentDetailWaitAtStop": "Espera no ponto",
+  "studentDetailWaitValue": "até {minutes} min",
+  "studentDetailProposalFrom": "Proposta de {name}",
+  "studentDetailProposalFor": "Proposta para {name}",
+  "studentDetailContractWith": "Contrato com {name}",
+  "studentDetailRequestFrom": "Pedido de {name}",
+  "studentDetailRequestTo": "Pedido a {name}",
+  "studentDetailRegisteredShifts": "Turnos do cadastro",
+  "studentDetailDone": "Concluir",
+  "requestStartTitle": "Início",
+  "dependentContractActiveUntil": "Em vigor até {date}",
+  "dependentHasVan": "Com van",
+  "driverRequestStartsFrom": "A partir de",
+  "driverSeatsShiftTitle": "Ocupação · {shift}",
+  "driverSeatsMeterLabel": "{shift}: {passengers} de {capacity} lugares ocupados, {requested} deste pedido",
+  "detailQuotedText": "“{text}”",
+  "studentDetailNoLeg": "{day}, sem {leg}",
+  "keepProposalSheetTitle": "Manter a versão {version}?",
+  "keepProposalValue": "Valor",
+  "keepProposalValidity": "Validade",
+  "keepProposalValidUntil": "até {date}",
+  "keepProposalExtraTime": "+24h",
+  "keepProposalExtraTimeSuffix": "para resposta",
+  "keepProposalMessageLabel": "Mensagem (opcional)",
+  "keepProposalCancel": "Cancelar",
+  "keepProposalConfirm": "Manter proposta",
+  "keepProposalMessageNotSent": "Proposta mantida, mas a mensagem não foi enviada.",
+  "negotiationChatKeptByViewer": "Você manteve a versão {version}",
+  "negotiationChatKept": "Proposta mantida",
+  "negotiationChatAnswered": "Respondido",
+  "clientHomeKeptProposal": "Proposta mantida",
+  "clientHomeKeptProposalNotice": "O motorista manteve o valor proposto",
+  "clientHomeKeptProposalFor": "Proposta mantida para {names}",
+  "studentDetailLockedLeg": "{day}, {leg} já possui contrato",
+  "contractDaysUntilStart": "{count, plural, =1{Falta 1 dia} other{Faltam {count} dias}}",
+  "contractDriverJoinsRouteOnShift": "{count, plural, =1{{students} entra na rota {shift} nesse dia} other{{students} entram na rota {shift} nesse dia}}",
+  "contractDriverJoinsRoute": "{count, plural, =1{{students} entra na rota nesse dia} other{{students} entram na rota nesse dia}}",
+  "contractShiftOfMorning": "da manhã",
+  "contractShiftOfAfternoon": "da tarde",
+  "contractShiftOfNight": "da noite",
+  "contractStartedToday": "Transporte de {students} iniciado hoje.",
+  "contractEndedTitle": "Contrato encerrado",
+  "contractEndedOn": "Terminou em {date}.",
+  "contractEndedClientNotice": "{count, plural, =1{{students} saiu da rota de {driver}. Horários disponíveis para um novo contrato.} other{{students} saíram da rota de {driver}. Horários disponíveis para um novo contrato.}}",
+  "contractEndedDriverNotice": "{count, plural, =1{{students} saiu da rota e da lista de alunos da van.} other{{students} saíram da rota e da lista de alunos da van.}}",
+  "contractFollowTodayRoute": "Acompanhar a rota de hoje",
+  "contractSeeTodayRoute": "Ver a rota de hoje",
+  "contractRequestNewQuote": "Pedir novo orçamento",
+  "contractListStartsOn": "Início {date}",
+  "contractListUpcomingTitle": "Início em breve",
+  "contractListInForceTitle": "Em vigor",
+  "vanStudentsUpcomingTitle": "Início em breve",
+  "vanStudentsOnRouteTitle": "Na rota",
+  "vanStudentsStartsOn": "Início {date}",
+  "requestClosedTitle": "Pedido encerrado",
+  "requestCancelledTitle": "Pedido cancelado",
+  "requestClosedClientReason": "Contrato firmado com outro motorista",
+  "requestClosedDriverReason": "A família contratou outro motorista",
+  "requestCancelledReason": "Pedido cancelado pela família",
+  "requestOpenChat": "Abrir conversa",
+  "driverProposalsClosedTitle": "Encerradas",
+  "driverClosedContractedElsewhere": "Contratou outro motorista",
+  "driverClosedOutcome": "Encerrado",
+  "driverCancelledOutcome": "Cancelado",
+  "driverSeeNegotiations": "Ver negociações",
+  "proposalClosedStatus": "Encerrada",
+  "contractCancelledReasonContractedElsewhereClient": "Contrato firmado com outro motorista",
+  "contractCancelledDetailContractedElsewhereClient": "{count, plural, =1{{students} já tem contrato assinado para os mesmos dias e trechos.} other{{students} já têm contrato assinado para os mesmos dias e trechos.}}",
+  "contractCancelledReasonContractedElsewhereDriver": "A família contratou outro motorista",
+  "contractCancelledDetailContractedElsewhereDriver": "{client} assinou com outro motorista.",
+  "contractCancelledStepContractedElsewhereClient": "Cancelado: contrato firmado com outro motorista",
+  "contractCancelledStepContractedElsewhereDriver": "Cancelado: a família contratou outro motorista",
+  "contractCancelledNextDriverContractedElsewhere": "A vaga na van continua livre.",
+  "contractCancelledSeeContracts": "Ver contratos"
 }

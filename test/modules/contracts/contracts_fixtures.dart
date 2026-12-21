@@ -1,5 +1,7 @@
+import 'package:vanep_mobile/core/domain/postal_address.dart';
 import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract_list_item.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_signature.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
@@ -12,24 +14,34 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_st
 
 class TestContractItem implements ContractItem {
   const TestContractItem({
+    this.token = 'item-test-01',
     this.dependentToken = 'dep-test-01',
     this.dependentName = 'Lucas Silva',
+    this.dependentAge,
     this.schoolName = 'Colégio Santo Agostinho',
+    this.schoolAddress,
     this.pickupStreet = 'Rua das Flores',
     this.pickupNumber = '123',
     this.pickupComplement,
     this.pickupNeighborhood = 'Jardins',
     this.pickupCityName = 'São Paulo',
+    this.pickupStateUf,
     this.pickupZipCode,
     this.slots = const [],
   });
 
   @override
+  final String token;
+  @override
   final String dependentToken;
   @override
   final String dependentName;
   @override
+  final int? dependentAge;
+  @override
   final String schoolName;
+  @override
+  final PostalAddress? schoolAddress;
   @override
   final String pickupStreet;
   @override
@@ -40,6 +52,8 @@ class TestContractItem implements ContractItem {
   final String? pickupNeighborhood;
   @override
   final String pickupCityName;
+  @override
+  final String? pickupStateUf;
   @override
   final String? pickupZipCode;
   @override
@@ -62,6 +76,7 @@ class TestContract implements Contract {
     this.lastInstallmentAmountCents = 35000,
     this.dueDay = 5,
     this.items = const [],
+    this.driverWaitToleranceMinutes,
     this.document = const TestContractDocumentInfo(),
     this.signature,
     DateTime? createdAt,
@@ -97,6 +112,8 @@ class TestContract implements Contract {
   final int dueDay;
   @override
   final List<ContractItem> items;
+  @override
+  final int? driverWaitToleranceMinutes;
   @override
   final ContractDocumentInfo? document;
   @override
@@ -232,4 +249,44 @@ class TestContractDocumentInfo implements ContractDocumentInfo {
 
   @override
   DateTime get generatedAt => customGeneratedAt ?? DateTime.utc(2026, 11, 28);
+}
+
+class TestContractListItem implements ContractListItem {
+  TestContractListItem({
+    this.token = 'contract-1',
+    this.status = ContractStatus.active,
+    this.clientName = 'Carla Mendes',
+    this.driverName = 'João Pedro',
+    this.dependentNames = const ['Ana Mendes'],
+    DateTime? startsOn,
+    DateTime? endsOn,
+    this.signatureStatus,
+    this.signatureDeadlineAt,
+    this.cancelReason,
+    this.closedAt,
+  }) : startsOn = startsOn ?? DateTime(2027, 2),
+       endsOn = endsOn ?? DateTime(2027, 12, 17);
+
+  @override
+  final String token;
+  @override
+  final ContractStatus status;
+  @override
+  final String clientName;
+  @override
+  final String driverName;
+  @override
+  final List<String> dependentNames;
+  @override
+  final DateTime startsOn;
+  @override
+  final DateTime endsOn;
+  @override
+  final SignatureStatus? signatureStatus;
+  @override
+  final DateTime? signatureDeadlineAt;
+  @override
+  final ContractCancelReason? cancelReason;
+  @override
+  final DateTime? closedAt;
 }

@@ -1,7 +1,8 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -80,9 +81,9 @@ void main() {
 
     blocTest<ProfessionalDataEditCubit, ProfessionalDataEditState>(
       'loads the data',
-      setUp: () => when(
-        () => repository.find('driver-1'),
-      ).thenAnswer((_) async => const Ok(stored)),
+      setUp: () =>
+          when(() => repository.find('driver-1'))
+              .thenAnswer((_) async => const Ok(stored)),
       build: build,
       act: (cubit) => cubit.load(),
       expect: () => [
@@ -96,9 +97,8 @@ void main() {
 
     blocTest<ProfessionalDataEditCubit, ProfessionalDataEditState>(
       'fails when the data cannot be read',
-      setUp: () => when(
-        () => repository.find('driver-1'),
-      ).thenAnswer((_) async => const Err(ProfessionalDataFailure.network)),
+      setUp: () => when(() => repository.find('driver-1'))
+          .thenAnswer((_) async => const Err(ProfessionalDataFailure.network)),
       build: build,
       act: (cubit) => cubit.load(),
       skip: 1,
@@ -111,9 +111,9 @@ void main() {
 
     blocTest<ProfessionalDataEditCubit, ProfessionalDataEditState>(
       'saving marks it saved',
-      setUp: () => when(
-        () => repository.save(any()),
-      ).thenAnswer((_) async => const Ok(stored)),
+      setUp: () =>
+          when(() => repository.save(any()))
+              .thenAnswer((_) async => const Ok(stored)),
       build: build,
       act: (cubit) => cubit.save(stored),
       verify: (cubit) => expect(cubit.state.saved, isTrue),
@@ -121,9 +121,8 @@ void main() {
 
     blocTest<ProfessionalDataEditCubit, ProfessionalDataEditState>(
       'a rejected save keeps the data and tells the driver',
-      setUp: () => when(
-        () => repository.save(any()),
-      ).thenAnswer((_) async => const Err(ProfessionalDataFailure.rejected)),
+      setUp: () => when(() => repository.save(any()))
+          .thenAnswer((_) async => const Err(ProfessionalDataFailure.rejected)),
       build: build,
       act: (cubit) => cubit.save(stored),
       verify: (cubit) {
@@ -144,16 +143,17 @@ void main() {
         findProfessionalData: FindProfessionalData(repository),
         saveProfessionalData: SaveProfessionalData(repository),
       );
-      when(
-        () => repository.find('driver-1'),
-      ).thenAnswer((_) async => const Ok(stored));
-      when(
-        () => repository.save(any()),
-      ).thenAnswer((_) async => const Ok(stored));
+      when(() => repository.find('driver-1'))
+          .thenAnswer((_) async => const Ok(stored));
+      when(() => repository.save(any()))
+          .thenAnswer((_) async => const Ok(stored));
     });
 
-    Future<void> pump(WidgetTester tester) async {
-      tester.view.physicalSize = const Size(1200, 4000);
+    Future<void> pump(
+      WidgetTester tester, {
+      Size size = const Size(1200, 4000),
+    }) async {
+      tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1.5;
       addTearDown(tester.view.reset);
       await cubit.load();
@@ -190,6 +190,19 @@ void main() {
       expect(sent.workDays, ['MONDAY', 'FRIDAY']);
       expect(sent.waitToleranceMinutes, 5);
       expect(sent.available, isTrue);
+    });
+
+    testWidgets('keeps Salvar fixed at the bottom of a short screen', (
+      tester,
+    ) async {
+      await pump(tester, size: const Size(585, 1000));
+
+      final save = find.text('Salvar');
+      expect(save.hitTestable(), findsOneWidget);
+      expect(
+        find.ancestor(of: save, matching: find.byType(VanepBottomBar)),
+        findsOneWidget,
+      );
     });
 
     testWidgets('does not ask the driver for a price', (tester) async {

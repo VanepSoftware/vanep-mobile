@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
-import 'package:vanep_mobile/core/ui/vanep_week_legs_grid.dart';
+import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/quote_request_setup.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_state.dart';
@@ -43,6 +43,7 @@ void main() {
   );
 
   QuoteRequestState readyState({
+    List<QuoteStudent>? withStudents,
     ServiceRequestDraft? draft,
     DriverProfileDto driver = testQuoteDriver,
     Set<ContractReadinessField> clientGaps = const {},
@@ -54,7 +55,10 @@ void main() {
       status: QuoteRequestStatus.ready,
       setup: QuoteRequestSetup(
         driver: driver,
-        students: QuoteStudents(students: students, clientGaps: clientGaps),
+        students: QuoteStudents(
+          students: withStudents ?? students,
+          clientGaps: clientGaps,
+        ),
         openRequests: [
           for (var index = 0; index < openCount; index++)
             TestClientServiceRequest(token: 'open-$index'),
@@ -150,42 +154,167 @@ void main() {
   });
 
   group('the students', () {
-    testWidgets('a ready student can be checked', (tester) async {
+    testWidgets('a ready student shows only the name and can be checked', (
+      tester,
+    ) async {
       await pumpQuote(tester, readyState());
 
-      expect(find.text('Bia Souza, 9 anos'), findsOneWidget);
-      expect(find.text('Colégio Delta · tarde'), findsOneWidget);
-      await tester.tap(find.text('Bia Souza, 9 anos'));
+      expect(find.text('Bia Souza'), findsOneWidget);
+      expect(find.textContaining('anos'), findsNothing);
+      expect(find.text('Colégio Delta · tarde'), findsNothing);
+      await tester.tap(find.text('Bia Souza'));
 
       verify(() => cubit.toggleStudent(testBia.token)).called(1);
     });
 
-    testWidgets('an incomplete student is disabled with a link to complete', (
-      tester,
-    ) async {
+    testWidgets('an incomplete student opens the completion', (tester) async {
       await pumpQuote(tester, readyState());
 
       expect(find.text('Cadastro incompleto'), findsOneWidget);
-      await tester.tap(find.text('Davi Souza, 7 anos'));
-      verifyNever(() => cubit.toggleStudent(testDavi.token));
-
-      await tester.tap(find.text('Completar'));
+      expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      await tester.tap(find.text('Davi Souza'));
       await tester.pump();
 
+      verifyNever(() => cubit.toggleStudent(testDavi.token));
       expect(calls, ['complete ${testDavi.token}']);
       verify(cubit.refreshReadiness).called(1);
     });
 
-    testWidgets('each checked student gets a grid of days and legs', (
+    testWidgets('an unchecked ready student has no chevron', (tester) async {
+      await pumpQuote(tester, readyState());
+
+      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+    });
+
+    testWidgets('a checked student gets a chevron', (tester) async {
+      await pumpQuote(tester, readyState(draft: biaSelected));
+
+      expect(find.byIcon(Icons.chevron_right), findsNWidgets(2));
+    });
+
+    testWidgets('the route and the legs leave the request screen', (
       tester,
     ) async {
       await pumpQuote(tester, readyState(draft: biaSelected));
 
-      expect(find.byType(VanepWeekLegsGrid<RouteLeg>), findsOneWidget);
-      expect(find.text('Sáb'), findsNothing);
+      expect(find.text('Trajeto'), findsNothing);
+      expect(find.bySemanticsLabel('Quarta, Volta'), findsNothing);
+    });
+
+    testWidgets('an incomplete student has no checkbox', (tester) async {
+      await pumpQuote(tester, readyState());
+
+      expect(find.byType(Checkbox), findsOneWidget);
+    });
+
+    group('with contracts', () {
+      final endsOn = DateTime(2027, 12, 17);
+      final start = DateTime(2027, 2, 1);
+      final biaFullyContracted = QuoteStudent(
+        dependent: testBia,
+        week: testBiaWeek,
+        contractedSlots: testBiaContractedSlots(
+          endsOn: endsOn,
+          legs: RouteLeg.values.toSet(),
+        ),
+      );
+      final laura = QuoteStudent(dependent: testLaura, week: testBiaWeek);
+
+      testWidgets(
+        'a fully contracted student has no checkbox and goes to the end',
+        (tester) async {
+          await pumpQuote(
+            tester,
+            readyState(
+              withStudents: [biaFullyContracted, students.last, laura],
+              draft: emptyDraft.withDesiredStartDate(start),
+            ),
+          );
+
+          expect(find.text('Já possui contrato'), findsOneWidget);
+          expect(find.byIcon(Icons.event_busy_outlined), findsOneWidget);
+          expect(find.byType(Checkbox), findsOneWidget);
+          final names = ['Laura Souza', 'Bia Souza', 'Davi Souza'];
+          final tops = [
+            for (final name in names) tester.getTopLeft(find.text(name)).dy,
+          ];
+          expect(tops, [...tops]..sort());
+
+          await tester.tap(find.text('Bia Souza'));
+          await tester.pump();
+          verifyNever(() => cubit.toggleStudent(testBia.token));
+          expect(calls, isEmpty);
+        },
+      );
+
+      testWidgets('the only student fully contracted cannot be sent', (
+        tester,
+      ) async {
+        await pumpQuote(
+          tester,
+          readyState(
+            withStudents: [biaFullyContracted],
+            draft: emptyDraft.withDesiredStartDate(start),
+          ),
+        );
+
+        expect(find.text('Já possui contrato'), findsOneWidget);
+        final send = tester.widget<VanepPrimaryButton>(
+          find.byType(VanepPrimaryButton),
+        );
+        expect(send.onPressed, isNull);
+      });
+
+      testWidgets('the detail locks the contracted legs with a note', (
+        tester,
+      ) async {
+        final biaWithOutbound = QuoteStudent(
+          dependent: testBia,
+          week: testBiaWeek,
+          contractedSlots: testBiaContractedSlots(endsOn: endsOn),
+        );
+        final draft = emptyDraft
+            .withDesiredStartDate(start)
+            .withStudent(testBia.token, weekdaysMondayToFriday);
+        await pumpQuote(
+          tester,
+          readyState(withStudents: [biaWithOutbound], draft: draft),
+        );
+
+        await tester.tap(find.text('Bia Souza'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Ida já possui contrato.'), findsOneWidget);
+        expect(find.byIcon(Icons.lock_outline), findsNWidgets(6));
+        await tester.tap(
+          find.bySemanticsLabel('Segunda, ida já possui contrato'),
+        );
+        verifyNever(
+          () =>
+              cubit.toggleLeg(testBia.token, Weekday.monday, RouteLeg.outbound),
+        );
+      });
+    });
+
+    testWidgets('a checked student opens the detail where legs are chosen', (
+      tester,
+    ) async {
+      await pumpQuote(tester, readyState(draft: biaSelected));
+
+      await tester.tap(find.text('Bia Souza'));
+      await tester.pumpAndSettle();
+
+      verifyNever(() => cubit.toggleStudent(testBia.token));
+      expect(find.text('Bia'), findsOneWidget);
+      expect(find.text('Pedido a Carlos Souza'), findsOneWidget);
+      expect(find.text('Colégio Delta'), findsOneWidget);
+      expect(find.text('Turnos do cadastro'), findsOneWidget);
+      expect(
+        find.text('O motorista vê apenas o bairro até o aceite.'),
+        findsOneWidget,
+      );
 
       await tester.tap(find.bySemanticsLabel('Quarta, Volta'));
-
       verify(
         () => cubit.toggleLeg(
           testBia.token,
@@ -193,23 +322,10 @@ void main() {
           RouteLeg.homebound,
         ),
       ).called(1);
-    });
 
-    testWidgets('the route shows only neighborhood at pickup and privacy notice', (
-      tester,
-    ) async {
-      await pumpQuote(tester, readyState(draft: biaSelected));
-
-      expect(find.text('Trajeto'), findsOneWidget);
-      expect(find.text('Colégio Delta'), findsOneWidget);
-      expect(
-        find.text('O motorista vê só o bairro e o primeiro nome até o aceite.'),
-        findsOneWidget,
-      );
-      expect(find.text('QNL 5 Conjunto A, 12'), findsNothing);
-      expect(find.text('Taguatinga, Brasília'), findsOneWidget);
-      expect(find.byIcon(Icons.home_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.school_outlined), findsOneWidget);
+      await tester.tap(find.text('Concluir'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pedir orçamento'), findsOneWidget);
     });
   });
 

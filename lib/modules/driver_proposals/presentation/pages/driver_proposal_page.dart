@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/domain/calendar_days.dart';
 import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/money_formatter.dart';
-import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
 import 'package:vanep_mobile/core/ui/vanep_expiry_chip.dart';
@@ -18,18 +17,18 @@ import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/drive
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_proposal_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_proposal_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/formatters/driver_proposals_labels.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_closed_request_card.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_adjustment_footer.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_negotiation_actions.dart';
-import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_request_sections.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/item_groups.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/leg_times.dart';
-import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_turn.dart';
+import 'package:vanep_mobile/modules/negotiations/presentation/widgets/request_closure_card.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
+import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_students_section.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
 void openFullProposal(BuildContext context, DriverNegotiationActions actions) {
@@ -67,6 +66,16 @@ class DriverProposalPage extends StatelessWidget {
         negotiationFailureMessage(l10n, failure),
       );
     }
+  }
+
+  Future<void> keepCurrent(
+    DriverProposalCubit cubit,
+    DriverProposalDetail detail,
+  ) async {
+    final kept = await actions.onKeepCurrent(detail.request, detail.proposal);
+    if (cubit.isClosed) return;
+    if (kept != null) cubit.showKept(kept);
+    await cubit.load();
   }
 
   Widget? contractFooterOf(DriverProposalDetail? detail) {
@@ -135,7 +144,7 @@ class DriverProposalPage extends StatelessWidget {
           },
           bottomNavigationBar: detail != null && adjustment != null
               ? DriverAdjustmentFooter(
-                  onKeepCurrent: onChat,
+                  onKeepCurrent: () => keepCurrent(cubit, detail),
                   onEndNegotiation: () => declineAndLeave(
                     context,
                     actions: actions,
@@ -149,6 +158,10 @@ class DriverProposalPage extends StatelessWidget {
                     previousVersion: detail.proposal,
                     reload: cubit.load,
                   ),
+                )
+              : detail != null && requestClosureOf(detail.request) != null
+              ? DriverClosedRequestFooter(
+                  onOpenNegotiations: actions.onOpenNegotiations,
                 )
               : contractFooterOf(detail),
         );
@@ -183,6 +196,12 @@ class DriverAdjustmentBody extends StatelessWidget {
           today: today,
         ),
         const SizedBox(height: detailSectionSpacing),
+        ProposalStudentsSection(
+          proposal: detail.proposal,
+          counterpartName: detail.request.clientFirstName,
+          isDriver: true,
+        ),
+        const SizedBox(height: detailSectionSpacing),
         CurrentVersionCard(
           proposal: detail.proposal,
           today: today,
@@ -192,15 +211,12 @@ class DriverAdjustmentBody extends StatelessWidget {
         NegotiationHistorySection(events: detail.history),
         const SizedBox(height: detailSectionSpacing),
         DetailNotice(text: l10n.driverAdjustmentReplacesNotice),
-        if (actions.chatWith(detail.request) != null) ...[
-          const SizedBox(height: 10),
-          DetailNotice(
-            icon: Icons.chat_bubble_outline,
-            text: l10n.driverAdjustmentKeepCurrentNotice(
-              formatDayAndMonth(l10n, detail.proposal.validUntil),
-            ),
+        const SizedBox(height: 10),
+        DetailNotice(
+          text: l10n.driverAdjustmentKeepCurrentNotice(
+            formatDayAndMonth(l10n, detail.proposal.validUntil),
           ),
-        ],
+        ),
       ],
     );
   }
@@ -422,14 +438,6 @@ class CurrentVersionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final days = {
-      for (final item in proposal.items)
-        formatSlotsDaysAndLegs(l10n, item.slots),
-    };
-    final pickups = {
-      for (final item in proposal.items)
-        ...formatLegTimes(l10n, timesOfLeg(item.slots, RouteLeg.outbound)),
-    };
     return VanepCard(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: Column(
@@ -471,16 +479,6 @@ class CurrentVersionCard extends StatelessWidget {
             formatMoney(l10n, proposal.totalAmountCents),
             style: context.typography.cardSubtitle,
           ),
-          const SizedBox(height: 4),
-          DetailInfoRow(
-            label: l10n.proposalDetailDaysTitle,
-            values: days.toList(),
-          ),
-          if (pickups.isNotEmpty)
-            DetailInfoRow(
-              label: l10n.quoteRequestPickup,
-              values: pickups.toList(),
-            ),
           Align(
             alignment: Alignment.centerLeft,
             child: ProposalLinkButton(
@@ -511,11 +509,15 @@ class DriverProposalBody extends StatelessWidget {
     final proposal = detail.proposal;
     final vehicle = proposal.vehicle;
     final message = proposal.message;
+    final closure = requestClosureOf(detail.request);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
-        if (!detail.isOpen) ...[
+        if (closure != null) ...[
+          RequestClosureCard(closure: closure, isDriver: true),
+          const SizedBox(height: detailSectionSpacing),
+        ] else if (!detail.isOpen) ...[
           VanepCard(
             child: DetailNotice(
               text: l10n.proposalDetailClosed(
@@ -525,7 +527,11 @@ class DriverProposalBody extends StatelessWidget {
           ),
           const SizedBox(height: detailSectionSpacing),
         ],
-        ProposalValueCard(proposal: proposal, today: today),
+        ProposalValueCard(
+          proposal: proposal,
+          today: today,
+          statusLabel: closure != null ? l10n.proposalClosedStatus : null,
+        ),
         if (vehicle != null) ...[
           const SizedBox(height: 10),
           DetailNotice(
@@ -534,21 +540,11 @@ class DriverProposalBody extends StatelessWidget {
           ),
         ],
         const SizedBox(height: detailSectionSpacing),
-        DriverStudentsSection(request: detail.request),
-        const SizedBox(height: detailSectionSpacing),
-        DetailWeekLegsSection(
-          gridsByChildren: [
-            for (final group in groupItemsBySchedule(proposal.items))
-              (
-                joinNames(l10n, [
-                  for (final item in group) item.dependentFirstName,
-                ]),
-                weekLegsRowsOfSlots(l10n, group.first.slots),
-              ),
-          ],
+        ProposalStudentsSection(
+          proposal: proposal,
+          counterpartName: detail.request.clientFirstName,
+          isDriver: true,
         ),
-        const SizedBox(height: detailSectionSpacing),
-        DetailScheduleSection(proposal: proposal),
         const SizedBox(height: detailSectionSpacing),
         DetailConditionsSection(proposal: proposal),
         if (message != null && message.trim().isNotEmpty) ...[

@@ -206,6 +206,20 @@ void main() {
   );
 
   blocTest<DriverSearchCubit, DriverSearchState>(
+    'clearing the filter goes back to every dependent',
+    build: buildCubit,
+    seed: () => const DriverSearchState(
+      status: DriverSearchStatus.loaded,
+      selectedDependentTokens: {'dep-1'},
+    ),
+    act: (cubit) => cubit.clearDependentFilter(),
+    verify: (cubit) {
+      expect(cubit.state.selectedDependentTokens, isEmpty);
+      expect(cubit.state.appliedFiltersCount, 0);
+    },
+  );
+
+  blocTest<DriverSearchCubit, DriverSearchState>(
     'loadRecommended emits loaded with recommended results',
     setUp: () {
       when(() => getRecommendedDrivers(page: any(named: 'page'))).thenAnswer(

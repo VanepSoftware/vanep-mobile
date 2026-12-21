@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/share/text_sharer.dart';
+import 'package:vanep_mobile/core/ui/vanep_empty_message.dart';
 import 'package:vanep_mobile/core/ui/vanep_confirm_dialog.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
@@ -21,6 +22,7 @@ class VanStudentsPage extends StatelessWidget {
     required this.vanCaption,
     required this.sharer,
     required this.onAddStudent,
+    required this.onOpenStudent,
     this.clock = DateTime.now,
     super.key,
   });
@@ -28,6 +30,7 @@ class VanStudentsPage extends StatelessWidget {
   final String vanCaption;
   final TextSharer sharer;
   final Future<String?> Function() onAddStudent;
+  final ValueChanged<DriverStudent> onOpenStudent;
   final DateTime Function() clock;
 
   String shareTextOf(AppLocalizations l10n, VanStudentsShareRequest request) {
@@ -117,6 +120,7 @@ class VanStudentsPage extends StatelessWidget {
             body: VanStudentsBody(
               clock: clock,
               onConfirmFamily: (student) => confirmFamily(context, student),
+              onOpenStudent: onOpenStudent,
             ),
           );
         },
@@ -155,11 +159,13 @@ class VanStudentsBody extends StatelessWidget {
   const VanStudentsBody({
     required this.clock,
     required this.onConfirmFamily,
+    required this.onOpenStudent,
     super.key,
   });
 
   final DateTime Function() clock;
   final ValueChanged<DriverStudent> onConfirmFamily;
+  final ValueChanged<DriverStudent> onOpenStudent;
 
   @override
   Widget build(BuildContext context) {
@@ -184,6 +190,7 @@ class VanStudentsBody extends StatelessWidget {
               state: state,
               now: clock(),
               onConfirmFamily: onConfirmFamily,
+              onOpenStudent: onOpenStudent,
             ),
           ),
         };
@@ -197,12 +204,14 @@ class VanStudentsContent extends StatelessWidget {
     required this.state,
     required this.now,
     required this.onConfirmFamily,
+    required this.onOpenStudent,
     super.key,
   });
 
   final VanStudentsState state;
   final DateTime now;
   final ValueChanged<DriverStudent> onConfirmFamily;
+  final ValueChanged<DriverStudent> onOpenStudent;
 
   @override
   Widget build(BuildContext context) {
@@ -250,27 +259,22 @@ class VanStudentsContent extends StatelessWidget {
         ],
         const SizedBox(height: 16),
         if (visible.isEmpty)
-          VanStudentsEmptyMessage(
+          VanepEmptyMessage(
             text: state.students.isEmpty
                 ? l10n.vanStudentsEmpty
                 : l10n.vanStudentsEmptyFiltered,
           )
         else
-          VanStudentsListCard(
+          VanStudentsSections(
             students: visible,
             now: now,
             isBusy: state.isBusy,
             actions: VanStudentActions(
               onInvite: cubit.inviteFamily,
               onConfirmFamily: onConfirmFamily,
+              onOpenStudent: onOpenStudent,
             ),
           ),
-        const SizedBox(height: 16),
-        Text(
-          l10n.vanStudentsListFooter,
-          textAlign: TextAlign.center,
-          style: context.typography.cardSubtitle.copyWith(fontSize: 12),
-        ),
       ],
     );
   }
@@ -308,24 +312,6 @@ class VanStudentsSearchFieldState extends State<VanStudentsSearchField> {
         context,
         hintText: l10n.vanStudentsSearchHint,
         prefixIcon: Icons.search,
-      ),
-    );
-  }
-}
-
-class VanStudentsEmptyMessage extends StatelessWidget {
-  const VanStudentsEmptyMessage({required this.text, super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 32),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: context.typography.body,
       ),
     );
   }

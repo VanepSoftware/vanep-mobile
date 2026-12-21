@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
@@ -179,16 +179,7 @@ class _DriverPhotoViewerPageState extends State<DriverPhotoViewerPage> {
                   ),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-              child: Text(
-                l10n.driverPhotoViewerZoomHint,
-                textAlign: TextAlign.center,
-                style: context.typography.cardSubtitle.copyWith(
-                  color: mutedOnPhoto,
-                ),
-              ),
-            ),
+            const SizedBox(height: 12),
           ],
         ),
       ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request_decline_state.dart';
@@ -15,6 +15,8 @@ class DriverNegotiationActions {
     required this.onDecline,
     required this.onComposeProposal,
     required this.onOpenContract,
+    required this.onKeepCurrent,
+    required this.onOpenNegotiations,
   });
 
   final DriverRequestCallback onChat;
@@ -26,6 +28,13 @@ class DriverNegotiationActions {
   )
   onComposeProposal;
   final ValueChanged<String> onOpenContract;
+  final Future<Proposal?> Function(
+    DriverServiceRequest request,
+    Proposal proposal,
+  )
+  onKeepCurrent;
+  // Back to the negotiations tab, from wherever the request was opened.
+  final VoidCallback onOpenNegotiations;
 
   VoidCallback? chatWith(DriverServiceRequest request) {
     if (request.conversationToken == null) return null;

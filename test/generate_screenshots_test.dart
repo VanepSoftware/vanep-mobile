@@ -1,12 +1,15 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
@@ -46,6 +49,8 @@ import 'package:vanep_mobile/modules/driver_search/presentation/pages/driver_sea
 import 'package:vanep_mobile/modules/drivers/data/dtos/driver_profile_dto.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/cubit/driver_profile_cubit.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/cubit/driver_profile_state.dart';
+import 'package:vanep_mobile/modules/drivers/presentation/cubit/driver_ratings_cubit.dart';
+import 'package:vanep_mobile/modules/drivers/presentation/cubit/driver_ratings_state.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_profile_page.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_ratings_page.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_van_photos_page.dart';
@@ -95,7 +100,10 @@ const sampleDrivers = [
   ),
 ];
 
-const sampleCarlosProfile = DriverProfileDto(
+final _sampleRatingDate = DateTime.utc(2026, 3, 12, 15);
+final _sampleOlderRatingDate = DateTime.utc(2026, 2, 1, 10);
+
+final sampleCarlosProfile = DriverProfileDto(
   token: 'd1',
   name: 'Carlos Souza',
   phone: '61999990000',
@@ -106,7 +114,7 @@ const sampleCarlosProfile = DriverProfileDto(
   available: true,
   workStartTime: '06:00',
   workEndTime: '18:30',
-  workDays: 'Seg a sex',
+  workDays: weekdaysMondayToFriday,
   waitToleranceMinutes: 5,
   serviceAreas: ['QNL 5', 'Taguatinga', 'Asa Sul'],
   vehicles: [
@@ -121,9 +129,9 @@ const sampleCarlosProfile = DriverProfileDto(
     ),
   ],
   shiftVacancies: [
-    DriverShiftVacancyDto(shift: 'Manhã', spots: 3),
-    DriverShiftVacancyDto(shift: 'Tarde', spots: 1),
-    DriverShiftVacancyDto(shift: 'Noite', spots: 0),
+    DriverShiftVacancyDto(shift: OperationShift.morning, spots: 3),
+    DriverShiftVacancyDto(shift: OperationShift.afternoon, spots: 1),
+    DriverShiftVacancyDto(shift: OperationShift.night, spots: 0),
   ],
   ratingBreakdown: [
     DriverRatingBreakdownDto(stars: 5, count: 27),
@@ -135,14 +143,14 @@ const sampleCarlosProfile = DriverProfileDto(
   ratings: [
     DriverProfileRatingDto(
       authorName: 'Patrícia S.',
-      dateLabel: 'há 2 semanas',
-      stars: 5,
+      rating: 5,
+      createdAt: _sampleRatingDate,
       comment: 'Muito pontual e cuidadoso com as crianças no embarque.',
     ),
     DriverProfileRatingDto(
       authorName: 'Roberto M.',
-      dateLabel: 'há 1 mês',
-      stars: 5,
+      rating: 5,
+      createdAt: _sampleOlderRatingDate,
       comment: 'Van sempre limpa e comunicação rápida com os pais.',
     ),
   ],
@@ -170,10 +178,7 @@ final sampleDependents = [
       cityName: 'Taguatinga',
       stateUf: 'DF',
     ),
-    school: const DependentSchoolDto(
-      token: 'sch-1',
-      name: 'Colégio Horizonte',
-    ),
+    school: const DependentSchoolDto(token: 'sch-1', name: 'Colégio Horizonte'),
   ),
   DependentDto(
     token: 'dep-2',
@@ -193,7 +198,9 @@ String? resolveMaterialFontsDir() {
 
   var dir = File(Platform.resolvedExecutable).parent;
   for (var i = 0; i < 8; i++) {
-    final candidate = Directory('${dir.path}/bin/cache/artifacts/material_fonts');
+    final candidate = Directory(
+      '${dir.path}/bin/cache/artifacts/material_fonts',
+    );
     if (candidate.existsSync()) return candidate.path;
     final directCandidate = Directory('${dir.path}/material_fonts');
     if (directCandidate.existsSync()) return directCandidate.path;
@@ -281,10 +288,7 @@ ThemeData buildScreenshotTheme() {
   );
 }
 
-Widget wrapScreenshotApp({
-  required GlobalKey key,
-  required Widget child,
-}) {
+Widget wrapScreenshotApp({required GlobalKey key, required Widget child}) {
   return RepaintBoundary(
     key: key,
     child: MaterialApp(
@@ -393,16 +397,11 @@ void main() {
           isShowingRecommended: true,
         ),
       );
-      when(() => cubit.stream).thenAnswer(
-        (_) => const Stream<DriverSearchState>.empty(),
-      );
+      when(() => cubit.stream)
+          .thenAnswer((_) => const Stream<DriverSearchState>.empty());
 
       await tester.pumpWidget(
-        buildScreenshotApp(
-          key: key,
-          cubit: cubit,
-          autocomplete: autocomplete,
-        ),
+        buildScreenshotApp(key: key, cubit: cubit, autocomplete: autocomplete),
       );
       await tester.pump(const Duration(milliseconds: 100));
       await saveScreenshot(key, '1_find_van_recommended.png');
@@ -423,9 +422,8 @@ void main() {
           searchedLabel: 'Zona Rural Leste',
         ),
       );
-      when(() => cubit.stream).thenAnswer(
-        (_) => const Stream<DriverSearchState>.empty(),
-      );
+      when(() => cubit.stream)
+          .thenAnswer((_) => const Stream<DriverSearchState>.empty());
 
       await tester.pumpWidget(
         buildScreenshotApp(
@@ -444,14 +442,13 @@ void main() {
       final key = GlobalKey();
       final profileCubit = MockDriverProfileCubit();
       when(() => profileCubit.state).thenReturn(
-        const DriverProfileState(
+        DriverProfileState(
           status: DriverProfileStatus.loaded,
           profile: sampleCarlosProfile,
         ),
       );
-      when(() => profileCubit.stream).thenAnswer(
-        (_) => const Stream<DriverProfileState>.empty(),
-      );
+      when(() => profileCubit.stream)
+          .thenAnswer((_) => const Stream<DriverProfileState>.empty());
 
       await tester.pumpWidget(
         wrapScreenshotApp(
@@ -504,9 +501,8 @@ void main() {
           today: today,
         ),
       );
-      when(() => quoteCubit.stream).thenAnswer(
-        (_) => const Stream<QuoteRequestState>.empty(),
-      );
+      when(() => quoteCubit.stream)
+          .thenAnswer((_) => const Stream<QuoteRequestState>.empty());
 
       await tester.pumpWidget(
         wrapScreenshotApp(
@@ -562,9 +558,8 @@ void main() {
           ],
         ),
       );
-      when(() => chatCubit.stream).thenAnswer(
-        (_) => const Stream<ChatState>.empty(),
-      );
+      when(() => chatCubit.stream)
+          .thenAnswer((_) => const Stream<ChatState>.empty());
 
       final timelineCubit = MockNegotiationTimelineCubit();
       when(() => timelineCubit.state).thenReturn(
@@ -577,7 +572,10 @@ void main() {
         ),
       );
       when(() => timelineCubit.stream).thenAnswer(
-        (_) => const Stream<NegotiationTimelineState<ClientServiceRequest>>.empty(),
+        (_) =>
+            const Stream<
+              NegotiationTimelineState<ClientServiceRequest>
+            >.empty(),
       );
 
       await tester.pumpWidget(
@@ -586,9 +584,9 @@ void main() {
           child: MultiBlocProvider(
             providers: [
               BlocProvider<ChatCubit>.value(value: chatCubit),
-              BlocProvider<NegotiationTimelineCubit<ClientServiceRequest>>.value(
-                value: timelineCubit,
-              ),
+              BlocProvider<
+                NegotiationTimelineCubit<ClientServiceRequest>
+              >.value(value: timelineCubit),
             ],
             child: ChatPage<ClientServiceRequest>(
               counterpartName: 'Carlos Souza',
@@ -630,7 +628,7 @@ void main() {
       await tester.pumpWidget(
         wrapScreenshotApp(
           key: key,
-          child: const DriverVanPhotosPage(profile: sampleCarlosProfile),
+          child: DriverVanPhotosPage(profile: sampleCarlosProfile),
         ),
       );
       await tester.pump(const Duration(milliseconds: 100));
@@ -640,10 +638,20 @@ void main() {
     // 4b. Driver Ratings Screen
     {
       final key = GlobalKey();
+      final ratingsCubit = MockDriverRatingsCubit();
+      when(() => ratingsCubit.state).thenReturn(
+        DriverRatingsState(
+          status: DriverRatingsStatus.ready,
+          items: sampleCarlosProfile.ratings,
+        ),
+      );
       await tester.pumpWidget(
         wrapScreenshotApp(
           key: key,
-          child: const DriverRatingsPage(profile: sampleCarlosProfile),
+          child: BlocProvider<DriverRatingsCubit>.value(
+            value: ratingsCubit,
+            child: DriverRatingsPage(profile: sampleCarlosProfile),
+          ),
         ),
       );
       await tester.pump(const Duration(milliseconds: 100));
@@ -697,9 +705,8 @@ void main() {
           isShowingRecommended: true,
         ),
       );
-      when(() => cubit.stream).thenAnswer(
-        (_) => const Stream<DriverSearchState>.empty(),
-      );
+      when(() => cubit.stream)
+          .thenAnswer((_) => const Stream<DriverSearchState>.empty());
 
       await tester.pumpWidget(
         wrapScreenshotApp(
@@ -733,9 +740,8 @@ void main() {
           versions: [testVersion1, testVersion2],
         ),
       );
-      when(() => detailCubit.stream).thenAnswer(
-        (_) => const Stream<ProposalDetailState>.empty(),
-      );
+      when(() => detailCubit.stream)
+          .thenAnswer((_) => const Stream<ProposalDetailState>.empty());
 
       await tester.pumpWidget(
         wrapScreenshotApp(
@@ -764,12 +770,10 @@ void main() {
     {
       final key = GlobalKey();
       final adjustmentCubit = MockProposalAdjustmentCubit();
-      when(() => adjustmentCubit.state).thenReturn(
-        const ProposalAdjustmentState(),
-      );
-      when(() => adjustmentCubit.stream).thenAnswer(
-        (_) => const Stream<ProposalAdjustmentState>.empty(),
-      );
+      when(() => adjustmentCubit.state)
+          .thenReturn(const ProposalAdjustmentState());
+      when(() => adjustmentCubit.stream)
+          .thenAnswer((_) => const Stream<ProposalAdjustmentState>.empty());
 
       await tester.pumpWidget(
         wrapScreenshotApp(
@@ -791,12 +795,9 @@ void main() {
     {
       final key = GlobalKey();
       final declineCubit = MockProposalDeclineCubit();
-      when(() => declineCubit.state).thenReturn(
-        const ProposalDeclineState(),
-      );
-      when(() => declineCubit.stream).thenAnswer(
-        (_) => const Stream<ProposalDeclineState>.empty(),
-      );
+      when(() => declineCubit.state).thenReturn(const ProposalDeclineState());
+      when(() => declineCubit.stream)
+          .thenAnswer((_) => const Stream<ProposalDeclineState>.empty());
 
       await tester.pumpWidget(
         wrapScreenshotApp(

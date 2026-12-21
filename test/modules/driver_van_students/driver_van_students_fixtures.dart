@@ -1,3 +1,4 @@
+import 'package:vanep_mobile/core/data/postal_address_dto.dart';
 import 'package:vanep_mobile/modules/ibge_locations/domain/entities/brazilian_city.dart';
 import 'package:vanep_mobile/modules/ibge_locations/domain/entities/brazilian_state.dart';
 import 'package:vanep_mobile/modules/ibge_locations/domain/entities/ibge_locations_page.dart';
@@ -10,10 +11,13 @@ import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/driver_van_students/data/dtos/driver_student_dto.dart';
+import 'package:vanep_mobile/modules/driver_van_students/data/dtos/unlinked_passenger_dto.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/family_status.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/student_source.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/unlinked_passenger_draft.dart';
 import 'package:vanep_mobile/modules/schools/domain/entities/school.dart';
+
+import '../contracts/contracts_fixtures.dart';
 
 const morningPickup = ClockTime(hour: 6, minute: 40);
 
@@ -54,6 +58,8 @@ DriverStudentDto studentFixture({
   DateTime? invitedAt,
   FamilyMatchDto? familyMatch,
   String? dependentToken,
+  DateTime? startsOn,
+  String? contractToken,
 }) {
   return DriverStudentDto(
     token: token,
@@ -66,6 +72,8 @@ DriverStudentDto studentFixture({
     invitedAt: invitedAt,
     familyMatch: familyMatch,
     dependentToken: dependentToken,
+    startsOn: startsOn,
+    contractToken: contractToken,
   );
 }
 
@@ -76,6 +84,7 @@ final contractedBruno = studentFixture(
   familyStatus: FamilyStatus.withFamily,
   schoolShift: null,
   dependentToken: 'dep-bruno',
+  contractToken: 'contract-bruno',
 );
 
 final uninvitedLaura = studentFixture();
@@ -176,6 +185,57 @@ const contractStudentJson = {
   'familyStatus': 'WITH_FAMILY',
   'invitedAt': null,
   'familyMatch': null,
+  'contractToken': 'contract-bruno',
+};
+
+const schoolAddressJson = {
+  'token': 'address-school',
+  'zipCode': '01310100',
+  'street': 'Avenida Paulista',
+  'number': '900',
+  'complement': null,
+  'neighborhood': 'Bela Vista',
+  'cityToken': 'city-sp',
+  'cityName': 'São Paulo',
+  'stateUf': 'SP',
+};
+
+const pickupAddressJson = {
+  'token': 'address-pickup',
+  'zipCode': '01001000',
+  'street': 'Rua das Flores',
+  'number': '100',
+  'complement': 'Ap 3',
+  'neighborhood': 'Centro',
+  'cityToken': 'city-sp',
+  'cityName': 'São Paulo',
+  'stateUf': 'SP',
+};
+
+const unlinkedPassengerJson = {
+  'token': 'student-1',
+  'name': 'Laura Mendes',
+  'schoolToken': 'school-1',
+  'schoolName': 'Col. Horizonte',
+  'schoolAddress': schoolAddressJson,
+  'schoolShift': 'MORNING',
+  'address': pickupAddressJson,
+  'notes': null,
+  'slots': [
+    {
+      'weekday': 'MONDAY',
+      'leg': 'OUTBOUND',
+      'shift': 'MORNING',
+      'pickupTime': '06:40:00',
+    },
+    {
+      'weekday': 'MONDAY',
+      'leg': 'RETURN',
+      'shift': 'AFTERNOON',
+      'pickupTime': '12:10:00',
+    },
+  ],
+  'vehicleToken': 'van-1',
 };
 
 const inviteJson = {
@@ -229,4 +289,38 @@ const emptyCitiesPage = IbgeLocationsPage<BrazilianCity>(
   totalPages: 0,
   number: 0,
   size: 50,
+);
+
+final unlinkedLaura = UnlinkedPassengerDto.fromJson(unlinkedPassengerJson);
+
+final brunoContract = TestContract(
+  token: 'contract-bruno',
+  clientName: 'Marina Costa',
+  driverWaitToleranceMinutes: 10,
+  items: const [
+    TestContractItem(
+      token: 'item-ana',
+      dependentToken: 'dep-ana',
+      dependentName: 'Ana Costa',
+    ),
+    TestContractItem(
+      token: 'item-bruno',
+      dependentToken: 'dep-bruno',
+      dependentName: 'Bruno Costa',
+      dependentAge: 8,
+      schoolName: 'Col. Horizonte',
+      schoolAddress: PostalAddressDto(
+        street: 'Avenida Paulista',
+        number: '900',
+        cityName: 'São Paulo',
+        stateUf: 'SP',
+      ),
+      pickupStreet: 'Rua das Acácias',
+      pickupNumber: '250',
+      pickupNeighborhood: 'Centro',
+      pickupCityName: 'São Paulo',
+      pickupStateUf: 'SP',
+      slots: [mondayMorningOutbound, mondayAfternoonReturn],
+    ),
+  ],
 );

@@ -1,15 +1,22 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_contract.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_turn.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 
 import '../negotiations_fixtures.dart';
 
 TestDriverServiceRequest requestWith(
   ServiceRequestStatus status, {
   bool? hasPendingAdjustment,
+  ServiceRequestWithdrawalReason? withdrawalReason,
 }) {
   return TestDriverServiceRequest(
     status: status,
+    withdrawalReason: withdrawalReason,
     currentProposal: hasPendingAdjustment == null
         ? null
         : TestProposalSummary(hasPendingAdjustment: hasPendingAdjustment),
@@ -51,6 +58,65 @@ void main() {
     expect(driverTurnOf(request), DriverTurn.closed);
   });
 
+  group('a converted request follows the contract it generated', () {
+    TestDriverServiceRequest convertedWith(ProposalContract contract) {
+      return TestDriverServiceRequest(
+        status: ServiceRequestStatus.converted,
+        currentProposal: TestProposalSummary(
+          status: ProposalStatus.accepted,
+          contract: contract,
+        ),
+      );
+    }
+
+    test('awaiting signatures, it is still open', () {
+      final turn = clientTurnOf(convertedWith(const TestProposalContract()));
+
+      expect(turn, ClientTurn.awaitingSignature);
+      expect(turn.isClosed, isFalse);
+    });
+
+    test('signed or in force, it is contracted', () {
+      for (final status in [
+        ContractStatus.signed,
+        ContractStatus.active,
+        ContractStatus.ended,
+      ]) {
+        expect(
+          clientTurnOf(convertedWith(TestProposalContract(status: status))),
+          ClientTurn.accepted,
+        );
+      }
+    });
+
+    test('cancelled for a contract signed elsewhere, it is closed as such', () {
+      final turn = clientTurnOf(
+        convertedWith(
+          const TestProposalContract(
+            status: ContractStatus.cancelled,
+            cancelReason: ContractCancelReason.contractedElsewhere,
+          ),
+        ),
+      );
+
+      expect(turn, ClientTurn.contractedElsewhere);
+    });
+
+    test('cancelled for any other reason, it is cancelled', () {
+      final turn = clientTurnOf(
+        convertedWith(
+          const TestProposalContract(
+            status: ContractStatus.cancelled,
+            cancelReason: ContractCancelReason.driverRefused,
+          ),
+        ),
+      );
+
+      expect(turn, ClientTurn.contractCancelled);
+      expect(turn.isClosed, isTrue);
+    });
+  });
+
   test('a declined request is closed by the driver', () {
     final request = requestWith(ServiceRequestStatus.declined);
 
@@ -63,6 +129,27 @@ void main() {
 
     expect(clientTurnOf(request), ClientTurn.closedByClient);
     expect(driverTurnOf(request), DriverTurn.closed);
+    expect(requestClosureOf(request), RequestClosure.cancelledByFamily);
+  });
+
+  test('a withdrawn request contracted elsewhere is closed as such', () {
+    final request = requestWith(
+      ServiceRequestStatus.withdrawn,
+      withdrawalReason: ServiceRequestWithdrawalReason.contractedElsewhere,
+    );
+
+    expect(clientTurnOf(request), ClientTurn.contractedElsewhere);
+    expect(clientTurnOf(request).isClosed, isTrue);
+    expect(driverTurnOf(request), DriverTurn.closed);
+    expect(requestClosureOf(request), RequestClosure.contractedElsewhere);
+  });
+
+  test('non-withdrawn requests carry no closure reason', () {
+    expect(requestClosureOf(requestWith(ServiceRequestStatus.open)), isNull);
+    expect(
+      requestClosureOf(requestWith(ServiceRequestStatus.converted)),
+      isNull,
+    );
   });
 
   test('an expired request is closed as expired', () {

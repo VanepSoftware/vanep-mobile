@@ -348,4 +348,27 @@ void main() {
 
     await expectLater(dataSource.fetchMyVans(), throwsA(isA<DioException>()));
   });
+
+  test('reads the credentials of a contract from its route', () async {
+    final endpoint = _testEnv.contractCredentialsEndpoint('ctr-1');
+    expect(
+      endpoint,
+      'https://api.example.com/api/contracts/ctr-1/school-transport-credentials',
+    );
+    when(() => dio.get<Map<String, dynamic>>(endpoint)).thenAnswer(
+      (_) async => _ok(endpoint, {
+        'driverRequirements': [
+          {'requirement': 'CRIMINAL_RECORD', 'state': 'VALID'},
+        ],
+        'vehicleRequirements': <Object>[],
+      }),
+    );
+
+    final credentials = await dataSource.fetchContractCredentials('ctr-1');
+
+    expect(
+      credentials.driverRequirements.single.requirement.apiName,
+      'CRIMINAL_RECORD',
+    );
+  });
 }

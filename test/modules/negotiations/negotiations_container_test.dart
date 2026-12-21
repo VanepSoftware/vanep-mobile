@@ -19,6 +19,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/usecases/list_driver_se
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/request_proposal_adjustment.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/send_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/send_service_request.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/keep_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/withdraw_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/withdraw_service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/negotiations_container.dart';
@@ -81,5 +82,6 @@ void main() {
     );
     expect(getIt<FindDriverProposal>(), isA<FindDriverProposal>());
     expect(getIt<WithdrawProposal>(), isA<WithdrawProposal>());
+    expect(getIt<KeepProposal>(), isA<KeepProposal>());
   });
 }

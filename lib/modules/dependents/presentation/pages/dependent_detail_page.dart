@@ -1,10 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/di/service_locator.dart';
+import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_confirm_dialog.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
+import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_menu_card.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_section.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -175,15 +178,10 @@ class DependentDetailView extends StatelessWidget {
                   ],
                 ),
               ),
-              Center(
-                child: TextButton(
-                  onPressed: () => confirmRemoval(context, dependent),
-                  style: TextButton.styleFrom(
-                    foregroundColor: context.palette.danger,
-                    minimumSize: const Size(44, 44),
-                  ),
-                  child: Text(l10n.dependentRemove),
-                ),
+              VanepSecondaryButton(
+                label: l10n.dependentRemove,
+                isDestructive: true,
+                onPressed: () => confirmRemoval(context, dependent),
               ),
             ], 20),
           ),
@@ -340,24 +338,37 @@ class _DependentVanSectionCard extends StatelessWidget {
     final vansCubit = _tryReadClientVansCubit(context);
 
     Widget buildCard(ClientVan? linkedVan, {bool loaded = false}) {
-      final vanSubtitle = linkedVan != null
-          ? [
-              if (linkedVan.vehicle case final v?) v.displayName,
-              linkedVan.driver.name,
-            ].join(' · ')
-          : (loaded ? l10n.dependentNoLinkedVan : null);
+      final contract = linkedVan?.contract;
+      final contractInForce = contract?.status == ContractStatus.active
+          ? l10n.dependentContractActiveUntil(
+              formatNumericDate(l10n, contract!.endsOn),
+            )
+          : null;
       return VanepMenuCard(
         items: [
           VanepMenuItem(
             label: l10n.dependentRowVan,
             icon: Icons.airport_shuttle_outlined,
-            content: vanSubtitle == null
+            subtitle: linkedVan == null && loaded
+                ? l10n.dependentNoLinkedVan
+                : null,
+            trailing: linkedVan == null
                 ? null
-                : Text(
-                    vanSubtitle,
-                    style: context.typography.cardSubtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.check_circle,
+                        size: 18,
+                        color: context.palette.success,
+                        semanticLabel: l10n.dependentHasVan,
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.chevron_right,
+                        color: context.palette.textMuted,
+                      ),
+                    ],
                   ),
             onTap: () => openLinkedVan(
               context,
@@ -368,11 +379,15 @@ class _DependentVanSectionCard extends StatelessWidget {
           VanepMenuItem(
             label: l10n.dependentRowContract,
             icon: Icons.description_outlined,
-            onTap: () => openLinkedVan(
-              context,
-              dependent,
-              onOpenContract: onOpenContract,
-            ),
+            subtitle: contractInForce,
+            onTap: switch ((contract, onOpenContract)) {
+              (final contract?, final open?) => () => open(contract.token),
+              _ => () => openLinkedVan(
+                context,
+                dependent,
+                onOpenContract: onOpenContract,
+              ),
+            },
           ),
         ],
       );
@@ -441,38 +456,6 @@ Future<void> openLinkedVan(
       onChatWithDriver: () =>
           openChatDirectlyForClientVan(context, matchingVan),
       onContractTapped: onOpenContract,
-      onDependentTapped: (vanDep) async {
-        final isSameDependent =
-            vanDep.token == dependent.token ||
-            vanDep.name.trim().toLowerCase() ==
-                dependent.name.trim().toLowerCase();
-        if (isSameDependent) {
-          Navigator.of(context).pop();
-          return;
-        }
-        final dependentsCubit = context.read<DependentsCubit>();
-        if (dependentsCubit.state.status != DependentsStatus.ready) {
-          await dependentsCubit.loadDependents();
-        }
-        if (!context.mounted) return;
-        final targetName = vanDep.name.trim().toLowerCase();
-        for (final candidate in dependentsCubit.state.dependents) {
-          if (candidate.token == vanDep.token ||
-              candidate.name.trim().toLowerCase() == targetName) {
-            await openDependentDetail(
-              context,
-              candidate.token,
-              onOpenContract: onOpenContract,
-            );
-            return;
-          }
-        }
-        final l10n = AppLocalizations.of(context)!;
-        VanepFeedback.showInfo(
-          context,
-          l10n.clientVanDependentNotInList(vanDep.name),
-        );
-      },
     );
     return;
   }

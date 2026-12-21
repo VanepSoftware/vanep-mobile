@@ -1,25 +1,20 @@
 import 'package:equatable/equatable.dart';
 
-import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
-import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
-import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
-import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/installments_formatter.dart';
 import 'package:vanep_mobile/core/formatters/money_formatter.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
-import 'package:vanep_mobile/core/formatters/postal_address_display.dart';
-import 'package:vanep_mobile/core/formatters/schedule_labels.dart';
-import 'package:vanep_mobile/core/formatters/weekday_label.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_phase.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_student_rows.dart';
 
 class ContractDetailRow extends Equatable {
   const ContractDetailRow({required this.label, required this.values});
@@ -76,38 +71,28 @@ class ContractParty extends Equatable {
   List<Object?> get props => [name, role];
 }
 
-// One weekday of a student's routine; a null time means no trip that leg.
-class ContractScheduleDay extends Equatable {
-  const ContractScheduleDay({required this.day, this.outbound, this.homebound});
+enum ContractStatusTone { positive, attention, neutral, negative }
 
-  final String day;
-
-  final String? outbound;
-
-  final String? homebound;
-
-  @override
-  List<Object?> get props => [day, outbound, homebound];
+// What the footer of a contract in its term offers.
+enum ContractTermAction {
+  followTodayRoute,
+  seeTodayRoute,
+  requestQuote,
+  talkToDriver,
 }
 
-class ContractStudentCard extends Equatable {
-  const ContractStudentCard({
-    required this.name,
-    required this.subtitle,
-    required this.rows,
-    required this.scheduleDays,
-  });
-
-  final String name;
-
-  final String subtitle;
-
-  final List<ContractDetailRow> rows;
-
-  final List<ContractScheduleDay> scheduleDays;
-
-  @override
-  List<Object?> get props => [name, subtitle, rows, scheduleDays];
+ContractStatusTone contractStatusToneOf(ContractStatus? status) {
+  return switch (status) {
+    ContractStatus.active ||
+    ContractStatus.signed => ContractStatusTone.positive,
+    ContractStatus.awaitingSignatures ||
+    ContractStatus.suspended => ContractStatusTone.attention,
+    ContractStatus.terminated ||
+    ContractStatus.cancelled => ContractStatusTone.negative,
+    ContractStatus.ended ||
+    ContractStatus.superseded ||
+    null => ContractStatusTone.neutral,
+  };
 }
 
 class ContractDetailView extends Equatable {
@@ -122,9 +107,10 @@ class ContractDetailView extends Equatable {
     required this.hasDocument,
     required this.pdfLabel,
     this.statusHint,
+    this.statusTone = ContractStatusTone.neutral,
     this.showsWaitingIcon = false,
     this.showsSignatureIcon = false,
-    this.studentCards = const [],
+    this.students = const [],
     this.documentView = ContractDocumentView.none,
     this.showsStatusLine = true,
     this.opensPdf = true,
@@ -140,11 +126,16 @@ class ContractDetailView extends Equatable {
     this.showsRefusal = false,
     this.showsAmendmentNote = true,
     this.signedPdfVersion,
+    this.phase,
+    this.endedNotice,
+    this.termActions = const [],
   });
 
   final String statusLine;
 
   final String? statusHint;
+
+  final ContractStatusTone statusTone;
 
   final String totalAmount;
 
@@ -163,7 +154,7 @@ class ContractDetailView extends Equatable {
 
   final bool showsSignatureIcon;
 
-  final List<ContractStudentCard> studentCards;
+  final List<ContractStudentRow> students;
 
   final ContractDocumentView documentView;
 
@@ -200,10 +191,18 @@ class ContractDetailView extends Equatable {
   // original (D10).
   final String? signedPdfVersion;
 
+  final ContractPhase? phase;
+
+  // Where the students went once the contract ended.
+  final String? endedNotice;
+
+  final List<ContractTermAction> termActions;
+
   @override
   List<Object?> get props => [
     statusLine,
     statusHint,
+    statusTone,
     totalAmount,
     installmentsLine,
     summaryRows,
@@ -213,7 +212,7 @@ class ContractDetailView extends Equatable {
     hasDocument,
     showsWaitingIcon,
     showsSignatureIcon,
-    studentCards,
+    students,
     documentView,
     showsStatusLine,
     opensPdf,
@@ -230,6 +229,9 @@ class ContractDetailView extends Equatable {
     showsRefusal,
     showsAmendmentNote,
     signedPdfVersion,
+    phase,
+    endedNotice,
+    termActions,
   ];
 }
 
@@ -398,11 +400,24 @@ ContractDetailView buildContractDetailView(
   final originalPdfLabel = isClient
       ? l10n.contractPdfRow
       : l10n.contractFullPdfRow;
+  final phase = contractPhaseOf(
+    status: contract.status,
+    startsOn: contract.startsOn,
+    today: now,
+  );
   return ContractDetailView(
-    statusLine: contractStatusLineOf(l10n, contract, viewer),
-    statusHint: isClient && isAwaiting
-        ? l10n.contractStatusAwaitingYourSignatureHint
-        : null,
+    statusLine: switch (phase) {
+      _ when isRunning(phase, contract.status) => l10n.contractStatusActive,
+      ContractPhase.ended => l10n.contractEndedTitle,
+      _ => contractStatusLineOf(l10n, contract, viewer),
+    },
+    statusTone: contractStatusToneOf(contract.status),
+    statusHint: contractStatusHintOf(
+      l10n,
+      contract: contract,
+      viewer: viewer,
+      phase: phase,
+    ),
     totalAmount: formatMoney(l10n, contract.totalAmountCents),
     installmentsLine: l10n.contractInstallmentsLine(
       formatInstallments(
@@ -432,7 +447,7 @@ ContractDetailView buildContractDetailView(
     hasDocument: contract.document != null,
     showsWaitingIcon: !isClient && isAwaiting,
     showsSignatureIcon: isClient && isAwaiting,
-    studentCards: contractStudentCards(l10n, contract, viewer),
+    students: contractStudentRows(l10n, contract, viewer),
     documentView: document,
     showsStatusLine: !isDocumentInProgress,
     opensPdf: !isDocumentInProgress,
@@ -447,7 +462,7 @@ ContractDetailView buildContractDetailView(
         ? l10n.contractSignedPdfRow
         : originalPdfLabel,
     pdfHint: switch (signatureView) {
-      _ when signedPdfVersion != null => l10n.contractSignedPdfRowHint,
+      _ when signedPdfVersion != null => null,
       ContractSignatureView.finishing ||
       ContractSignatureView.finishingSlow => l10n.contractPdfUnsignedHint,
       _ => null,
@@ -476,9 +491,87 @@ ContractDetailView buildContractDetailView(
       showsRefusal: showsRefusal,
     ),
     showsRefusal: showsRefusal,
-    showsAmendmentNote: showsAmendmentNoteOf(signatureView),
+    showsAmendmentNote:
+        phase != ContractPhase.ended && showsAmendmentNoteOf(signatureView),
     signedPdfVersion: signedPdfVersion,
+    phase: phase,
+    endedNotice: phase == ContractPhase.ended
+        ? contractEndedNoticeOf(l10n, contract: contract, viewer: viewer)
+        : null,
+    termActions: contractTermActionsOf(
+      status: contract.status,
+      phase: phase,
+      viewer: viewer,
+    ),
   );
+}
+
+// In force and not suspended: the van runs today.
+bool isRunning(ContractPhase? phase, ContractStatus? status) =>
+    (phase == ContractPhase.startsToday || phase == ContractPhase.inForce) &&
+    status != ContractStatus.suspended;
+
+String? contractStatusHintOf(
+  AppLocalizations l10n, {
+  required Contract contract,
+  required ContractViewer viewer,
+  required ContractPhase? phase,
+}) {
+  final isClient = viewer == ContractViewer.client;
+  if (contract.status == ContractStatus.awaitingSignatures) {
+    return isClient ? l10n.contractStatusAwaitingYourSignatureHint : null;
+  }
+  return switch (phase) {
+    ContractPhase.startsToday when isClient => l10n.contractStartedToday(
+      contractStudentsOf(l10n, contract),
+    ),
+    ContractPhase.ended => l10n.contractEndedOn(
+      formatLongCalendarDate(l10n, contract.endsOn),
+    ),
+    _ => null,
+  };
+}
+
+String contractEndedNoticeOf(
+  AppLocalizations l10n, {
+  required Contract contract,
+  required ContractViewer viewer,
+}) {
+  final students = contractStudentsOf(l10n, contract);
+  final count = contract.items.length;
+  return switch (viewer) {
+    ContractViewer.client => l10n.contractEndedClientNotice(
+      count,
+      students,
+      contract.driverName,
+    ),
+    ContractViewer.driver => l10n.contractEndedDriverNotice(count, students),
+  };
+}
+
+// The signed contract before its start has a page of its own, with its own
+// footer; this one is for the contract in force or ended.
+List<ContractTermAction> contractTermActionsOf({
+  required ContractStatus? status,
+  required ContractPhase? phase,
+  required ContractViewer viewer,
+}) {
+  final isClient = viewer == ContractViewer.client;
+  final runsToday = isRunning(phase, status);
+  return switch (phase) {
+    ContractPhase.startsToday || ContractPhase.inForce => [
+      if (runsToday)
+        isClient
+            ? ContractTermAction.followTodayRoute
+            : ContractTermAction.seeTodayRoute,
+      if (isClient) ContractTermAction.talkToDriver,
+    ],
+    ContractPhase.ended when isClient => const [
+      ContractTermAction.requestQuote,
+      ContractTermAction.talkToDriver,
+    ],
+    _ => const [],
+  };
 }
 
 String contractStatusLineOf(
@@ -565,94 +658,5 @@ List<ContractDetailRow> driverContractSummaryRows(
         label: l10n.contractRowEnrollmentFee,
         values: [formatMoney(l10n, fee)],
       ),
-  ];
-}
-
-// The driver already holds the full pickup address, so their card adds the
-// neighborhood and the city under the street.
-List<ContractStudentCard> contractStudentCards(
-  AppLocalizations l10n,
-  Contract contract,
-  ContractViewer viewer,
-) {
-  final isDriver = viewer == ContractViewer.driver;
-  return [
-    for (final item in contract.items)
-      contractStudentCardOf(l10n, item, isDriver: isDriver),
-  ];
-}
-
-ContractStudentCard contractStudentCardOf(
-  AppLocalizations l10n,
-  ContractItem item, {
-  required bool isDriver,
-}) {
-  final boardingLines = [
-    contractStreetLine(item),
-    if (isDriver) contractPlaceLine(item),
-  ].where((line) => line.trim().isNotEmpty).toList();
-  return ContractStudentCard(
-    name: item.dependentName,
-    subtitle: contractSchoolAndShift(l10n, item),
-    rows: [
-      if (boardingLines.isNotEmpty)
-        ContractDetailRow(
-          label: l10n.contractBoardingTitle,
-          values: boardingLines,
-        ),
-    ],
-    scheduleDays: contractScheduleDays(l10n, item.slots),
-  );
-}
-
-// "Colégio Delta · tarde" when every slot shares one shift, else the school.
-String contractSchoolAndShift(AppLocalizations l10n, ContractItem item) {
-  final shifts = {for (final slot in item.slots) slot.shift};
-  if (shifts.length != 1) return item.schoolName;
-  return l10n.contractStudentLine(
-    item.schoolName,
-    operationShiftLabel(l10n, shifts.single).toLowerCase(),
-  );
-}
-
-String contractStreetLine(ContractItem item) {
-  return joinPostalStreetLine(
-    street: item.pickupStreet,
-    number: item.pickupNumber,
-    complement: item.pickupComplement,
-  );
-}
-
-String contractPlaceLine(ContractItem item) {
-  return [
-    ?item.pickupNeighborhood,
-    item.pickupCityName,
-  ].where((part) => part.trim().isNotEmpty).join(' · ');
-}
-
-ClockTime? _timeOf(List<ScheduleSlot> slots, Weekday day, RouteLeg leg) {
-  for (final slot in slots) {
-    if (slot.weekday == day && slot.leg == leg) return slot.pickupTime;
-  }
-  return null;
-}
-
-// One row per weekday with a trip, in week order.
-List<ContractScheduleDay> contractScheduleDays(
-  AppLocalizations l10n,
-  List<ScheduleSlot> slots,
-) {
-  String? labelOf(ClockTime? time) {
-    return time == null ? null : formatClockTime(time);
-  }
-
-  return [
-    for (final day in Weekday.values)
-      if (slots.any((slot) => slot.weekday == day))
-        ContractScheduleDay(
-          day: weekdayShortLabel(l10n, day),
-          outbound: labelOf(_timeOf(slots, day, RouteLeg.outbound)),
-          homebound: labelOf(_timeOf(slots, day, RouteLeg.homebound)),
-        ),
   ];
 }

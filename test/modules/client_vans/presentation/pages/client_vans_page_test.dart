@@ -1,7 +1,9 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
@@ -12,8 +14,8 @@ import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart
 import 'package:vanep_mobile/modules/client_vans/domain/failures/client_vans_failure.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_state.dart';
+import 'package:vanep_mobile/modules/client_vans/presentation/pages/client_van_detail_page.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/pages/client_vans_page.dart';
-import 'package:vanep_mobile/modules/client_vans/presentation/widgets/client_van_card.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/widgets/client_vans_empty_view.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/widgets/client_vans_skeleton.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
@@ -79,7 +81,8 @@ void main() {
     WidgetTester tester,
     ClientVansState state, {
     void Function()? onSearchTapped,
-    void Function(ClientVan)? onVanTapped,
+    void Function(ClientVan)? onChatTapped,
+    void Function(String)? onContractTapped,
   }) async {
     when(() => cubit.state).thenReturn(state);
     await tester.pumpWidget(
@@ -97,18 +100,19 @@ void main() {
           value: cubit,
           child: ClientVansPage(
             onSearchTapped: onSearchTapped ?? () {},
-            onVanTapped: onVanTapped,
+            onChatTapped: onChatTapped,
+            onContractTapped: onContractTapped,
           ),
         ),
       ),
     );
   }
 
-  testWidgets('lists all available van cards first and opens detail on tap', (
+  testWidgets('shows the first van and switches vans with the pills', (
     tester,
   ) async {
-    ClientVan? tappedVan;
     var searchTapped = false;
+    ClientVan? chattedVan;
 
     await pumpPage(
       tester,
@@ -117,33 +121,55 @@ void main() {
         vans: [testClientVan, _secondClientVan],
       ),
       onSearchTapped: () => searchTapped = true,
-      onVanTapped: (van) => tappedVan = van,
+      onChatTapped: (van) => chattedVan = van,
     );
 
     expect(find.text('Vans'), findsOneWidget);
-    expect(find.byType(ClientVanCard), findsNWidgets(2));
+    expect(find.text('Carlos · Lucas'), findsOneWidget);
+    expect(find.text('Mariana · Pedro'), findsOneWidget);
+    expect(find.byType(ClientVanDetailContent), findsOneWidget);
     expect(find.text('Carlos Alberto Silva'), findsOneWidget);
-    expect(find.text('Mercedes-Benz Sprinter 415 CDI'), findsOneWidget);
-    expect(find.text('Mariana Costa'), findsOneWidget);
-    expect(find.text('Renault Master'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('Carlos Alberto Silva')).dy,
-      lessThan(
-        tester.getTopLeft(find.text('Mercedes-Benz Sprinter 415 CDI')).dy,
-      ),
-    );
-    expect(
-      tester.getTopLeft(find.text('Mariana Costa')).dy,
-      lessThan(tester.getTopLeft(find.text('Renault Master')).dy),
-    );
+    expect(find.text('Mariana Costa'), findsNothing);
+    expect(find.byIcon(Icons.search_rounded), findsNothing);
 
-    await tester.tap(find.text('Mariana Costa'));
+    await tester.tap(find.text('Mariana · Pedro'));
     await tester.pump();
-    expect(tappedVan, _secondClientVan);
+
+    expect(find.text('Mariana Costa'), findsOneWidget);
+    expect(find.text('Carlos Alberto Silva'), findsNothing);
+    expect(find.text('Master · 2023'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Conversar com motorista'));
+    await tester.pump();
+    expect(chattedVan, _secondClientVan);
 
     await tester.tap(find.text('Outra van'));
     await tester.pump();
     expect(searchTapped, isTrue);
+  });
+
+  testWidgets('the contract row opens the contract of the selected van', (
+    tester,
+  ) async {
+    final opened = <String>[];
+
+    await pumpPage(
+      tester,
+      ClientVansState(status: ClientVansStatus.loaded, vans: [testClientVan]),
+      onContractTapped: opened.add,
+    );
+
+    await tester.scrollUntilVisible(
+      find.text('Contrato'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Contrato'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Contrato'));
+    await tester.pump();
+
+    expect(opened, [testClientVan.contract!.token]);
   });
 
   testWidgets('shows empty view when loaded with no vans', (tester) async {

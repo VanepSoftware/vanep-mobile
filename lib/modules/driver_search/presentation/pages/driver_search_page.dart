@@ -1,17 +1,18 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/cubit/driver_search_cubit.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/cubit/driver_search_state.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/formatters/driver_search_failure_label.dart';
+import 'package:vanep_mobile/modules/driver_search/presentation/widgets/find_van_actions_row.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/widgets/find_van_driver_card.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/widgets/find_van_empty_view.dart';
-import 'package:vanep_mobile/modules/driver_search/presentation/widgets/find_van_header.dart';
-import 'package:vanep_mobile/modules/driver_search/presentation/widgets/find_van_route_filter_card.dart';
+import 'package:vanep_mobile/modules/driver_search/presentation/widgets/find_van_route_card.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/widgets/find_van_sheets.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/widgets/find_van_skeleton.dart';
 
@@ -81,7 +82,10 @@ class DriverSearchPageState extends State<DriverSearchPage> {
     return label;
   }
 
-  String? _formattedDestination(AppLocalizations l10n, DriverSearchState state) {
+  String? _formattedDestination(
+    AppLocalizations l10n,
+    DriverSearchState state,
+  ) {
     final label = state.effectiveDestinationLabel;
     if (label == null) return null;
     if (state.defaultOriginText != null && label == state.defaultOriginText) {
@@ -118,10 +122,22 @@ class DriverSearchPageState extends State<DriverSearchPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final canPop = Navigator.of(context).canPop();
 
     return Scaffold(
       backgroundColor: context.palette.surface,
+      appBar: VanepAppBar(
+        title: l10n.findVanTitle,
+        actions: [
+          IconButton(
+            tooltip: l10n.findVanHaveInvite,
+            icon: const Icon(Icons.qr_code_2_rounded),
+            onPressed: () => showFindVanInviteSheet(
+              context,
+              onInviteSubmitted: widget.onInviteSubmitted,
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: BlocBuilder<DriverSearchCubit, DriverSearchState>(
           builder: (context, state) {
@@ -133,15 +149,7 @@ class DriverSearchPageState extends State<DriverSearchPage> {
               controller: scrollController,
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
               children: [
-                FindVanHeader(
-                  showBackButton: canPop,
-                  onInviteTapped: () => showFindVanInviteSheet(
-                    context,
-                    onInviteSubmitted: widget.onInviteSubmitted,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                FindVanRouteFilterCard(
+                FindVanRouteCard(
                   originLabel: _formattedOrigin(l10n, state),
                   destinationLabel: _formattedDestination(l10n, state),
                   onOriginTapped: () => showFindVanPlaceSheet(
@@ -177,85 +185,32 @@ class DriverSearchPageState extends State<DriverSearchPage> {
                     ),
                   ),
                   onSwapTapped: cubit.swapRoute,
-                  dependents: state.dependents,
-                  selectedDependentTokens: state.selectedDependentTokens,
+                ),
+                const SizedBox(height: 20),
+                FindVanActionsRow(
+                  appliedFiltersCount: state.appliedFiltersCount,
+                  onSortTapped: () => showFindVanSortSheet(
+                    context,
+                    current: state.sortOrder,
+                    onSelected: cubit.setSortOrder,
+                  ),
                   onFiltersTapped: () =>
                       showFindVanFilterSheet(context, cubit: cubit),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 20),
                 if (state.status == DriverSearchStatus.searching)
                   const FindVanSkeletonList(),
-                if (failure != null && state.status == DriverSearchStatus.failed)
+                if (failure != null &&
+                    state.status == DriverSearchStatus.failed)
                   Text(
                     driverSearchFailureLabel(l10n, failure),
                     style: context.typography.cardSubtitle,
                   ),
                 if (state.hasNoResults)
-                  FindVanEmptyView(
-                    onClearSearch: cubit.clearSearch,
-                  ),
-                if (visibleDrivers.isNotEmpty) ...[
-                  SizedBox(
-                    width: double.infinity,
-                    child: Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        Text(
-                          l10n.findVanDriversCount(visibleDrivers.length),
-                          style: context.typography.sectionTitle.copyWith(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            height: 1.25,
-                          ),
-                        ),
-                        InkWell(
-                          onTap: () => showFindVanSortSheet(
-                            context,
-                            current: state.sortOrder,
-                            onSelected: cubit.setSortOrder,
-                          ),
-                          borderRadius: BorderRadius.circular(8),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 4,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    sortOrderLabel(l10n, state.sortOrder),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: context.palette.action,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 2),
-                                Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  size: 18,
-                                  color: context.palette.action,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
+                  FindVanEmptyView(onClearSearch: cubit.clearSearch),
                 for (final driver in visibleDrivers)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.only(bottom: 20),
                     child: FindVanDriverCard(
                       driver: driver,
                       onTap: selectDriverCallback(
@@ -298,33 +253,6 @@ class DriverSearchPageState extends State<DriverSearchPage> {
                       ],
                     ),
                   ),
-                if (visibleDrivers.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(top: 1),
-                        child: Icon(
-                          Icons.verified_user_outlined,
-                          size: 16,
-                          color: context.palette.textMuted,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          l10n.findVanPrivacyNotice,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: context.palette.textSecondary,
-                            height: 1.35,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
               ],
             );
           },

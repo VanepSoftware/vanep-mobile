@@ -1,10 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
-import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
-import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
+import 'package:vanep_mobile/core/ui/vanep_student_detail.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
@@ -101,118 +100,53 @@ void main() {
     expect(hasRow(view.summaryRows, 'Dias'), isFalse);
   });
 
-  test('each student gets a card with the school, shift and pickup', () {
-    final student = viewOf().studentCards.single;
+  test('each student is a row that opens the detail with the driver', () {
+    final student = viewOf().students.single;
 
     expect(student.name, 'Pedro Oliveira');
-    expect(student.subtitle, 'Colégio Delta · tarde');
-    expect([for (final row in student.rows) row.label], ['Embarque']);
-    expect(valuesOf(student.rows, 'Embarque'), ['QNL 5, Conj. F, casa 12']);
+    expect(student.ageLabel, isNull);
+    expect(student.detailTitle, 'Pedro');
+    expect(student.detailCaption, 'Contrato com João Pedro Lima');
   });
 
-  test('a student without a pickup address omits the pickup row', () {
-    final student = viewOf(
-      items: const [
+  test('the detail has the school, the full pickup and the days', () {
+    final detail = viewOf().students.single.detail;
+
+    expect(detail.school, const VanepStudentPlace(title: 'Colégio Delta'));
+    expect(
+      detail.pickup,
+      const VanepStudentPlace(
+        title: 'QNL 5, Conj. F, casa 12',
+        details: 'Taguatinga · Brasília',
+      ),
+    );
+    expect(detail.ageLabel, isNull);
+    expect(detail.days.map((day) => day.weekday), weekdaysMondayToFriday);
+  });
+
+  test('a pickup without the street is named by its area or omitted', () {
+    TestContractItem withoutStreet({String? neighborhood, String city = ''}) =>
         TestContractItem(
-          dependentName: 'Pedro Oliveira',
-          schoolName: 'Colégio Delta',
           pickupStreet: '',
           pickupNumber: null,
           pickupComplement: null,
-          pickupNeighborhood: null,
-          pickupCityName: '',
-        ),
-      ],
-    ).studentCards.single;
+          pickupNeighborhood: neighborhood,
+          pickupCityName: city,
+        );
 
-    expect(student.rows, isEmpty);
-  });
-
-  test('every student shows the table, even with the same times each day', () {
-    final view = viewOf();
-
-    expect(view.studentCards.single.scheduleDays, [
-      for (final day in ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'])
-        ContractScheduleDay(day: day, outbound: '12:05', homebound: '18:00'),
-    ]);
-  });
-
-  test('a student riding in two shifts shows only the school', () {
-    final view = viewOf(
-      items: [
-        TestContractItem(
-          schoolName: 'Colégio Delta',
-          slots: [
-            TestScheduleSlot(weekday: Weekday.monday, leg: RouteLeg.outbound),
-            TestScheduleSlot(
-              weekday: Weekday.tuesday,
-              leg: RouteLeg.outbound,
-              shift: OperationShift.morning,
-            ),
-          ],
-        ),
-      ],
-    );
-
-    expect(view.studentCards.single.subtitle, 'Colégio Delta');
-  });
-
-  test('a reservation fee shows its row', () {
     expect(
-      valuesOf(
-        viewOf(enrollmentFeeCents: 30000).summaryRows,
-        'Taxa de reserva',
-      ),
-      ['R\$${nbsp}300'],
+      viewOf(
+        items: [withoutStreet(neighborhood: 'Taguatinga', city: 'Brasília')],
+      ).students.single.detail.pickup,
+      const VanepStudentPlace(title: 'Taguatinga · Brasília'),
+    );
+    expect(
+      viewOf(items: [withoutStreet()]).students.single.detail.pickup,
+      isNull,
     );
   });
 
-  test('a day missing a leg leaves a gap in the table', () {
-    final view = viewOf(
-      items: [
-        TestContractItem(
-          dependentName: 'Pedro Oliveira',
-          schoolName: 'Colégio Delta',
-          slots: [
-            for (final day in weekdaysMondayToFriday)
-              TestScheduleSlot(weekday: day, leg: RouteLeg.outbound),
-            for (final day in weekdaysMondayToFriday)
-              if (day != Weekday.wednesday)
-                TestScheduleSlot(weekday: day, leg: RouteLeg.homebound),
-          ],
-        ),
-      ],
-    );
-
-    final days = view.studentCards.single.scheduleDays;
-    expect(days.map((day) => day.day), ['Seg', 'Ter', 'Qua', 'Qui', 'Sex']);
-    expect(days[2], const ContractScheduleDay(day: 'Qua', outbound: '12:05'));
-    expect(days.first.homebound, '12:05');
-  });
-
-  test('times that change by day get one row per day', () {
-    final view = viewOf(
-      items: [
-        TestContractItem(
-          slots: [
-            TestScheduleSlot(weekday: Weekday.monday, leg: RouteLeg.outbound),
-            TestScheduleSlot(
-              weekday: Weekday.tuesday,
-              leg: RouteLeg.outbound,
-              pickupTime: const ClockTime(hour: 6, minute: 40),
-            ),
-          ],
-        ),
-      ],
-    );
-
-    expect(view.studentCards.single.scheduleDays, const [
-      ContractScheduleDay(day: 'Seg', outbound: '12:05'),
-      ContractScheduleDay(day: 'Ter', outbound: '06:40'),
-    ]);
-  });
-
-  test('two students get a card each', () {
+  test('two students get a row each', () {
     final view = viewOf(
       items: [
         pedro,
@@ -224,12 +158,18 @@ void main() {
     );
 
     expect(
-      [for (final student in view.studentCards) student.name],
+      [for (final student in view.students) student.name],
       ['Pedro Oliveira', 'Ana Oliveira'],
     );
+  });
+
+  test('a reservation fee shows its row', () {
     expect(
-      [for (final student in view.studentCards) student.scheduleDays.length],
-      [5, 5],
+      valuesOf(
+        viewOf(enrollmentFeeCents: 30000).summaryRows,
+        'Taxa de reserva',
+      ),
+      ['R\$${nbsp}300'],
     );
   });
 
@@ -261,10 +201,106 @@ void main() {
     final active = viewOf(status: ContractStatus.active);
     final unknown = viewOf(status: null);
 
-    expect(active.statusLine, 'Ativo');
+    expect(active.statusLine, 'Em vigor');
     expect(active.showsSignActions, isFalse);
     expect(unknown.statusLine, 'Situação não informada');
     expect(unknown.showsSignActions, isFalse);
+  });
+
+  group('the term of the contract', () {
+    final startsOn = DateTime(2027, 2);
+    final endsOn = DateTime(2027, 12, 17);
+
+    ContractDetailView termView(
+      ContractStatus status,
+      DateTime now, {
+      ContractViewer viewer = ContractViewer.client,
+    }) {
+      return buildContractDetailView(
+        l10n,
+        now: now,
+        contract: TestContract(
+          status: status,
+          clientName: 'Maria Oliveira',
+          driverName: 'João Pedro Lima',
+          startsOn: startsOn,
+          endsOn: endsOn,
+          items: const [pedro],
+        ),
+        summary: TestContractSummary(),
+        viewer: viewer,
+      );
+    }
+
+    test('on the first day the client reads that the transport started', () {
+      final client = termView(ContractStatus.active, startsOn);
+      final driver = termView(
+        ContractStatus.active,
+        startsOn,
+        viewer: ContractViewer.driver,
+      );
+
+      expect(client.statusLine, 'Em vigor');
+      expect(client.statusHint, 'Transporte de Pedro iniciado hoje.');
+      expect(client.termActions, [
+        ContractTermAction.followTodayRoute,
+        ContractTermAction.talkToDriver,
+      ]);
+      expect(client.showsAmendmentNote, isTrue);
+      expect(driver.statusHint, isNull);
+      expect(driver.termActions, [ContractTermAction.seeTodayRoute]);
+    });
+
+    test('a signed contract past its start reads as in force', () {
+      final view = termView(ContractStatus.signed, DateTime(2027, 2, 3));
+
+      expect(view.statusLine, 'Em vigor');
+      expect(view.termActions, [
+        ContractTermAction.followTodayRoute,
+        ContractTermAction.talkToDriver,
+      ]);
+    });
+
+    test('a day later the start line is gone', () {
+      expect(
+        termView(ContractStatus.active, DateTime(2027, 2, 10)).statusHint,
+        isNull,
+      );
+    });
+
+    test('a suspended contract has no route of today', () {
+      expect(
+        termView(ContractStatus.suspended, DateTime(2027, 3)).termActions,
+        [ContractTermAction.talkToDriver],
+      );
+    });
+
+    test('an ended contract tells where the students went', () {
+      final client = termView(ContractStatus.ended, DateTime(2027, 12, 20));
+      final driver = termView(
+        ContractStatus.ended,
+        DateTime(2027, 12, 20),
+        viewer: ContractViewer.driver,
+      );
+
+      expect(client.statusLine, 'Contrato encerrado');
+      expect(client.statusHint, 'Terminou em 17 de dezembro de 2027.');
+      expect(
+        client.endedNotice,
+        'Pedro saiu da rota de João Pedro Lima. '
+        'Horários disponíveis para um novo contrato.',
+      );
+      expect(client.termActions, [
+        ContractTermAction.requestQuote,
+        ContractTermAction.talkToDriver,
+      ]);
+      expect(client.showsAmendmentNote, isFalse);
+      expect(
+        driver.endedNotice,
+        'Pedro saiu da rota e da lista de alunos da van.',
+      );
+      expect(driver.termActions, isEmpty);
+    });
   });
 
   test('every status has its label', () {
@@ -276,7 +312,7 @@ void main() {
       [
         'Aguardando assinaturas',
         'Assinado',
-        'Ativo',
+        'Em vigor',
         'Suspenso',
         'Encerrado',
         'Rescindido',
@@ -548,61 +584,54 @@ void main() {
       );
     });
 
-    test('each student gets the same card as the guardian sees', () {
-      final week = [
-        for (final day in ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'])
-          ContractScheduleDay(day: day, outbound: '12:05', homebound: '18:00'),
-      ];
-      final cards = driverViewOf().studentCards;
-
-      expect(
-        [for (final card in cards) card.name],
-        ['Theo Andrade', 'Alice Andrade'],
-      );
-      expect([for (final card in cards) card.scheduleDays], [week, week]);
-    });
-
-    test('a student whose days differ gets their own rows', () {
+    test('each student row shows the age to the driver', () {
       final view = buildContractDetailView(
         l10n,
         now: testNow,
         contract: TestContract(
           clientName: 'Paula Andrade',
-          items: [
-            TestContractItem(
-              dependentName: 'Alice Andrade',
-              schoolName: 'Colégio Horizonte',
-              slots: [
-                TestScheduleSlot(
-                  weekday: Weekday.monday,
-                  leg: RouteLeg.outbound,
-                ),
-                TestScheduleSlot(
-                  weekday: Weekday.tuesday,
-                  leg: RouteLeg.homebound,
-                ),
-              ],
-            ),
+          items: const [
+            TestContractItem(dependentName: 'Theo Andrade', dependentAge: 7),
+            TestContractItem(dependentName: 'Alice Andrade', dependentAge: 10),
           ],
         ),
         summary: null,
         viewer: ContractViewer.driver,
       );
 
-      expect(view.studentCards.single.scheduleDays, const [
-        ContractScheduleDay(day: 'Seg', outbound: '12:05'),
-        ContractScheduleDay(day: 'Ter', homebound: '12:05'),
-      ]);
+      expect(
+        [for (final student in view.students) student.ageLabel],
+        ['7 anos', '10 anos'],
+      );
+      expect(view.students.first.detail.ageLabel, '7 anos');
+      expect(view.students.first.detailCaption, 'Contrato com Paula Andrade');
     });
 
-    test('the card of each student carries the full pickup address', () {
-      final student = driverViewOf().studentCards.first;
+    test('the detail shows the pickup window with the wait', () {
+      final detail = buildContractDetailView(
+        l10n,
+        now: testNow,
+        contract: TestContract(
+          driverWaitToleranceMinutes: 10,
+          items: [
+            TestContractItem(
+              pickupStateUf: 'SP',
+              slots: roundTripSlotsOn(weekdaysMondayToFriday),
+            ),
+          ],
+        ),
+        summary: null,
+        viewer: ContractViewer.driver,
+      ).students.single.detail;
 
-      expect([for (final row in student.rows) row.label], ['Embarque']);
-      expect(valuesOf(student.rows, 'Embarque'), [
-        'Rua das Flores, 123',
-        'Jardins · São Paulo',
+      expect(detail.pickup?.details, 'Jardins · São Paulo/SP');
+      expect(detail.pickupRows, const [
+        VanepStudentInfo(label: 'Espera no ponto', values: ['até 10 min']),
       ]);
+      expect(
+        detail.days.first.outboundTime,
+        const ClockTime(hour: 12, minute: 5),
+      );
     });
 
     test('the driver is "you" among the parties', () {
@@ -650,5 +679,24 @@ void main() {
     expect(view.pdfLabel, 'Contrato em PDF');
     expect(view.pdfHint, isNull);
     expect(view.showsWaitingIcon, isFalse);
+  });
+
+  test('the status card tone follows the contract status', () {
+    expect(
+      contractStatusToneOf(ContractStatus.active),
+      ContractStatusTone.positive,
+    );
+    expect(
+      contractStatusToneOf(ContractStatus.suspended),
+      ContractStatusTone.attention,
+    );
+    expect(
+      contractStatusToneOf(ContractStatus.cancelled),
+      ContractStatusTone.negative,
+    );
+    expect(
+      contractStatusToneOf(ContractStatus.ended),
+      ContractStatusTone.neutral,
+    );
   });
 }

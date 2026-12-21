@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
@@ -33,7 +34,7 @@ class ProfessionalDataActions {
   final VoidCallback onOpenPersonalDocuments;
   final VoidCallback onOpenVanDocuments;
   final Future<void> Function(String driverToken) onOpenEdit;
-  final ValueChanged<String> onOpenPublicProfile;
+  final Future<void> Function(String driverToken) onOpenPublicProfile;
 }
 
 class ProfessionalDataPage extends StatelessWidget {
@@ -100,6 +101,11 @@ class ProfessionalDataContent extends StatelessWidget {
       if (context.mounted) await cubit.load();
     }
 
+    Future<void> openPublicProfile() async {
+      await actions.onOpenPublicProfile(summary.token);
+      if (context.mounted) await cubit.load();
+    }
+
     VanepMenuItem editItem(String label, IconData icon, {String? subtitle}) {
       return VanepMenuItem(
         label: label,
@@ -115,7 +121,7 @@ class ProfessionalDataContent extends StatelessWidget {
         ProfessionalHeaderCard(
           summary: summary,
           onEdit: edit,
-          onPublicProfile: () => actions.onOpenPublicProfile(summary.token),
+          onPublicProfile: openPublicProfile,
         ),
         const SizedBox(height: 22),
         ProfessionalSection(
@@ -261,11 +267,11 @@ class ProfessionalHeaderCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          TextButton.icon(
+          const SizedBox(height: 14),
+          VanepPrimaryButton(
+            label: l10n.professionalDataPublicProfile,
+            leadingIcon: Icons.visibility_outlined,
             onPressed: onPublicProfile,
-            icon: const Icon(Icons.visibility_outlined),
-            label: Text(l10n.professionalDataPublicProfile),
           ),
         ],
       ),

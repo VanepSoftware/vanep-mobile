@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
@@ -8,6 +8,7 @@ import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/formatters/client_vans_labels.dart';
+import 'package:vanep_mobile/modules/client_vans/presentation/pages/client_van_documents_page.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/widgets/client_van_hero_card.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/widgets/client_van_sections.dart';
 
@@ -15,7 +16,6 @@ Future<void> openClientVanDetail(
   BuildContext context, {
   required ClientVan van,
   VoidCallback? onChatWithDriver,
-  ValueChanged<ClientVanDependent>? onDependentTapped,
   ValueChanged<String>? onContractTapped,
 }) {
   return Navigator.of(context).push(
@@ -23,18 +23,18 @@ Future<void> openClientVanDetail(
       builder: (_) => ClientVanDetailPage(
         van: van,
         onChatWithDriver: onChatWithDriver,
-        onDependentTapped: onDependentTapped,
         onContractTapped: onContractTapped,
       ),
     ),
   );
 }
 
+/// A van aberta fora da aba Vans (pelo dependente): o mesmo conteúdo da aba,
+/// numa tela própria.
 class ClientVanDetailPage extends StatelessWidget {
   const ClientVanDetailPage({
     required this.van,
     this.onChatWithDriver,
-    this.onDependentTapped,
     this.onContractTapped,
     super.key,
   });
@@ -42,18 +42,11 @@ class ClientVanDetailPage extends StatelessWidget {
   final ClientVan van;
   final VoidCallback? onChatWithDriver;
   final ValueChanged<String>? onContractTapped;
-  final ValueChanged<ClientVanDependent>? onDependentTapped;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final vehicle = van.vehicle;
-    final contract = van.contract;
-    final dependents = van.dependents;
-
-    void openSoon(String title) {
-      openComingSoonPage(context, title: title, message: l10n.comingSoon);
-    }
 
     return Scaffold(
       backgroundColor: context.palette.surface,
@@ -66,71 +59,104 @@ class ClientVanDetailPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 48),
         children: [
-          ClientVanHeroCard(
+          ClientVanDetailContent(
             van: van,
-            onChatTapped: onChatWithDriver,
-            onCallTapped: () => _showDriverPhoneSheet(context, l10n),
-          ),
-          const SizedBox(height: 20),
-          if (dependents.isNotEmpty)
-            ClientVanDependentsSection(
-              dependents: dependents,
-              onDependentTapped: (dep) {
-                if (onDependentTapped != null) {
-                  onDependentTapped!(dep);
-                  return;
-                }
-                _showSchedulesSheet(context, l10n);
-              },
-            )
-          else
-            ClientVanGroupedSection(
-              title: l10n.clientVansOnVanSection,
-              rows: [
-                ClientVanMenuRow(
-                  leading: const ClientVanIconLeading(
-                    icon: Icons.face_outlined,
-                  ),
-                  title: l10n.clientVanNoDependents,
-                ),
-              ],
-            ),
-          const SizedBox(height: 20),
-          ClientVanRoutineSection(
-            van: van,
-            onScheduleTapped: () => _showSchedulesSheet(context, l10n),
-            onFeatureTapped: openSoon,
-          ),
-          const SizedBox(height: 20),
-          if (contract != null)
-            ClientVanContractSection(
-              contract: contract,
-              onContractTapped: onContractTapped == null
-                  ? null
-                  : () => onContractTapped!(contract.token),
-              onPaymentsTapped: () => openSoon(l10n.clientVansPaymentsRowTitle),
-            )
-          else
-            ClientVanGroupedSection(
-              title: l10n.clientVansContractPaymentsSection,
-              rows: [
-                ClientVanMenuRow(
-                  leading: const ClientVanIconLeading(
-                    icon: Icons.description_outlined,
-                  ),
-                  title: l10n.clientVansContractRowTitle,
-                  subtitle: l10n.clientVanNoContract,
-                ),
-              ],
-            ),
-          const SizedBox(height: 20),
-          ClientVanSecuritySection(
-            van: van,
-            onDocumentsTapped: () => _showDocumentsSheet(context, l10n),
-            onFeatureTapped: openSoon,
+            onChatWithDriver: onChatWithDriver,
+            onContractTapped: onContractTapped,
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Tudo o que o responsável vê de uma van: o card da van e do motorista, quem
+/// vai nela, rotina, contrato e segurança.
+class ClientVanDetailContent extends StatelessWidget {
+  const ClientVanDetailContent({
+    required this.van,
+    this.onChatWithDriver,
+    this.onContractTapped,
+    super.key,
+  });
+
+  final ClientVan van;
+  final VoidCallback? onChatWithDriver;
+  final ValueChanged<String>? onContractTapped;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final contract = van.contract;
+    final dependents = van.dependents;
+
+    void openSoon(String title) {
+      openComingSoonPage(context, title: title, message: l10n.comingSoon);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClientVanHeroCard(
+          van: van,
+          onChatTapped: onChatWithDriver,
+          onCallTapped: () => _showDriverPhoneSheet(context, l10n),
+        ),
+        const SizedBox(height: 20),
+        if (dependents.isNotEmpty)
+          ClientVanDependentsSection(dependents: dependents, van: van)
+        else
+          ClientVanGroupedSection(
+            title: l10n.clientVansOnVanSection,
+            rows: [
+              ClientVanMenuRow(
+                leading: const ClientVanIconLeading(icon: Icons.face_outlined),
+                title: l10n.clientVanNoDependents,
+              ),
+            ],
+          ),
+        const SizedBox(height: 20),
+        ClientVanRoutineSection(
+          onScheduleTapped: () => _showSchedulesSheet(context, l10n),
+          onFeatureTapped: openSoon,
+        ),
+        const SizedBox(height: 20),
+        if (contract != null)
+          ClientVanContractSection(
+            onContractTapped: onContractTapped == null
+                ? null
+                : () => onContractTapped!(contract.token),
+            onPaymentsTapped: () => openSoon(l10n.clientVansPaymentsRowTitle),
+          )
+        else
+          ClientVanGroupedSection(
+            title: l10n.clientVansContractPaymentsSection,
+            rows: [
+              ClientVanMenuRow(
+                leading: const ClientVanIconLeading(
+                  icon: Icons.description_outlined,
+                ),
+                title: l10n.clientVanNoContract,
+              ),
+            ],
+          ),
+        const SizedBox(height: 20),
+        ClientVanSecuritySection(
+          van: van,
+          onDocumentsTapped: contract == null
+              ? null
+              : () => openClientVanDocuments(
+                  context,
+                  van: van,
+                  contractToken: contract.token,
+                ),
+          onFeatureTapped: openSoon,
+        ),
+        const SizedBox(height: 12),
+        ClientVanCancelContractLink(
+          onPressed: () => openSoon(l10n.clientVansCancelContractTitle),
+        ),
+      ],
     );
   }
 
@@ -230,49 +256,6 @@ class ClientVanDetailPage extends StatelessWidget {
             ),
           ],
       ],
-    );
-  }
-
-  Future<void> _showDocumentsSheet(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) {
-    final vehicle = van.vehicle;
-    final rows = <Widget>[
-      if (vehicle != null) ...[
-        if (vehicle.displayName.trim().isNotEmpty)
-          _DetailInfoRow(
-            label: l10n.clientVanDetailBrandModel,
-            value: vehicle.displayName,
-          ),
-        if (vehicle.plate != null && vehicle.plate!.isNotEmpty)
-          _DetailInfoRow(
-            label: l10n.clientVanDetailPlate,
-            value: vehicle.plate!,
-          ),
-        if (vehicle.manufactureYear != null)
-          _DetailInfoRow(
-            label: l10n.clientVanDetailYear,
-            value: '${vehicle.manufactureYear}',
-          ),
-        if (vehicle.color != null && vehicle.color!.trim().isNotEmpty)
-          _DetailInfoRow(
-            label: l10n.clientVanDetailColor,
-            value: vehicle.color!,
-          ),
-        if (vehicle.capacity != null)
-          _DetailInfoRow(
-            label: l10n.clientVanDetailCapacity,
-            value: l10n.clientVansSeats(vehicle.capacity!),
-          ),
-      ],
-      _DetailInfoRow(label: l10n.clientVansDriverRole, value: van.driver.name),
-    ];
-
-    return _showDetailSheet(
-      context,
-      title: l10n.clientVansDocumentsTitle,
-      buildChildren: (_) => _withDividers(height: 18, rows: rows),
     );
   }
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
@@ -81,9 +81,6 @@ class ContractSignedBody extends StatelessWidget {
                     label: isSignedPdf
                         ? l10n.contractSignedPdfRow
                         : l10n.contractFullPdfRow,
-                    subtitle: isSignedPdf
-                        ? l10n.contractSignedPdfRowHint
-                        : null,
                     icon: isSignedPdf
                         ? Icons.verified_outlined
                         : Icons.picture_as_pdf_outlined,
@@ -157,6 +154,15 @@ class ContractSignedStartCard extends StatelessWidget {
                   style: context.typography.cardSubtitle,
                 ),
                 Text(view.startDate, style: context.typography.cardTitle),
+                if (view.startNote case final note?) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    note,
+                    style: context.typography.cardSubtitle.copyWith(
+                      color: context.palette.success,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

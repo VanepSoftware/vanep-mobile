@@ -32,4 +32,6 @@ abstract class DriverNegotiationRepository {
   Future<Result<NegotiationFailure, Proposal>> findProposal(String token);
 
   Future<Result<NegotiationFailure, Proposal>> withdrawProposal(String token);
+
+  Future<Result<NegotiationFailure, Proposal>> keepProposal(String token);
 }

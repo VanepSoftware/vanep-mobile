@@ -1,5 +1,6 @@
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
+import 'package:vanep_mobile/modules/client_vans/domain/entities/contract_credentials.dart';
 
 import '../../contracts/contracts_fixtures.dart';
 
@@ -28,6 +29,8 @@ final testClientVan = ClientVan(
     installments: 12,
     installmentAmountCents: 35000,
     dueDay: 5,
+    driverName: 'Carlos Alberto Silva',
+    items: const [TestContractItem(schoolName: 'Colégio Santo Agostinho')],
   ),
   dependents: const [
     ClientVanDependent(
@@ -39,6 +42,29 @@ final testClientVan = ClientVan(
       pickupTime: '06:40',
       returnTime: '12:10',
       weekdays: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'],
+    ),
+  ],
+);
+
+const testContractCredentials = ContractCredentials(
+  driverRequirements: [
+    CredentialStatus(
+      requirement: CredentialRequirement.driverLicense,
+      state: CredentialState.valid,
+    ),
+    CredentialStatus(
+      requirement: CredentialRequirement.criminalRecord,
+      state: CredentialState.valid,
+    ),
+  ],
+  vehicleRequirements: [
+    CredentialStatus(
+      requirement: CredentialRequirement.vehicleInspection,
+      state: CredentialState.expired,
+    ),
+    CredentialStatus(
+      requirement: CredentialRequirement.schoolVehicleAuthorization,
+      state: CredentialState.missing,
     ),
   ],
 );

@@ -1,11 +1,13 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'package:vanep_mobile/core/data/postal_address_dto.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/negotiations/data/dtos/negotiation_json.dart';
 import 'package:vanep_mobile/modules/negotiations/data/dtos/proposal_summary_dto.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 
 part 'service_request_dto.freezed.dart';
 part 'service_request_dto.g.dart';
@@ -51,6 +53,7 @@ abstract class DriverRequestItemDto
     @Default('') String dependentFirstName,
     int? dependentAge,
     String? schoolName,
+    PostalAddressDto? schoolAddress,
     String? pickupCityName,
     String? pickupStateUf,
     String? pickupNeighborhood,
@@ -77,6 +80,8 @@ abstract class ClientServiceRequestDto
     @JsonKey(fromJson: readCalendarDate) required DateTime desiredStartDate,
     String? notes,
     String? declineReason,
+    @JsonKey(fromJson: readWithdrawalReason)
+    ServiceRequestWithdrawalReason? withdrawalReason,
     @JsonKey(fromJson: readInstant) required DateTime expiresAt,
     ProposalSummaryDto? currentProposal,
     @Default([]) List<ClientRequestItemDto> items,
@@ -102,6 +107,8 @@ abstract class DriverServiceRequestDto
     @JsonKey(fromJson: readCalendarDate) required DateTime desiredStartDate,
     String? notes,
     String? declineReason,
+    @JsonKey(fromJson: readWithdrawalReason)
+    ServiceRequestWithdrawalReason? withdrawalReason,
     @JsonKey(fromJson: readInstant) required DateTime expiresAt,
     ProposalSummaryDto? currentProposal,
     @Default([]) List<DriverRequestItemDto> items,

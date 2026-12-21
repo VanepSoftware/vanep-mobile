@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/modules/driver_proposals/domain/usecases/load_driver_proposal.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_proposal_state.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 
 class DriverProposalCubit extends Cubit<DriverProposalState> {
@@ -30,6 +31,18 @@ class DriverProposalCubit extends Cubit<DriverProposalState> {
       showLoadFailure,
       (detail) => emit(
         DriverProposalState(status: DriverProposalStatus.ready, detail: detail),
+      ),
+    );
+  }
+
+  /// Swaps the kept version in at once, so the footer does not wait for a reload.
+  void showKept(Proposal kept) {
+    final detail = state.detail;
+    if (!state.isReady || detail == null) return;
+    emit(
+      DriverProposalState(
+        status: DriverProposalStatus.ready,
+        detail: detail.replacing(kept),
       ),
     );
   }

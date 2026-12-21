@@ -1,15 +1,19 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:vanep_mobile/core/ui/vanep_coming_soon.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_segmented_control.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_group_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contracts_overview_widgets.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_negotiations.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_state.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_closed_request_card.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_negotiation_actions.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_negotiation_card.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
@@ -25,13 +29,19 @@ class DriverProposalsTabActions {
   const DriverProposalsTabActions({
     required this.onOpenRequest,
     required this.onOpenProposal,
+    required this.onOpenContract,
+    required this.onOpenContractGroup,
   });
 
   final DriverRequestCallback onOpenRequest;
   final DriverRequestCallback onOpenProposal;
+  final OpenContractCallback onOpenContract;
+  final OpenContractGroupCallback onOpenContractGroup;
 
+  // A request with no proposal opens as a request, even once closed.
   DriverRequestCallback openerOf(DriverServiceRequest request) {
-    return driverTurnOf(request) == DriverTurn.newRequest
+    return driverTurnOf(request) == DriverTurn.newRequest ||
+            request.currentProposal == null
         ? onOpenRequest
         : onOpenProposal;
   }
@@ -73,7 +83,9 @@ class DriverProposalsTab extends StatelessWidget {
           final isNegotiations =
               state.segment == DriverProposalsSegment.negotiations;
           return RefreshIndicator(
-            onRefresh: cubit.load,
+            onRefresh: () => isNegotiations
+                ? cubit.load()
+                : context.read<ContractsOverviewCubit>().load(),
             child: NotificationListener<ScrollNotification>(
               onNotification: (notification) {
                 if (isNegotiations &&
@@ -84,6 +96,7 @@ class DriverProposalsTab extends StatelessWidget {
                 return false;
               },
               child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
                 children: [
                   VanepSegmentedControl<DriverProposalsSegment>(
@@ -99,13 +112,19 @@ class DriverProposalsTab extends StatelessWidget {
                       ),
                     ],
                     selected: state.segment,
-                    onSelected: cubit.selectSegment,
+                    onSelected: (segment) {
+                      cubit.selectSegment(segment);
+                      if (segment == DriverProposalsSegment.contracts) {
+                        context.read<ContractsOverviewCubit>().loadOnce();
+                      }
+                    },
                   ),
                   const SizedBox(height: proposalsSectionSpacing),
                   if (!isNegotiations)
-                    VanepComingSoon(
-                      title: l10n.driverProposalsTabContracts,
-                      message: l10n.comingSoon,
+                    ContractsOverviewSection(
+                      viewer: ContractViewer.driver,
+                      onOpenContract: actions.onOpenContract,
+                      onOpenGroup: actions.onOpenContractGroup,
                     )
                   else if (negotiations != null)
                     DriverNegotiationsList(
@@ -182,6 +201,22 @@ class DriverNegotiationsList extends StatelessWidget {
               height: proposalsSectionSpacing - proposalsCardSpacing,
             ),
           ],
+        if (negotiations.closed.isNotEmpty) ...[
+          ProposalsSectionTitle(title: l10n.driverProposalsClosedTitle),
+          for (final request in negotiations.closed)
+            if (requestClosureOf(request) case final closure?) ...[
+              DriverClosedRequestCard(
+                request: request,
+                closure: closure,
+                onTap: () => openAndReloadNegotiations(
+                  context,
+                  actions.openerOf(request),
+                  request,
+                ),
+              ),
+              const SizedBox(height: proposalsCardSpacing),
+            ],
+        ],
         if (isLoadingMore)
           Center(
             child: Padding(

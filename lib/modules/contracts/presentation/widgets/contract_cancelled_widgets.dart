@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
@@ -76,12 +76,14 @@ class ContractCancelledBody extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: cancelledSectionSpacing),
-        VanepNoticeBanner(
-          tone: VanepNoticeTone.info,
-          icon: iconOfCancelledNextMark(view.nextStepMark),
-          message: view.nextStep,
-        ),
+        if (view.nextStep case final nextStep?) ...[
+          const SizedBox(height: cancelledSectionSpacing),
+          VanepNoticeBanner(
+            tone: VanepNoticeTone.info,
+            icon: iconOfCancelledNextMark(view.nextStepMark),
+            message: nextStep,
+          ),
+        ],
       ],
     );
   }
@@ -215,6 +217,8 @@ class ContractCancelledReasonSign extends StatelessWidget {
       ContractCancelledReasonMark.seat => const ContractCancelledReasonIcon(
         icon: Icons.event_seat_outlined,
       ),
+      ContractCancelledReasonMark.otherContract =>
+        const ContractCancelledReasonIcon(icon: Icons.handshake_outlined),
       ContractCancelledReasonMark.unknown => const ContractCancelledReasonIcon(
         icon: Icons.block,
       ),
@@ -290,6 +294,7 @@ String labelOfCancelledAction(
       l10n.contractCancelledSearchDrivers,
     ContractCancelledAction.requestQuote => l10n.contractCancelledRequestQuote,
     ContractCancelledAction.seeVans => l10n.contractCancelledSeeVans,
+    ContractCancelledAction.seeContracts => l10n.contractCancelledSeeContracts,
     ContractCancelledAction.seeNegotiations =>
       l10n.contractCancelledSeeNegotiations,
     ContractCancelledAction.talkToVanep => l10n.contractCancelledTalkToVanep,
@@ -302,6 +307,7 @@ IconData iconOfCancelledAction(ContractCancelledAction action) {
     ContractCancelledAction.searchDrivers => Icons.search,
     ContractCancelledAction.requestQuote => Icons.request_quote_outlined,
     ContractCancelledAction.seeVans => Icons.directions_bus_outlined,
+    ContractCancelledAction.seeContracts => Icons.description_outlined,
     ContractCancelledAction.seeNegotiations => Icons.handshake_outlined,
     ContractCancelledAction.talkToVanep => Icons.support_agent,
   };

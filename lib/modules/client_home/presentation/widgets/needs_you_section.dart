@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/formatters/installments_formatter.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/domain/calendar_days.dart';
 import 'package:vanep_mobile/core/formatters/money_formatter.dart';
+import 'package:vanep_mobile/core/ui/vanep_status_text.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_expiry_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_installment_price.dart';
@@ -119,7 +120,7 @@ class ContractToSignCard extends StatelessWidget {
                   ],
                 ),
               ),
-              HomeBadgeText(
+              VanepStatusText(
                 text: signatureDeadlineLabel(l10n, item.signBy, now),
               ),
             ],
@@ -257,7 +258,10 @@ class FeaturedProposalCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  l10n.clientHomeNewProposal.toUpperCase(),
+                  (item.isKept
+                          ? l10n.clientHomeKeptProposal
+                          : l10n.clientHomeNewProposal)
+                      .toUpperCase(),
                   style: context.typography.overline,
                 ),
               ),
@@ -266,7 +270,9 @@ class FeaturedProposalCard extends StatelessWidget {
                   label: l10n.clientHomeExpiresIn(
                     calendarDaysBetween(now, expiresAt.toLocal()),
                   ),
-                  isUrgent: isExpiryUrgent(now, expiresAt),
+                  isUrgent: item.isKept
+                      ? isKeptProposalExpiryUrgent(now, expiresAt)
+                      : isExpiryUrgent(now, expiresAt),
                 ),
             ],
           ),
@@ -303,6 +309,13 @@ class FeaturedProposalCard extends StatelessWidget {
               ),
             ],
           ),
+          if (item.isKept) ...[
+            const SizedBox(height: 10),
+            Text(
+              l10n.clientHomeKeptProposalNotice,
+              style: context.typography.cardSubtitle,
+            ),
+          ],
           const SizedBox(height: 14),
           Row(
             children: [
@@ -355,7 +368,7 @@ class NeedsYouRow extends StatelessWidget {
           item.driverName,
           formatMoney(l10n, item.monthlyFeeCents),
         ),
-        trailing: HomeBadgeText(
+        trailing: VanepStatusText(
           text: signatureDeadlineLabel(l10n, item.signBy, now),
         ),
         onTap: () =>
@@ -363,9 +376,12 @@ class NeedsYouRow extends StatelessWidget {
       ),
       NewProposalItem() => HomeRowTile(
         leading: VanepPersonAvatar(name: item.driverName),
-        title: l10n.clientHomeNewProposalFor(
-          joinFirstNames(l10n, item.childNames),
-        ),
+        title:
+            (item.isKept
+            ? l10n.clientHomeKeptProposalFor
+            : l10n.clientHomeNewProposalFor)(
+              joinFirstNames(l10n, item.childNames),
+            ),
         subtitle: l10n.clientHomeDriverAndInstallments(
           item.driverName,
           formatInstallments(
@@ -445,7 +461,7 @@ class PaymentRow extends StatelessWidget {
           : amount,
       trailing: confirmingDriver != null
           ? null
-          : HomeBadgeText(
+          : VanepStatusText(
               text: daysLeft < 0
                   ? l10n.clientHomeOverdue
                   : l10n.clientHomeDueIn(daysLeft),

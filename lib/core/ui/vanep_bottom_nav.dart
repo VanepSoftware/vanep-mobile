@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:salomon_bottom_bar/salomon_bottom_bar.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 

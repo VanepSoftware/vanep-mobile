@@ -1,4 +1,3 @@
-import 'package:vanep_mobile/core/domain/iso_calendar_date.dart';
 import 'package:vanep_mobile/core/formatters/installments_formatter.dart';
 import 'package:vanep_mobile/core/formatters/money_formatter.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
@@ -6,8 +5,7 @@ import 'package:vanep_mobile/core/formatters/weekday_label.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/proposal_decline_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/leg_times.dart';
+import 'package:vanep_mobile/core/domain/schedule/leg_times.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_comparison.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
@@ -138,23 +136,4 @@ String declineReasonLabel(AppLocalizations l10n, ProposalDeclineReason reason) {
       l10n.proposalDeclineReasonNoLongerNeeded,
     ProposalDeclineReason.other => l10n.proposalDeclineReasonOther,
   };
-}
-
-String formatClientStudentDetail(
-  AppLocalizations l10n,
-  ClientRequestItem item,
-  DateTime today,
-) {
-  return formatStudentDetail(
-    l10n,
-    item,
-    ageInYears: findAgeInYears(item.dependentBirthDate, today: today),
-  );
-}
-
-String formatClientStudentDetailWithoutAge(
-  AppLocalizations l10n,
-  ClientRequestItem item,
-) {
-  return formatStudentDetail(l10n, item, ageInYears: null);
 }

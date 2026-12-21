@@ -1,3 +1,4 @@
+import 'package:app_links/app_links.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -13,13 +14,32 @@ import 'package:vanep_mobile/modules/push_notifications/data/datasources/push_ba
 import 'package:vanep_mobile/modules/push_notifications/data/datasources/push_device_remote_datasource.dart';
 import 'package:vanep_mobile/modules/push_notifications/data/repositories/push_device_repository_impl.dart';
 import 'package:vanep_mobile/modules/push_notifications/domain/repositories/push_device_repository.dart';
+import 'package:vanep_mobile/modules/push_notifications/domain/usecases/app_link_router.dart';
+import 'package:vanep_mobile/modules/push_notifications/domain/usecases/deeplink_target_resolver.dart';
 import 'package:vanep_mobile/modules/push_notifications/domain/usecases/push_device_session.dart';
 import 'package:vanep_mobile/modules/push_notifications/domain/usecases/push_message_router.dart';
 import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_device_platform.dart';
 import 'package:vanep_mobile/modules/push_notifications/presentation/cubit/push_navigation_cubit.dart';
 
+/// Needs the [Environment] registered.
 void registerPushNavigationDependencies(GetIt getIt) {
-  getIt.registerSingleton<PushNavigationCubit>(PushNavigationCubit());
+  getIt
+    ..registerSingleton<PushNavigationCubit>(PushNavigationCubit())
+    ..registerSingleton<DeeplinkTargetResolver>(
+      DeeplinkTargetResolver(expectedHost: getIt<Environment>().deeplinkHost),
+    );
+}
+
+void startAppLinks(GetIt getIt) {
+  final appLinks = AppLinks();
+  getIt.registerSingleton<AppLinkRouter>(
+    AppLinkRouter(
+      links: appLinks.uriLinkStream,
+      resolveTarget: getIt<DeeplinkTargetResolver>().targetFromUri,
+      openTarget: getIt<PushNavigationCubit>().openTarget,
+    ),
+  );
+  getIt<AppLinkRouter>().start();
 }
 
 /// Needs Firebase initialized and the authenticated Dio registered.
@@ -54,6 +74,7 @@ Future<void> startPushNotifications(
         openTarget: getIt<PushNavigationCubit>().openTarget,
         readOpenConversationToken: () =>
             getIt<OpenConversationTracker>().openConversationToken,
+        resolveTarget: getIt<DeeplinkTargetResolver>().targetFromData,
       ),
     );
   getIt<CompositeSessionLifecycleObserver>().add(

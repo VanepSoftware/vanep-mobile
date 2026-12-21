@@ -14,13 +14,17 @@ class VanCentralRepositoryImpl implements VanCentralRepository {
   final VanCentralRemoteDataSource remote;
 
   @override
-  Future<Result<VanCentralFailure, DriverOccupancy>> findOccupancy() =>
-      guardVanCentralCall(remote.fetchOccupancy);
+  Future<Result<VanCentralFailure, DriverOccupancy>> findOccupancy({
+    DateTime? day,
+  }) => guardVanCentralCall(() => remote.fetchOccupancy(day: day));
 
   @override
   Future<Result<VanCentralFailure, DriverOccupancy>> findVanOccupancy(
-    String vehicleToken,
-  ) => guardVanCentralCall(() => remote.fetchVanOccupancy(vehicleToken));
+    String vehicleToken, {
+    DateTime? day,
+  }) => guardVanCentralCall(
+    () => remote.fetchVanOccupancy(vehicleToken, day: day),
+  );
 
   @override
   Future<Result<VanCentralFailure, DriverAttendance>> findAttendance() =>

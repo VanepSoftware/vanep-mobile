@@ -6,8 +6,11 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_st
 
 enum SignatureSendFailureScope { viewerEmail, otherParty, technical }
 
-ContractViewer? signatureTurnOf(ContractSignature signature) {
-  return switch (signature.status) {
+ContractViewer? signatureTurnOf(ContractSignature signature) =>
+    signatureTurnOfStatus(signature.status);
+
+ContractViewer? signatureTurnOfStatus(SignatureStatus? status) {
+  return switch (status) {
     SignatureStatus.awaitingClient => ContractViewer.client,
     SignatureStatus.awaitingDriver => ContractViewer.driver,
     _ => null,

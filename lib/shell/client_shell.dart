@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/di/service_locator.dart';
@@ -13,16 +13,12 @@ import 'package:vanep_mobile/modules/client_home/presentation/pages/client_home_
 import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/helpers/client_van_chat_launcher.dart';
-import 'package:vanep_mobile/modules/client_vans/presentation/pages/client_van_detail_page.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/pages/client_vans_page.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation_message.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/conversations_inbox_cubit.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/pages/conversations_inbox_tab.dart';
-import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependents_cubit.dart';
-import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependents_state.dart';
-import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_detail_page.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/pages/dependents_page.dart';
 import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
 import 'package:vanep_mobile/modules/push_notifications/presentation/widgets/push_navigation_listener.dart';
@@ -46,10 +42,12 @@ class ClientShell extends StatefulWidget {
     required this.openDriverProfile,
     required this.openConversationChat,
     required this.openClientProposals,
+    required this.openClientContracts,
     required this.openFamilyInvite,
     required this.openProposalDetail,
     required this.openNegotiationChat,
     required this.openPushChat,
+    required this.openPushProposal,
     required this.openContract,
     super.key,
   });
@@ -65,6 +63,7 @@ class ClientShell extends StatefulWidget {
   openConversationChat;
 
   final Future<void> Function(BuildContext context) openClientProposals;
+  final Future<void> Function(BuildContext context) openClientContracts;
   final Future<void> Function(BuildContext context) openFamilyInvite;
 
   final Future<void> Function(
@@ -81,6 +80,9 @@ class ClientShell extends StatefulWidget {
 
   final Future<void> Function(BuildContext context, ChatPushTarget target)
   openPushChat;
+
+  final Future<void> Function(BuildContext context, String proposalToken)
+  openPushProposal;
 
   final Future<void> Function(BuildContext context, String contractToken)
   openContract;
@@ -121,6 +123,7 @@ class ClientShellState extends State<ClientShell> {
               onAddDependentTapped: () =>
                   selectShellTab(clientShellDependentsTabIndex),
               onProposalsTapped: () => widget.openClientProposals(context),
+              onContractsTapped: () => widget.openClientContracts(context),
               onDriverInviteTapped: () => _openFamilyInvite(context),
               onProposalTapped: (request) =>
                   openProposalAndReloadHome(context, request),
@@ -129,15 +132,9 @@ class ClientShellState extends State<ClientShell> {
             ),
             ClientVansPage(
               onSearchTapped: () => widget.openDriverSearch(context),
-              onVanTapped: (van) => openClientVanDetail(
-                context,
-                van: van,
-                onChatWithDriver: () => _openChatWithDriver(van),
-                onDependentTapped: _openDependentProfileFromVan,
-                onContractTapped: (contractToken) =>
-                    widget.openContract(context, contractToken),
-              ),
               onChatTapped: _openChatWithDriver,
+              onContractTapped: (contractToken) =>
+                  widget.openContract(context, contractToken),
             ),
             ConversationsInboxTab(
               viewerSide: ConversationParticipant.client,
@@ -162,14 +159,27 @@ class ClientShellState extends State<ClientShell> {
     BuildContext context,
     PushNavigationTarget target,
   ) async {
+    // Every target opens from the shell's root, so a link to the screen that
+    // is already open (a chat, the proposals) does not stack it again.
+    Navigator.of(context).popUntil((route) => route.isFirst);
     switch (target) {
       case ChatPushTarget():
         await widget.openPushChat(context, target);
-      case ProposalPushTarget():
+      case ProposalPushTarget(:final proposalToken?):
+        final homeCubit = context.read<ClientHomeCubit>();
+        await widget.openPushProposal(context, proposalToken);
+        if (!homeCubit.isClosed) await homeCubit.loadHome();
+      case ProposalPushTarget() || ServiceRequestPushTarget():
         await widget.openClientProposals(context);
       case ContractPushTarget():
-        Navigator.of(context).popUntil((route) => route.isFirst);
         selectShellTab(clientShellVansTabIndex);
+      case FamilyInvitePushTarget():
+        // TODO(VAN-142): open the invite with the link's code filled in.
+        await _openFamilyInvite(context);
+      case DriverStatusPushTarget() ||
+          DriverDocumentsPushTarget() ||
+          HomePushTarget():
+        selectShellTab(clientShellHomeTabIndex);
     }
   }
 
@@ -228,52 +238,5 @@ class ClientShellState extends State<ClientShell> {
       return;
     }
     await widget.openConversationChat(context, target);
-  }
-
-  Future<void> _openDependentProfileFromVan(ClientVanDependent vanDep) async {
-    final dependentsCubit = context.read<DependentsCubit>();
-    if (dependentsCubit.state.status != DependentsStatus.ready ||
-        _findMatchingDependent(dependentsCubit.state.dependents, vanDep) ==
-            null) {
-      await dependentsCubit.loadDependents();
-    }
-    if (!mounted) return;
-
-    final match = _findMatchingDependent(
-      dependentsCubit.state.dependents,
-      vanDep,
-    );
-
-    if (match == null) {
-      final l10n = AppLocalizations.of(context)!;
-      VanepFeedback.showInfo(
-        context,
-        l10n.clientVanDependentNotInList(vanDep.name),
-      );
-      return;
-    }
-
-    Navigator.of(context).popUntil((route) => route.isFirst);
-    selectShellTab(clientShellDependentsTabIndex);
-    await openDependentDetail(
-      context,
-      match.token,
-      onOpenContract: (contractToken) =>
-          widget.openContract(context, contractToken),
-    );
-  }
-
-  Dependent? _findMatchingDependent(
-    List<Dependent> dependents,
-    ClientVanDependent vanDep,
-  ) {
-    final targetName = vanDep.name.trim().toLowerCase();
-    for (final dep in dependents) {
-      if (dep.token == vanDep.token ||
-          dep.name.trim().toLowerCase() == targetName) {
-        return dep;
-      }
-    }
-    return null;
   }
 }

@@ -15,6 +15,7 @@ Map<String, Object?> proposalSummaryJson({
   bool hasPendingAdjustment = false,
   bool awaitingCredentials = false,
   List<Map<String, Object?>>? pendingCredentials,
+  Map<String, Object?>? contract,
 }) {
   return {
     'token': 'proposal-v2',
@@ -29,11 +30,13 @@ Map<String, Object?> proposalSummaryJson({
     'hasPendingAdjustment': hasPendingAdjustment,
     'awaitingCredentials': awaitingCredentials,
     'pendingCredentials': pendingCredentials,
+    'contract': contract,
   };
 }
 
 Map<String, Object?> clientServiceRequestJson({
   String status = 'ANSWERED',
+  Object? withdrawalReason,
   Map<String, Object?>? currentProposal,
   Object? driverRating = 4.8,
 }) {
@@ -48,6 +51,7 @@ Map<String, Object?> clientServiceRequestJson({
     'desiredStartDate': '2027-02-01',
     'notes': 'Theo sai às 12h.',
     'declineReason': null,
+    'withdrawalReason': ?withdrawalReason,
     'expiresAt': '2026-10-04T12:00:00Z',
     'currentProposal': currentProposal,
     'items': [
@@ -70,16 +74,20 @@ Map<String, Object?> clientServiceRequestJson({
   };
 }
 
-Map<String, Object?> driverServiceRequestJson() {
+Map<String, Object?> driverServiceRequestJson({
+  String status = 'OPEN',
+  Object? withdrawalReason,
+}) {
   return {
     'token': 'request-1',
     'clientDriverToken': 'link-1',
     'conversationToken': 'conversation-1',
     'clientFirstName': 'Maria',
-    'status': 'OPEN',
+    'status': status,
     'desiredStartDate': '2027-02-01',
     'notes': null,
     'declineReason': null,
+    'withdrawalReason': ?withdrawalReason,
     'expiresAt': '2026-10-04T12:00:00Z',
     'currentProposal': null,
     'items': [
@@ -166,6 +174,7 @@ Map<String, Object?> proposalJson({
         'suggestedValue': 'R\$ 290',
         'note': null,
         'createdAt': '2026-10-02T15:00:00Z',
+        'answeredAt': '2026-10-02T18:30:00Z',
       },
     ],
     'createdAt': '2026-10-03T10:00:00Z',

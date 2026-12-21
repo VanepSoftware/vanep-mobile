@@ -3,6 +3,26 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'package:vanep_mobile/core/domain/postal_address_draft.dart';
 
+/// The host the app accepts links from, as `Uri.host` reports it: trimmed,
+/// unquoted and lowercase. A scheme, port, path or space makes every link
+/// fail silently, so it stops the app instead.
+String normalizeDeeplinkHost(String value) {
+  var host = value.trim();
+  if (host.length >= 2 &&
+      (host.startsWith('"') && host.endsWith('"') ||
+          host.startsWith("'") && host.endsWith("'"))) {
+    host = host.substring(1, host.length - 1).trim();
+  }
+  host = host.toLowerCase();
+  if (host.isEmpty || RegExp(r'[/:\s]').hasMatch(host)) {
+    throw ArgumentError(
+      'DEEPLINK_HOST must be only the host (e.g. www.vanep.com.br), '
+      'without scheme, port, slash or spaces. Got "$value".',
+    );
+  }
+  return host;
+}
+
 String normalizeCertFingerprint(String sha1) {
   return sha1.replaceAll(':', '').replaceAll(' ', '').toUpperCase();
 }
@@ -20,6 +40,7 @@ class Environment {
     this.placesIosBundleId = '',
     this.clientHomeScenario = '',
     this.assistantHomeScenario = '',
+    this.deeplinkHost = '',
   });
 
   factory Environment.fromDotEnv(DotEnv env) {
@@ -36,6 +57,7 @@ class Environment {
       placesIosBundleId: env.maybeGet('GOOGLE_PLACES_IOS_BUNDLE_ID') ?? '',
       clientHomeScenario: env.maybeGet('CLIENT_HOME_SCENARIO') ?? '',
       assistantHomeScenario: env.maybeGet('ASSISTANT_HOME_SCENARIO') ?? '',
+      deeplinkHost: normalizeDeeplinkHost(_require(env, 'DEEPLINK_HOST')),
     );
   }
 
@@ -60,6 +82,9 @@ class Environment {
   final String clientHomeScenario;
 
   final String assistantHomeScenario;
+
+  /// Host of the app's https links (`https://<host>/deeplink/...`), without scheme.
+  final String deeplinkHost;
 
   String get tokenEndpoint => '$authBaseUrl/oauth2/token';
 
@@ -109,6 +134,9 @@ class Environment {
   String driverProfileEndpoint(String driverToken) =>
       '$driversEndpoint/${Uri.encodeComponent(driverToken)}/profile';
 
+  String driverPublicRatingsEndpoint(String driverToken) =>
+      '$driversEndpoint/${Uri.encodeComponent(driverToken)}/ratings';
+
   String familyInviteEndpoint(String code) =>
       '$authBaseUrl/api/family-invites/${Uri.encodeComponent(code)}';
 
@@ -128,11 +156,18 @@ class Environment {
 
   String get contractsEndpoint => '$authBaseUrl/api/contracts';
 
+  String get myContractsEndpoint => '$contractsEndpoint/me';
+
+  String get myContractCountsEndpoint => '$myContractsEndpoint/counts';
+
   String contractEndpoint(String contractToken) =>
       '$contractsEndpoint/${Uri.encodeComponent(contractToken)}';
 
   String contractSummaryEndpoint(String contractToken) =>
       '${contractEndpoint(contractToken)}/summary';
+
+  String contractCredentialsEndpoint(String contractToken) =>
+      '${contractEndpoint(contractToken)}/school-transport-credentials';
 
   String contractDocumentEndpoint(String contractToken) =>
       '${contractEndpoint(contractToken)}/document';
@@ -197,6 +232,9 @@ class Environment {
 
   String get driverUnlinkedPassengersEndpoint =>
       '$driversMeEndpoint/unlinked-passengers';
+
+  String unlinkedPassengerEndpoint(String studentToken) =>
+      '$driverUnlinkedPassengersEndpoint/${Uri.encodeComponent(studentToken)}';
 
   String unlinkedPassengerInviteEndpoint(String studentToken) =>
       '$driverUnlinkedPassengersEndpoint/${Uri.encodeComponent(studentToken)}/invite';

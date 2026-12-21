@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/domain/iso_calendar_date.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
+import 'package:vanep_mobile/core/ui/vanep_link_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_person_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_place_autocomplete_field.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
@@ -204,6 +205,11 @@ Future<void> showFindVanFilterSheet(
                         ),
                       ),
                     ),
+                    if (state.appliedFiltersCount > 0)
+                      VanepLinkButton(
+                        label: l10n.findVanFiltersClear,
+                        onPressed: cubit.clearDependentFilter,
+                      ),
                     const CloseButton(),
                   ],
                 ),

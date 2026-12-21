@@ -1,5 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -346,7 +346,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Tarde: 3 vagas'), findsOneWidget);
+    expect(find.text('15 lugares  ·  Tarde: 3 vagas'), findsOneWidget);
   });
 
   testWidgets('with several vans the vacancies follow the chosen van', (
@@ -369,8 +369,8 @@ void main() {
       ),
     );
 
-    expect(find.text('Tarde: 13 vagas'), findsOneWidget);
-    expect(find.text('Tarde: 3 vagas'), findsNothing);
+    expect(find.textContaining('Tarde: 13 vagas'), findsOneWidget);
+    expect(find.textContaining('Tarde: 3 vagas'), findsNothing);
   });
 
   testWidgets('a full shift says lotada in the composer', (tester) async {
@@ -388,7 +388,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Tarde: lotada'), findsOneWidget);
+    expect(find.text('15 lugares  ·  Tarde: lotada'), findsOneWidget);
   });
 
   testWidgets('without the occupancy no vacancies show', (tester) async {

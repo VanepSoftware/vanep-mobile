@@ -1,18 +1,22 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_van_central/presentation/cubit/van_central_state.dart';
 import 'package:vanep_mobile/modules/driver_van_central/presentation/widgets/van_central_menus.dart';
+import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 
 import '../driver_van_central_fixtures.dart';
 
 void main() {
   Future<void> pump(
     WidgetTester tester,
-    TestDriverAttendance attendance,
-  ) async {
+    TestDriverAttendance attendance, {
+    List<DriverVan> vans = const [],
+  }) async {
     tester.view.physicalSize = const Size(1200, 3200);
     tester.view.devicePixelRatio = 1.5;
     addTearDown(tester.view.reset);
@@ -33,6 +37,7 @@ void main() {
               state: VanCentralState(
                 status: VanCentralStatus.loaded,
                 attendance: attendance,
+                vans: vans,
               ),
               actions: VanCentralActions(
                 onRegisterVan: () {},
@@ -51,6 +56,17 @@ void main() {
     );
     await tester.pump();
   }
+
+  testWidgets(
+    'the service section is the general one with any number of vans',
+    (tester) async {
+      await pump(tester, testAttendance, vans: const [firstVan]);
+      expect(find.text('Atendimento geral'), findsOneWidget);
+
+      await pump(tester, testAttendance, vans: const [firstVan, secondVan]);
+      expect(find.text('Atendimento geral'), findsOneWidget);
+    },
+  );
 
   testWidgets('an approved driver sees the new students switch', (
     tester,

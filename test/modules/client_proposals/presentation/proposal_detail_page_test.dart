@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -10,21 +10,21 @@ import 'package:vanep_mobile/core/ui/vanep_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
 import 'package:vanep_mobile/core/ui/vanep_expiry_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
-import 'package:vanep_mobile/core/ui/vanep_week_legs_grid.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_comparison_page.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_detail_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
-import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/accept_rejection.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_data_consent.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
-import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 
+import '../../../core/domain/postal_address_fixture.dart';
 import '../../../core/ui/localized_harness.dart';
 import '../../negotiations/negotiations_fixtures.dart';
 import '../../negotiations/negotiations_mocks.dart';
@@ -123,43 +123,24 @@ void main() {
       expect(find.byIcon(Icons.verified), findsOneWidget);
     });
 
-    testWidgets('shows each student with the school and privacy notice', (
-      tester,
-    ) async {
+    testWidgets('shows each student by the full name only', (tester) async {
       await pumpDetail(tester, proposalState(testVersion2));
 
       expect(find.text('Alunos'), findsOneWidget);
-      expect(find.text('Ana Souza, 8 anos'), findsOneWidget);
-      expect(find.text('Colégio Delta, tarde'), findsNWidgets(2));
-      expect(find.text('Pedro Souza, 11 anos'), findsOneWidget);
-      expect(
-        find.text('O motorista vê apenas o bairro até o aceite.'),
-        findsOneWidget,
-      );
+      expect(find.text('Ana Souza'), findsOneWidget);
+      expect(find.text('Pedro Souza'), findsOneWidget);
+      expect(find.textContaining('anos'), findsNothing);
+      expect(find.text('Dias e trechos'), findsNothing);
     });
 
-    testWidgets('shows the days, the times and the terms', (tester) async {
+    testWidgets('shows the terms and the message', (tester) async {
       await pumpDetail(tester, proposalState(testVersion2));
 
-      expect(find.text('Dias e trechos'), findsOneWidget);
-      expect(find.byType(VanepWeekLegsGrid<RouteLeg>), findsWidgets);
-      final schedule = find.byType(DetailScheduleSection);
-      Finder inSchedule(String text) =>
-          find.descendant(of: schedule, matching: find.text(text));
-      expect(find.byType(ScheduleLegTile), findsNWidgets(2));
-      expect(inSchedule('Ida'), findsOneWidget);
-      expect(inSchedule('Embarque em casa'), findsOneWidget);
-      expect(inSchedule('12:05'), findsOneWidget);
-      expect(inSchedule('Volta'), findsOneWidget);
-      expect(inSchedule('Saída da escola'), findsOneWidget);
-      expect(inSchedule('18:00'), findsOneWidget);
       expect(find.text('15 fev a 17 dez 2027'), findsOneWidget);
       expect(find.text('Dia 10'), findsOneWidget);
       expect(find.text('IPCA na renovação'), findsOneWidget);
       expect(find.text('Aviso de 30 dias + 10%'), findsOneWidget);
       expect(find.text('Taxa de reserva'), findsNothing);
-      expect(find.text('Chegada à escola'), findsNothing);
-      expect(find.text('Espera no ponto'), findsNothing);
       expect(find.text('Consigo buscar 10 minutos antes.'), findsOneWidget);
       expect(
         find.text(
@@ -169,41 +150,43 @@ void main() {
       );
     });
 
-    testWidgets('times that change between the days show per day', (
+    testWidgets('a student opens the detail with the school, days and times', (
       tester,
     ) async {
-      final slots = [
-        ...roundTripSlotsOn([Weekday.monday, Weekday.tuesday]),
-        const TestScheduleSlot(
-          weekday: Weekday.wednesday,
-          leg: RouteLeg.outbound,
-        ),
-        const TestScheduleSlot(
-          weekday: Weekday.wednesday,
-          leg: RouteLeg.homebound,
-          pickupTime: ClockTime(hour: 12, minute: 30),
-        ),
-      ];
       final proposal = TestProposal(
         token: testVersion2.token,
         version: 2,
-        items: [TestProposalItem(dependentToken: testAna.token, slots: slots)],
+        driverWaitToleranceMinutes: 5,
+        items: [
+          TestProposalItem(
+            dependentToken: testAna.token,
+            dependentName: testAna.name,
+            dependentFirstName: 'Ana',
+            schoolName: 'Colégio Delta',
+            pickupAddress: const TestPostalAddress(),
+            slots: roundTripSlotsOn([Weekday.monday, Weekday.tuesday]),
+          ),
+        ],
       );
 
       await pumpDetail(tester, proposalState(proposal, versions: [proposal]));
+      await tester.tap(find.text('Ana Souza'));
+      await tester.pumpAndSettle();
 
-      final homebound = find.byWidgetPredicate(
-        (widget) =>
-            widget is ScheduleLegTile && widget.leg == RouteLeg.homebound,
+      expect(find.text('Ana'), findsOneWidget);
+      expect(find.text('Proposta de Carlos Souza'), findsOneWidget);
+      expect(find.text('Colégio Delta'), findsOneWidget);
+      expect(find.text('QNL 22'), findsOneWidget);
+      expect(
+        find.text('O motorista vê apenas o bairro até o aceite.'),
+        findsOneWidget,
       );
-      Finder inHomebound(String text) =>
-          find.descendant(of: homebound, matching: find.text(text));
-      expect(find.text('12:05'), findsOneWidget);
-      expect(inHomebound('Seg'), findsOneWidget);
-      expect(inHomebound('Ter'), findsOneWidget);
-      expect(inHomebound('Qua'), findsOneWidget);
-      expect(inHomebound('18:00'), findsNWidgets(2));
-      expect(inHomebound('12:30'), findsOneWidget);
+      expect(find.text('Dias e trechos'), findsOneWidget);
+      expect(find.text('Horários'), findsNothing);
+      expect(find.text('12:05'), findsWidgets);
+      expect(find.text('18:00'), findsWidgets);
+      expect(find.text('Espera no ponto'), findsOneWidget);
+      expect(find.text('até 5 min'), findsOneWidget);
     });
 
     testWidgets('a reservation fee shows only its amount', (tester) async {
@@ -737,9 +720,11 @@ void main() {
 
       expect(find.text('Pedido'), findsOneWidget);
       expect(find.text('João Lima'), findsOneWidget);
-      expect(find.text('Lucas Souza, 6 anos'), findsOneWidget);
-      expect(find.text('Dias e trechos'), findsOneWidget);
-      expect(find.text('Início desejado'), findsOneWidget);
+      expect(find.text('Lucas Souza'), findsOneWidget);
+      expect(find.textContaining('anos'), findsNothing);
+      expect(find.byIcon(Icons.chevron_right), findsNothing);
+      expect(find.text('Dias e trechos'), findsNothing);
+      expect(find.text('Início'), findsOneWidget);
       expect(find.text('1 fev 2027'), findsOneWidget);
       expect(find.text('Lucas sai às 11h30.'), findsOneWidget);
       expect(find.text('Prazo de resposta'), findsOneWidget);
@@ -855,5 +840,68 @@ void main() {
 
     expect(find.byType(ProposalDetailPage), findsNothing);
     verifyNever(cubit.load);
+  });
+
+  testWidgets('a request withdrawn for another contract shows closure header and chat', (
+    tester,
+  ) async {
+    final closedProposal = TestProposal(
+      token: 'proposal-closed',
+      serviceRequestToken: 'request-elsewhere',
+      status: ProposalStatus.withdrawn,
+    );
+    await pumpDetail(
+      tester,
+      ProposalDetailState(
+        status: ProposalDetailStatus.ready,
+        proposalToken: closedProposal.token,
+        request: TestClientServiceRequest(
+          token: 'request-elsewhere',
+          status: ServiceRequestStatus.withdrawn,
+          withdrawalReason: ServiceRequestWithdrawalReason.contractedElsewhere,
+          items: [testItemFor(testPedro)],
+        ),
+        proposal: closedProposal,
+        versions: [closedProposal],
+      ),
+    );
+
+    expect(find.text('PEDIDO ENCERRADO'), findsOneWidget);
+    expect(find.text('Contrato firmado com outro motorista'), findsOneWidget);
+    expect(find.text('Encerrada'), findsOneWidget);
+
+    await tester.tap(find.text('Abrir conversa'));
+    expect(calls, ['chat']);
+  });
+
+  testWidgets('a request cancelled by the family shows cancellation header and chat', (
+    tester,
+  ) async {
+    final closedProposal = TestProposal(
+      token: 'proposal-cancelled',
+      serviceRequestToken: 'request-cancelled',
+      status: ProposalStatus.withdrawn,
+    );
+    await pumpDetail(
+      tester,
+      ProposalDetailState(
+        status: ProposalDetailStatus.ready,
+        proposalToken: closedProposal.token,
+        request: TestClientServiceRequest(
+          token: 'request-cancelled',
+          status: ServiceRequestStatus.withdrawn,
+          items: [testItemFor(testPedro)],
+        ),
+        proposal: closedProposal,
+        versions: [closedProposal],
+      ),
+    );
+
+    expect(find.text('PEDIDO CANCELADO'), findsOneWidget);
+    expect(find.text('Pedido cancelado pela família'), findsOneWidget);
+    expect(find.text('Encerrada'), findsOneWidget);
+
+    await tester.tap(find.text('Abrir conversa'));
+    expect(calls, ['chat']);
   });
 }
