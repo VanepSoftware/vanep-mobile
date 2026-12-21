@@ -117,6 +117,25 @@ const testDriverProfileWithoutVan = DriverProfileDto(
   name: 'Ana Pereira',
 );
 
+// Own photo URLs: the CI runs every test in one isolate, sharing the image cache.
+const testDriverProfileWithPhotos = DriverProfileDto(
+  token: 'driver-photos',
+  name: 'Carlos Souza',
+  photoUrl: '/api/drivers/driver-photos/photo',
+  vehicles: [
+    DriverProfileVehicleDto(
+      token: 'van-photos',
+      brand: 'Mercedes-Benz',
+      model: 'Sprinter',
+      manufactureYear: 2021,
+      color: 'Branca',
+      capacity: 15,
+      photoFrontUrl: '/api/vehicles/van-photos/photo-front',
+      photoSideUrl: '/api/vehicles/van-photos/photo-side',
+    ),
+  ],
+);
+
 Map<String, dynamic> ratingsPageJson(
   List<Map<String, Object?>> content, {
   required bool last,
