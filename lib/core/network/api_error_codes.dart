@@ -196,6 +196,7 @@ abstract final class ApiErrorCodes {
   static const serviceRequestNotReady = 'service_request.not_ready';
   static const serviceRequestDriverNotAvailable =
       'service_request.driver.not_available';
+  static const serviceRequestItemSlotTaken = 'service_request.item.slot_taken';
   static const serviceRequestDayLegRequired =
       'service_request.day.leg_required';
   static const serviceRequestDayNoSchool = 'service_request.day.no_school';

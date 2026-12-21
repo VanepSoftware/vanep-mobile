@@ -19,6 +19,8 @@ import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart'
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/accept_rejection.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_data_consent.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
 
@@ -838,5 +840,68 @@ void main() {
 
     expect(find.byType(ProposalDetailPage), findsNothing);
     verifyNever(cubit.load);
+  });
+
+  testWidgets('a request withdrawn for another contract shows closure header and chat', (
+    tester,
+  ) async {
+    final closedProposal = TestProposal(
+      token: 'proposal-closed',
+      serviceRequestToken: 'request-elsewhere',
+      status: ProposalStatus.withdrawn,
+    );
+    await pumpDetail(
+      tester,
+      ProposalDetailState(
+        status: ProposalDetailStatus.ready,
+        proposalToken: closedProposal.token,
+        request: TestClientServiceRequest(
+          token: 'request-elsewhere',
+          status: ServiceRequestStatus.withdrawn,
+          withdrawalReason: ServiceRequestWithdrawalReason.contractedElsewhere,
+          items: [testItemFor(testPedro)],
+        ),
+        proposal: closedProposal,
+        versions: [closedProposal],
+      ),
+    );
+
+    expect(find.text('PEDIDO ENCERRADO'), findsOneWidget);
+    expect(find.text('Contrato firmado com outro motorista'), findsOneWidget);
+    expect(find.text('Encerrada'), findsOneWidget);
+
+    await tester.tap(find.text('Abrir conversa'));
+    expect(calls, ['chat']);
+  });
+
+  testWidgets('a request cancelled by the family shows cancellation header and chat', (
+    tester,
+  ) async {
+    final closedProposal = TestProposal(
+      token: 'proposal-cancelled',
+      serviceRequestToken: 'request-cancelled',
+      status: ProposalStatus.withdrawn,
+    );
+    await pumpDetail(
+      tester,
+      ProposalDetailState(
+        status: ProposalDetailStatus.ready,
+        proposalToken: closedProposal.token,
+        request: TestClientServiceRequest(
+          token: 'request-cancelled',
+          status: ServiceRequestStatus.withdrawn,
+          items: [testItemFor(testPedro)],
+        ),
+        proposal: closedProposal,
+        versions: [closedProposal],
+      ),
+    );
+
+    expect(find.text('PEDIDO CANCELADO'), findsOneWidget);
+    expect(find.text('Pedido cancelado pela família'), findsOneWidget);
+    expect(find.text('Encerrada'), findsOneWidget);
+
+    await tester.tap(find.text('Abrir conversa'));
+    expect(calls, ['chat']);
   });
 }

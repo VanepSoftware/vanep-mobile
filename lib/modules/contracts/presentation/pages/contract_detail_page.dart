@@ -20,6 +20,7 @@ import 'package:vanep_mobile/core/ui/vanep_student_detail.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_phase.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
@@ -36,6 +37,7 @@ import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_can
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_signature_widgets.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_signed_widgets.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_outcome_widgets.dart';
 
 const double contractSectionSpacing = 20;
 
@@ -51,6 +53,8 @@ class ContractDetailActions {
     required this.onOpenReadOnlyContract,
     required this.onOpenPersonalData,
     required this.onTalkToVanep,
+    required this.onOpenTodayRoute,
+    required this.onRequestQuote,
   });
 
   final void Function(ContractSummary summary) onOpenClauses;
@@ -65,17 +69,23 @@ class ContractDetailActions {
   final VoidCallback onOpenReadOnlyContract;
   final VoidCallback onOpenPersonalData;
   final VoidCallback onTalkToVanep;
+  // The route of the day is on the Início tab of each side.
+  final VoidCallback onOpenTodayRoute;
+  final void Function(Contract contract) onRequestQuote;
 }
 
 class ContractDetailPage extends StatelessWidget {
   const ContractDetailPage({
     required this.viewer,
     required this.actions,
+    this.clock = DateTime.now,
     super.key,
   });
 
   final ContractViewer viewer;
   final ContractDetailActions actions;
+  // Where the contract is in its term depends on today.
+  final DateTime Function() clock;
 
   void onStateChanged(BuildContext context, ContractDetailState state) {
     if (state.status != ContractDetailStatus.unavailable) return;
@@ -185,6 +195,18 @@ class ContractDetailPage extends StatelessWidget {
     }
   }
 
+  void onTermAction(Contract contract, ContractTermAction action) {
+    switch (action) {
+      case ContractTermAction.followTodayRoute ||
+          ContractTermAction.seeTodayRoute:
+        actions.onOpenTodayRoute();
+      case ContractTermAction.requestQuote:
+        actions.onRequestQuote(contract);
+      case ContractTermAction.talkToDriver:
+        actions.onTalkToDriver(contract);
+    }
+  }
+
   void onBlockedAction(BuildContext context, ContractBlockedAction action) {
     switch (action) {
       case ContractBlockedAction.openPersonalData:
@@ -233,6 +255,7 @@ class ContractDetailPage extends StatelessWidget {
               ),
             );
           }
+          final now = clock();
           final view = contract == null
               ? null
               : buildContractDetailView(
@@ -240,7 +263,7 @@ class ContractDetailPage extends StatelessWidget {
                   contract: contract,
                   summary: summary,
                   viewer: viewer,
-                  now: DateTime.now(),
+                  now: now,
                   isDocumentSlow: state.isDocumentSlow,
                   signingPhase: state.signingPhase,
                   hasTriedSigning: state.hasTriedSigning,
@@ -301,6 +324,7 @@ class ContractDetailPage extends StatelessWidget {
                   contract: contract,
                   summary: summary,
                   viewer: viewer,
+                  today: now,
                 );
           if (contract != null && signed != null) {
             return Scaffold(
@@ -397,9 +421,23 @@ class ContractDetailPage extends StatelessWidget {
                   ? ContractSignFooter(
                       onReview: () => actions.onReview(contract, summary),
                     )
-                  : documentFooter == null
-                  ? null
-                  : ContractDocumentFooter(footer: documentFooter),
+                  : documentFooter != null
+                  ? ContractDocumentFooter(footer: documentFooter)
+                  : view != null &&
+                        contract != null &&
+                        state.status == ContractDetailStatus.ready &&
+                        view.termActions.isNotEmpty
+                  ? ContractActionFooter(
+                      actions: [
+                        for (final action in view.termActions)
+                          ContractFooterAction(
+                            label: labelOfTermAction(l10n, action),
+                            icon: iconOfTermAction(action),
+                            onPressed: () => onTermAction(contract, action),
+                          ),
+                      ],
+                    )
+                  : null,
             ),
           );
         },
@@ -509,6 +547,10 @@ class ContractDetailBody extends StatelessWidget {
             ],
           ),
         ],
+        if (view.endedNotice case final notice?) ...[
+          const SizedBox(height: contractSectionSpacing),
+          VanepInlineNote(text: notice, icon: Icons.info_outline),
+        ],
         if (view.signatureNote case final note?) ...[
           const SizedBox(height: contractSectionSpacing),
           ContractSignatureNote(note: note),
@@ -555,6 +597,19 @@ class ContractStatusCard extends StatelessWidget {
         palette.warningText,
         palette.warningSurface,
       ),
+      _ when view.phase == ContractPhase.ended => (
+        Icons.event_available_outlined,
+        palette.textSecondary,
+        palette.avatarGraySurface,
+      ),
+      ContractStatusTone.positive
+          when view.phase == ContractPhase.startsToday ||
+              view.phase == ContractPhase.inForce =>
+        (
+          Icons.directions_bus_outlined,
+          palette.success,
+          palette.successSurface,
+        ),
       ContractStatusTone.positive => (
         Icons.check_rounded,
         palette.success,
@@ -739,4 +794,22 @@ class ContractSignFooter extends StatelessWidget {
       ),
     );
   }
+}
+
+String labelOfTermAction(AppLocalizations l10n, ContractTermAction action) {
+  return switch (action) {
+    ContractTermAction.followTodayRoute => l10n.contractFollowTodayRoute,
+    ContractTermAction.seeTodayRoute => l10n.contractSeeTodayRoute,
+    ContractTermAction.requestQuote => l10n.contractRequestNewQuote,
+    ContractTermAction.talkToDriver => l10n.contractTalkToDriver,
+  };
+}
+
+IconData iconOfTermAction(ContractTermAction action) {
+  return switch (action) {
+    ContractTermAction.followTodayRoute ||
+    ContractTermAction.seeTodayRoute => Icons.route_outlined,
+    ContractTermAction.requestQuote => Icons.request_quote_outlined,
+    ContractTermAction.talkToDriver => Icons.chat_bubble_outline,
+  };
 }

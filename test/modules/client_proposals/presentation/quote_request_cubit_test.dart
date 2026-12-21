@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
+import 'package:vanep_mobile/core/network/api_error_codes.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/usecases/load_quote_request.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_cubit.dart';
@@ -189,6 +190,85 @@ void main() {
 
       expect(cubit.state.draft!.desiredStartDate, DateTime(2027, 2, 1));
       expect(cubit.state.draft!.notes, 'Bia sai às 12h.');
+    });
+  });
+
+  group('contracted slots', () {
+    final endsOn = DateTime(2027, 12, 17);
+
+    void answerContracted(Set<RouteLeg> legs) {
+      answerReadiness(
+        ContractReadiness(
+          ready: false,
+          gaps: testDaviMissingSchool.gaps,
+          contractedSlots: testBiaContractedSlots(endsOn: endsOn, legs: legs),
+        ),
+      );
+    }
+
+    test(
+      'the locked legs stay out of the draft and cannot be turned on',
+      () async {
+        answerContracted({RouteLeg.outbound});
+        final cubit = await loadedCubit();
+
+        cubit
+          ..changeStartDate(DateTime(2027, 2, 1))
+          ..toggleStudent(testBia.token)
+          ..toggleLeg(testBia.token, Weekday.monday, RouteLeg.outbound);
+
+        final item = cubit.state.draft!.itemOf(testBia.token)!;
+        expect(item.hasLeg(Weekday.monday, RouteLeg.outbound), isFalse);
+        expect(item.hasLeg(Weekday.monday, RouteLeg.homebound), isTrue);
+        expect(cubit.state.canSend, isTrue);
+      },
+    );
+
+    test(
+      'a start date inside the contract unselects a fully contracted student',
+      () async {
+        answerContracted(RouteLeg.values.toSet());
+        final cubit = await loadedCubit();
+
+        cubit
+          ..changeStartDate(DateTime(2028, 2, 1))
+          ..toggleStudent(testBia.token);
+        expect(cubit.state.draft!.isSelected(testBia.token), isTrue);
+
+        cubit.changeStartDate(DateTime(2027, 2, 1));
+        expect(cubit.state.draft!.items, isEmpty);
+        expect(cubit.state.canSend, isFalse);
+
+        cubit.toggleStudent(testBia.token);
+        expect(cubit.state.draft!.items, isEmpty);
+      },
+    );
+
+    test('a slot taken on send shows why and reloads the locks', () async {
+      final cubit = await loadedCubit();
+      cubit
+        ..changeStartDate(DateTime(2027, 2, 1))
+        ..toggleStudent(testBia.token);
+      const failure = NegotiationRejectedFailure(
+        detail:
+            'Um ou mais horários pedidos já têm contrato com outro motorista.',
+        code: ApiErrorCodes.serviceRequestItemSlotTaken,
+      );
+      when(() => sendServiceRequest(any()))
+          .thenAnswer((_) async => const Err(failure));
+      answerContracted({RouteLeg.outbound});
+
+      await cubit.send();
+
+      expect(cubit.state.failure, failure);
+      expect(cubit.state.isSending, isFalse);
+      expect(
+        cubit.state.draft!
+            .itemOf(testBia.token)!
+            .hasLeg(Weekday.monday, RouteLeg.outbound),
+        isFalse,
+      );
+      verify(() => findReadiness([testBia.token, testDavi.token])).called(2);
     });
   });
 

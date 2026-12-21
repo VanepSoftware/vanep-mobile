@@ -181,3 +181,27 @@ Set<OperationShift> reconcileDisabledShifts(
   if (inUse.isNotEmpty && stillDisabled.length == inUse.length) return {};
   return stillDisabled;
 }
+
+// A student whose contract starts after today is not on the route yet.
+bool startsAfter(DriverStudent student, DateTime today) {
+  final startsOn = student.startsOn;
+  if (startsOn == null) return false;
+  return DateTime(
+    startsOn.year,
+    startsOn.month,
+    startsOn.day,
+  ).isAfter(DateTime(today.year, today.month, today.day));
+}
+
+// The students about to start, then the ones on the route.
+(List<DriverStudent>, List<DriverStudent>) splitByStart(
+  List<DriverStudent> students,
+  DateTime today,
+) {
+  final upcoming = <DriverStudent>[];
+  final onRoute = <DriverStudent>[];
+  for (final student in students) {
+    (startsAfter(student, today) ? upcoming : onRoute).add(student);
+  }
+  return (upcoming, onRoute);
+}

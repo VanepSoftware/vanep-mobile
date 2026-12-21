@@ -56,6 +56,7 @@ class VanepStudentDay extends Equatable {
     this.hasHomebound = false,
     this.outboundTime,
     this.homeboundTime,
+    this.lockedLegs = const {},
   });
 
   final Weekday weekday;
@@ -69,6 +70,11 @@ class VanepStudentDay extends Equatable {
   final ClockTime? outboundTime;
 
   final ClockTime? homeboundTime;
+
+  // Legs that cannot be chosen, such as those already under contract.
+  final Set<RouteLeg> lockedLegs;
+
+  bool isLocked(RouteLeg leg) => lockedLegs.contains(leg);
 
   bool hasLeg(RouteLeg leg) {
     return switch (leg) {
@@ -93,6 +99,7 @@ class VanepStudentDay extends Equatable {
     hasHomebound,
     outboundTime,
     homeboundTime,
+    lockedLegs,
   ];
 }
 
@@ -107,6 +114,7 @@ class VanepStudentDetailContent extends Equatable {
     this.pickupNote,
     this.days = const [],
     this.daysNote,
+    this.lockedNote,
   });
 
   final String name;
@@ -126,6 +134,9 @@ class VanepStudentDetailContent extends Equatable {
   final List<VanepStudentDay> days;
 
   final String? daysNote;
+
+  // Shown under the days, with a lock, when some legs are locked.
+  final String? lockedNote;
 
   VanepStudentDay? dayOn(Weekday weekday) {
     for (final day in days) {
@@ -151,6 +162,7 @@ class VanepStudentDetailContent extends Equatable {
     pickupNote,
     days,
     daysNote,
+    lockedNote,
   ];
 }
 
@@ -248,6 +260,7 @@ class VanepStudentDetailBody extends StatelessWidget {
     final school = content.school;
     final pickup = content.pickup;
     final pickupNote = content.pickupNote;
+    final lockedNote = content.lockedNote;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -291,6 +304,10 @@ class VanepStudentDetailBody extends StatelessWidget {
             onLegToggled: onLegToggled,
           ),
         ),
+        if (lockedNote != null) ...[
+          const SizedBox(height: 10),
+          VanepInlineNote(text: lockedNote, icon: Icons.lock_outline),
+        ],
       ],
     );
   }
@@ -473,7 +490,13 @@ class VanepStudentDayRow extends StatelessWidget {
           else
             for (final leg in RouteLeg.values) ...[
               if (leg != RouteLeg.values.first) const SizedBox(width: 8),
-              if (onLegToggled == null && !day.hasLeg(leg))
+              if (day.isLocked(leg))
+                VanepStudentLockedLeg(
+                  dayName: dayName,
+                  leg: leg,
+                  height: chipHeight,
+                )
+              else if (onLegToggled == null && !day.hasLeg(leg))
                 VanepStudentNoLeg(
                   dayName: dayName,
                   leg: leg,
@@ -529,6 +552,63 @@ class VanepStudentNoLeg extends StatelessWidget {
               color: context.palette.textMuted,
               fontWeight: FontWeight.w700,
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class VanepStudentLockedLeg extends StatelessWidget {
+  const VanepStudentLockedLeg({
+    required this.dayName,
+    required this.leg,
+    this.height = studentLegChipHeight,
+    super.key,
+  });
+
+  final String dayName;
+  final RouteLeg leg;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final label = routeLegLabel(l10n, leg);
+    final style = context.typography.cardSubtitle.copyWith(
+      color: context.palette.textSecondary,
+      fontWeight: FontWeight.w700,
+    );
+    return Semantics(
+      container: true,
+      label: l10n.studentDetailLockedLeg(dayName, label.toLowerCase()),
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: context.palette.surface,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints.tightFor(width: studentLegChipWidth)
+              .copyWith(minHeight: height),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.lock_outline,
+                size: 15,
+                color: context.palette.textSecondary,
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: style,
+                ),
+              ),
+            ],
           ),
         ),
       ),

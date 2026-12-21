@@ -1273,19 +1273,9 @@
   "clientProposalsFilterSheetTitle": "See proposals of",
   "clientProposalsTabOpen": "Open",
   "clientProposalsTabClosed": "Closed",
-  "clientProposalsOpenRequests": "{count} of {limit} open requests",
-  "@clientProposalsOpenRequests": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "limit": {
-        "type": "int"
-      }
-    }
-  },
   "clientProposalsPendingTitle": "Pending",
   "clientProposalsAwaitingTitle": "Awaiting reply",
+  "clientProposalsAwaitingSignatureTitle": "Awaiting signature",
   "clientProposalsForChild": "For {name}",
   "@clientProposalsForChild": {
     "placeholders": {
@@ -1740,9 +1730,12 @@
   "negotiationClientTurnRequestSent": "Request sent",
   "negotiationClientTurnProposalReceived": "Proposal received",
   "negotiationClientTurnAdjustmentRequested": "Adjustment requested",
-  "negotiationClientTurnAccepted": "Accepted",
+  "negotiationClientTurnAwaitingSignature": "Awaiting signature",
+  "negotiationClientTurnAccepted": "Hired",
+  "negotiationClientTurnContractCancelled": "Cancelled",
   "negotiationClientTurnDeclinedByDriver": "Declined by the driver",
-  "negotiationClientTurnClosedByClient": "Closed by you",
+  "negotiationClientTurnClosedByClient": "Cancelled",
+  "negotiationClientTurnContractedElsewhere": "Closed",
   "negotiationClientTurnExpired": "Expired",
   "negotiationLegOutbound": "Outbound",
   "negotiationLegHomebound": "Return",
@@ -2150,6 +2143,10 @@
   "quoteRequestStudentsTitle": "Students",
   "quoteRequestNoStudents": "Add a dependent to request a quote.",
   "quoteRequestIncomplete": "Incomplete profile",
+  "quoteRequestContracted": "Already under contract",
+  "quoteLockedOutbound": "Outbound is already under contract.",
+  "quoteLockedHomebound": "Return is already under contract.",
+  "quoteLockedBothLegs": "Outbound and return are already under contract.",
   "quoteRequestLimitReached": "You reached the limit of {limit} open requests.",
   "@quoteRequestLimitReached": {
     "placeholders": {
@@ -2510,7 +2507,6 @@
       }
     }
   },
-  "vanStudentsProgressHint": "Without the family on the app, parents get no notices.",
   "vanStudentsShareGroupLink": "Send link to the parents' group",
   "vanStudentsMatchTitle": "Is it the same {firstName}?",
   "@vanStudentsMatchTitle": {
@@ -2574,11 +2570,11 @@
     }
   },
   "vanStudentsFamilyJoined": "Family joined · confirm",
-  "vanStudentsListFooter": "Students with family on the app show under \"With family\", with contract and notices.",
   "vanStudentsEmpty": "No students here yet.",
   "vanStudentsEmptyFiltered": "No students match these filters.",
   "vanStudentsAdd": "Add student",
   "vanStudentsLoadError": "Could not load the students.",
+  "vanStudentDetailLoadError": "Could not load the student.",
   "vanStudentsInviteShareText": "Hi! I'm {studentName}'s van driver. Get Vanep to receive the ride notices: {url}",
   "@vanStudentsInviteShareText": {
     "placeholders": {
@@ -4179,7 +4175,7 @@
   },
   "contractStatusAwaitingSignatures": "Awaiting signatures",
   "contractStatusSigned": "Signed",
-  "contractStatusActive": "Active",
+  "contractStatusActive": "In force",
   "contractStatusSuspended": "Suspended",
   "contractStatusEnded": "Ended",
   "contractStatusTerminated": "Terminated",
@@ -4771,22 +4767,22 @@
   "contractBlockedRefreshStatus": "Refresh status",
   "contractListSign": "Sign",
   "contractListWaiting": "Waiting",
-  "contractListActive": "Active",
+  "contractListActive": "In force",
   "contractListSuspended": "Suspended",
   "contractListPendingTitle": "Pending",
-  "contractListActiveTitle": "Active",
+  "contractListActiveTitle": "Ongoing",
   "contractListClosedTitle": "Closed",
-  "contractListActiveTotal": "{count, plural, =1{1 active contract} other{{count} active contracts}}",
+  "contractListActiveTotal": "{count, plural, =1{1 ongoing contract} other{{count} ongoing contracts}}",
   "@contractListActiveTotal": {"placeholders": {"count": {"type": "int"}}},
   "contractListSearchHint": "Search guardian",
   "contractListPendingEmpty": "No pending contracts",
-  "contractListActiveEmpty": "No active contracts",
+  "contractListActiveEmpty": "No ongoing contracts",
   "contractListClosedEmpty": "No closed contracts",
   "contractListSearchEmpty": "No guardian found",
   "contractListLoadError": "Could not load the contracts.",
   "contractListSeeAllPending": "See all {count} pending",
   "@contractListSeeAllPending": {"placeholders": {"count": {"type": "int"}}},
-  "contractListSeeAllActive": "See all {count} active",
+  "contractListSeeAllActive": "See all {count} ongoing",
   "@contractListSeeAllActive": {"placeholders": {"count": {"type": "int"}}},
   "contractListEmpty": "No contracts yet",
   "contractListTitle": "Contracts",
@@ -4965,5 +4961,67 @@
         "type": "String"
       }
     }
-  }
+  },
+  "studentDetailLockedLeg": "{day}, {leg} already under contract",
+  "@studentDetailLockedLeg": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "leg": {
+        "type": "String"
+      }
+    }
+  },
+  "contractDaysUntilStart": "{count, plural, =1{1 day to go} other{{count} days to go}}",
+  "@contractDaysUntilStart": {"placeholders": {"count": {"type": "int"}}},
+  "contractDriverJoinsRouteOnShift": "{count, plural, =1{{students} joins the {shift} route on this day} other{{students} join the {shift} route on this day}}",
+  "@contractDriverJoinsRouteOnShift": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}, "shift": {"type": "String"}}},
+  "contractDriverJoinsRoute": "{count, plural, =1{{students} joins the route on this day} other{{students} join the route on this day}}",
+  "@contractDriverJoinsRoute": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}}},
+  "contractShiftOfMorning": "morning",
+  "contractShiftOfAfternoon": "afternoon",
+  "contractShiftOfNight": "night",
+  "contractStartedToday": "Transport for {students} started today.",
+  "@contractStartedToday": {"placeholders": {"students": {"type": "String"}}},
+  "contractEndedTitle": "Contract ended",
+  "contractEndedOn": "Ended on {date}.",
+  "@contractEndedOn": {"placeholders": {"date": {"type": "String"}}},
+  "contractEndedClientNotice": "{count, plural, =1{{students} left {driver}'s route. The times are free for a new contract.} other{{students} left {driver}'s route. The times are free for a new contract.}}",
+  "@contractEndedClientNotice": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}, "driver": {"type": "String"}}},
+  "contractEndedDriverNotice": "{count, plural, =1{{students} left the route and the van's student list.} other{{students} left the route and the van's student list.}}",
+  "@contractEndedDriverNotice": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}}},
+  "contractFollowTodayRoute": "Follow today's route",
+  "contractSeeTodayRoute": "See today's route",
+  "contractRequestNewQuote": "Ask for a new quote",
+  "contractListStartsOn": "Starts {date}",
+  "@contractListStartsOn": {"placeholders": {"date": {"type": "String"}}},
+  "contractListUpcomingTitle": "Starting soon",
+  "contractListInForceTitle": "In force",
+  "vanStudentsUpcomingTitle": "Starting soon",
+  "vanStudentsOnRouteTitle": "On the route",
+  "vanStudentsStartsOn": "Starts {date}",
+  "@vanStudentsStartsOn": {"placeholders": {"date": {"type": "String"}}},
+  "requestClosedTitle": "Request closed",
+  "requestCancelledTitle": "Request cancelled",
+  "requestClosedClientReason": "Contract signed with another driver",
+  "requestClosedDriverReason": "The family hired another driver",
+  "requestCancelledReason": "Request cancelled by the family",
+  "requestOpenChat": "Open chat",
+  "driverProposalsClosedTitle": "Closed",
+  "driverClosedContractedElsewhere": "Hired another driver",
+  "driverClosedOutcome": "Closed",
+  "driverCancelledOutcome": "Cancelled",
+  "driverSeeNegotiations": "See negotiations",
+  "proposalClosedStatus": "Closed",
+  "contractCancelledReasonContractedElsewhereClient": "Contract signed with another driver",
+  "contractCancelledDetailContractedElsewhereClient": "{count, plural, =1{{students} already has a signed contract for the same days and legs.} other{{students} already have a signed contract for the same days and legs.}}",
+  "@contractCancelledDetailContractedElsewhereClient": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}}},
+  "contractCancelledReasonContractedElsewhereDriver": "The family hired another driver",
+  "contractCancelledDetailContractedElsewhereDriver": "{client} signed with another driver.",
+  "@contractCancelledDetailContractedElsewhereDriver": {"placeholders": {"client": {"type": "String"}}},
+  "contractCancelledStepContractedElsewhereClient": "Cancelled: contract signed with another driver",
+  "contractCancelledStepContractedElsewhereDriver": "Cancelled: the family hired another driver",
+  "contractCancelledNextDriverContractedElsewhere": "The seat in the van is still free.",
+  "contractCancelledSeeContracts": "See contracts"
 }

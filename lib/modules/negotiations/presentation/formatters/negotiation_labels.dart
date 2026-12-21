@@ -64,10 +64,36 @@ String clientTurnLabel(AppLocalizations l10n, ClientTurn turn) {
     ClientTurn.proposalReceived => l10n.negotiationClientTurnProposalReceived,
     ClientTurn.adjustmentRequested =>
       l10n.negotiationClientTurnAdjustmentRequested,
+    ClientTurn.awaitingSignature => l10n.negotiationClientTurnAwaitingSignature,
     ClientTurn.accepted => l10n.negotiationClientTurnAccepted,
+    ClientTurn.contractCancelled => l10n.negotiationClientTurnContractCancelled,
     ClientTurn.declinedByDriver => l10n.negotiationClientTurnDeclinedByDriver,
     ClientTurn.closedByClient => l10n.negotiationClientTurnClosedByClient,
+    ClientTurn.contractedElsewhere =>
+      l10n.negotiationClientTurnContractedElsewhere,
     ClientTurn.expired => l10n.negotiationClientTurnExpired,
+  };
+}
+
+String requestClosureTitle(AppLocalizations l10n, RequestClosure closure) {
+  return switch (closure) {
+    RequestClosure.contractedElsewhere => l10n.requestClosedTitle,
+    RequestClosure.cancelledByFamily => l10n.requestCancelledTitle,
+  };
+}
+
+// The reason in the detail header, by who reads it.
+String requestClosureReason(
+  AppLocalizations l10n,
+  RequestClosure closure, {
+  required bool isDriver,
+}) {
+  return switch (closure) {
+    RequestClosure.contractedElsewhere =>
+      isDriver
+          ? l10n.requestClosedDriverReason
+          : l10n.requestClosedClientReason,
+    RequestClosure.cancelledByFamily => l10n.requestCancelledReason,
   };
 }
 

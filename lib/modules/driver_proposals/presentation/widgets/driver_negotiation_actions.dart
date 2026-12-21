@@ -16,6 +16,7 @@ class DriverNegotiationActions {
     required this.onComposeProposal,
     required this.onOpenContract,
     required this.onKeepCurrent,
+    required this.onOpenNegotiations,
   });
 
   final DriverRequestCallback onChat;
@@ -32,6 +33,8 @@ class DriverNegotiationActions {
     Proposal proposal,
   )
   onKeepCurrent;
+  // Back to the negotiations tab, from wherever the request was opened.
+  final VoidCallback onOpenNegotiations;
 
   VoidCallback? chatWith(DriverServiceRequest request) {
     if (request.conversationToken == null) return null;

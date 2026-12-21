@@ -20,6 +20,8 @@ import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposa
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/accept_consent_sheet.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/accept_rejection_sheet.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_detail_sections.dart';
+import 'package:vanep_mobile/modules/negotiations/presentation/widgets/request_closure_card.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_turn.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
@@ -281,6 +283,7 @@ class ProposalDetailBody extends StatelessWidget {
     final proposal = state.proposal;
     final previous = state.previousVersion;
     final notes = request.notes;
+    final closure = requestClosureOf(request);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -294,7 +297,10 @@ class ProposalDetailBody extends StatelessWidget {
               message: l10n.proposalAwaitingReleaseMessage,
             ),
           ),
-        if (proposal != null)
+        if (closure != null) ...[
+          RequestClosureCard(closure: closure, isDriver: false),
+          const SizedBox(height: detailSectionSpacing),
+        ] else if (proposal != null)
           ProposalVersionBanner(state: state, proposal: proposal),
         DetailDriverCard(request: request, proposal: proposal),
         const SizedBox(height: detailSectionSpacing),
@@ -302,6 +308,7 @@ class ProposalDetailBody extends StatelessWidget {
           ProposalValueCard(
             proposal: proposal,
             today: today,
+            statusLabel: closure != null ? l10n.proposalClosedStatus : null,
             previousVersion: previous,
             onCompare: previous == null
                 ? null
@@ -491,6 +498,13 @@ class DetailFooter extends StatelessWidget {
             ),
           ),
         ],
+      );
+    } else if (requestClosureOf(request) != null &&
+        request.conversationToken != null) {
+      content = VanepSecondaryButton(
+        label: l10n.requestOpenChat,
+        icon: Icons.chat_bubble_outline,
+        onPressed: () => actions.onChat(request),
       );
     } else if (state.isRequestMode &&
         request.status == ServiceRequestStatus.open) {

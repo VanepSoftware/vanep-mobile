@@ -51,6 +51,8 @@ abstract class DriverStudentDto
     @JsonKey(fromJson: readFamilyStatus) required FamilyStatus familyStatus,
     @JsonKey(fromJson: readOptionalInstant) DateTime? invitedAt,
     FamilyMatchDto? familyMatch,
+    @JsonKey(fromJson: readOptionalCalendarDate) DateTime? startsOn,
+    String? contractToken,
   }) = _DriverStudentDto;
 
   factory DriverStudentDto.fromJson(Map<String, Object?> json) =>

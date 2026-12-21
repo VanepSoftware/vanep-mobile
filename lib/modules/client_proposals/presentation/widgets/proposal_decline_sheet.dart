@@ -178,7 +178,8 @@ class ProposalDeclineSheetState extends State<ProposalDeclineSheet> {
                       child: SizedBox(
                         height: 52,
                         child: FilledButton(
-                          onPressed: reasonLabel != null &&
+                          onPressed:
+                              reasonLabel != null &&
                                   state.canSend &&
                                   !state.isSending
                               ? () => sendAfterConfirming(context, reasonLabel)

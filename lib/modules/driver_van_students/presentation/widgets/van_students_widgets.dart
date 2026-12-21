@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
+import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/schedule_labels.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_filter_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_initial_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
+import 'package:vanep_mobile/core/ui/vanep_section.dart';
 import 'package:vanep_mobile/core/ui/vanep_segmented_control.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
@@ -63,11 +65,6 @@ class VanStudentsProgressCard extends StatelessWidget {
               color: context.palette.action,
               backgroundColor: context.palette.divider,
             ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            l10n.vanStudentsProgressHint,
-            style: context.typography.cardSubtitle,
           ),
           const SizedBox(height: 12),
           VanepSecondaryButton(
@@ -229,10 +226,60 @@ class VanStudentActions {
   const VanStudentActions({
     required this.onInvite,
     required this.onConfirmFamily,
+    required this.onOpenStudent,
   });
 
   final ValueChanged<DriverStudent> onInvite;
   final ValueChanged<DriverStudent> onConfirmFamily;
+  final ValueChanged<DriverStudent> onOpenStudent;
+}
+
+// Students about to start come first, in a section of their own; without them
+// the list stays as one card, as before.
+class VanStudentsSections extends StatelessWidget {
+  const VanStudentsSections({
+    required this.students,
+    required this.now,
+    required this.isBusy,
+    required this.actions,
+    super.key,
+  });
+
+  final List<DriverStudent> students;
+  final DateTime now;
+  final bool Function(String studentToken) isBusy;
+  final VanStudentActions actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final (upcoming, onRoute) = splitByStart(students, now);
+    VanStudentsListCard card(List<DriverStudent> rows) => VanStudentsListCard(
+      students: rows,
+      now: now,
+      isBusy: isBusy,
+      actions: actions,
+    );
+    if (upcoming.isEmpty) return card(onRoute);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        VanepSection(
+          title: l10n.vanStudentsUpcomingTitle,
+          note: '${upcoming.length}',
+          child: card(upcoming),
+        ),
+        if (onRoute.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          VanepSection(
+            title: l10n.vanStudentsOnRouteTitle,
+            note: '${onRoute.length}',
+            child: card(onRoute),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 class VanStudentsListCard extends StatelessWidget {
@@ -296,9 +343,11 @@ class VanStudentRow extends StatelessWidget {
         : context.typography.cardSubtitle;
 
     return InkWell(
-      onTap: isJoined && !isBusy
-          ? () => actions.onConfirmFamily(student)
-          : null,
+      onTap: switch (isJoined) {
+        true when isBusy => null,
+        true => () => actions.onConfirmFamily(student),
+        false => () => actions.onOpenStudent(student),
+      },
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 64),
         child: Padding(
@@ -317,6 +366,17 @@ class VanStudentRow extends StatelessWidget {
                       studentRowSubtitle(l10n, student, now),
                       style: subtitleStyle,
                     ),
+                    if (startsAfter(student, now))
+                      if (student.startsOn case final startsOn?)
+                        Text(
+                          l10n.vanStudentsStartsOn(
+                            formatDayAndMonth(l10n, startsOn),
+                          ),
+                          style: context.typography.cardSubtitle.copyWith(
+                            color: context.palette.success,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                   ],
                 ),
               ),
@@ -342,7 +402,9 @@ class VanStudentRow extends StatelessWidget {
                 FamilyStatus.familyJoined => [
                   Icon(Icons.chevron_right, color: context.palette.textMuted),
                 ],
-                FamilyStatus.withFamily => const <Widget>[],
+                FamilyStatus.withFamily => [
+                  Icon(Icons.chevron_right, color: context.palette.textMuted),
+                ],
               },
             ],
           ),

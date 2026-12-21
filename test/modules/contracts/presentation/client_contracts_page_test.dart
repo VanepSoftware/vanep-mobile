@@ -92,21 +92,21 @@ void main() {
 
     expect(find.text('Contratos'), findsOneWidget);
     expect(find.text('Pendentes'), findsOneWidget);
-    expect(find.text('Ativos'), findsOneWidget);
+    expect(find.text('Em andamento'), findsOneWidget);
     expect(find.text('João Pedro'), findsOneWidget);
     expect(find.text('Assinar'), findsOneWidget);
     expect(find.text('Carlos Souza'), findsOneWidget);
-    expect(find.text('Ativo'), findsOneWidget);
+    expect(find.text('Em vigor'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Pendentes')).dy,
       lessThan(tester.getTopLeft(find.text('Pedro')).dy),
     );
     expect(
       tester.getTopLeft(find.text('Pedro')).dy,
-      lessThan(tester.getTopLeft(find.text('Ativos')).dy),
+      lessThan(tester.getTopLeft(find.text('Em andamento')).dy),
     );
     expect(
-      tester.getTopLeft(find.text('Ativos')).dy,
+      tester.getTopLeft(find.text('Em andamento')).dy,
       lessThan(tester.getTopLeft(find.text('Ana')).dy),
     );
     expect(find.text('Encerrados'), findsNothing);
@@ -119,7 +119,7 @@ void main() {
     answer(ContractListGroup.active, List.filled(5, ana));
 
     await pumpPage(tester);
-    await tester.tap(find.text('Ver todos os 6 ativos'));
+    await tester.tap(find.text('Ver todos os 6 em andamento'));
     await tester.pumpAndSettle();
 
     expect(opened, ['active']);
@@ -133,7 +133,7 @@ void main() {
     await pumpPage(tester);
 
     expect(find.text('Pendentes'), findsNothing);
-    expect(find.text('Ativos'), findsNothing);
+    expect(find.text('Em andamento'), findsNothing);
     await tester.tap(find.text('Encerrados'));
     await tester.pumpAndSettle();
 

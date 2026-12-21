@@ -11,6 +11,7 @@ import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/clien
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/client_proposals_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/client_proposals_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/awaiting_request_card.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/awaiting_signature_card.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/child_filter_button.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/child_filter_sheet.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/client_proposals_skeleton.dart';
@@ -51,12 +52,14 @@ class ClientProposalsActions {
     required this.onSeeProposal,
     required this.onSeeRequest,
     required this.onChat,
+    required this.onOpenContract,
   });
 
   final VoidCallback onSearchVansTapped;
   final ProposalRequestCallback onSeeProposal;
   final ProposalRequestCallback onSeeRequest;
   final ProposalRequestCallback onChat;
+  final Future<void> Function(String contractToken) onOpenContract;
 
   VoidCallback? chatWith(ClientServiceRequest request) {
     if (request.conversationToken == null) return null;
@@ -71,6 +74,16 @@ Future<void> openAndReloadProposals(
 ) async {
   final cubit = context.read<ClientProposalsCubit>();
   await open(request);
+  await cubit.loadProposals();
+}
+
+Future<void> openContractAndReloadProposals(
+  BuildContext context,
+  Future<void> Function(String contractToken) open,
+  String contractToken,
+) async {
+  final cubit = context.read<ClientProposalsCubit>();
+  await open(contractToken);
   await cubit.loadProposals();
 }
 
@@ -182,7 +195,7 @@ class ClientProposalsContent extends StatelessWidget {
             VanepSegment(
               value: ProposalsTab.open,
               label: l10n.clientProposalsTabOpen,
-              count: feed.openCount,
+              count: feed.openTabCount,
             ),
             VanepSegment(
               value: ProposalsTab.closed,
@@ -204,37 +217,9 @@ class ClientProposalsContent extends StatelessWidget {
         else
           ClosedProposalsTab(
             feed: feed,
+            actions: actions,
             isLoadingMore: state.isLoadingMoreClosed,
           ),
-      ],
-    );
-  }
-}
-
-class OpenRequestsLine extends StatelessWidget {
-  const OpenRequestsLine({required this.proposals, super.key});
-
-  final ClientProposals proposals;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final color = proposals.hasReachedOpenRequestsLimit
-        ? context.palette.warning
-        : context.palette.textSecondary;
-    return Row(
-      children: [
-        Icon(Icons.info_outline, size: 18, color: color),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            l10n.clientProposalsOpenRequests(
-              proposals.openRequestsCount,
-              openRequestsLimit,
-            ),
-            style: context.typography.cardSubtitle.copyWith(color: color),
-          ),
-        ),
       ],
     );
   }
@@ -262,15 +247,36 @@ class OpenProposalsTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OpenRequestsLine(proposals: proposals),
-        const SizedBox(height: proposalsSectionSpacing),
-        if (feed.openCount == 0)
+        if (feed.openTabCount == 0)
           ProposalsEmptyState(
             icon: Icons.request_quote_outlined,
             title: l10n.clientProposalsEmptyOpenTitle,
             message: l10n.clientProposalsEmptyOpenMessage,
             actionLabel: l10n.clientHomeFindVanButton,
             onAction: actions.onSearchVansTapped,
+          ),
+        if (feed.awaitingSignature.isNotEmpty) ...[
+          ProposalsSectionTitle(
+            title: l10n.clientProposalsAwaitingSignatureTitle,
+          ),
+          for (final request in feed.awaitingSignature)
+            if (request.currentProposal?.contract?.token
+                case final contractToken?) ...[
+              AwaitingSignatureCard(
+                request: request,
+                onOpenContract: () => openContractAndReloadProposals(
+                  context,
+                  actions.onOpenContract,
+                  contractToken,
+                ),
+              ),
+              const SizedBox(height: proposalsCardSpacing),
+            ],
+        ],
+        if (feed.awaitingSignature.isNotEmpty &&
+            (feed.pending.isNotEmpty || feed.awaiting.isNotEmpty))
+          const SizedBox(
+            height: proposalsSectionSpacing - proposalsCardSpacing,
           ),
         if (feed.pending.isNotEmpty) ...[
           ProposalsSectionTitle(title: l10n.clientProposalsPendingTitle),
@@ -322,11 +328,13 @@ class OpenProposalsTab extends StatelessWidget {
 class ClosedProposalsTab extends StatelessWidget {
   const ClosedProposalsTab({
     required this.feed,
+    required this.actions,
     this.isLoadingMore = false,
     super.key,
   });
 
   final ProposalsFeed feed;
+  final ClientProposalsActions actions;
   final bool isLoadingMore;
 
   @override
@@ -343,7 +351,11 @@ class ClosedProposalsTab extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final request in feed.closed) ...[
-          ClosedProposalCard(request: request),
+          ClosedProposalCard(
+            request: request,
+            onTap: () =>
+                openAndReloadProposals(context, actions.onSeeRequest, request),
+          ),
           const SizedBox(height: proposalsCardSpacing),
         ],
         if (isLoadingMore)
