@@ -2471,7 +2471,7 @@
       }
     }
   },
-  "vanStudentsGroupShareText": "Hi, families! Get Vanep to receive the van notices: {url}",
+  "vanStudentsGroupShareText": "Hello! Follow the school transport on Vanep. To connect to my van, go to: {url}",
   "@vanStudentsGroupShareText": {
     "placeholders": {
       "url": {
