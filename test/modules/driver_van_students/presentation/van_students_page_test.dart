@@ -390,8 +390,8 @@ void main() {
 
     verify(
       () => sharer.shareText(
-        'Oi! Sou o motorista da van de Laura Mendes. Baixe o Vanep para '
-        'receber os avisos do transporte: https://vanep.com.br/convite/X',
+        'Olá! Sou o motorista da van de Laura Mendes. Acompanhe o '
+        'transporte escolar pelo Vanep: https://vanep.com.br/convite/X',
       ),
     ).called(1);
     verify(() => cubit.clearShareRequest()).called(1);

@@ -2460,7 +2460,7 @@
   "vanStudentsAdd": "Add student",
   "vanStudentsLoadError": "Could not load the students.",
   "vanStudentDetailLoadError": "Could not load the student.",
-  "vanStudentsInviteShareText": "Hi! I'm {studentName}'s van driver. Get Vanep to receive the ride notices: {url}",
+  "vanStudentsInviteShareText": "Hello! I'm {studentName}'s van driver. Follow the school transport on Vanep: {url}",
   "@vanStudentsInviteShareText": {
     "placeholders": {
       "studentName": {

@@ -1110,7 +1110,7 @@
   "vanStudentsAdd": "Adicionar aluno",
   "vanStudentsLoadError": "Não foi possível carregar os alunos.",
   "vanStudentDetailLoadError": "Não foi possível carregar o aluno.",
-  "vanStudentsInviteShareText": "Oi! Sou o motorista da van de {studentName}. Baixe o Vanep para receber os avisos do transporte: {url}",
+  "vanStudentsInviteShareText": "Olá! Sou o motorista da van de {studentName}. Acompanhe o transporte escolar pelo Vanep: {url}",
   "vanStudentsGroupShareText": "Olá! Acompanhe o transporte escolar pelo Vanep. Para se conectar à minha van, acesse: {url}",
   "vanStudentsMerged": "{studentName} agora está com a família no app.",
   "vanStudentsDismissed": "Sugestão descartada.",
