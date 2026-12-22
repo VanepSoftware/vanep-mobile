@@ -1,23 +1,20 @@
 import 'package:equatable/equatable.dart';
+import 'package:vanep_mobile/core/domain/schedule/legs_summary.dart';
 import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
+import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
 import 'package:vanep_mobile/core/formatters/search_text.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/family_status.dart';
-import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/student_family_filter.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/van_student_filter.dart';
 
-class FamilyProgress extends Equatable {
-  const FamilyProgress({required this.withFamily, required this.total});
+class VanStudentShiftGroup extends Equatable {
+  const VanStudentShiftGroup({required this.shift, required this.students});
 
-  final int withFamily;
-
-  final int total;
-
-  int get percent => total == 0 ? 0 : (withFamily * 100 / total).round();
-
-  double get ratio => total == 0 ? 0 : withFamily / total;
+  final OperationShift? shift;
+  final List<DriverStudent> students;
 
   @override
-  List<Object?> get props => [withFamily, total];
+  List<Object?> get props => [shift, students];
 }
 
 Set<OperationShift> shiftsOfStudent(DriverStudent student) {
@@ -32,9 +29,37 @@ List<OperationShift> shiftsInUse(List<DriverStudent> students) {
   ];
 }
 
-bool isInEnabledShifts(DriverStudent student, Set<OperationShift> enabled) {
-  final shifts = shiftsOfStudent(student);
-  return shifts.isEmpty || shifts.any(enabled.contains);
+List<String> schoolsInUse(List<DriverStudent> students) {
+  return {for (final student in students) student.schoolName}.toList()..sort(
+    (left, right) => foldForSearch(left).compareTo(foldForSearch(right)),
+  );
+}
+
+LegsSummary? legsInShift(DriverStudent student, OperationShift? shift) {
+  return summarizeSlots(student.slots.where((slot) => slot.shift == shift));
+}
+
+// The shift of the other way on each day ridden in [shift], as in full-time
+// school: out in the morning, back in the afternoon. Null is a day without it.
+Set<OperationShift?> otherLegShifts(
+  DriverStudent student,
+  OperationShift? shift,
+) {
+  return {
+    for (final slot in student.slots)
+      if (slot.shift == shift) otherLegShiftOf(student, slot),
+  };
+}
+
+OperationShift? otherLegShiftOf(DriverStudent student, ScheduleSlot slot) {
+  for (final other in student.slots) {
+    final completesDay =
+        other.weekday == slot.weekday &&
+        other.leg != slot.leg &&
+        other.shift != slot.shift;
+    if (completesDay) return other.shift;
+  }
+  return null;
 }
 
 bool matchesStudentSearch(DriverStudent student, String query) {
@@ -42,144 +67,74 @@ bool matchesStudentSearch(DriverStudent student, String query) {
   return folded.isEmpty || foldForSearch(student.name).contains(folded);
 }
 
-List<DriverStudent> filterVanStudents(
-  List<DriverStudent> students, {
-  required StudentFamilyFilter familyFilter,
-  required Set<OperationShift> enabledShifts,
-  required String query,
-}) {
+List<DriverStudent> searchVanStudents(
+  List<DriverStudent> students,
+  String query,
+) {
   return [
     for (final student in students)
-      if (familyFilter.includes(student.familyStatus) &&
-          isInEnabledShifts(student, enabledShifts) &&
-          matchesStudentSearch(student, query))
-        student,
+      if (matchesStudentSearch(student, query)) student,
   ];
 }
 
-class VanStudentSummary extends Equatable {
-  const VanStudentSummary({
-    required this.shifts,
-    required this.enabledShifts,
-    required this.visibleStudents,
-    required this.counts,
-    required this.progress,
-    required this.pendingMatch,
-  });
+bool matchesStudentFilter(DriverStudent student, VanStudentFilter filter) {
+  final inShift =
+      filter.shifts.isEmpty ||
+      shiftsOfStudent(student).any(filter.shifts.contains);
+  final inSchool =
+      filter.schools.isEmpty || filter.schools.contains(student.schoolName);
+  return inShift && inSchool;
+}
 
-  final List<OperationShift> shifts;
-  final Set<OperationShift> enabledShifts;
-  final List<DriverStudent> visibleStudents;
-  final Map<StudentFamilyFilter, int> counts;
-  final FamilyProgress progress;
-  final DriverStudent? pendingMatch;
-
-  @override
-  List<Object?> get props => [
-    shifts,
-    enabledShifts,
-    visibleStudents,
-    counts,
-    progress,
-    pendingMatch,
+List<VanStudentShiftGroup> groupByShift(
+  List<DriverStudent> students,
+  VanStudentFilter filter,
+) {
+  final shifts = [
+    for (final shift in shiftsInUse(students))
+      if (filter.shifts.isEmpty || filter.shifts.contains(shift)) shift,
+  ];
+  final withoutShift = [
+    for (final student in students)
+      if (student.slots.isEmpty) student,
+  ];
+  return [
+    for (final shift in shifts)
+      VanStudentShiftGroup(
+        shift: shift,
+        students: [
+          for (final student in students)
+            if (shiftsOfStudent(student).contains(shift)) student,
+        ],
+      ),
+    if (withoutShift.isNotEmpty)
+      VanStudentShiftGroup(shift: null, students: withoutShift),
   ];
 }
 
-VanStudentSummary summarizeVanStudents(
-  List<DriverStudent> students, {
-  required StudentFamilyFilter familyFilter,
-  required Set<OperationShift> disabledShifts,
-  required String query,
-}) {
-  final shifts = shiftsInUse(students);
-  final enabledShifts = enabledShiftsOf(shifts, disabledShifts);
-  final counts = {for (final filter in StudentFamilyFilter.values) filter: 0};
-  final visibleStudents = <DriverStudent>[];
-  for (final student in students) {
-    if (!isInEnabledShifts(student, enabledShifts)) continue;
-    if (!matchesStudentSearch(student, query)) continue;
-    for (final filter in StudentFamilyFilter.values) {
-      if (filter.includes(student.familyStatus)) {
-        counts[filter] = counts[filter]! + 1;
-      }
-    }
-    if (familyFilter.includes(student.familyStatus)) {
-      visibleStudents.add(student);
-    }
-  }
-  return VanStudentSummary(
-    shifts: shifts,
-    enabledShifts: enabledShifts,
-    visibleStudents: visibleStudents,
-    counts: counts,
-    progress: familyProgressOf(students),
-    pendingMatch: firstPendingMatch(students),
-  );
+bool hasPendingMatch(DriverStudent student) {
+  return student.familyStatus == FamilyStatus.familyJoined &&
+      student.familyMatch != null;
 }
 
-Map<StudentFamilyFilter, int> countByFamilyFilter(
-  List<DriverStudent> students, {
-  required Set<OperationShift> enabledShifts,
-  required String query,
-}) {
-  return summarizeVanStudents(
-    students,
-    familyFilter: StudentFamilyFilter.all,
-    disabledShifts: {
-      for (final shift in shiftsInUse(students))
-        if (!enabledShifts.contains(shift)) shift,
-    },
-    query: query,
-  ).counts;
+List<DriverStudent> pendingStudents(List<DriverStudent> students) {
+  return [
+    for (final student in students)
+      if (!student.familyStatus.hasFamily) student,
+  ];
 }
 
-FamilyProgress familyProgressOf(List<DriverStudent> students) {
-  return FamilyProgress(
-    withFamily: [
-      for (final student in students)
-        if (student.familyStatus == FamilyStatus.withFamily) student,
-    ].length,
-    total: students.length,
-  );
-}
-
-DriverStudent? firstPendingMatch(List<DriverStudent> students) {
-  for (final student in students) {
-    if (student.familyStatus == FamilyStatus.familyJoined &&
-        student.familyMatch != null) {
-      return student;
-    }
-  }
-  return null;
-}
-
-Set<OperationShift> enabledShiftsOf(
-  List<OperationShift> inUse,
-  Set<OperationShift> disabled,
+// The pending students to confirm, then the ones whose family is not in the
+// app.
+(List<DriverStudent>, List<DriverStudent>) splitByMatch(
+  List<DriverStudent> pending,
 ) {
-  return {
-    for (final shift in inUse)
-      if (!disabled.contains(shift)) shift,
-  };
-}
-
-Set<OperationShift> toggleDisabledShift({
-  required List<OperationShift> inUse,
-  required Set<OperationShift> disabled,
-  required OperationShift shift,
-}) {
-  if (disabled.contains(shift)) return {...disabled}..remove(shift);
-  if (enabledShiftsOf(inUse, disabled).length <= 1) return disabled;
-  return {...disabled, shift};
-}
-
-Set<OperationShift> reconcileDisabledShifts(
-  List<OperationShift> inUse,
-  Set<OperationShift> disabled,
-) {
-  final stillDisabled = disabled.intersection(inUse.toSet());
-  if (inUse.isNotEmpty && stillDisabled.length == inUse.length) return {};
-  return stillDisabled;
+  final toConfirm = <DriverStudent>[];
+  final outside = <DriverStudent>[];
+  for (final student in pending) {
+    (hasPendingMatch(student) ? toConfirm : outside).add(student);
+  }
+  return (toConfirm, outside);
 }
 
 // A student whose contract starts after today is not on the route yet.

@@ -8,6 +8,8 @@ class VanepSection extends StatelessWidget {
     this.note,
     this.actionLabel,
     this.onAction,
+    this.trailing,
+    this.muted = false,
     super.key,
   });
 
@@ -16,6 +18,8 @@ class VanepSection extends StatelessWidget {
   final String? note;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final Widget? trailing;
+  final bool muted;
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +35,8 @@ class VanepSection extends StatelessWidget {
             note: note,
             actionLabel: actionLabel,
             onAction: onAction,
+            trailing: trailing,
+            muted: muted,
           ),
         ),
         child,
@@ -45,6 +51,8 @@ class VanepSectionHeader extends StatelessWidget {
     this.note,
     this.actionLabel,
     this.onAction,
+    this.trailing,
+    this.muted = false,
     super.key,
   });
 
@@ -52,21 +60,27 @@ class VanepSectionHeader extends StatelessWidget {
   final String? note;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final Widget? trailing;
+  final bool muted;
 
   @override
   Widget build(BuildContext context) {
     final note = this.note;
     final actionLabel = this.actionLabel;
     final onAction = this.onAction;
+    final trailing = this.trailing;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
+          flex: 3,
           child: Text(
             title,
-            style: context.typography.sectionTitle.copyWith(
-              color: context.palette.textPrimary,
-            ),
+            style: muted
+                ? context.typography.ratingLabel.copyWith(
+                    color: context.palette.textSecondary,
+                  )
+                : context.typography.sectionTitle,
           ),
         ),
         if (note != null)
@@ -87,6 +101,11 @@ class VanepSectionHeader extends StatelessWidget {
               actionLabel,
               style: context.typography.linkAction.copyWith(fontSize: 14),
             ),
+          ),
+        if (trailing != null)
+          Expanded(
+            flex: 2,
+            child: Align(alignment: Alignment.centerRight, child: trailing),
           ),
       ],
     );

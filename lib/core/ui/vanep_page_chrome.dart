@@ -111,22 +111,39 @@ class VanepPageHeader extends StatelessWidget {
   }
 }
 
+enum VanepIconBadgeTone { tinted, solid, neutral }
+
 class VanepIconBadge extends StatelessWidget {
-  const VanepIconBadge({required this.icon, this.size = 48, super.key});
+  const VanepIconBadge({
+    required this.icon,
+    this.size = 48,
+    this.tone = VanepIconBadgeTone.tinted,
+    super.key,
+  });
 
   final IconData icon;
   final double size;
+  final VanepIconBadgeTone tone;
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final (background, foreground) = switch (tone) {
+      VanepIconBadgeTone.tinted => (
+        palette.action.withValues(alpha: 0.08),
+        palette.action,
+      ),
+      VanepIconBadgeTone.solid => (palette.action, palette.onAction),
+      VanepIconBadgeTone.neutral => (palette.surface, palette.textSecondary),
+    };
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: context.palette.action.withValues(alpha: 0.08),
+        color: background,
         borderRadius: BorderRadius.circular(size / 4),
       ),
-      child: Icon(icon, color: context.palette.action, size: size * 0.48),
+      child: Icon(icon, color: foreground, size: size * 0.48),
     );
   }
 }
@@ -199,10 +216,12 @@ class VanepOutlinedPanel extends StatelessWidget {
     required this.child,
     this.onTap,
     this.highlighted = false,
+    this.padding = const EdgeInsets.all(16),
     super.key,
   });
 
   final Widget child;
+  final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
   final bool highlighted;
 
@@ -223,7 +242,7 @@ class VanepOutlinedPanel extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Padding(padding: const EdgeInsets.all(16), child: child),
+        child: Padding(padding: padding, child: child),
       ),
     );
   }

@@ -1,11 +1,12 @@
 import 'package:equatable/equatable.dart';
-import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/failures/driver_student_failure.dart';
-import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/student_family_filter.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/van_student_filter.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/van_student_list.dart';
 
 enum VanStudentsStatus { loading, loaded, loadFailed }
+
+enum VanStudentsTab { all, pending }
 
 sealed class VanStudentsNotice extends Equatable {
   const VanStudentsNotice();
@@ -48,55 +49,46 @@ class VanStudentsShareRequest extends Equatable {
 }
 
 class VanStudentsState extends Equatable {
-  VanStudentsState({
+  const VanStudentsState({
     this.status = VanStudentsStatus.loading,
     this.students = const [],
-    this.familyFilter = StudentFamilyFilter.all,
-    this.disabledShifts = const {},
+    this.tab = VanStudentsTab.all,
+    this.filter = const VanStudentFilter(),
     this.query = '',
     this.isSearching = false,
     this.busyStudentToken,
     this.isSharingGroupLink = false,
     this.notice,
     this.shareRequest,
-  }) : summary = summarizeVanStudents(
-         students,
-         familyFilter: familyFilter,
-         disabledShifts: disabledShifts,
-         query: query,
-       );
+  });
 
   final VanStudentsStatus status;
   final List<DriverStudent> students;
-  final StudentFamilyFilter familyFilter;
-  final Set<OperationShift> disabledShifts;
+  final VanStudentsTab tab;
+  final VanStudentFilter filter;
   final String query;
   final bool isSearching;
   final String? busyStudentToken;
   final bool isSharingGroupLink;
   final VanStudentsNotice? notice;
   final VanStudentsShareRequest? shareRequest;
-  final VanStudentSummary summary;
 
-  List<OperationShift> get shifts => summary.shifts;
+  List<DriverStudent> get pending => pendingStudents(students);
 
-  Set<OperationShift> get enabledShifts => summary.enabledShifts;
+  List<DriverStudent> get visibleStudents => [
+    for (final student in searchVanStudents(students, query))
+      if (matchesStudentFilter(student, filter)) student,
+  ];
 
-  List<DriverStudent> get visibleStudents => summary.visibleStudents;
-
-  Map<StudentFamilyFilter, int> get counts => summary.counts;
-
-  DriverStudent? get pendingMatch => summary.pendingMatch;
-
-  FamilyProgress get progress => summary.progress;
+  List<DriverStudent> get visiblePending => searchVanStudents(pending, query);
 
   bool isBusy(String studentToken) => busyStudentToken == studentToken;
 
   VanStudentsState copyWith({
     VanStudentsStatus? status,
     List<DriverStudent>? students,
-    StudentFamilyFilter? familyFilter,
-    Set<OperationShift>? disabledShifts,
+    VanStudentsTab? tab,
+    VanStudentFilter? filter,
     String? query,
     bool? isSearching,
     String? busyStudentToken,
@@ -110,8 +102,8 @@ class VanStudentsState extends Equatable {
     return VanStudentsState(
       status: status ?? this.status,
       students: students ?? this.students,
-      familyFilter: familyFilter ?? this.familyFilter,
-      disabledShifts: disabledShifts ?? this.disabledShifts,
+      tab: tab ?? this.tab,
+      filter: filter ?? this.filter,
       query: query ?? this.query,
       isSearching: isSearching ?? this.isSearching,
       busyStudentToken: clearBusyStudent
@@ -129,8 +121,8 @@ class VanStudentsState extends Equatable {
   List<Object?> get props => [
     status,
     students,
-    familyFilter,
-    disabledShifts,
+    tab,
+    filter,
     query,
     isSearching,
     busyStudentToken,

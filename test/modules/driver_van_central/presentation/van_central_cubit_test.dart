@@ -4,6 +4,9 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/entities/driver_compliance.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/failures/compliance_failure.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/usecases/summarize_documents.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_attendance.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_occupancy.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/failures/van_central_failure.dart';
@@ -27,7 +30,7 @@ void main() {
     setUp: () => mocks.stubAll(),
     build: buildCubit,
     act: (cubit) => cubit.load(),
-    expect: () => const [VanCentralState(), loadedCentral],
+    expect: () => [const VanCentralState(), loadedCentral],
   );
 
   blocTest<VanCentralCubit, VanCentralState>(
@@ -69,13 +72,19 @@ void main() {
           VanCentralFailure.network,
         ),
       );
+      when(() => mocks.loadMyCompliance()).thenAnswer(
+        (_) async => const Err<ComplianceFailure, DriverCompliance>(
+          ComplianceFailure.network,
+        ),
+      );
     },
     build: buildCubit,
     act: (cubit) => cubit.load(),
     verify: (cubit) {
       expect(cubit.state.status, VanCentralStatus.loaded);
       expect(cubit.state.occupancy, isNull);
-      expect(cubit.state.attendance, testAttendance);
+      expect(cubit.state.selectedVanDocuments, isNull);
+      expect(cubit.state.assistants, testAssistants);
     },
   );
 
@@ -124,7 +133,7 @@ void main() {
   );
 
   blocTest<VanCentralCubit, VanCentralState>(
-    'a failed change keeps the old value and tells the driver',
+    'a failed change keeps the old value and says so',
     setUp: () =>
         when(() => mocks.changeAcceptingStudents(acceptingStudents: false))
             .thenAnswer(
@@ -137,7 +146,7 @@ void main() {
     act: (cubit) => cubit.setAcceptingStudents(false),
     expect: () => [
       loadedCentral.copyWith(isChangingAttendance: true),
-      loadedCentral.copyWith(notice: const AttendanceChangeFailedNotice()),
+      loadedCentral.copyWith(attendanceChangeFailed: true),
     ],
   );
 
@@ -154,14 +163,51 @@ void main() {
     ),
   );
 
-  blocTest<VanCentralCubit, VanCentralState>(
-    'clears a notice once shown',
-    build: buildCubit,
-    seed: () =>
-        loadedCentral.copyWith(notice: const AttendanceChangeFailedNotice()),
-    act: (cubit) => cubit.clearNotice(),
-    expect: () => [loadedCentral],
-  );
+  test('a refresh does not undo a change that is still running', () async {
+    mocks.stubAll();
+    final change = Completer<Result<VanCentralFailure, DriverAttendance>>();
+    when(() => mocks.changeAcceptingStudents(acceptingStudents: false))
+        .thenAnswer((_) => change.future);
+    final cubit = buildCubit();
+    await cubit.load();
+
+    final changing = cubit.setAcceptingStudents(false);
+    await cubit.refresh();
+    expect(cubit.state.isChangingAttendance, isTrue);
+
+    change.complete(const Ok(closedAttendance));
+    await changing;
+    expect(cubit.state, loadedCentral.copyWith(attendance: closedAttendance));
+    await cubit.close();
+  });
+
+  test('a refresh that read the old value does not undo the change', () async {
+    mocks.stubAll();
+    final cubit = buildCubit();
+    await cubit.load();
+    final oldRead = Completer<Result<VanCentralFailure, DriverAttendance>>();
+    when(() => mocks.findDriverAttendance()).thenAnswer((_) => oldRead.future);
+    when(() => mocks.changeAcceptingStudents(acceptingStudents: false))
+        .thenAnswer((_) async => const Ok(closedAttendance));
+
+    final refreshing = cubit.refresh();
+    await cubit.setAcceptingStudents(false);
+    oldRead.complete(const Ok(testAttendance));
+    await refreshing;
+
+    expect(cubit.state.attendance, closedAttendance);
+    await cubit.close();
+  });
+
+  test('closing during a refresh is safe', () async {
+    mocks.stubAll();
+    final cubit = buildCubit();
+
+    final refreshing = cubit.refresh();
+    await cubit.close();
+
+    await expectLater(refreshing, completes);
+  });
 
   test('the selected van is looked up by its token', () {
     expect(loadedCentral.selectedVan, firstVan);
@@ -172,6 +218,17 @@ void main() {
     expect(
       loadedCentral.copyWith(selectedVanToken: 'missing').selectedVan,
       firstVan,
+    );
+  });
+
+  test('the documents are the ones of the selected van', () {
+    expect(
+      loadedCentral.selectedVanDocuments,
+      const DocumentsSummary(pendingCount: 0, nearestExpiryDays: 12),
+    );
+    expect(
+      loadedCentral.copyWith(selectedVanToken: 'van-2').selectedVanDocuments,
+      const DocumentsSummary(pendingCount: 1),
     );
   });
 
@@ -209,9 +266,8 @@ void main() {
 
   test('asks each van occupancy without waiting for the other calls', () async {
     mocks.stubAll();
-    final attendance = Completer<Result<VanCentralFailure, DriverAttendance>>();
-    when(() => mocks.findDriverAttendance())
-        .thenAnswer((_) => attendance.future);
+    final compliance = Completer<Result<ComplianceFailure, DriverCompliance>>();
+    when(() => mocks.loadMyCompliance()).thenAnswer((_) => compliance.future);
     final cubit = buildCubit();
 
     final loading = cubit.load();
@@ -219,7 +275,7 @@ void main() {
     verify(() => mocks.findDriverOccupancy.ofVan('van-1')).called(1);
     verify(() => mocks.findDriverOccupancy.ofVan('van-2')).called(1);
 
-    attendance.complete(const Ok(testAttendance));
+    compliance.complete(Ok(testVansCompliance));
     await loading;
     expect(cubit.state, loadedCentral);
     await cubit.close();
@@ -247,14 +303,13 @@ void main() {
   );
 }
 
-const loadedCentral = VanCentralState(
+final loadedCentral = VanCentralState(
   status: VanCentralStatus.loaded,
-  vans: [firstVan, secondVan],
+  vans: const [firstVan, secondVan],
   selectedVanToken: 'van-1',
   occupancy: testOccupancy,
-  vanOccupancies: {'van-1': testOccupancy, 'van-2': testNightOccupancy},
-  attendance: testAttendance,
+  vanOccupancies: const {'van-1': testOccupancy, 'van-2': testNightOccupancy},
   assistants: testAssistants,
+  compliance: testVansCompliance,
+  attendance: testAttendance,
 );
-
-const closedAttendance = TestDriverAttendance(acceptingStudents: false);

@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/usecases/load_my_compliance.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_occupancy.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/usecases/change_accepting_students.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/usecases/find_driver_attendance.dart';
@@ -13,16 +15,19 @@ class VanCentralCubit extends Cubit<VanCentralState> {
   VanCentralCubit({
     required this.listMyVans,
     required this.findDriverOccupancy,
+    required this.listVanAssistants,
+    required this.loadMyCompliance,
     required this.findDriverAttendance,
     required this.changeAcceptingStudents,
-    required this.listVanAssistants,
   }) : super(const VanCentralState());
 
   final ListMyVans listMyVans;
   final FindDriverOccupancy findDriverOccupancy;
+  final ListVanAssistants listVanAssistants;
+  final LoadMyCompliance loadMyCompliance;
   final FindDriverAttendance findDriverAttendance;
   final ChangeAcceptingStudents changeAcceptingStudents;
-  final ListVanAssistants listVanAssistants;
+  int finishedAttendanceChanges = 0;
 
   Future<void> load() async {
     emit(const VanCentralState());
@@ -30,23 +35,32 @@ class VanCentralCubit extends Cubit<VanCentralState> {
   }
 
   Future<void> refresh() async {
+    final changesBefore = finishedAttendanceChanges;
     final vansCall = listMyVans();
     final occupancyCall = findDriverOccupancy();
-    final attendanceCall = findDriverAttendance();
     final assistantsCall = listVanAssistants();
+    final complianceCall = loadMyCompliance();
+    final attendanceCall = findDriverAttendance();
 
     final vans = (await vansCall).valueOrNull;
     // Starts as soon as the vans are known, alongside the other calls.
     final vanOccupanciesCall = findOccupancyPerVan(vans ?? const []);
     final occupancy = (await occupancyCall).valueOrNull;
-    final attendance = (await attendanceCall).valueOrNull;
     final assistants = (await assistantsCall).valueOrNull;
+    final compliance = (await complianceCall).valueOrNull;
+    final attendance = (await attendanceCall).valueOrNull;
 
+    if (isClosed) return;
     if (vans == null) {
       emit(const VanCentralState(status: VanCentralStatus.loadFailed));
       return;
     }
     final vanOccupancies = await vanOccupanciesCall;
+    if (isClosed) return;
+    // A value read before the change would put the old answer back.
+    final isAttendanceStale =
+        state.isChangingAttendance ||
+        changesBefore != finishedAttendanceChanges;
     emit(
       VanCentralState(
         status: VanCentralStatus.loaded,
@@ -54,8 +68,10 @@ class VanCentralCubit extends Cubit<VanCentralState> {
         selectedVanToken: keepSelectedVanToken(vans, state.selectedVanToken),
         occupancy: occupancy,
         vanOccupancies: vanOccupancies,
-        attendance: attendance,
         assistants: assistants,
+        compliance: compliance,
+        attendance: isAttendanceStale ? state.attendance : attendance,
+        isChangingAttendance: state.isChangingAttendance,
       ),
     );
   }
@@ -79,21 +95,24 @@ class VanCentralCubit extends Cubit<VanCentralState> {
 
   Future<void> setAcceptingStudents(bool acceptingStudents) async {
     if (state.isChangingAttendance) return;
-    emit(state.copyWith(isChangingAttendance: true));
+    emit(
+      state.copyWith(isChangingAttendance: true, attendanceChangeFailed: false),
+    );
     final result = await changeAcceptingStudents(
       acceptingStudents: acceptingStudents,
     );
-    emit(
-      result.fold(
-        (_) => state.copyWith(notice: const AttendanceChangeFailedNotice()),
-        (attendance) => state.copyWith(attendance: attendance),
+    if (isClosed) return;
+    finishedAttendanceChanges++;
+    emit(switch (result) {
+      Ok(value: final attendance) => state.copyWith(
+        attendance: attendance,
+        isChangingAttendance: false,
       ),
-    );
-  }
-
-  void clearNotice() {
-    if (state.notice == null) return;
-    emit(state.copyWith());
+      Err() => state.copyWith(
+        isChangingAttendance: false,
+        attendanceChangeFailed: true,
+      ),
+    });
   }
 }
 

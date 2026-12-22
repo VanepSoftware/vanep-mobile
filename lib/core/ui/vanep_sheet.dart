@@ -30,6 +30,7 @@ class VanepSheetLayout extends StatelessWidget {
     required this.primaryLabel,
     required this.onPrimary,
     this.isPrimaryLoading = false,
+    this.showsClose = false,
     super.key,
   });
 
@@ -40,6 +41,7 @@ class VanepSheetLayout extends StatelessWidget {
   final String primaryLabel;
   final VoidCallback? onPrimary;
   final bool isPrimaryLoading;
+  final bool showsClose;
 
   @override
   Widget build(BuildContext context) {
@@ -56,9 +58,14 @@ class VanepSheetLayout extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const VanepSheetHandle(),
-            const SizedBox(height: 16),
-            Text(title, style: context.typography.sheetTitle),
-            const SizedBox(height: 14),
+            if (showsClose) ...[
+              const SizedBox(height: 8),
+              VanepSheetHeader(title: title),
+            ] else ...[
+              const SizedBox(height: 16),
+              Text(title, style: context.typography.sheetTitle),
+              const SizedBox(height: 14),
+            ],
             ...children,
             const SizedBox(height: 20),
             Row(
@@ -82,6 +89,24 @@ class VanepSheetLayout extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class VanepSheetHeader extends StatelessWidget {
+  const VanepSheetHeader({required this.title, this.action, super.key});
+
+  final String title;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: Text(title, style: context.typography.sheetTitle)),
+        ?action,
+        const CloseButton(),
+      ],
     );
   }
 }

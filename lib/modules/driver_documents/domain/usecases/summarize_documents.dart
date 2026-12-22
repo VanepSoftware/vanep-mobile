@@ -55,3 +55,16 @@ DocumentsSummary? vehiclesSummaryOf(DriverCompliance? compliance) {
     for (final vehicle in compliance.vehicles) ...vehicle.requirements,
   ], compliance.asOf);
 }
+
+DocumentsSummary? vehicleSummaryOf(
+  DriverCompliance? compliance,
+  String? vehicleToken,
+) {
+  if (compliance == null) return null;
+  for (final vehicle in compliance.vehicles) {
+    if (vehicle.token == vehicleToken) {
+      return summarizeDocuments(vehicle.requirements, compliance.asOf);
+    }
+  }
+  return null;
+}

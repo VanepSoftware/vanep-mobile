@@ -1,157 +1,150 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/core/domain/schedule/legs_summary.dart';
 import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
-import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/student_family_filter.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/family_status.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/van_student_filter.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/van_student_list.dart';
 
 import '../driver_van_students_fixtures.dart';
 
-const bothShifts = {OperationShift.morning, OperationShift.afternoon};
+const noFilter = VanStudentFilter();
 
 void main() {
-  group('filterVanStudents', () {
-    test('the family filter splits students with and without family', () {
-      final withFamily = filterVanStudents(
-        vanStudents,
-        familyFilter: StudentFamilyFilter.withFamily,
-        enabledShifts: bothShifts,
-        query: '',
-      );
-      final withoutFamily = filterVanStudents(
-        vanStudents,
-        familyFilter: StudentFamilyFilter.withoutFamily,
-        enabledShifts: bothShifts,
-        query: '',
-      );
-
-      expect(withFamily, [contractedBruno]);
-      expect(withoutFamily, [
-        uninvitedLaura,
-        invitedSofia,
-        joinedRafael,
-        afternoonMiguel,
-      ]);
-    });
-
-    test('a student stays while any of its shifts is enabled', () {
-      final morningOnly = filterVanStudents(
-        vanStudents,
-        familyFilter: StudentFamilyFilter.all,
-        enabledShifts: {OperationShift.morning},
-        query: '',
-      );
-
-      expect(morningOnly, isNot(contains(afternoonMiguel)));
-      expect(morningOnly, contains(uninvitedLaura));
-    });
-
-    test('the search ignores case and accents', () {
-      final found = filterVanStudents(
-        [studentFixture(name: 'Sofía Lima'), uninvitedLaura],
-        familyFilter: StudentFamilyFilter.all,
-        enabledShifts: bothShifts,
-        query: ' SOFIA ',
-      );
-
-      expect(found.single.name, 'Sofía Lima');
-    });
-  });
-
-  test('counts follow the shift filter and the search', () {
-    final counts = countByFamilyFilter(
-      vanStudents,
-      enabledShifts: {OperationShift.morning},
-      query: '',
+  test('the other leg counts only when it is on the same day', () {
+    final splitWeek = studentFixture(
+      slots: const [mondayMorningOutbound, tuesdayAfternoonReturn],
     );
 
-    expect(counts, {
-      StudentFamilyFilter.all: 4,
-      StudentFamilyFilter.withFamily: 1,
-      StudentFamilyFilter.withoutFamily: 3,
-    });
-  });
-
-  test('shifts in use come in the shift order', () {
-    expect(shiftsInUse([afternoonMiguel, uninvitedLaura]), [
-      OperationShift.morning,
+    expect(otherLegShifts(uninvitedLaura, OperationShift.morning), {
       OperationShift.afternoon,
-    ]);
+    });
+    expect(otherLegShifts(splitWeek, OperationShift.morning), {null});
+    expect(otherLegShifts(afternoonMiguel, OperationShift.afternoon), {null});
   });
 
-  test('the first pending match is the family that joined', () {
-    expect(firstPendingMatch(vanStudents), joinedRafael);
-    expect(firstPendingMatch([uninvitedLaura]), isNull);
-  });
+  group('groupByShift', () {
+    test('a student is in every shift it rides, in the shift order', () {
+      final groups = groupByShift([afternoonMiguel, uninvitedLaura], noFilter);
 
-  test('progress rounds occupancy numbers and handles an empty total', () {
-    const progress = FamilyProgress(withFamily: 24, total: 28);
-    expect(progress.percent, 86);
-    expect(progress.ratio, closeTo(24 / 28, 0.001));
-    expect(const FamilyProgress(withFamily: 0, total: 0).percent, 0);
-  });
-
-  group('toggleDisabledShift', () {
-    const inUse = [OperationShift.morning, OperationShift.afternoon];
-
-    test('disables and enables a shift', () {
-      final disabled = toggleDisabledShift(
-        inUse: inUse,
-        disabled: const {},
-        shift: OperationShift.morning,
-      );
-
-      expect(disabled, {OperationShift.morning});
-      expect(
-        toggleDisabledShift(
-          inUse: inUse,
-          disabled: disabled,
+      expect(groups, [
+        VanStudentShiftGroup(
           shift: OperationShift.morning,
+          students: [uninvitedLaura],
         ),
-        isEmpty,
+        VanStudentShiftGroup(
+          shift: OperationShift.afternoon,
+          students: [afternoonMiguel, uninvitedLaura],
+        ),
+      ]);
+      expect(
+        legsInShift(uninvitedLaura, OperationShift.morning),
+        LegsSummary.outboundOnly,
+      );
+      expect(
+        legsInShift(uninvitedLaura, OperationShift.afternoon),
+        LegsSummary.homeboundOnly,
       );
     });
 
-    test(
-      'drops shifts that are gone and reopens the list when all are off',
-      () {
-        expect(
-          reconcileDisabledShifts(
-            [OperationShift.afternoon],
-            {OperationShift.morning, OperationShift.afternoon},
-          ),
-          isEmpty,
-        );
-        expect(
-          reconcileDisabledShifts(
-            [OperationShift.morning, OperationShift.afternoon],
-            {OperationShift.afternoon},
-          ),
-          {OperationShift.afternoon},
-        );
+    test('only the filtered shifts are shown', () {
+      final groups = groupByShift([
+        uninvitedLaura,
+      ], const VanStudentFilter(shifts: {OperationShift.afternoon}));
 
-        final afterMorningLeft = reconcileDisabledShifts(
-          [OperationShift.afternoon],
-          {OperationShift.afternoon},
-        );
-        expect(
-          reconcileDisabledShifts([
-            OperationShift.morning,
-            OperationShift.afternoon,
-          ], afterMorningLeft),
-          isEmpty,
-        );
-      },
+      expect(groups.single.shift, OperationShift.afternoon);
+    });
+
+    test('a student without a schedule is in a group of its own, last', () {
+      final unscheduled = studentFixture(token: 'student-ana', slots: const []);
+
+      final groups = groupByShift([unscheduled, afternoonMiguel], noFilter);
+
+      expect(groups.last.shift, isNull);
+      expect(groups.last.students, [unscheduled]);
+    });
+  });
+
+  group('matchesStudentFilter', () {
+    test('without options every student matches', () {
+      final unscheduled = studentFixture(slots: const []);
+
+      expect(matchesStudentFilter(unscheduled, noFilter), isTrue);
+    });
+
+    test('shift and school add up', () {
+      const morningOfHorizonte = VanStudentFilter(
+        shifts: {OperationShift.morning},
+        schools: {'Col. Horizonte'},
+      );
+
+      expect(matchesStudentFilter(uninvitedLaura, morningOfHorizonte), isTrue);
+      expect(
+        matchesStudentFilter(afternoonMiguel, morningOfHorizonte),
+        isFalse,
+      );
+      expect(
+        matchesStudentFilter(
+          uninvitedLaura,
+          const VanStudentFilter(schools: {'Esc. Pequeno Príncipe'}),
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  test('a filter option that is gone is dropped', () {
+    const filter = VanStudentFilter(
+      shifts: {OperationShift.morning, OperationShift.night},
+      schools: {'Col. Horizonte', 'Antiga'},
     );
 
-    test('never disables the last enabled shift', () {
-      expect(
-        toggleDisabledShift(
-          inUse: inUse,
-          disabled: {OperationShift.morning},
-          shift: OperationShift.afternoon,
-        ),
-        {OperationShift.morning},
-      );
-    });
+    expect(
+      filter.keepOnly(
+        shifts: [OperationShift.morning],
+        schools: ['Col. Horizonte'],
+      ),
+      const VanStudentFilter(
+        shifts: {OperationShift.morning},
+        schools: {'Col. Horizonte'},
+      ),
+    );
+  });
+
+  test('toggling turns an option on and off', () {
+    final on = noFilter
+        .toggleShift(OperationShift.morning)
+        .toggleSchool('Col. Horizonte');
+
+    expect(on.count, 2);
+    expect(
+      on.toggleShift(OperationShift.morning).toggleSchool('Col. Horizonte'),
+      noFilter,
+    );
+  });
+
+  test('the search ignores case and accents', () {
+    final sofia = studentFixture(name: 'Sofía Lima');
+
+    expect(searchVanStudents([sofia, uninvitedLaura], ' SOFIA '), [sofia]);
+  });
+
+  test('the pending students are split by the match of the family', () {
+    final joinedWithoutMatch = studentFixture(
+      token: 'student-ana',
+      familyStatus: FamilyStatus.familyJoined,
+    );
+
+    final pending = pendingStudents([...vanStudents, joinedWithoutMatch]);
+    final (toConfirm, outside) = splitByMatch(pending);
+
+    expect(pending, isNot(contains(contractedBruno)));
+    expect(toConfirm, [joinedRafael]);
+    expect(outside, [
+      uninvitedLaura,
+      invitedSofia,
+      afternoonMiguel,
+      joinedWithoutMatch,
+    ]);
   });
 
   test('a student whose contract starts after today is about to start', () {

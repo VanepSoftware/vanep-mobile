@@ -154,7 +154,7 @@ void main() {
     expect(find.text('Preço "a partir de"'), findsNothing);
     expect(opened, ['areas', 'edit:driver-1', 'edit:driver-1']);
     verify(() => cubit.load()).called(2);
-    expect(find.text('Aceitando novos alunos'), findsOneWidget);
+    expect(find.text('Aceitar novos alunos'), findsOneWidget);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
   });
 

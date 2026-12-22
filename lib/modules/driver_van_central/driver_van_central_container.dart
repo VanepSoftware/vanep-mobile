@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 
 import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/core/network/dio_client.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/usecases/load_my_compliance.dart';
 import 'package:vanep_mobile/modules/driver_van_central/data/datasources/van_central_remote_datasource.dart';
 import 'package:vanep_mobile/modules/driver_van_central/data/repositories/van_central_repository_impl.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/repositories/van_central_repository.dart';
@@ -40,9 +41,10 @@ void registerDriverVanCentralDependencies(GetIt getIt) {
       () => VanCentralCubit(
         listMyVans: getIt<ListMyVans>(),
         findDriverOccupancy: getIt<FindDriverOccupancy>(),
+        listVanAssistants: getIt<ListVanAssistants>(),
+        loadMyCompliance: getIt<LoadMyCompliance>(),
         findDriverAttendance: getIt<FindDriverAttendance>(),
         changeAcceptingStudents: getIt<ChangeAcceptingStudents>(),
-        listVanAssistants: getIt<ListVanAssistants>(),
       ),
     );
 }

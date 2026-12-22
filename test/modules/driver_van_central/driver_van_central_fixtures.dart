@@ -1,8 +1,11 @@
+import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_attendance.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_occupancy.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/van_assistant.dart';
 import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
 import 'package:vanep_mobile/modules/driver_vans/data/dtos/driver_van_dto.dart';
+
+import '../driver_documents/driver_documents_fixture.dart';
 
 class TestShiftOccupancy implements ShiftOccupancy {
   const TestShiftOccupancy(this.shift, this.passengers);
@@ -91,6 +94,8 @@ const testNightOccupancy = TestDriverOccupancy(
 
 const testAttendance = TestDriverAttendance(acceptingStudents: true);
 
+const closedAttendance = TestDriverAttendance(acceptingStudents: false);
+
 const testAssistants = [
   TestVanAssistant(
     token: 'assistant-1',
@@ -123,4 +128,26 @@ const secondVan = DriverVanDto(
   color: 'Prata',
   capacity: 12,
   active: false,
+);
+
+final testVansCompliance = TestCompliance(
+  vehicles: [
+    TestVehicle(
+      token: 'van-1',
+      plate: 'SDF4E21',
+      model: 'Sprinter 415',
+      requirements: [
+        approved(
+          DocumentType.vehicleRegistration,
+          expiresAt: DateTime(2026, 12, 2),
+        ),
+      ],
+    ),
+    TestVehicle(
+      token: 'van-2',
+      plate: 'RTA3B45',
+      model: 'Master',
+      requirements: [missing(DocumentType.vehicleRegistration)],
+    ),
+  ],
 );

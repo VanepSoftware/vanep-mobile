@@ -2,6 +2,9 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:dio/dio.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/entities/driver_compliance.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/failures/compliance_failure.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/usecases/load_my_compliance.dart';
 import 'package:vanep_mobile/modules/driver_van_central/data/datasources/van_central_remote_datasource.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_attendance.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_occupancy.dart';
@@ -36,6 +39,8 @@ class MockFindDriverAttendance extends Mock implements FindDriverAttendance {}
 class MockChangeAcceptingStudents extends Mock
     implements ChangeAcceptingStudents {}
 
+class MockLoadMyCompliance extends Mock implements LoadMyCompliance {}
+
 class MockListVanAssistants extends Mock implements ListVanAssistants {}
 
 class MockVanCentralCubit extends MockCubit<VanCentralState>
@@ -44,16 +49,18 @@ class MockVanCentralCubit extends MockCubit<VanCentralState>
 class VanCentralUseCaseMocks {
   final listMyVans = MockListMyVans();
   final findDriverOccupancy = MockFindDriverOccupancy();
+  final listVanAssistants = MockListVanAssistants();
+  final loadMyCompliance = MockLoadMyCompliance();
   final findDriverAttendance = MockFindDriverAttendance();
   final changeAcceptingStudents = MockChangeAcceptingStudents();
-  final listVanAssistants = MockListVanAssistants();
 
   VanCentralCubit buildCubit() => VanCentralCubit(
     listMyVans: listMyVans,
     findDriverOccupancy: findDriverOccupancy,
+    listVanAssistants: listVanAssistants,
+    loadMyCompliance: loadMyCompliance,
     findDriverAttendance: findDriverAttendance,
     changeAcceptingStudents: changeAcceptingStudents,
-    listVanAssistants: listVanAssistants,
   );
 
   void stubAll({List<DriverVan> vans = const [firstVan, secondVan]}) {
@@ -68,6 +75,9 @@ class VanCentralUseCaseMocks {
     when(() => findDriverOccupancy.ofVan('van-2')).thenAnswer(
       (_) async =>
           const Ok<VanCentralFailure, DriverOccupancy>(testNightOccupancy),
+    );
+    when(() => loadMyCompliance()).thenAnswer(
+      (_) async => Ok<ComplianceFailure, DriverCompliance>(testVansCompliance),
     );
     when(() => findDriverAttendance()).thenAnswer(
       (_) async =>

@@ -1,21 +1,16 @@
-import 'package:vanep_mobile/core/formatters/names_formatter.dart';
+import 'package:vanep_mobile/core/domain/schedule/legs_summary.dart';
+import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
+import 'package:vanep_mobile/core/formatters/schedule_labels.dart';
+import 'package:vanep_mobile/core/formatters/school_shift_label.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/failures/driver_student_failure.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/family_status.dart';
-import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/student_family_filter.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/unlinked_passenger_draft.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/van_student_list.dart';
 import 'package:vanep_mobile/modules/ibge_locations/domain/failures/cep_failure.dart';
 import 'package:vanep_mobile/modules/ibge_locations/domain/failures/ibge_locations_failure.dart';
 import 'package:vanep_mobile/modules/schools/domain/failures/school_failure.dart';
-
-String familyFilterLabel(AppLocalizations l10n, StudentFamilyFilter filter) {
-  return switch (filter) {
-    StudentFamilyFilter.all => l10n.vanStudentsFilterAll,
-    StudentFamilyFilter.withFamily => l10n.vanStudentsFilterWithFamily,
-    StudentFamilyFilter.withoutFamily => l10n.vanStudentsFilterWithoutFamily,
-  };
-}
 
 int daysBetween(DateTime from, DateTime to) {
   final fromDay = DateTime(from.year, from.month, from.day);
@@ -35,38 +30,75 @@ String invitedAgoLabel(
       : l10n.vanStudentsInvitedDaysAgo(days);
 }
 
-String studentRowSubtitle(
+String studentShiftSubtitle(
+  AppLocalizations l10n,
+  DriverStudent student,
+  OperationShift? shift,
+) {
+  final legs = legsInShift(student, shift);
+  return legs == null
+      ? student.schoolName
+      : '${student.schoolName} · ${shiftLegsLabel(l10n, legs, otherLegShifts(student, shift))}';
+}
+
+String shiftLegsLabel(
+  AppLocalizations l10n,
+  LegsSummary legs,
+  Set<OperationShift?> otherLegShifts,
+) {
+  if (otherLegShifts.length > 1) {
+    return legsSummaryLabel(l10n, LegsSummary.mixed);
+  }
+  final otherLegShift = otherLegShifts.firstOrNull;
+  if (otherLegShift == null) return legsSummaryLabel(l10n, legs);
+  return switch (legs) {
+    LegsSummary.outboundOnly => l10n.vanStudentsReturnInShift(
+      otherLegShift.name,
+    ),
+    LegsSummary.homeboundOnly => l10n.vanStudentsOutboundInShift(
+      otherLegShift.name,
+    ),
+    LegsSummary.roundTrip || LegsSummary.mixed => legsSummaryLabel(l10n, legs),
+  };
+}
+
+String upcomingStudentSubtitle(
+  AppLocalizations l10n,
+  DriverStudent student,
+  String startDate,
+) {
+  return '${student.schoolName} · ${l10n.vanStudentsStartsOn(startDate)}';
+}
+
+String outsideStudentSubtitle(
   AppLocalizations l10n,
   DriverStudent student,
   DateTime now,
 ) {
   final invitedAt = student.invitedAt;
-  return switch (student.familyStatus) {
-    FamilyStatus.familyJoined => l10n.vanStudentsFamilyJoined,
-    FamilyStatus.invited when invitedAt != null => invitedAgoLabel(
-      l10n,
-      invitedAt,
-      now,
-    ),
-    _ => student.schoolName,
-  };
+  return student.familyStatus == FamilyStatus.invited && invitedAt != null
+      ? invitedAgoLabel(l10n, invitedAt, now)
+      : student.schoolName;
 }
 
-String familyNameOf(String fullName) {
-  final parts = fullName.trim().split(RegExp(r'\s+'));
-  return parts.length > 1 ? parts.last : parts.first;
+String studentSchoolAndShift(AppLocalizations l10n, DriverStudent student) {
+  final shift = student.schoolShift;
+  return shift == null
+      ? student.schoolName
+      : '${student.schoolName} · ${schoolShiftLabel(l10n, shift)}';
 }
 
-String familyMatchBody(AppLocalizations l10n, FamilyMatch match) {
+String matchNameAndAge(AppLocalizations l10n, FamilyMatch match) {
   final age = match.dependentAge;
-  final familyName = familyNameOf(match.clientName);
   return age == null
-      ? l10n.vanStudentsMatchBodyWithoutAge(familyName, match.dependentName)
-      : l10n.vanStudentsMatchBody(familyName, match.dependentName, age);
+      ? match.dependentName
+      : l10n.vanStudentsMatchNameWithAge(match.dependentName, age);
 }
 
-String familyMatchTitle(AppLocalizations l10n, DriverStudent student) {
-  return l10n.vanStudentsMatchTitle(firstNameOf(student.name));
+String shiftGroupTitle(AppLocalizations l10n, OperationShift? shift) {
+  return shift == null
+      ? l10n.vanStudentsNoShift
+      : operationShiftLabel(l10n, shift);
 }
 
 String driverStudentFailureMessage(
