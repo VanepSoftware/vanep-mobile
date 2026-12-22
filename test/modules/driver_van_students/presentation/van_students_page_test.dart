@@ -327,13 +327,37 @@ void main() {
       verifyNever(() => cubit.mergeFamily(any()));
     });
 
-    testWidgets('says when nothing is pending', (tester) async {
+    testWidgets('with nothing pending the group link is still there', (
+      tester,
+    ) async {
       await pumpPage(
         tester,
         pendingState.copyWith(students: [contractedBruno]),
       );
 
       expect(find.text('Nenhuma pendência por aqui.'), findsOneWidget);
+      await tester.tap(find.text('Enviar link'));
+      verify(() => cubit.shareParentsGroupLink()).called(1);
+    });
+
+    testWidgets('with only matches to confirm the group link is still there', (
+      tester,
+    ) async {
+      await pumpPage(tester, pendingState.copyWith(students: [joinedRafael]));
+
+      expect(find.text('É o mesmo aluno?'), findsOneWidget);
+      expect(find.text('Enviar link'), findsOneWidget);
+    });
+
+    testWidgets('a search without a result shows only the message', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        pendingState.copyWith(isSearching: true, query: 'ninguém'),
+      );
+
+      expect(find.text('Nenhum aluno encontrado.'), findsOneWidget);
       expect(find.text('Enviar link'), findsNothing);
     });
 

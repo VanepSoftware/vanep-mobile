@@ -36,6 +36,13 @@ class VanStudentsPendingTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final (toConfirm, outside) = splitByMatch(state.visiblePending);
+    final groupLinkButton = VanepSecondaryButton(
+      compact: true,
+      label: l10n.vanStudentsShareGroupLink,
+      icon: Icons.share_outlined,
+      isLoading: state.isSharingGroupLink,
+      onPressed: onShareGroupLink,
+    );
 
     return ListView(
       key: const PageStorageKey(VanStudentsTab.pending),
@@ -78,13 +85,7 @@ class VanStudentsPendingTab extends StatelessWidget {
               l10n.vanStudentsOutsideTitle,
               outside.length,
             ),
-            trailing: VanepSecondaryButton(
-              compact: true,
-              label: l10n.vanStudentsShareGroupLink,
-              icon: Icons.share_outlined,
-              isLoading: state.isSharingGroupLink,
-              onPressed: onShareGroupLink,
-            ),
+            trailing: groupLinkButton,
             child: VanStudentsCard(
               rows: [
                 for (final student in outside)
@@ -101,6 +102,10 @@ class VanStudentsPendingTab extends StatelessWidget {
               ],
             ),
           ),
+        if (outside.isEmpty && !state.isSearching) ...[
+          if (toConfirm.isNotEmpty) const SizedBox(height: 24),
+          Center(child: groupLinkButton),
+        ],
       ],
     );
   }
