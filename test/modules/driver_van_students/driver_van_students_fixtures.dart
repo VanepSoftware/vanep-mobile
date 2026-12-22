@@ -37,6 +37,13 @@ const mondayAfternoonReturn = ScheduleSlotDto(
   pickupTime: noonPickup,
 );
 
+const tuesdayAfternoonReturn = ScheduleSlotDto(
+  weekday: Weekday.tuesday,
+  leg: RouteLeg.homebound,
+  shift: OperationShift.afternoon,
+  pickupTime: noonPickup,
+);
+
 const rafaelMatch = FamilyMatchDto(
   token: 'match-1',
   dependentToken: 'dep-rafael',

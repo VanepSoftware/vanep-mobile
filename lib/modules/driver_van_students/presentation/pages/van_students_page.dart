@@ -1,21 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/share/text_sharer.dart';
-import 'package:vanep_mobile/core/ui/vanep_empty_message.dart';
-import 'package:vanep_mobile/core/ui/vanep_confirm_dialog.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
+import 'package:vanep_mobile/core/ui/vanep_tabs.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/van_student_list.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_state.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/formatters/van_student_labels.dart';
-import 'package:vanep_mobile/modules/driver_van_students/presentation/widgets/van_students_widgets.dart';
+import 'package:vanep_mobile/modules/driver_van_students/presentation/widgets/van_student_filter_sheet.dart';
+import 'package:vanep_mobile/modules/driver_van_students/presentation/widgets/van_student_match_sheet.dart';
+import 'package:vanep_mobile/modules/driver_van_students/presentation/widgets/van_students_all_tab.dart';
+import 'package:vanep_mobile/modules/driver_van_students/presentation/widgets/van_students_pending_tab.dart';
 
 class VanStudentsPage extends StatelessWidget {
   const VanStudentsPage({
@@ -108,63 +110,30 @@ class VanStudentsPage extends StatelessWidget {
                       : cubit.openSearch,
                   icon: Icon(state.isSearching ? Icons.close : Icons.search),
                 ),
+                if (!state.isSearching)
+                  IconButton(
+                    tooltip: l10n.vanStudentsAdd,
+                    onPressed: () => addStudent(context),
+                    icon: const Icon(Icons.person_add_alt_1_outlined),
+                  ),
               ],
             ),
-            floatingActionButton: FloatingActionButton.extended(
-              onPressed: () => addStudent(context),
-              backgroundColor: VanepColors.brandNavy,
-              foregroundColor: VanepColors.onBrand,
-              icon: const Icon(Icons.person_add_alt_1_outlined),
-              label: Text(l10n.vanStudentsAdd),
-            ),
-            body: VanStudentsBody(
-              clock: clock,
-              onConfirmFamily: (student) => confirmFamily(context, student),
-              onOpenStudent: onOpenStudent,
-            ),
+            body: VanStudentsBody(clock: clock, onOpenStudent: onOpenStudent),
           );
         },
       ),
     );
-  }
-
-  Future<void> confirmFamily(
-    BuildContext context,
-    DriverStudent student,
-  ) async {
-    final match = student.familyMatch;
-    if (match == null) return;
-    final l10n = AppLocalizations.of(context)!;
-    final cubit = context.read<VanStudentsCubit>();
-    final choice = await showVanepConfirmChoice(
-      context: context,
-      title: l10n.vanStudentsMergeDialogTitle(match.dependentName),
-      message: l10n.vanStudentsMergeDialogMessage,
-      confirmLabel: l10n.vanStudentsMergeDialogConfirm,
-      cancelLabel: l10n.vanStudentsMatchDismiss,
-    );
-    if (!context.mounted) return;
-    switch (choice) {
-      case VanepConfirmChoice.confirmed:
-        await cubit.mergeFamily(student);
-      case VanepConfirmChoice.declined:
-        await cubit.dismissFamilyMatch(student);
-      case VanepConfirmChoice.dismissed:
-        return;
-    }
   }
 }
 
 class VanStudentsBody extends StatelessWidget {
   const VanStudentsBody({
     required this.clock,
-    required this.onConfirmFamily,
     required this.onOpenStudent,
     super.key,
   });
 
   final DateTime Function() clock;
-  final ValueChanged<DriverStudent> onConfirmFamily;
   final ValueChanged<DriverStudent> onOpenStudent;
 
   @override
@@ -183,15 +152,10 @@ class VanStudentsBody extends StatelessWidget {
             retryLabel: l10n.driversRetryButton,
             onRetry: cubit.load,
           ),
-          VanStudentsStatus.loaded => RefreshIndicator(
-            color: context.palette.action,
-            onRefresh: cubit.refresh,
-            child: VanStudentsContent(
-              state: state,
-              now: clock(),
-              onConfirmFamily: onConfirmFamily,
-              onOpenStudent: onOpenStudent,
-            ),
+          VanStudentsStatus.loaded => VanStudentsContent(
+            state: state,
+            now: clock(),
+            onOpenStudent: onOpenStudent,
           ),
         };
       },
@@ -203,78 +167,93 @@ class VanStudentsContent extends StatelessWidget {
   const VanStudentsContent({
     required this.state,
     required this.now,
-    required this.onConfirmFamily,
     required this.onOpenStudent,
     super.key,
   });
 
   final VanStudentsState state;
   final DateTime now;
-  final ValueChanged<DriverStudent> onConfirmFamily;
   final ValueChanged<DriverStudent> onOpenStudent;
+
+  Future<void> openFilters(BuildContext context) async {
+    final cubit = context.read<VanStudentsCubit>();
+    final filter = await showVanStudentFilterSheet(
+      context,
+      filter: state.filter,
+      shifts: shiftsInUse(state.students),
+      schools: schoolsInUse(state.students),
+    );
+    if (filter != null && !cubit.isClosed) cubit.applyFilter(filter);
+  }
+
+  Future<void> confirmMatch(BuildContext context, DriverStudent student) async {
+    final match = student.familyMatch;
+    if (match == null) return;
+    final cubit = context.read<VanStudentsCubit>();
+    final choice = await showVanStudentMatchSheet(
+      context,
+      student: student,
+      match: match,
+    );
+    if (cubit.isClosed) return;
+    switch (choice) {
+      case StudentMatchChoice.same:
+        await cubit.mergeFamily(student);
+      case StudentMatchChoice.different:
+        await cubit.dismissFamilyMatch(student);
+      case null:
+        return;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<VanStudentsCubit>();
-    final progress = state.progress;
-    final pendingMatch = state.pendingMatch;
-    final match = pendingMatch?.familyMatch;
-    final visible = state.visibleStudents;
-    final shifts = state.shifts;
+    final pendingCount = state.pending.length;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+    return Column(
       children: [
-        if (progress.total > 0) ...[
-          VanStudentsProgressCard(
-            progress: progress,
-            isSharing: state.isSharingGroupLink,
-            onShareGroupLink: cubit.shareParentsGroupLink,
-          ),
-          const SizedBox(height: 16),
-        ],
-        if (pendingMatch != null && match != null) ...[
-          FamilyMatchCard(
-            student: pendingMatch,
-            match: match,
-            isBusy: state.isBusy(pendingMatch.token),
-            onDismiss: () => cubit.dismissFamilyMatch(pendingMatch),
-            onConfirm: () => onConfirmFamily(pendingMatch),
-          ),
-          const SizedBox(height: 16),
-        ],
-        StudentFamilyFilterControl(
-          selected: state.familyFilter,
-          counts: state.counts,
-          onSelected: cubit.selectFamilyFilter,
-        ),
-        if (shifts.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          StudentShiftChips(
-            shifts: shifts,
-            enabled: state.enabledShifts,
-            onToggled: cubit.toggleShift,
-          ),
-        ],
-        const SizedBox(height: 16),
-        if (visible.isEmpty)
-          VanepEmptyMessage(
-            text: state.students.isEmpty
-                ? l10n.vanStudentsEmpty
-                : l10n.vanStudentsEmptyFiltered,
-          )
-        else
-          VanStudentsSections(
-            students: visible,
-            now: now,
-            isBusy: state.isBusy,
-            actions: VanStudentActions(
-              onInvite: cubit.inviteFamily,
-              onConfirmFamily: onConfirmFamily,
-              onOpenStudent: onOpenStudent,
+        VanepTabs<VanStudentsTab>(
+          tabs: [
+            VanepTab(
+              value: VanStudentsTab.all,
+              label: l10n.vanStudentsFilterAll,
+              count: state.students.length,
             ),
+            VanepTab(
+              value: VanStudentsTab.pending,
+              label: l10n.vanStudentsTabPending,
+              count: pendingCount == 0 ? null : pendingCount,
+              highlightsCount: true,
+            ),
+          ],
+          selected: state.tab,
+          onSelected: cubit.selectTab,
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            color: context.palette.action,
+            onRefresh: cubit.refresh,
+            child: switch (state.tab) {
+              VanStudentsTab.all => VanStudentsAllTab(
+                state: state,
+                now: now,
+                onOpenStudent: onOpenStudent,
+                onOpenFilters: () => openFilters(context),
+                onSeePending: () => cubit.selectTab(VanStudentsTab.pending),
+              ),
+              VanStudentsTab.pending => VanStudentsPendingTab(
+                state: state,
+                now: now,
+                onOpenStudent: onOpenStudent,
+                onConfirm: (student) => confirmMatch(context, student),
+                onInvite: cubit.inviteFamily,
+                onShareGroupLink: cubit.shareParentsGroupLink,
+              ),
+            },
           ),
+        ),
       ],
     );
   }
