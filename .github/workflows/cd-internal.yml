@@ -45,6 +45,9 @@ jobs:
       group: play-android-deploy
       cancel-in-progress: false
     env:
+      # O app oficial: o teste fechado dele conta para liberar o acesso de produção na Play.
+      # O flavor staging ainda não existe no Play nem no Firebase.
+      APP_FLAVOR: production
       # Push usa o default (internal+closed).
       PLAY_TRACKS: ${{ inputs.tracks || 'internal+closed' }}
     steps:

@@ -200,4 +200,10 @@ elif [ "$MODE" = "emulator" ]; then
   exit 0
 fi
 
-exec "${FLUTTER[@]}" run -d "$val" "$@"
+# Android exige --flavor (FLAVOR=staging para o outro); iOS não tem schemes e não aceita.
+FLAVOR_ARGS=()
+if "${FLUTTER[@]}" devices 2>/dev/null | grep -F " $val " | grep -q "• android"; then
+  [[ " $* " == *" --flavor"* ]] || FLAVOR_ARGS=(--flavor "${FLAVOR:-production}")
+fi
+
+exec "${FLUTTER[@]}" run -d "$val" ${FLAVOR_ARGS[@]+"${FLAVOR_ARGS[@]}"} "$@"

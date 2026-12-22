@@ -1,4 +1,8 @@
-package_name("com.vanep.vanep_mobile")
+# Um pacote por flavor; APP_FLAVOR é definido pelos workflows de CD.
+package_name({
+  "production" => "com.vanep.vanep_mobile",
+  "staging" => "com.vanep.vanep_mobile.staging"
+}.fetch(ENV.fetch("APP_FLAVOR", "production")))
 
 # Caminho do JSON da service account do Play. No CI é exportado por
 # scripts/ci-prepare-play-deploy.sh (arquivo temporário fora do repo).
