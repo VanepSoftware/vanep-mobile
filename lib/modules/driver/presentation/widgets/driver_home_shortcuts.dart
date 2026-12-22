@@ -5,6 +5,8 @@ import 'package:vanep_mobile/modules/driver/domain/entities/driver_home_data.dar
 import 'package:vanep_mobile/modules/driver/domain/usecases/driver_home_rules.dart';
 import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_primitives.dart';
 
+const driverShortcutsPerRow = 3;
+
 class DriverHomeShortcuts extends StatelessWidget {
   const DriverHomeShortcuts({
     super.key,
@@ -53,30 +55,42 @@ class DriverHomeShortcuts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final shortcuts = items(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DriverSectionHeader(title: l10n.driverHomeShortcutsTitle),
         const SizedBox(height: 10),
-        LayoutBuilder(
-          builder: (context, box) {
-            final width = (box.maxWidth - 20) / 3;
-            return Wrap(
-              spacing: 10,
-              runSpacing: 10,
+        for (
+          var rowStart = 0;
+          rowStart < shortcuts.length;
+          rowStart += driverShortcutsPerRow
+        ) ...[
+          if (rowStart > 0) const SizedBox(height: 10),
+          // Every tile of the row is as tall as the one with the longest label.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final (shortcut, label, icon) in items(context))
-                  DriverShortcutTileButton(
-                    width: width,
-                    label: label,
-                    icon: icon,
-                    enabled: rules.shortcutEnabled(data, shortcut),
-                    onTap: () => onOpen(shortcut),
+                for (final (column, (shortcut, label, icon))
+                    in shortcuts
+                        .skip(rowStart)
+                        .take(driverShortcutsPerRow)
+                        .indexed) ...[
+                  if (column > 0) const SizedBox(width: 10),
+                  Expanded(
+                    child: DriverShortcutTileButton(
+                      label: label,
+                      icon: icon,
+                      enabled: rules.shortcutEnabled(data, shortcut),
+                      onTap: () => onOpen(shortcut),
+                    ),
                   ),
+                ],
               ],
-            );
-          },
-        ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -84,7 +98,6 @@ class DriverHomeShortcuts extends StatelessWidget {
 
 class DriverShortcutTileButton extends StatelessWidget {
   const DriverShortcutTileButton({
-    required this.width,
     required this.label,
     required this.icon,
     required this.enabled,
@@ -92,7 +105,6 @@ class DriverShortcutTileButton extends StatelessWidget {
     super.key,
   });
 
-  final double width;
   final String label;
   final IconData icon;
   final bool enabled;
@@ -101,49 +113,48 @@ class DriverShortcutTileButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Opacity(
     opacity: enabled ? 1.0 : 0.48,
-    child: SizedBox(
-      width: width,
-      child: OutlinedButton(
-        style: OutlinedButton.styleFrom(
-          backgroundColor: context.palette.card,
-          foregroundColor: context.palette.textPrimary,
-          disabledForegroundColor: context.palette.textPrimary,
-          disabledBackgroundColor: context.palette.card,
-          side: BorderSide(color: context.palette.cardBorder),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(DriverHomeTokens.radiusMd),
-          ),
-          padding: const EdgeInsets.fromLTRB(10, 16, 10, 14),
+    child: OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        backgroundColor: context.palette.card,
+        foregroundColor: context.palette.textPrimary,
+        disabledForegroundColor: context.palette.textPrimary,
+        disabledBackgroundColor: context.palette.card,
+        side: BorderSide(color: context.palette.cardBorder),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DriverHomeTokens.radiusMd),
         ),
-        onPressed: enabled ? onTap : null,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 74),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: context.palette.surface,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, size: 22, color: context.palette.textPrimary),
+        padding: const EdgeInsets.fromLTRB(10, 16, 10, 14),
+        // Keeps the icons of a row aligned when only some labels wrap.
+        alignment: Alignment.topCenter,
+      ),
+      onPressed: enabled ? onTap : null,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 74),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: context.palette.surface,
+                borderRadius: BorderRadius.circular(12),
               ),
-              const SizedBox(height: 10),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: context.palette.textPrimary,
-                  height: 1.2,
-                ),
+              child: Icon(icon, size: 22, color: context.palette.textPrimary),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: context.palette.textPrimary,
+                height: 1.2,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     ),
