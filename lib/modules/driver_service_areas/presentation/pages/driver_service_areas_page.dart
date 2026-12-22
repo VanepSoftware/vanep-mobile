@@ -4,6 +4,7 @@ import 'package:skeletonizer/skeletonizer.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
+import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_inline_note.dart';
@@ -184,14 +185,35 @@ class ServiceAreasList extends StatelessWidget {
 }
 
 Widget buildServiceAreaCardSkeleton(BuildContext context) {
-  return VanepMenuCard(
-    items: [
-      for (var index = 0; index < 2; index++)
-        VanepMenuItem(
-          label: BoneMock.words(3),
-          icon: Icons.place_outlined,
-          trailing: const Bone.icon(size: 24),
-        ),
-    ],
+  return VanepCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      children: [
+        for (var index = 0; index < 2; index++) ...[
+          if (index > 0)
+            Divider(
+              height: 1,
+              thickness: 1,
+              indent: 14,
+              endIndent: 14,
+              color: context.palette.divider,
+            ),
+          const Padding(
+            padding: EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Bone.circle(size: 40),
+                SizedBox(width: 12),
+                Expanded(child: Bone.text(words: 3, fontSize: 16)),
+                Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Bone.icon(size: 24),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    ),
   );
 }
