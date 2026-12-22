@@ -93,11 +93,14 @@ RUNNING_AVDS=" "
 
 while IFS='|' read -r name id; do
   [ -z "$id" ] && continue
-  KINDS+=(device); VALS+=("$id"); LABELS+=("[ligado]  $name ($id)")
   if [ -n "$ADB" ] && [[ "$id" == emulator-* ]]; then
     avd="$("$ADB" -s "$id" emu avd name 2>/dev/null | head -1 | tr -d '\r')"
-    [ -n "$avd" ] && RUNNING_AVDS="$RUNNING_AVDS$avd "
+    if [ -n "$avd" ]; then
+      RUNNING_AVDS="$RUNNING_AVDS$avd "
+      name="emulador ${avd//_/ }" # o Flutter mostra o nome interno (sdk gphone...)
+    fi
   fi
+  KINDS+=(device); VALS+=("$id"); LABELS+=("[ligado]  $name ($id)")
 done < <(list_devices)
 
 while IFS='•' read -r id name _; do
