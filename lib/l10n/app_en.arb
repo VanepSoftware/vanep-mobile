@@ -2415,75 +2415,34 @@
   "vanStudentsSearchAction": "Search student",
   "vanStudentsSearchHint": "Student name",
   "vanStudentsSearchClose": "Close search",
-  "vanStudentsProgressTitle": "{withFamily} of {total} with family on the app",
-  "@vanStudentsProgressTitle": {
-    "placeholders": {
-      "withFamily": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "vanStudentsProgressPercent": "{percent}%",
-  "@vanStudentsProgressPercent": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
   "vanStudentsShareGroupLink": "Send link",
-  "vanStudentsMatchTitle": "Is it the same {firstName}?",
-  "@vanStudentsMatchTitle": {
-    "placeholders": {
-      "firstName": {
-        "type": "String"
-      }
-    }
-  },
-  "vanStudentsMatchBody": "The {familyName} family registered {dependentName}, {age, plural, =1{1 year old} other{{age} years old}}. Merging keeps the student's place on the route.",
-  "@vanStudentsMatchBody": {
-    "placeholders": {
-      "familyName": {
-        "type": "String"
-      },
-      "dependentName": {
-        "type": "String"
-      },
-      "age": {
-        "type": "int"
-      }
-    }
-  },
-  "vanStudentsMatchBodyWithoutAge": "The {familyName} family registered {dependentName}. Merging keeps the student's place on the route.",
-  "@vanStudentsMatchBodyWithoutAge": {
-    "placeholders": {
-      "familyName": {
-        "type": "String"
-      },
-      "dependentName": {
-        "type": "String"
-      }
-    }
-  },
   "vanStudentsMatchDismiss": "It's not",
-  "vanStudentsMatchConfirm": "Yes, merge",
-  "vanStudentsMergeDialogTitle": "Merge with {dependentName}?",
-  "@vanStudentsMergeDialogTitle": {
-    "placeholders": {
-      "dependentName": {
-        "type": "String"
-      }
-    }
-  },
-  "vanStudentsMergeDialogMessage": "The student moves to \"With family\" and the family starts getting notices. The place on the route stays the same.",
-  "vanStudentsMergeDialogConfirm": "Merge",
-  "vanStudentsFilterLabel": "Filter students",
   "vanStudentsFilterAll": "All",
-  "vanStudentsFilterWithFamily": "With family",
-  "vanStudentsFilterWithoutFamily": "Without family",
+  "vanStudentsTabPending": "Pending",
+  "vanStudentsSectionCount": "{title} · {count}",
+  "@vanStudentsSectionCount": {"placeholders": {"title": {"type": "String"}, "count": {"type": "int"}}},
+  "vanStudentsConfirmTitle": "Confirm registration",
+  "vanStudentsOutsideTitle": "Family not on the app",
+  "vanStudentsSameStudent": "Is it the same student?",
+  "vanStudentsSee": "View",
+  "vanStudentsPendingMark": "Pending",
+  "vanStudentsPendingCount": "{count, plural, =1{1 pending} other{{count} pending}}",
+  "@vanStudentsPendingCount": {"placeholders": {"count": {"type": "int"}}},
+  "vanStudentsNoPending": "Nothing pending here.",
+  "vanStudentsNoShift": "No shift",
+  "vanStudentsReturnInShift": "outbound, returns in the {shift, select, morning{morning} afternoon{afternoon} other{evening}}",
+  "@vanStudentsReturnInShift": {"placeholders": {"shift": {"type": "String"}}},
+  "vanStudentsOutboundInShift": "return, goes in the {shift, select, morning{morning} afternoon{afternoon} other{evening}}",
+  "@vanStudentsOutboundInShift": {"placeholders": {"shift": {"type": "String"}}},
+  "vanStudentsFilterSchool": "School",
+  "vanStudentsMatchMessage": "If so, the family starts getting the van notices.",
+  "vanStudentsMatchFromDriver": "On your list",
+  "vanStudentsMatchFromFamily": "Registered by the family",
+  "vanStudentsMatchNameWithAge": "{name}, {age, plural, =1{1 year old} other{{age} years old}}",
+  "@vanStudentsMatchNameWithAge": {"placeholders": {"name": {"type": "String"}, "age": {"type": "int"}}},
+  "vanStudentsMatchGuardian": "Guardian: {name}",
+  "@vanStudentsMatchGuardian": {"placeholders": {"name": {"type": "String"}}},
+  "vanStudentsMatchSame": "Yes, it is",
   "vanStudentsShiftFilterLabel": "Shift",
   "vanStudentsInvite": "Invite",
   "vanStudentsResend": "Resend",
@@ -2496,9 +2455,8 @@
       }
     }
   },
-  "vanStudentsFamilyJoined": "Family joined · confirm",
   "vanStudentsEmpty": "No students here yet.",
-  "vanStudentsEmptyFiltered": "No students match these filters.",
+  "vanStudentsEmptyFiltered": "No students found.",
   "vanStudentsAdd": "Add student",
   "vanStudentsLoadError": "Could not load the students.",
   "vanStudentDetailLoadError": "Could not load the student.",
@@ -4955,7 +4913,6 @@
   "contractListUpcomingTitle": "Starting soon",
   "contractListInForceTitle": "In force",
   "vanStudentsUpcomingTitle": "Starting soon",
-  "vanStudentsOnRouteTitle": "On the route",
   "vanStudentsStartsOn": "Starts {date}",
   "@vanStudentsStartsOn": {"placeholders": {"date": {"type": "String"}}},
   "requestClosedTitle": "Request closed",

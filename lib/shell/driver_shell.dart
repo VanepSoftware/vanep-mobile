@@ -25,6 +25,8 @@ import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
 const driverShellHomeTabIndex = 0;
 
+const driverShellVansTabIndex = 1;
+
 const driverShellProposalsTabIndex = 2;
 
 const driverShellConversationsTabIndex = 3;
@@ -186,6 +188,8 @@ class DriverShellState extends State<DriverShell> {
           openServiceAreas: widget.openServiceAreas,
         ),
         onReturn: context.read<DriverHomeCubit>().refresh,
+        openVanStudents: widget.openVanStudents,
+        onVanMissing: () => selectShellTab(driverShellVansTabIndex),
       );
 
   void selectShellTab(int index) {

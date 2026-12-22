@@ -1,6 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/failures/driver_student_failure.dart';
@@ -9,7 +8,7 @@ import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/find_pa
 import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/invite_student_family.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/list_driver_students.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/usecases/merge_student_family.dart';
-import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/student_family_filter.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/van_student_filter.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/van_student_list.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_state.dart';
 
@@ -21,7 +20,7 @@ class VanStudentsCubit extends Cubit<VanStudentsState> {
     required this.findParentsGroupInvite,
     required this.mergeStudentFamily,
     required this.dismissStudentFamilyMatch,
-  }) : super(VanStudentsState());
+  }) : super(const VanStudentsState());
 
   final String? vehicleToken;
   final ListDriverStudents listDriverStudents;
@@ -44,9 +43,9 @@ class VanStudentsCubit extends Cubit<VanStudentsState> {
       Ok(value: final students) => state.copyWith(
         status: VanStudentsStatus.loaded,
         students: students,
-        disabledShifts: reconcileDisabledShifts(
-          shiftsInUse(students),
-          state.disabledShifts,
+        filter: state.filter.keepOnly(
+          shifts: shiftsInUse(students),
+          schools: schoolsInUse(students),
         ),
       ),
       Err()
@@ -57,20 +56,10 @@ class VanStudentsCubit extends Cubit<VanStudentsState> {
     });
   }
 
-  void selectFamilyFilter(StudentFamilyFilter familyFilter) {
-    emit(state.copyWith(familyFilter: familyFilter));
-  }
+  void selectTab(VanStudentsTab tab) => emit(state.copyWith(tab: tab));
 
-  void toggleShift(OperationShift shift) {
-    emit(
-      state.copyWith(
-        disabledShifts: toggleDisabledShift(
-          inUse: state.shifts,
-          disabled: state.disabledShifts,
-          shift: shift,
-        ),
-      ),
-    );
+  void applyFilter(VanStudentFilter filter) {
+    emit(state.copyWith(filter: filter));
   }
 
   void openSearch() => emit(state.copyWith(isSearching: true));

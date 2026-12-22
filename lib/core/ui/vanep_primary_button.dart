@@ -14,6 +14,7 @@ class VanepPrimaryButton extends StatelessWidget {
     this.leading,
     this.neutralWhenDisabled = false,
     this.isDestructive = false,
+    this.compact = false,
     super.key,
   });
 
@@ -30,6 +31,7 @@ class VanepPrimaryButton extends StatelessWidget {
   final bool neutralWhenDisabled;
   // The red button of an action that cannot be undone.
   final bool isDestructive;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -43,8 +45,8 @@ class VanepPrimaryButton extends StatelessWidget {
         : context.palette.onAction;
 
     return SizedBox(
-      height: 52,
-      width: double.infinity,
+      height: compact ? 44 : 52,
+      width: compact ? null : double.infinity,
       child: FilledButton(
         onPressed: isLoading ? null : onPressed,
         style: FilledButton.styleFrom(
@@ -57,6 +59,7 @@ class VanepPrimaryButton extends StatelessWidget {
               ? context.palette.disabledText
               : foreground,
           elevation: 0,
+          padding: compact ? const EdgeInsets.symmetric(horizontal: 14) : null,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
@@ -72,6 +75,7 @@ class VanepPrimaryButton extends StatelessWidget {
               )
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
                 children: [
                   if (leading case final leading?) ...[
                     SizedBox.square(dimension: 18, child: leading),
@@ -89,8 +93,8 @@ class VanepPrimaryButton extends StatelessWidget {
                     ),
                   ),
                   if (trailingIcon != null) ...[
-                    const SizedBox(width: 8),
-                    Icon(trailingIcon, size: 20),
+                    SizedBox(width: compact ? 6 : 8),
+                    Icon(trailingIcon, size: compact ? 18 : 20),
                   ],
                 ],
               ),

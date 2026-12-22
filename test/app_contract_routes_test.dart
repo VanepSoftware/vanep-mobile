@@ -994,7 +994,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
 
-      await tester.tap(find.text('Laura Mendes'));
+      await tester.tap(find.text('Laura Mendes').first);
       await tester.pumpAndSettle();
 
       expect(find.byType(VanStudentDetailPage), findsOneWidget);

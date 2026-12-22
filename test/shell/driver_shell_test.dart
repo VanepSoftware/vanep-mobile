@@ -628,27 +628,117 @@ void main() {
   });
 
   testWidgets(
-    'tapping Adicionar alunos on home opens Alunos coming soon page',
+    'the students entries on home open the list of the selected van',
     (tester) async {
-      final approvedCubit = DriverHomeCubit(
-        repository: _StubHomeRepository(
-          const DriverHomeData(registration: RegistrationStatus.approved),
-        ),
+      final repository = _CountingHomeRepository(
+        const DriverHomeData(registration: RegistrationStatus.approved),
       );
+      final approvedCubit = DriverHomeCubit(repository: repository);
       addTearDown(approvedCubit.close);
+      final centralCubit = readyVanCentralCubit();
+      final opened = <DriverVan>[];
 
       await tester.pumpWidget(
-        harness(approvedCubit, authCubit, profileSummaryCubit),
+        harness(
+          approvedCubit,
+          authCubit,
+          profileSummaryCubit,
+          vanCentralCubit: centralCubit,
+          openVanStudents: (_, van) async => opened.add(van),
+        ),
       );
       await tester.pumpAndSettle();
+      final loadsBefore = repository.loads;
 
-      await tester.ensureVisible(find.text('Adicionar alunos'));
-      await tester.tap(find.text('Adicionar alunos'));
-      await tester.pumpAndSettle();
+      for (final entry in ['Adicionar alunos', 'Alunos']) {
+        await tester.ensureVisible(find.text(entry));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(entry));
+        await tester.pumpAndSettle();
+      }
 
-      expect(find.byType(VanepComingSoonPage), findsOneWidget);
+      expect(opened, [firstVan, firstVan]);
+      expect(find.byType(VanepComingSoonPage), findsNothing);
+      expect(repository.loads, loadsBefore + 2);
+      verify(() => centralCubit.refresh()).called(2);
     },
   );
+
+  testWidgets('the students shortcut waits for vans that are not loaded yet', (
+    tester,
+  ) async {
+    final approvedCubit = DriverHomeCubit(
+      repository: _StubHomeRepository(
+        const DriverHomeData(registration: RegistrationStatus.approved),
+      ),
+    );
+    addTearDown(approvedCubit.close);
+    final centralCubit = MockVanCentralCubit();
+    whenListen(
+      centralCubit,
+      const Stream<VanCentralState>.empty(),
+      initialState: const VanCentralState(),
+    );
+    when(() => centralCubit.refresh()).thenAnswer((_) async {
+      when(() => centralCubit.state).thenReturn(
+        const VanCentralState(
+          status: VanCentralStatus.loaded,
+          vans: [firstVan],
+        ),
+      );
+    });
+    final opened = <DriverVan>[];
+
+    await tester.pumpWidget(
+      harness(
+        approvedCubit,
+        authCubit,
+        profileSummaryCubit,
+        vanCentralCubit: centralCubit,
+        openVanStudents: (_, van) async => opened.add(van),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.ensureVisible(find.text('Adicionar alunos'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Adicionar alunos'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(opened, [firstVan]);
+  });
+
+  testWidgets('without a van the students shortcut leads to the Vans tab', (
+    tester,
+  ) async {
+    final approvedCubit = DriverHomeCubit(
+      repository: _StubHomeRepository(
+        const DriverHomeData(registration: RegistrationStatus.approved),
+      ),
+    );
+    addTearDown(approvedCubit.close);
+    final opened = <DriverVan>[];
+
+    await tester.pumpWidget(
+      harness(
+        approvedCubit,
+        authCubit,
+        profileSummaryCubit,
+        vanCentralCubit: centralCubitWithoutVans(),
+        openVanStudents: (_, van) async => opened.add(van),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Adicionar alunos'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Adicionar alunos'));
+    await tester.pumpAndSettle();
+
+    expect(opened, isEmpty);
+    expect(find.text('Cadastre sua van'), findsOneWidget);
+  });
 
   testWidgets('the Auxiliares shortcut on home opens the assistant team', (
     tester,
