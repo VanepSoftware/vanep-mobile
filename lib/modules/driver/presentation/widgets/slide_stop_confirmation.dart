@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver/domain/entities/driver_home_data.dart';
-import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_primitives.dart';
 
 class SlideStopConfirmation extends StatefulWidget {
   const SlideStopConfirmation({
@@ -58,9 +58,11 @@ class SlideStopConfirmationState extends State<SlideStopConfirmation> {
             height: trackHeight,
             padding: const EdgeInsets.all(padding),
             decoration: BoxDecoration(
-              color: const Color(0xFFE3F3EA),
+              color: context.palette.avatarGreenSurface,
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: const Color(0xFFC6E6D3)),
+              border: Border.all(
+                color: context.palette.success.withValues(alpha: 0.3),
+              ),
             ),
             child: Stack(
               alignment: Alignment.center,
@@ -70,10 +72,10 @@ class SlideStopConfirmationState extends State<SlideStopConfirmation> {
                   child: Text(
                     l10n.driverHomeSlideConfirm(action),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: DriverHomeTokens.success,
+                      color: context.palette.avatarGreenText,
                     ),
                   ),
                 ),
@@ -104,7 +106,7 @@ class SlideStopConfirmationState extends State<SlideStopConfirmation> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: enabled
-                            ? DriverHomeTokens.success
+                            ? context.palette.success
                             : Theme.of(context).disabledColor,
                         boxShadow: const [
                           BoxShadow(

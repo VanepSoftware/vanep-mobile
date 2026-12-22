@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver/domain/entities/driver_home_data.dart';
 import 'package:vanep_mobile/modules/driver/domain/usecases/driver_home_rules.dart';
@@ -104,11 +105,11 @@ class DriverShortcutTileButton extends StatelessWidget {
       width: width,
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(
-          backgroundColor: DriverHomeTokens.surface,
-          foregroundColor: DriverHomeTokens.textPrimary,
-          disabledForegroundColor: DriverHomeTokens.textPrimary,
-          disabledBackgroundColor: DriverHomeTokens.surface,
-          side: const BorderSide(color: DriverHomeTokens.border),
+          backgroundColor: context.palette.card,
+          foregroundColor: context.palette.textPrimary,
+          disabledForegroundColor: context.palette.textPrimary,
+          disabledBackgroundColor: context.palette.card,
+          side: BorderSide(color: context.palette.cardBorder),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(DriverHomeTokens.radiusMd),
           ),
@@ -125,23 +126,19 @@ class DriverShortcutTileButton extends StatelessWidget {
                 height: 44,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F4F7),
+                  color: context.palette.surface,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  icon,
-                  size: 22,
-                  color: DriverHomeTokens.textPrimary,
-                ),
+                child: Icon(icon, size: 22, color: context.palette.textPrimary),
               ),
               const SizedBox(height: 10),
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: DriverHomeTokens.textPrimary,
+                  color: context.palette.textPrimary,
                   height: 1.2,
                 ),
               ),
