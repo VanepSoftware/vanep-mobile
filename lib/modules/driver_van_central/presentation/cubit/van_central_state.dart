@@ -1,22 +1,13 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:vanep_mobile/modules/driver_documents/domain/entities/driver_compliance.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/usecases/summarize_documents.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_attendance.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_occupancy.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/van_assistant.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 
 enum VanCentralStatus { loading, loaded, loadFailed }
-
-sealed class VanCentralNotice extends Equatable {
-  const VanCentralNotice();
-
-  @override
-  List<Object?> get props => [];
-}
-
-class AttendanceChangeFailedNotice extends VanCentralNotice {
-  const AttendanceChangeFailedNotice();
-}
 
 class VanCentralState extends Equatable {
   const VanCentralState({
@@ -25,10 +16,11 @@ class VanCentralState extends Equatable {
     this.selectedVanToken,
     this.occupancy,
     this.vanOccupancies = const {},
-    this.attendance,
     this.assistants,
+    this.compliance,
+    this.attendance,
     this.isChangingAttendance = false,
-    this.notice,
+    this.attendanceChangeFailed = false,
   });
 
   final VanCentralStatus status;
@@ -36,15 +28,19 @@ class VanCentralState extends Equatable {
   final String? selectedVanToken;
   final DriverOccupancy? occupancy;
   final Map<String, DriverOccupancy> vanOccupancies;
-  final DriverAttendance? attendance;
   final List<VanAssistant>? assistants;
+  final DriverCompliance? compliance;
+  final DriverAttendance? attendance;
   final bool isChangingAttendance;
-  final VanCentralNotice? notice;
+  final bool attendanceChangeFailed;
 
   bool get hasVans => vans.isNotEmpty;
 
   DriverOccupancy? get selectedVanOccupancy =>
       vans.length == 1 ? occupancy : vanOccupancies[selectedVan?.token];
+
+  DocumentsSummary? get selectedVanDocuments =>
+      vehicleSummaryOf(compliance, selectedVan?.token);
 
   DriverVan? get selectedVan {
     if (vans.isEmpty) return null;
@@ -60,10 +56,11 @@ class VanCentralState extends Equatable {
     String? selectedVanToken,
     DriverOccupancy? occupancy,
     Map<String, DriverOccupancy>? vanOccupancies,
-    DriverAttendance? attendance,
     List<VanAssistant>? assistants,
+    DriverCompliance? compliance,
+    DriverAttendance? attendance,
     bool? isChangingAttendance,
-    VanCentralNotice? notice,
+    bool? attendanceChangeFailed,
   }) {
     return VanCentralState(
       status: status ?? this.status,
@@ -71,10 +68,12 @@ class VanCentralState extends Equatable {
       selectedVanToken: selectedVanToken ?? this.selectedVanToken,
       occupancy: occupancy ?? this.occupancy,
       vanOccupancies: vanOccupancies ?? this.vanOccupancies,
-      attendance: attendance ?? this.attendance,
       assistants: assistants ?? this.assistants,
-      isChangingAttendance: isChangingAttendance ?? false,
-      notice: notice,
+      compliance: compliance ?? this.compliance,
+      attendance: attendance ?? this.attendance,
+      isChangingAttendance: isChangingAttendance ?? this.isChangingAttendance,
+      attendanceChangeFailed:
+          attendanceChangeFailed ?? this.attendanceChangeFailed,
     );
   }
 
@@ -85,9 +84,10 @@ class VanCentralState extends Equatable {
     selectedVanToken,
     occupancy,
     vanOccupancies,
-    attendance,
     assistants,
+    compliance,
+    attendance,
     isChangingAttendance,
-    notice,
+    attendanceChangeFailed,
   ];
 }

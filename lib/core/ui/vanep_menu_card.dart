@@ -12,6 +12,7 @@ class VanepMenuItem {
     this.isDestructive = false,
     this.subtitle,
     this.warningSubtitle,
+    this.detail,
     this.trailing,
     this.trailingIcon = Icons.chevron_right,
     this.content,
@@ -26,6 +27,7 @@ class VanepMenuItem {
   final bool isDestructive;
   final String? subtitle;
   final String? warningSubtitle;
+  final Widget? detail;
   final Widget? trailing;
   final IconData trailingIcon;
   final Widget? content;
@@ -95,8 +97,29 @@ class VanepMenuTile extends StatelessWidget {
         : context.palette.surface;
     final subtitle = item.subtitle;
     final warningSubtitle = item.warningSubtitle;
+    final detail = item.detail;
     final trailing = item.trailing;
     final content = item.content;
+
+    final texts = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          item.label,
+          style: context.typography.cardTitle.copyWith(color: foreground),
+        ),
+        if (subtitle != null) ...[
+          const SizedBox(height: 2),
+          Text(subtitle, style: context.typography.cardSubtitle),
+        ],
+        if (warningSubtitle != null) ...[
+          const SizedBox(height: 3),
+          VanepMenuWarningSubtitle(text: warningSubtitle),
+        ],
+        if (content != null) ...[const SizedBox(height: 6), content],
+      ],
+    );
 
     final tile = InkWell(
       onTap: enabled ? item.onTap : null,
@@ -119,31 +142,17 @@ class VanepMenuTile extends StatelessWidget {
                   ),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      item.label,
-                      style: context.typography.cardTitle.copyWith(
-                        color: foreground,
+                child: detail == null
+                    ? texts
+                    : Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 2,
+                        children: [texts, detail],
                       ),
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 2),
-                      Text(subtitle, style: context.typography.cardSubtitle),
-                    ],
-                    if (warningSubtitle != null) ...[
-                      const SizedBox(height: 3),
-                      VanepMenuWarningSubtitle(text: warningSubtitle),
-                    ],
-                    if (content != null) ...[
-                      const SizedBox(height: 6),
-                      content,
-                    ],
-                  ],
-                ),
               ),
+              if (detail != null) const SizedBox(width: 4),
               if (trailing != null)
                 trailing
               else if (!item.isDestructive)

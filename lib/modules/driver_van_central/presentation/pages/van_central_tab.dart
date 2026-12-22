@@ -9,8 +9,8 @@ import 'package:vanep_mobile/modules/driver_van_central/presentation/cubit/van_c
 import 'package:vanep_mobile/modules/driver_van_central/presentation/pages/van_assistants_page.dart';
 import 'package:vanep_mobile/modules/driver_van_central/presentation/widgets/van_central_menus.dart';
 import 'package:vanep_mobile/modules/driver_van_central/presentation/widgets/van_register_prompt.dart';
-import 'package:vanep_mobile/modules/driver_van_central/presentation/widgets/van_selector.dart';
-import 'package:vanep_mobile/modules/driver_van_central/presentation/widgets/van_summary_card.dart';
+import 'package:vanep_mobile/modules/driver_van_central/presentation/widgets/van_selected_card.dart';
+import 'package:vanep_mobile/modules/driver_van_central/presentation/widgets/van_switch_sheet.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 
@@ -34,7 +34,6 @@ class VanCentralTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<VanCentralCubit>();
 
     Future<void> openThenRefresh(Future<void> Function() open) async {
@@ -55,17 +54,17 @@ class VanCentralTab extends StatelessWidget {
         if (van != null) openThenRefresh(() => onOpenVanDocuments(van));
       },
       onOpenAssistants: () => openThenRefresh(() => openVanAssistants(context)),
-      onOpenComingSoon: onOpenComingSoon,
       onAcceptingStudentsChanged: cubit.setAcceptingStudents,
+      onOpenComingSoon: onOpenComingSoon,
     );
 
     return BlocConsumer<VanCentralCubit, VanCentralState>(
       listenWhen: (previous, current) =>
-          current.notice != null && previous.notice != current.notice,
-      listener: (context, state) {
-        VanepFeedback.showError(context, l10n.vanCentralAttendanceError);
-        cubit.clearNotice();
-      },
+          current.attendanceChangeFailed && !previous.attendanceChangeFailed,
+      listener: (context, _) => VanepFeedback.showError(
+        context,
+        AppLocalizations.of(context)!.vanCentralAttendanceError,
+      ),
       builder: (context, state) {
         return SafeArea(
           bottom: false,
@@ -130,6 +129,23 @@ class VanCentralBody extends StatelessWidget {
   final VanCentralState state;
   final VanCentralActions actions;
 
+  Future<void> switchVan(BuildContext context) async {
+    final cubit = context.read<VanCentralCubit>();
+    final choice = await showVanSwitchSheet(
+      context,
+      vans: state.vans,
+      selectedVanToken: state.selectedVan?.token,
+    );
+    switch (choice) {
+      case VanChosen(:final vanToken):
+        cubit.selectVan(vanToken);
+      case NewVanRequested():
+        actions.onRegisterVan();
+      case null:
+        return;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -160,19 +176,14 @@ class VanCentralBody extends StatelessWidget {
       VanCentralStatus.loaded => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (state.vans.length > 1) ...[
-            VanSelector(
-              vans: state.vans,
-              selectedVanToken: selectedVan!.token,
-              onSelected: context.read<VanCentralCubit>().selectVan,
-            ),
-            const SizedBox(height: 18),
-          ],
-          VanSummaryCard(
+          VanSelectedCard(
             van: selectedVan!,
             occupancy: state.selectedVanOccupancy,
+            onSwitchVan: state.vans.length > 1
+                ? () => switchVan(context)
+                : null,
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 24),
           VanCentralMenus(state: state, actions: actions),
         ],
       ),

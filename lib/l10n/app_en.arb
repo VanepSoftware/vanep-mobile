@@ -1399,21 +1399,13 @@
   "vanCentralRegisterTitle": "Register your van",
   "vanCentralRegisterAction": "Register van",
   "vanCentralAddVan": "Register another van",
-  "vanCentralChooseVan": "Choose van",
-  "vanCentralVanPill": "{model} · {plate}",
-  "vanCentralVanTitle": "{model} · {year}",
-  "@vanCentralVanTitle": {
-    "placeholders": {
-      "model": {
-        "type": "String"
-      },
-      "year": {
-        "type": "int"
-      }
-    }
-  },
-  "vanCentralInOperation": "In operation",
-  "vanCentralOutOfOperation": "Out of operation",
+  "vanCentralMyVans": "Your vans",
+  "vanCentralSwitchVan": "Switch van. Current: {model}, plate {plate}",
+  "@vanCentralSwitchVan": {"placeholders": {"model": {"type": "String"}, "plate": {"type": "String"}}},
+  "vanCentralPlateOutOfOperation": "{plate} · Out of operation",
+  "@vanCentralPlateOutOfOperation": {"placeholders": {"plate": {"type": "String"}}},
+  "vanCentralShiftFullStatus": "Full",
+  "vanCentralDocuments": "Documents",
   "vanCentralShiftMorning": "Morning",
   "vanCentralShiftAfternoon": "Afternoon",
   "vanCentralShiftNight": "Night",
@@ -1422,17 +1414,6 @@
   "@vanCentralShiftVacancies": {
     "placeholders": {
       "count": {
-        "type": "int"
-      }
-    }
-  },
-  "vanCentralShiftSeats": "{passengers} of {capacity} seats",
-  "@vanCentralShiftSeats": {
-    "placeholders": {
-      "passengers": {
-        "type": "int"
-      },
-      "capacity": {
         "type": "int"
       }
     }
@@ -1453,9 +1434,7 @@
   },
   "vanCentralOccupancyUnavailable": "Could not load the occupancy right now.",
   "vanCentralOperation": "Operation",
-  "vanCentralTeam": "Team",
   "vanCentralVan": "Van",
-  "vanCentralAttendance": "General service",
   "vanCentralRoute": "Route and stops",
   "vanCentralStudents": "Students",
   "vanCentralAbsences": "Absences and changes",
@@ -1479,8 +1458,7 @@
     }
   },
   "vanCentralVanData": "Details and photos",
-  "vanCentralVanDocuments": "Van documents",
-  "vanCentralAccepting": "Accepting new students",
+  "vanCentralAccepting": "Accept new students",
   "vanCentralServiceAreas": "Service areas",
   "vanCentralLoadError": "Could not load the van hub.",
   "vanCentralAttendanceError": "Could not change whether you accept new students. Try again.",

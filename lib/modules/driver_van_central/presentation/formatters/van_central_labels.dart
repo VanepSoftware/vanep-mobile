@@ -5,11 +5,8 @@ import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart
 
 export 'package:vanep_mobile/core/formatters/schedule_labels.dart';
 
-String vanPillLabel(AppLocalizations l10n, DriverVan van) =>
-    l10n.vanCentralVanPill(van.model, van.plate);
-
-String vanTitleLabel(AppLocalizations l10n, DriverVan van) =>
-    l10n.vanCentralVanTitle(van.model, van.manufactureYear);
+String vanPlateLabel(AppLocalizations l10n, DriverVan van) =>
+    van.active ? van.plate : l10n.vanCentralPlateOutOfOperation(van.plate);
 
 String shiftStatusLabel(
   AppLocalizations l10n,
@@ -17,7 +14,7 @@ String shiftStatusLabel(
   int capacity,
 ) {
   return occupancy.isFullIn(capacity)
-      ? l10n.vanCentralShiftFull
+      ? l10n.vanCentralShiftFullStatus
       : l10n.vanCentralShiftVacancies(occupancy.vacanciesIn(capacity));
 }
 

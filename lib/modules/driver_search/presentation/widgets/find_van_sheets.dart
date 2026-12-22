@@ -8,6 +8,7 @@ import 'package:vanep_mobile/core/ui/vanep_link_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_person_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_place_autocomplete_field.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
+import 'package:vanep_mobile/core/ui/vanep_sheet.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
@@ -79,9 +80,7 @@ Future<void> showFindVanPlaceSheet(
                   isDestination
                       ? l10n.findVanSearchSheetTitleDestination
                       : l10n.findVanSearchSheetTitleOrigin,
-                  style: sheetContext.typography.heading.copyWith(
-                    fontSize: 18,
-                  ),
+                  style: sheetContext.typography.heading.copyWith(fontSize: 18),
                 ),
               ),
               if (hasActiveSearch && onClearSearch != null)
@@ -184,34 +183,16 @@ Future<void> showFindVanFilterSheet(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: context.palette.inputBorder,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l10n.findVanFiltersSheetTitle,
-                        style: context.typography.heading.copyWith(
-                          fontSize: 18,
-                        ),
-                      ),
-                    ),
-                    if (state.appliedFiltersCount > 0)
-                      VanepLinkButton(
-                        label: l10n.findVanFiltersClear,
-                        onPressed: cubit.clearDependentFilter,
-                      ),
-                    const CloseButton(),
-                  ],
+                const VanepSheetHandle(),
+                const SizedBox(height: 8),
+                VanepSheetHeader(
+                  title: l10n.findVanFiltersSheetTitle,
+                  action: state.appliedFiltersCount > 0
+                      ? VanepLinkButton(
+                          label: l10n.findVanFiltersClear,
+                          onPressed: cubit.clearDependentFilter,
+                        )
+                      : null,
                 ),
                 const SizedBox(height: 8),
                 Text(

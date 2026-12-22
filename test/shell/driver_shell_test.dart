@@ -153,8 +153,18 @@ VanCentralCubit readyVanCentralCubit() {
       status: VanCentralStatus.loaded,
       vans: [firstVan],
       occupancy: testOccupancy,
-      attendance: testAttendance,
     ),
+  );
+  when(() => cubit.refresh()).thenAnswer((_) async {});
+  return cubit;
+}
+
+VanCentralCubit centralCubitWithoutVans() {
+  final cubit = MockVanCentralCubit();
+  whenListen(
+    cubit,
+    const Stream<VanCentralState>.empty(),
+    initialState: const VanCentralState(status: VanCentralStatus.loaded),
   );
   when(() => cubit.refresh()).thenAnswer((_) async {});
   return cubit;
@@ -221,6 +231,7 @@ void main() {
         cubit,
         authCubit,
         profileSummaryCubit,
+        vanCentralCubit: centralCubitWithoutVans(),
         openServiceAreas: (_) async => opened = true,
       ),
     );
@@ -303,9 +314,9 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('Vans'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Documentos da van'));
+      await tester.ensureVisible(find.text('Documentos'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Documentos da van'));
+      await tester.tap(find.text('Documentos'));
       await tester.pumpAndSettle();
 
       expect(opened, [firstVan]);

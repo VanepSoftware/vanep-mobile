@@ -11,6 +11,7 @@ class VanepCard extends StatelessWidget {
     this.highlighted = false,
     this.isError = false,
     this.borderColor,
+    this.color,
     super.key,
   });
 
@@ -20,15 +21,18 @@ class VanepCard extends StatelessWidget {
   final bool highlighted;
   final bool isError;
   final Color? borderColor;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: isError
-          ? Theme.of(context).colorScheme.errorContainer
-          : highlighted
-          ? context.palette.actionSurface
-          : context.palette.card,
+      color:
+          color ??
+          (isError
+              ? Theme.of(context).colorScheme.errorContainer
+              : highlighted
+              ? context.palette.actionSurface
+              : context.palette.card),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(VanepTheme.cardRadius),
         side: BorderSide(

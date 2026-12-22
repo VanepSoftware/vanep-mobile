@@ -18,6 +18,7 @@ import 'package:vanep_mobile/modules/driver_documents/presentation/formatters/do
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/driver_compliance_cubit.dart';
 import 'package:vanep_mobile/modules/driver_professional_data/presentation/cubit/professional_data_cubit.dart';
 import 'package:vanep_mobile/modules/driver_professional_data/presentation/formatters/professional_data_labels.dart';
+import 'package:vanep_mobile/modules/driver_van_central/presentation/widgets/accepting_students_item.dart';
 import 'package:vanep_mobile/modules/profile/domain/entities/profile_summary.dart';
 import 'package:vanep_mobile/modules/profile/domain/value_objects/driver_approval_status.dart';
 
@@ -134,23 +135,12 @@ class ProfessionalDataContent extends StatelessWidget {
             ),
             editItem(l10n.professionalDataWorkHours, Icons.schedule),
             editItem(l10n.professionalDataWaitTime, Icons.timer_outlined),
-            if (attendance != null && attendance.approved)
-              VanepMenuItem(
-                label: l10n.vanCentralAccepting,
-                icon: Icons.how_to_reg_outlined,
-                onTap: state.isChangingAttendance
-                    ? null
-                    : () => cubit.setAcceptingStudents(
-                        !attendance.acceptingStudents,
-                      ),
-                trailing: Switch(
-                  value: attendance.acceptingStudents,
-                  activeTrackColor: context.palette.action,
-                  onChanged: state.isChangingAttendance
-                      ? null
-                      : cubit.setAcceptingStudents,
-                ),
-              ),
+            ?acceptingStudentsItem(
+              context,
+              attendance: attendance,
+              isChanging: state.isChangingAttendance,
+              onChanged: cubit.setAcceptingStudents,
+            ),
           ],
         ),
         const SizedBox(height: 22),
