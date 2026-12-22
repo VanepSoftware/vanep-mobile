@@ -73,6 +73,21 @@ android {
         manifestPlaceholders["deeplinkHost"] = deeplinkHostFromEnvFile()
     }
 
+    // Both install side by side. Every Android build needs --flavor; iOS has no schemes for it.
+    flavorDimensions += "environment"
+
+    productFlavors {
+        create("production") {
+            dimension = "environment"
+            manifestPlaceholders["appName"] = "Vanep"
+        }
+        create("staging") {
+            dimension = "environment"
+            applicationIdSuffix = ".staging"
+            manifestPlaceholders["appName"] = "Vanep Staging"
+        }
+    }
+
     signingConfigs {
         if (keystorePropertiesFile.exists()) {
             create("release") {

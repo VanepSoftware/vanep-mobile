@@ -6,14 +6,20 @@
     "reveal": "always"
   },
   {
+    "label": "Flutter: escolher device/emulador e rodar (staging)",
+    "command": "R=\"$ZED_WORKTREE_ROOT\"; [ -f \"$R/pubspec.yaml\" ] || R=\"$R/vanep-mobile\"; cd \"$R\" || exit 1; FLAVOR=staging bash \"$R/.zed/flutter-device.sh\" run",
+    "use_new_terminal": true,
+    "reveal": "always"
+  },
+  {
     "label": "Flutter: ligar emulador (escolher)",
     "command": "R=\"$ZED_WORKTREE_ROOT\"; [ -f \"$R/pubspec.yaml\" ] || R=\"$R/vanep-mobile\"; cd \"$R\" || exit 1; bash \"$R/.zed/flutter-device.sh\" emulator",
     "use_new_terminal": true,
     "reveal": "always"
   },
   {
-    "label": "Flutter: rodar (device padrão do flutter)",
-    "command": "R=\"$ZED_WORKTREE_ROOT\"; [ -f \"$R/pubspec.yaml\" ] || R=\"$R/vanep-mobile\"; cd \"$R\" || exit 1; if [ -f .fvmrc ] && command -v fvm >/dev/null; then fvm flutter run; else flutter run; fi",
+    "label": "Flutter: rodar no Android (production, device padrão)",
+    "command": "R=\"$ZED_WORKTREE_ROOT\"; [ -f \"$R/pubspec.yaml\" ] || R=\"$R/vanep-mobile\"; cd \"$R\" || exit 1; if [ -f .fvmrc ] && command -v fvm >/dev/null; then fvm flutter run --flavor production; else flutter run --flavor production; fi",
     "use_new_terminal": true,
     "reveal": "always"
   },
