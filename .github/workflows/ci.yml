@@ -1,15 +1,15 @@
 name: CI
 
-# Roda no PR. A main exige branch atualizada antes do merge (strict), então o
-# commit que chega na main tem exatamente o código que esta CI já testou: o push
-# da main dispara só o CD (cd-internal.yml), sem CI repetida.
+# Roda no PR (para a staging ou para a main), sem CI repetida no push: o push da
+# staging dispara só o CD (cd-internal.yml) e o da main não dispara deploy.
 # Exceção: o PR do Dependabot que só mexe em dependências pula os testes; depois
-# do merge, esse bump (e só ele) roda a CI completa na main.
+# do merge, esse bump (e só ele) roda a CI completa na branch.
 on:
   pull_request:
   push:
     branches:
       - main
+      - staging
     paths:
       - pubspec.yaml
       - pubspec.lock
@@ -59,7 +59,7 @@ jobs:
 
           ignore='(\.md$|^docs/|^openspec/)'
           # Bump do Dependabot que só mexe em workflows, Package.resolved do iOS ou
-          # pubspec pula os testes aqui (o push da main cobre o bump de pacotes).
+          # pubspec pula os testes aqui (o push cobre o bump de pacotes).
           if [ "${PR_AUTHOR:-}" = "dependabot[bot]" ]; then
             ignore='(\.md$|^docs/|^openspec/|^\.github/workflows/|^ios/.*Package\.resolved$|^pubspec\.(yaml|lock)$)'
           fi
