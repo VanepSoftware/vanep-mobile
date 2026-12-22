@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
+import 'package:vanep_mobile/modules/profile/domain/entities/profile_summary.dart';
 import 'package:vanep_mobile/modules/profile/domain/failures/profile_summary_failure.dart';
 import 'package:vanep_mobile/modules/profile/domain/value_objects/assistant_status.dart';
 import 'package:vanep_mobile/modules/profile/presentation/cubit/profile_summary_cubit.dart';
@@ -159,6 +162,35 @@ void main() {
         verifyNever(() => getProfileSummary(any()));
       },
     );
+  });
+
+  group('closed before the answer', () {
+    Future<void> closeBeforeAnswer(
+      Result<ProfileSummaryFailure, ProfileSummary> answer,
+    ) async {
+      final pending =
+          Completer<Result<ProfileSummaryFailure, ProfileSummary>>();
+      when(
+        () => getProfileSummary(UserType.client),
+      ).thenAnswer((_) => pending.future);
+      final cubit = ProfileSummaryCubit(getProfileSummary: getProfileSummary);
+
+      final refresh = cubit.refresh(UserType.client);
+      await cubit.close();
+      pending.complete(answer);
+
+      await expectLater(refresh, completes);
+    }
+
+    test('ignores the summary', () async {
+      await closeBeforeAnswer(const Ok(testClientSummaryDto));
+    });
+
+    test('ignores the failure', () async {
+      await closeBeforeAnswer(
+        const Err(NetworkProfileSummaryFailure('offline')),
+      );
+    });
   });
 
   test('state exposes rating for client and driver; city only for driver', () {
