@@ -120,6 +120,22 @@ void main() {
     expect(find.text('Nenhuma região cadastrada ainda.'), findsNothing);
   });
 
+  testWidgets('never shows placeholder text while loading', (tester) async {
+    seed(
+      const DriverServiceAreasState(status: DriverServiceAreasStatus.loading),
+    );
+
+    await tester.pumpWidget(harness(cubit, autocomplete));
+
+    expect(
+      find.descendant(
+        of: find.byType(VanepSkeletonList),
+        matching: find.byType(Text),
+      ),
+      findsNothing,
+    );
+  });
+
   testWidgets('lists the regions with the count', (tester) async {
     seed(const DriverServiceAreasState(status: ready, drafts: [testQnl5Draft]));
 
