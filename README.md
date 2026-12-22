@@ -177,7 +177,7 @@ Android releases go to Google Play through [fastlane](https://fastlane.tools)
 
 | Trigger | Workflow | Play track | `.env` from |
 | --- | --- | --- | --- |
-| Push to `main` | `.github/workflows/cd-internal.yml` | `internal` (internal testing), then the same build is promoted to the closed testing track (`alpha` by default) | `TESTING_ENV_FILE` |
+| Push to `staging` | `.github/workflows/cd-internal.yml` | `internal` (internal testing), then the same build is promoted to the closed testing track (`alpha` by default) | `TESTING_ENV_FILE` |
 | Manual (`workflow_dispatch`) | `.github/workflows/cd-internal.yml` | depends on the `tracks` input (below) | `TESTING_ENV_FILE` |
 | GitHub release published | `.github/workflows/cd-production.yml` | `production` | `PRODUCTION_ENV_FILE` |
 

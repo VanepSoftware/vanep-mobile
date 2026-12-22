@@ -1,13 +1,14 @@
 name: CD — teste interno (Google Play)
 
-# O push da main só recebe merge de PR (ruleset) com a branch atualizada: o código
-# já passou pela CI no PR. Commits que não mudam o app (docs, testes, configs do
-# GitHub) não geram build; mudanças neste arquivo geram, para o próprio CD ser
-# exercitado. "[skip ci]" na mensagem do commit é respeitado pelo GitHub.
+# Merge de PR na staging publica no teste interno e no fechado: o código já passou
+# pela CI no PR. A main é a produção e, por enquanto, push nela não publica nada.
+# Commits que não mudam o app (docs, testes, configs do GitHub) não geram build;
+# mudanças neste arquivo geram, para o próprio CD ser exercitado. "[skip ci]" na
+# mensagem do commit é respeitado pelo GitHub.
 on:
   push:
     branches:
-      - main
+      - staging
     paths:
       - "**"
       - "!**/*.md"
