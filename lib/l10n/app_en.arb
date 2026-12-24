@@ -200,6 +200,17 @@
   "navVans": "Vans",
   "navNotifications": "Notifications",
   "comingSoon": "Coming soon",
+  "cardDeckPosition": "{position} of {count}",
+  "@cardDeckPosition": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "vanepStepsContinue": "Continue",
   "vanepStepDone": "{step}, done",
   "@vanepStepDone": {"placeholders": {"step": {"type": "String"}}},
@@ -2769,6 +2780,221 @@
     }
   },
   "clientVansNoConversationYet": "There is no conversation started with this driver yet.",
+  "clientVansSheetTitle": "{count, plural, =1{Your van} other{Your vans}}",
+  "@clientVansSheetTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clientVansSwitchVan": "{van}. Choose another van.",
+  "@clientVansSwitchVan": {
+    "placeholders": {
+      "van": {
+        "type": "String"
+      }
+    }
+  },
+  "clientVansAnotherVanNeedsYou": "Another van needs you.",
+  "clientVansNeedsSignature": "Needs signature",
+  "clientVansNeedsEmail": "Check your email",
+  "clientVansHireAnother": "Hire a new van",
+  "clientVansSchedulesTitle": "Schedule",
+  "clientVanMissingTitle": "Van to be defined",
+  "clientVanMissingMessage": "{driver} hasn't told yet",
+  "@clientVanMissingMessage": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      }
+    }
+  },
+  "clientVanOpenPhotos": "See the van photos",
+  "clientVanTripNext": "Next trip",
+  "clientVanTripFirst": "First trip",
+  "clientVanTripToday": "Today",
+  "clientVanTripTomorrow": "Tomorrow",
+  "clientVanTripDayTime": "{day}, {time}",
+  "@clientVanTripDayTime": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "clientVanTripNamesAndMore": "{name} and {count} more",
+  "@clientVanTripNamesAndMore": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clientVanTripStops": "{count, plural, =1{1 stop} other{{count} stops}}",
+  "@clientVanTripStops": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clientVanTripMoreStops": "{count, plural, =1{1 more stop} other{{count} more stops}}",
+  "@clientVanTripMoreStops": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clientVanFirstTripOf": "{leg} for {names}, {time}",
+  "@clientVanFirstTripOf": {
+    "placeholders": {
+      "leg": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "clientVanNoTripToday": "No trip today",
+  "clientVanNoMoreTrips": "No more trips",
+  "clientVanPaymentTitle": "Payment",
+  "clientVanPaymentDueDay": "Due on day {day}",
+  "@clientVanPaymentDueDay": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "clientVanPaymentInstallments": "{count, plural, =1{1 installment} other{{count} installments}}",
+  "@clientVanPaymentInstallments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clientVanPaymentTotal": "Total {amount}",
+  "@clientVanPaymentTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "clientVanContractStart": "Contract start",
+  "clientVanContractEnd": "Contract end",
+  "clientVanContractDaysLeft": "{days, plural, =0{Last day} =1{1 day left} other{{days} days left}}",
+  "@clientVanContractDaysLeft": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "clientVanChatWith": "Chat with {name}",
+  "@clientVanChatWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clientVanCall": "Call",
+  "clientVanNegotiatingTitle": "Quote in progress",
+  "clientVanNegotiatingMessage": "The contract shows up here once you agree.",
+  "clientVanPreparingTitle": "Preparing the contract...",
+  "clientVanBlockedMessage": "We will let you know as soon as the contract can be signed.",
+  "clientVanSignTitle": "Your signature is missing",
+  "clientVanSignMessage": "Sign to secure the spot for {names}.",
+  "@clientVanSignMessage": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "clientVanSignMessageUntil": "Sign by {deadline} to secure the spot for {names}.",
+  "@clientVanSignMessageUntil": {
+    "placeholders": {
+      "deadline": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "clientVanDriverSignTitle": "Waiting for {driver} to sign",
+  "@clientVanDriverSignTitle": {
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      }
+    }
+  },
+  "clientVanDriverSignMessage": "You have already signed.",
+  "clientVanDriverSignMessageUntil": "You have already signed. The deadline is {deadline}.",
+  "@clientVanDriverSignMessageUntil": {
+    "placeholders": {
+      "deadline": {
+        "type": "String"
+      }
+    }
+  },
+  "clientVanDeadlinePassedTitle": "The deadline has passed",
+  "clientVanEmailTitle": "Check your email address",
+  "clientVanEmailMessage": "The email in your account was not accepted to sign the contract.",
+  "clientVanTalkToSupport": "Talk to support",
+  "clientVanSuspendedTitle": "Transport suspended",
+  "clientVanSuspendedMessage": "{count, plural, =1{{names} is off the route. Arrange the return with {driver}.} other{{names} are off the route. Arrange the return with {driver}.}}",
+  "@clientVanSuspendedMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      },
+      "driver": {
+        "type": "String"
+      }
+    }
+  },
+  "clientVanClosedTitle": "Contract ended",
+  "clientVanClosedMessage": "It ended on {day}.",
+  "@clientVanClosedMessage": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "clientVanAskNewQuote": "Ask for a new quote",
+  "clientVanSearchAnother": "Find another van",
+  "clientVanRatingNote": "Your rating is anonymous and cannot be changed after it is sent.",
+  "clientVanRatingAlreadySent": "You have already rated {name}.",
+  "@clientVanRatingAlreadySent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clientVanRatingTooEarly": "It is too early to rate. Try again later.",
+  "clientVanRatingLoadError": "Couldn't open the rating.",
   "findVanHaveInvite": "I have an invite",
   "findVanHaveInviteTitle": "Join with invite",
   "findVanHaveInviteSubtitle": "Enter the code or paste the link sent by the driver.",
@@ -4218,6 +4444,44 @@
     }
   },
   "deadlineUnderOneHour": "< 1 h",
+  "calendarDayAndShortMonth": "{month} {day}",
+  "@calendarDayAndShortMonth": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarDayAndMonth": "{month} {day}",
+  "@calendarDayAndMonth": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "deadlineTodayAtTime": "today at {time}",
+  "@deadlineTodayAtTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "deadlineTomorrowAtTime": "tomorrow at {time}",
+  "@deadlineTomorrowAtTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "calendarFirstDayOfMonth": "1",
   "calendarLongDate": "{month} {day}, {year}",
   "@calendarLongDate": {
