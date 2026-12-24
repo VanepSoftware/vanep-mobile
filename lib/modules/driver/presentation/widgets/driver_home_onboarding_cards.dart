@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_steps_card.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -98,9 +99,9 @@ class DriverUnderReviewCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: DriverHomeTokens.surface,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(DriverHomeTokens.radiusLg),
-        border: Border.all(color: DriverHomeTokens.border),
+        border: Border.all(color: context.palette.cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,13 +112,13 @@ class DriverUnderReviewCard extends StatelessWidget {
               Container(
                 width: 48,
                 height: 48,
-                decoration: const BoxDecoration(
-                  color: DriverHomeTokens.actionSoft,
+                decoration: BoxDecoration(
+                  color: context.palette.actionSurface,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.hourglass_top,
-                  color: DriverHomeTokens.action,
+                  color: context.palette.action,
                   size: 24,
                 ),
               ),
@@ -130,21 +131,21 @@ class DriverUnderReviewCard extends StatelessWidget {
                       label: l10n.driverHomeReviewTitle,
                       child: Text(
                         l10n.driverHomeUnderReviewOverline.toUpperCase(),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.72,
-                          color: DriverHomeTokens.action,
+                          color: context.palette.action,
                         ),
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       l10n.driverHomeUnderReviewHeadline,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w800,
-                        color: DriverHomeTokens.textPrimary,
+                        color: context.palette.textPrimary,
                         height: 1.2,
                         letterSpacing: -0.3,
                       ),
@@ -152,10 +153,10 @@ class DriverUnderReviewCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       l10n.driverHomeUnderReviewSubtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: DriverHomeTokens.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                     ),
                   ],
@@ -163,9 +164,13 @@ class DriverUnderReviewCard extends StatelessWidget {
               ),
             ],
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
-            child: Divider(height: 1, thickness: 1, color: Color(0xFFECEEF1)),
+            child: Divider(
+              height: 1,
+              thickness: 1,
+              color: context.palette.divider,
+            ),
           ),
           DriverReviewTimeline(isRejected: false, submittedAt: submittedAt),
         ],
@@ -201,8 +206,8 @@ class DriverRejectedCard extends StatelessWidget {
             Container(
               width: 48,
               height: 48,
-              decoration: const BoxDecoration(
-                color: DriverHomeTokens.danger,
+              decoration: BoxDecoration(
+                color: context.palette.danger,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -218,10 +223,10 @@ class DriverRejectedCard extends StatelessWidget {
                 children: [
                   Text(
                     l10n.driverHomeRejectedTitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.w800,
-                      color: DriverHomeTokens.textPrimary,
+                      color: context.palette.textPrimary,
                       height: 1.2,
                       letterSpacing: -0.3,
                     ),
@@ -229,10 +234,10 @@ class DriverRejectedCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     reason,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: DriverHomeTokens.danger,
+                      color: context.palette.dangerText,
                     ),
                   ),
                 ],
@@ -240,9 +245,13 @@ class DriverRejectedCard extends StatelessWidget {
             ),
           ],
         ),
-        const Padding(
+        Padding(
           padding: EdgeInsets.symmetric(vertical: 16),
-          child: Divider(height: 1, thickness: 1, color: Color(0xFFEFC9C3)),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: context.palette.dangerBorder,
+          ),
         ),
         DriverReviewTimeline(
           isRejected: true,
@@ -279,13 +288,13 @@ class DriverReviewTimeline extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final currentColor = isRejected
-        ? DriverHomeTokens.danger
-        : DriverHomeTokens.action;
+        ? context.palette.danger
+        : context.palette.action;
     return Column(
       children: [
         DriverTimelineRow(
           dot: const DriverTimelineDot.done(),
-          lineBelow: DriverHomeTokens.success,
+          lineBelow: context.palette.success,
           title: switch (submittedAt) {
             final DateTime sentAt => l10n.driverHomeTimelineSentOn(
               DateFormat('dd/MM', l10n.localeName).format(sentAt),
@@ -295,8 +304,8 @@ class DriverReviewTimeline extends StatelessWidget {
         ),
         DriverTimelineRow(
           dot: DriverTimelineDot.current(currentColor),
-          lineAbove: DriverHomeTokens.success,
-          lineBelow: _timelineTrack,
+          lineAbove: context.palette.success,
+          lineBelow: context.palette.divider,
           title: isRejected
               ? l10n.driverHomeRejectedTitle
               : l10n.driverHomeTimelineInReview,
@@ -308,7 +317,7 @@ class DriverReviewTimeline extends StatelessWidget {
         ),
         DriverTimelineRow(
           dot: const DriverTimelineDot.pending(),
-          lineAbove: _timelineTrack,
+          lineAbove: context.palette.divider,
           title: l10n.driverHomeTimelineApproved,
           hint: l10n.driverHomeTimelineApprovedHint,
           muted: true,
@@ -318,56 +327,61 @@ class DriverReviewTimeline extends StatelessWidget {
   }
 }
 
-const _timelineTrack = Color(0xFFDDE2E8);
-
 /// A status dot of the review timeline: done (check), current (halo, like
 /// VanepCurrentDot) or still ahead (empty ring).
 class DriverTimelineDot extends StatelessWidget {
   const DriverTimelineDot.done({super.key})
-    : color = DriverHomeTokens.success,
+    : currentColor = null,
       kind = DriverTimelineDotKind.done;
 
-  const DriverTimelineDot.current(this.color, {super.key})
+  const DriverTimelineDot.current(Color this.currentColor, {super.key})
     : kind = DriverTimelineDotKind.current;
 
   const DriverTimelineDot.pending({super.key})
-    : color = const Color(0xFFC8CDD5),
+    : currentColor = null,
       kind = DriverTimelineDotKind.pending;
 
-  final Color color;
+  final Color? currentColor;
   final DriverTimelineDotKind kind;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: 22,
-    height: 22,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: kind == DriverTimelineDotKind.done
-          ? color
-          : DriverHomeTokens.surface,
-      border: kind == DriverTimelineDotKind.done
-          ? null
-          : Border.all(color: color, width: 2),
-      boxShadow: kind == DriverTimelineDotKind.current
-          ? [BoxShadow(color: color.withValues(alpha: 0.18), spreadRadius: 4)]
-          : null,
-    ),
-    child: switch (kind) {
-      DriverTimelineDotKind.done => const Icon(
-        Icons.check,
-        size: 14,
-        color: Colors.white,
+  Widget build(BuildContext context) {
+    final color = switch (kind) {
+      DriverTimelineDotKind.done => context.palette.success,
+      DriverTimelineDotKind.current => currentColor ?? context.palette.action,
+      DriverTimelineDotKind.pending => context.palette.inputBorder,
+    };
+    return Container(
+      width: 22,
+      height: 22,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: kind == DriverTimelineDotKind.done
+            ? color
+            : context.palette.card,
+        border: kind == DriverTimelineDotKind.done
+            ? null
+            : Border.all(color: color, width: 2),
+        boxShadow: kind == DriverTimelineDotKind.current
+            ? [BoxShadow(color: color.withValues(alpha: 0.18), spreadRadius: 4)]
+            : null,
       ),
-      DriverTimelineDotKind.current => Container(
-        width: 8,
-        height: 8,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      ),
-      DriverTimelineDotKind.pending => null,
-    },
-  );
+      child: switch (kind) {
+        DriverTimelineDotKind.done => const Icon(
+          Icons.check,
+          size: 14,
+          color: Colors.white,
+        ),
+        DriverTimelineDotKind.current => Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        DriverTimelineDotKind.pending => null,
+      },
+    );
+  }
 }
 
 enum DriverTimelineDotKind { done, current, pending }
@@ -426,18 +440,18 @@ class DriverTimelineRow extends StatelessWidget {
                       fontSize: 14,
                       fontWeight: muted ? FontWeight.w600 : FontWeight.w700,
                       color: muted
-                          ? DriverHomeTokens.textSecondary
-                          : DriverHomeTokens.textPrimary,
+                          ? context.palette.textSecondary
+                          : context.palette.textPrimary,
                     ),
                   ),
                   if (hint case final String hint) ...[
                     const SizedBox(height: 2),
                     Text(
                       hint,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: DriverHomeTokens.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                     ),
                   ],
