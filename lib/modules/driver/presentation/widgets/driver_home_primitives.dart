@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_brand_surface.dart';
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 
@@ -7,19 +8,6 @@ class DriverHomeTokens {
 
   static const Color brand = VanepColors.brandNavy;
   static const Color brandMeter = VanepColors.brandMeter;
-  static const Color surface = Color(0xFFFFFFFF);
-  static const Color border = Color(0xFFE4E5E7);
-  static const Color textPrimary = Color(0xFF0B2038);
-  static const Color textSecondary = Color(0xFF6B7A8C);
-  static const Color textMuted = Color(0xFF9AA7B4);
-  static const Color action = Color(0xFF0B6BD3);
-  static const Color actionSoft = Color(0xFFE6F0FA);
-  static const Color success = Color(0xFF187A4C);
-  static const Color successSoft = Color(0xFFE3F3EA);
-  static const Color warning = Color(0xFFB86B11);
-  static const Color warningSoft = Color(0xFFFBF0DE);
-  static const Color danger = Color(0xFFC43B2B);
-  static const Color dangerSoft = Color(0xFFFBE9E7);
   static const double radiusSm = 8;
   static const double radiusMd = 12;
   static const double radiusLg = 16;
@@ -60,10 +48,10 @@ class DriverSectionHeader extends StatelessWidget {
       Expanded(
         child: Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w800,
-            color: DriverHomeTokens.textPrimary,
+            color: context.palette.textPrimary,
             letterSpacing: -0.2,
           ),
         ),
@@ -80,20 +68,20 @@ class DriverSectionHeader extends StatelessWidget {
                   ),
                   child: Text(
                     trailingText!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: DriverHomeTokens.action,
+                      color: context.palette.action,
                     ),
                   ),
                 ),
               )
             : Text(
                 trailingText!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: DriverHomeTokens.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
               ),
     ],
@@ -136,10 +124,10 @@ class DriverListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: DriverHomeTokens.surface,
+    color: context.palette.card,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(DriverHomeTokens.radiusMd),
-      side: const BorderSide(color: DriverHomeTokens.border),
+      side: BorderSide(color: context.palette.cardBorder),
     ),
     clipBehavior: Clip.antiAlias,
     child: Column(
@@ -147,7 +135,7 @@ class DriverListCard extends StatelessWidget {
       children: [
         for (var index = 0; index < children.length; index++) ...[
           if (index > 0)
-            const Divider(height: 1, thickness: 1, color: Color(0xFFF0F1F3)),
+            Divider(height: 1, thickness: 1, color: context.palette.divider),
           children[index],
         ],
       ],
@@ -187,20 +175,20 @@ class DriverListRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: DriverHomeTokens.textPrimary,
+                    color: context.palette.textPrimary,
                   ),
                 ),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
                   Text(
                     subtitle!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: DriverHomeTokens.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ),
                 ],
