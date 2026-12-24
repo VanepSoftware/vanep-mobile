@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/client_vans/presentation/client_van_actions.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_personal_data_cubit.dart';
@@ -27,8 +28,15 @@ import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_sch
 import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_school_page.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_editor_frame.dart';
 
-Future<void> openDependentCreationWizard(BuildContext context) {
-  return pushDependentWizard(context, DependentWizardCubit.create);
+Future<void> openDependentCreationWizard(
+  BuildContext context, {
+  ClientVanActions? vanActions,
+}) {
+  return pushDependentWizard(
+    context,
+    DependentWizardCubit.create,
+    vanActions: vanActions,
+  );
 }
 
 Future<void> openDependentCompletionWizard(
@@ -44,35 +52,46 @@ Future<void> openDependentCompletionWizard(
 
 Future<void> pushDependentWizard(
   BuildContext context,
-  DependentWizardCubit Function() createWizard,
-) {
+  DependentWizardCubit Function() createWizard, {
+  ClientVanActions? vanActions,
+}) {
   final dependents = context.read<DependentsCubit>();
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => BlocProvider.value(
         value: dependents,
-        child: DependentWizardPage(createWizard: createWizard),
+        child: DependentWizardPage(
+          createWizard: createWizard,
+          vanActions: vanActions,
+        ),
       ),
     ),
   );
 }
 
 class DependentWizardPage extends StatelessWidget {
-  const DependentWizardPage({required this.createWizard, super.key});
+  const DependentWizardPage({
+    required this.createWizard,
+    this.vanActions,
+    super.key,
+  });
 
   final DependentWizardCubit Function() createWizard;
+  final ClientVanActions? vanActions;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => createWizard(),
-      child: const DependentWizardView(),
+      child: DependentWizardView(vanActions: vanActions),
     );
   }
 }
 
 class DependentWizardView extends StatelessWidget {
-  const DependentWizardView({super.key});
+  const DependentWizardView({this.vanActions, super.key});
+
+  final ClientVanActions? vanActions;
 
   void finish(BuildContext context, DependentWizardState state) {
     final dependents = context.read<DependentsCubit>();
@@ -86,7 +105,11 @@ class DependentWizardView extends StatelessWidget {
     if (state.mode == DependentWizardMode.create) {
       navigator.pushReplacement(
         MaterialPageRoute<void>(
-          builder: (_) => buildDependentDetail(dependents, dependent.token),
+          builder: (_) => buildDependentDetail(
+            dependents,
+            dependent.token,
+            vanActions: vanActions,
+          ),
         ),
       );
       return;

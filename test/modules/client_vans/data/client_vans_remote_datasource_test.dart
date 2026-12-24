@@ -1,12 +1,8 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:vanep_mobile/core/data/schedule_slot_dto.dart';
-import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
-import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
-import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
-import 'package:vanep_mobile/core/domain/school_shift.dart';
-import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/client_vans/data/datasources/client_vans_remote_datasource.dart';
@@ -34,6 +30,30 @@ Response<T> _ok<T>(String path, T data) {
   );
 }
 
+DioException _failed(String path, {int? statusCode}) {
+  final options = RequestOptions(path: path);
+  return DioException(
+    requestOptions: options,
+    response: statusCode == null
+        ? null
+        : Response<Object?>(requestOptions: options, statusCode: statusCode),
+  );
+}
+
+Map<String, dynamic> _link(String name, {String status = 'ACTIVE'}) => {
+  'token': 'link-$name',
+  'driverToken': 'drv-$name',
+  'driverName': 'Driver $name',
+  'status': status,
+};
+
+Map<String, dynamic> _request(String name, {String status = 'OPEN'}) => {
+  'token': 'req-$name',
+  'clientDriverToken': 'link-$name',
+  'driverToken': 'drv-$name',
+  'status': status,
+};
+
 void main() {
   late _MockDio dio;
   late _MockFindContractsOfLink findContractsOfLink;
@@ -46,278 +66,186 @@ void main() {
       dio: dio,
       environment: _testEnv,
       findContractsOfLink: findContractsOfLink,
+      clock: () => DateTime(2026, 10, 7),
     );
   });
 
-  test('hides PENDING links whose proposal or request was cancelled', () async {
+  void answerLinks(List<Map<String, dynamic>> links) {
     when(() => dio.get<List<dynamic>>(_testEnv.clientDriversMeEndpoint))
-        .thenAnswer(
-          (_) async => _ok(_testEnv.clientDriversMeEndpoint, [
-            {
-              'token': 'link-active',
-              'driverToken': 'drv-active',
-              'driverName': 'Carlos Active',
-              'status': 'ACTIVE',
-            },
-            {
-              'token': 'link-open',
-              'driverToken': 'drv-open',
-              'driverName': 'Maria Open',
-              'status': 'PENDING',
-            },
-            {
-              'token': 'link-cancelled',
-              'driverToken': 'drv-cancelled',
-              'driverName': 'Pedro Cancelled',
-              'status': 'PENDING',
-            },
-          ]),
-        );
+        .thenAnswer((_) async => _ok(_testEnv.clientDriversMeEndpoint, links));
+  }
 
-    when(
-      () => dio.get<Map<String, dynamic>>(
+  void answerContracts(String name, List<Contract> contracts) {
+    when(() => findContractsOfLink('link-$name'))
+        .thenAnswer((_) async => Ok(contracts));
+  }
+
+  Future<Response<Map<String, dynamic>>> requestNegotiations() =>
+      dio.get<Map<String, dynamic>>(
         _testEnv.clientServiceRequestsEndpoint,
         queryParameters: {'status': 'OPEN,ANSWERED', 'page': 0, 'size': 50},
-      ),
-    ).thenAnswer(
-      (_) async => _ok(_testEnv.clientServiceRequestsEndpoint, {
-        'content': [
-          {
-            'token': 'req-open',
-            'clientDriverToken': 'link-open',
-            'driverToken': 'drv-open',
-            'status': 'OPEN',
-          },
-          {
-            'token': 'req-cancelled',
-            'clientDriverToken': 'link-cancelled',
-            'driverToken': 'drv-cancelled',
-            'status': 'WITHDRAWN',
-          },
-        ],
-      }),
-    );
-
-    for (final linkToken in ['link-active', 'link-open', 'link-cancelled']) {
-      when(() => findContractsOfLink(linkToken))
-          .thenAnswer((_) async => const Ok(<Contract>[]));
-    }
-
-    for (final drvToken in ['drv-active', 'drv-open']) {
-      when(
-        () => dio.get<Map<String, dynamic>>(
-          _testEnv.driverProfileEndpoint(drvToken),
-        ),
-      ).thenAnswer(
-        (_) async => _ok(_testEnv.driverProfileEndpoint(drvToken), {
-          'phone': '11999990000',
-          'rating': 4.8,
-          'vehicles': [],
-        }),
       );
-    }
 
-    final vans = await dataSource.fetchMyVans();
-
-    expect(vans.map((v) => v.token), ['link-active', 'link-open']);
-    verifyNever(
-      () => dio.get<Map<String, dynamic>>(
-        _testEnv.driverProfileEndpoint('drv-cancelled'),
-      ),
-    );
-  });
-
-  test('keeps PENDING link when it has an in-progress contract', () async {
-    when(() => dio.get<List<dynamic>>(_testEnv.clientDriversMeEndpoint))
-        .thenAnswer(
-          (_) async => _ok(_testEnv.clientDriversMeEndpoint, [
-            {
-              'token': 'link-contract',
-              'driverToken': 'drv-contract',
-              'driverName': 'Ana Contract',
-              'status': 'PENDING',
-            },
-          ]),
-        );
-
-    when(
-      () => dio.get<Map<String, dynamic>>(
-        _testEnv.clientServiceRequestsEndpoint,
-        queryParameters: {'status': 'OPEN,ANSWERED', 'page': 0, 'size': 50},
-      ),
-    ).thenAnswer(
+  void answerNegotiations(List<Map<String, dynamic>> requests) {
+    when(requestNegotiations).thenAnswer(
       (_) async =>
-          _ok(_testEnv.clientServiceRequestsEndpoint, {'content': <Object?>[]}),
+          _ok(_testEnv.clientServiceRequestsEndpoint, {'content': requests}),
     );
+  }
 
-    when(() => findContractsOfLink('link-contract')).thenAnswer(
-      (_) async => Ok([
-        TestContract(token: 'ctr-1', status: ContractStatus.awaitingSignatures),
-      ]),
+  Future<Response<Map<String, dynamic>>> requestProfile(String name) => dio
+      .get<Map<String, dynamic>>(_testEnv.driverProfileEndpoint('drv-$name'));
+
+  void answerProfile(String name, [Map<String, dynamic> profile = const {}]) {
+    when(() => requestProfile(name)).thenAnswer(
+      (_) async => _ok(_testEnv.driverProfileEndpoint('drv-$name'), profile),
     );
+  }
 
-    when(
-      () => dio.get<Map<String, dynamic>>(
-        _testEnv.driverProfileEndpoint('drv-contract'),
-      ),
-    ).thenAnswer(
-      (_) async =>
-          _ok(_testEnv.driverProfileEndpoint('drv-contract'), {'vehicles': []}),
-    );
+  test('no link is no van, and nothing else is asked', () async {
+    answerLinks([]);
 
-    final vans = await dataSource.fetchMyVans();
-
-    expect(vans.map((v) => v.token), ['link-contract']);
-  });
-
-  test('excludes INACTIVE link with no active contract', () async {
-    when(() => dio.get<List<dynamic>>(_testEnv.clientDriversMeEndpoint))
-        .thenAnswer(
-          (_) async => _ok(_testEnv.clientDriversMeEndpoint, [
-            {
-              'token': 'link-inactive',
-              'driverToken': 'drv-inactive',
-              'driverName': 'Old Driver',
-              'status': 'INACTIVE',
-            },
-          ]),
-        );
-
-    when(() => findContractsOfLink('link-inactive')).thenAnswer(
-      (_) async => Ok([
-        TestContract(token: 'ctr-old', status: ContractStatus.cancelled),
-      ]),
-    );
-
-    final vans = await dataSource.fetchMyVans();
-
-    expect(vans, isEmpty);
+    expect(await dataSource.fetchMyVans(), isEmpty);
+    verifyNever(requestNegotiations);
   });
 
   test(
-    'builds each student from the contract items and leaves the vehicle null',
+    'a van is the link, its contract and the contact of the driver',
     () async {
-      when(() => dio.get<List<dynamic>>(_testEnv.clientDriversMeEndpoint))
-          .thenAnswer(
-            (_) async => _ok(_testEnv.clientDriversMeEndpoint, [
-              {
-                'token': 'link-1',
-                'driverToken': 'drv-1',
-                'driverName': 'Carlos',
-                'status': 'ACTIVE',
-              },
-            ]),
-          );
-      when(() => findContractsOfLink('link-1')).thenAnswer(
-        (_) async => Ok([
-          TestContract(
-            items: const [
-              TestContractItem(
-                dependentToken: 'dep-no-slot',
-                dependentName: 'Ana',
-                schoolName: 'Escola A',
-                pickupNumber: null,
-              ),
-              TestContractItem(
-                dependentToken: 'dep-with-slot',
-                dependentName: 'Pedro',
-                schoolName: 'Escola B',
-                slots: [
-                  ScheduleSlotDto(
-                    weekday: Weekday.monday,
-                    leg: RouteLeg.outbound,
-                    shift: OperationShift.afternoon,
-                    pickupTime: ClockTime(hour: 12, minute: 30),
-                  ),
-                  ScheduleSlotDto(
-                    weekday: Weekday.monday,
-                    leg: RouteLeg.homebound,
-                    shift: OperationShift.afternoon,
-                    pickupTime: ClockTime(hour: 18, minute: 0),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ]),
-      );
-      when(
-        () => dio.get<Map<String, dynamic>>(
-          _testEnv.driverProfileEndpoint('drv-1'),
-        ),
-      ).thenAnswer(
-        (_) async => _ok(_testEnv.driverProfileEndpoint('drv-1'), {
-          'vehicles': <Object?>[],
-        }),
-      );
+      final contract = TestContract(vehicle: const TestContractVehicle());
+      answerLinks([_link('ana')]);
+      answerContracts('ana', [contract]);
+      answerProfile('ana', {'phone': '11999990000', 'photo': '/photo.jpg'});
 
       final van = (await dataSource.fetchMyVans()).single;
 
-      expect(van.vehicle, isNull);
-      expect(van.dependents.map((dependent) => dependent.token), [
-        'dep-no-slot',
-        'dep-with-slot',
-      ]);
-      expect(van.dependents[0].shift, isNull);
-      expect(van.dependents[0].pickupAddress, 'Rua das Flores, Jardins');
-      expect(van.dependents[0].pickupTime, isNull);
-      expect(van.dependents[1].shift, SchoolShift.afternoon);
-      expect(van.dependents[1].pickupAddress, 'Rua das Flores, 123, Jardins');
-      expect(van.dependents[1].pickupTime, '12:30');
-      expect(van.dependents[1].returnTime, '18:00');
+      expect(van.token, 'link-ana');
+      expect(van.driver.token, 'drv-ana');
+      expect(van.driver.name, 'Driver ana');
+      expect(van.driver.phone, '11999990000');
+      expect(van.driver.photoUrl, '/photo.jpg');
+      expect(van.contract, contract);
+      expect(van.vehicle, contract.vehicle);
+      expect(van.passengers, contract.items);
+      expect(van.hasOpenNegotiation, isFalse);
+      verifyNever(requestNegotiations);
     },
   );
 
-  test('selects in-progress contract by status priority instead of taking first cancelled contract', () async {
-    when(() => dio.get<List<dynamic>>(_testEnv.clientDriversMeEndpoint))
-        .thenAnswer(
-          (_) async => _ok(_testEnv.clientDriversMeEndpoint, [
-            {
-              'token': 'link-1',
-              'driverToken': 'drv-1',
-              'driverName': 'Carlos',
-              'status': 'ACTIVE',
-            },
-          ]),
-        );
-
-    when(() => findContractsOfLink('link-1')).thenAnswer(
-      (_) async => Ok([
-        TestContract(token: 'ctr-cancelled', status: ContractStatus.cancelled),
-        TestContract(token: 'ctr-signed', status: ContractStatus.signed),
-        TestContract(token: 'ctr-active', status: ContractStatus.active),
-      ]),
-    );
-
-    when(
-      () => dio.get<Map<String, dynamic>>(
-        _testEnv.driverProfileEndpoint('drv-1'),
-      ),
-    ).thenAnswer(
-      (_) async => _ok(_testEnv.driverProfileEndpoint('drv-1'), {
-        'vehicles': <Object?>[],
-      }),
-    );
+  test('a link without contract shows only while a quote is open', () async {
+    answerLinks([
+      _link('active'),
+      _link('open', status: 'PENDING'),
+      _link('withdrawn', status: 'PENDING'),
+    ]);
+    answerContracts('active', [TestContract()]);
+    answerContracts('open', const []);
+    answerContracts('withdrawn', const []);
+    answerNegotiations([
+      _request('open'),
+      _request('withdrawn', status: 'WITHDRAWN'),
+    ]);
+    answerProfile('active');
+    answerProfile('open');
 
     final vans = await dataSource.fetchMyVans();
 
-    expect(vans.single.contract?.token, 'ctr-active');
+    expect(vans.map((van) => van.token), ['link-active', 'link-open']);
+    expect(vans.map((van) => van.hasOpenNegotiation), [false, true]);
+    verifyNever(() => requestProfile('withdrawn'));
   });
 
-  test('propagates contract and profile failures instead of returning partial vans', () async {
-    when(() => dio.get<List<dynamic>>(_testEnv.clientDriversMeEndpoint))
-        .thenAnswer(
-          (_) async => _ok(_testEnv.clientDriversMeEndpoint, [
-            {
-              'token': 'link-1',
-              'driverToken': 'drv-1',
-              'driverName': 'Carlos',
-              'status': 'ACTIVE',
-            },
-          ]),
-        );
+  test('a blocked link has no quote nor closed contract to show', () async {
+    answerLinks([
+      _link('blocked', status: 'BLOCKED'),
+      _link('closed', status: 'BLOCKED'),
+    ]);
+    answerContracts('blocked', const []);
+    answerContracts('closed', [
+      TestContract(status: ContractStatus.ended, endsOn: DateTime(2026, 9, 20)),
+    ]);
 
-    when(() => findContractsOfLink('link-1'))
+    expect(await dataSource.fetchMyVans(), isEmpty);
+    verifyNever(requestNegotiations);
+  });
+
+  test('keeps the pending link whose contract waits for signatures', () async {
+    answerLinks([_link('ana', status: 'PENDING')]);
+    answerContracts('ana', [
+      TestContract(status: ContractStatus.awaitingSignatures),
+    ]);
+    answerProfile('ana');
+
+    expect((await dataSource.fetchMyVans()).map((van) => van.token), [
+      'link-ana',
+    ]);
+  });
+
+  test('a closed contract keeps its van only for a while', () async {
+    answerLinks([
+      _link('recent', status: 'INACTIVE'),
+      _link('old', status: 'INACTIVE'),
+      _link('cancelled', status: 'INACTIVE'),
+    ]);
+    answerContracts('recent', [
+      TestContract(status: ContractStatus.ended, endsOn: DateTime(2026, 9, 20)),
+    ]);
+    answerContracts('old', [
+      TestContract(status: ContractStatus.ended, endsOn: DateTime(2026, 6, 20)),
+    ]);
+    answerContracts('cancelled', [
+      TestContract(status: ContractStatus.cancelled),
+    ]);
+    answerNegotiations([]);
+    answerProfile('recent');
+
+    expect((await dataSource.fetchMyVans()).map((van) => van.token), [
+      'link-recent',
+    ]);
+  });
+
+  test('a new quote after a closed contract is an open negotiation', () async {
+    answerLinks([_link('ana', status: 'INACTIVE')]);
+    answerContracts('ana', [
+      TestContract(status: ContractStatus.ended, endsOn: DateTime(2026, 9, 20)),
+    ]);
+    answerNegotiations([_request('ana', status: 'ANSWERED')]);
+    answerProfile('ana');
+
+    expect((await dataSource.fetchMyVans()).single.hasOpenNegotiation, isTrue);
+  });
+
+  test('the contracts of every link are asked at the same time', () async {
+    answerLinks([_link('ana'), _link('rita')]);
+    final pending = Completer<Result<ContractFailure, List<Contract>>>();
+    when(() => findContractsOfLink(any())).thenAnswer((_) => pending.future);
+    answerProfile('ana');
+    answerProfile('rita');
+
+    final vans = dataSource.fetchMyVans();
+    await pumpEventQueue();
+
+    verify(() => findContractsOfLink('link-ana')).called(1);
+    verify(() => findContractsOfLink('link-rita')).called(1);
+    pending.complete(Ok([TestContract()]));
+    expect((await vans).map((van) => van.token), ['link-ana', 'link-rita']);
+  });
+
+  test('a driver without profile keeps the van without a contact', () async {
+    answerLinks([_link('ana')]);
+    answerContracts('ana', [TestContract()]);
+    when(() => requestProfile('ana')).thenThrow(_failed('/x', statusCode: 404));
+
+    final van = (await dataSource.fetchMyVans()).single;
+
+    expect(van.driver.name, 'Driver ana');
+    expect(van.driver.phone, isNull);
+    expect(van.driver.photoUrl, isNull);
+  });
+
+  test('other failures are not hidden behind partial vans', () async {
+    answerLinks([_link('ana')]);
+    when(() => findContractsOfLink('link-ana'))
         .thenAnswer((_) async => const Err(ContractFailure.network));
 
     await expectLater(
@@ -331,20 +259,8 @@ void main() {
       ),
     );
 
-    when(() => findContractsOfLink('link-1'))
-        .thenAnswer((_) async => const Ok(<Contract>[]));
-
-    when(
-      () => dio.get<Map<String, dynamic>>(
-        _testEnv.driverProfileEndpoint('drv-1'),
-      ),
-    ).thenThrow(
-      DioException(
-        requestOptions: RequestOptions(
-          path: _testEnv.driverProfileEndpoint('drv-1'),
-        ),
-      ),
-    );
+    answerContracts('ana', [TestContract()]);
+    when(() => requestProfile('ana')).thenThrow(_failed('/x'));
 
     await expectLater(dataSource.fetchMyVans(), throwsA(isA<DioException>()));
   });

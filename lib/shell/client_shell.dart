@@ -11,6 +11,7 @@ import 'package:vanep_mobile/modules/auth/presentation/pages/personal_address_fo
 import 'package:vanep_mobile/modules/client_home/presentation/cubit/client_home_cubit.dart';
 import 'package:vanep_mobile/modules/client_home/presentation/pages/client_home_tab.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
+import 'package:vanep_mobile/modules/client_vans/presentation/client_van_actions.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/helpers/client_van_chat_launcher.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/pages/client_vans_page.dart';
@@ -49,6 +50,8 @@ class ClientShell extends StatefulWidget {
     required this.openPushChat,
     required this.openPushProposal,
     required this.openContract,
+    required this.openPersonalData,
+    required this.openVanepSupport,
     super.key,
   });
 
@@ -87,6 +90,9 @@ class ClientShell extends StatefulWidget {
   final Future<void> Function(BuildContext context, String contractToken)
   openContract;
 
+  final Future<void> Function(BuildContext context) openPersonalData;
+  final Future<void> Function(BuildContext context) openVanepSupport;
+
   @override
   State<ClientShell> createState() => ClientShellState();
 }
@@ -99,6 +105,7 @@ class ClientShellState extends State<ClientShell> {
   @override
   Widget build(BuildContext context) {
     final displayName = widget.profile.name ?? widget.profile.email ?? '';
+    final vanActions = buildVanActions(context);
 
     return PushNavigationListener(
       openTarget: openPushTarget,
@@ -130,21 +137,13 @@ class ClientShellState extends State<ClientShell> {
               onNegotiationChatTapped: (request) =>
                   widget.openNegotiationChat(context, request),
             ),
-            ClientVansPage(
-              onSearchTapped: () => widget.openDriverSearch(context),
-              onChatTapped: _openChatWithDriver,
-              onContractTapped: (contractToken) =>
-                  widget.openContract(context, contractToken),
-            ),
+            ClientVansPage(actions: vanActions),
             ConversationsInboxTab(
               viewerSide: ConversationParticipant.client,
               onConversationTapped: (conversation) =>
                   widget.openConversationChat(context, conversation),
             ),
-            DependentsPage(
-              onOpenContract: (contractToken) =>
-                  widget.openContract(context, contractToken),
-            ),
+            DependentsPage(vanActions: vanActions),
           ],
         ),
         bottomNavigationBar: ClientBottomNav(
@@ -227,6 +226,28 @@ class ClientShellState extends State<ClientShell> {
       ),
     );
     await homeCubit.loadHome();
+  }
+
+  // What the family does on the other screens changes the vans, so they are
+  // loaded again on the way back.
+  ClientVanActions buildVanActions(BuildContext context) {
+    final vansCubit = context.read<ClientVansCubit>();
+    Future<void> openAndReloadVans(Future<void> screen) async {
+      await screen;
+      if (!vansCubit.isClosed) await vansCubit.loadVans();
+    }
+
+    return ClientVanActions(
+      onSearchVans: () => openAndReloadVans(widget.openDriverSearch(context)),
+      onChat: (van) => openAndReloadVans(_openChatWithDriver(van)),
+      onOpenContract: (contractToken) =>
+          openAndReloadVans(widget.openContract(context, contractToken)),
+      onOpenDriverProfile: (driverToken) =>
+          openAndReloadVans(widget.openDriverProfile(context, driverToken)),
+      onOpenPersonalData: () =>
+          openAndReloadVans(widget.openPersonalData(context)),
+      onTalkToVanep: () => widget.openVanepSupport(context),
+    );
   }
 
   Future<void> _openChatWithDriver(ClientVan van) async {

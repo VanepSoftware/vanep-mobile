@@ -1227,56 +1227,12 @@
   "assistantStudentsEmpty": "Nenhum aluno encontrado.",
   "assistantLinkRevokedTitle": "Acesso revogado",
   "assistantLinkRevokedMessage": "O motorista removeu seu vínculo com esta van.",
-  "clientVansTitle": "Minhas vans",
-  "clientVansSubtitle": "Vans escolares vinculadas à sua conta",
-  "clientVansEmptyTitle": "Nenhuma van vinculada",
-  "clientVansEmptyMessage": "Você ainda não possui vans vinculadas aos seus dependentes. Encontre motoristas escolares para solicitar um transporte seguro.",
-  "clientVansFindVanButton": "Buscar vans escolares",
-  "clientVansDriverSection": "Motorista responsável",
-  "clientVansDependentsSection": "Dependentes nesta van",
+  "clientVansEmptyTitle": "Nenhuma van por aqui",
+  "clientVansEmptyMessage": "Encontre um motorista que atende a escola dos seus filhos e peça um orçamento.",
+  "clientVansFindVanButton": "Buscar vans",
   "clientVansChatDriver": "Conversar com motorista",
-  "clientVansContractDetails": "Ver contrato",
   "clientVansLoadError": "Não foi possível carregar suas vans.",
   "clientVansRetry": "Tentar novamente",
-  "clientVanDetailTitle": "Detalhes da van",
-  "clientVanDetailCaption": "Informações completas e contrato",
-  "clientVanDetailVehicleSection": "Veículo",
-  "clientVanDetailShift": "Turno",
-  "clientVanDetailSchedule": "Horários",
-  "clientVanDetailPickupAddress": "Ponto de embarque",
-  "clientVanDetailWeekdays": "Dias de atendimento",
-  "clientVansDriverLabel": "Motorista: {name}",
-  "@clientVansDriverLabel": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "clientVansDependentNoVan": "Nenhuma van vinculada a este dependente.",
-  "clientVansAnotherVanChip": "Outra van",
-  "clientVansVanPillLabel": "{driver} · {students}",
-  "@clientVansVanPillLabel": {
-    "placeholders": {
-      "driver": {
-        "type": "String"
-      },
-      "students": {
-        "type": "String"
-      }
-    }
-  },
-  "clientVansStudentNamesPair": "{first} e {second}",
-  "@clientVansStudentNamesPair": {
-    "placeholders": {
-      "first": {
-        "type": "String"
-      },
-      "second": {
-        "type": "String"
-      }
-    }
-  },
   "clientVansVanSelectorTitle": "Van de {driver}",
   "@clientVansVanSelectorTitle": {
     "placeholders": {
@@ -1285,9 +1241,6 @@
       }
     }
   },
-  "clientVansActiveContractBadge": "Contrato ativo",
-  "clientVansPendingContractBadge": "Contrato pendente",
-  "clientVansPhotoPlaceholder": "Foto da van (frente e lateral)",
   "clientVansDriverRole": "Motorista",
   "clientVansCallDriver": "Ligar para {name}",
   "@clientVansCallDriver": {
@@ -1297,16 +1250,11 @@
       }
     }
   },
-  "clientVansOnVanSection": "Na van",
-  "clientVansRoutineSection": "Rotina",
-  "clientVansScheduleStopsTitle": "Horários e paradas",
   "clientVansReportAbsenceTitle": "Avisar falta",
   "clientVansAdjustStopTitle": "Ajustar parada",
-  "clientVansTripHistoryTitle": "Histórico de viagens",
-  "clientVansContractPaymentsSection": "Contrato e pagamentos",
+  "clientVansTripHistoryTitle": "Histórico",
   "clientVansContractRowTitle": "Contrato",
   "clientVansPaymentsRowTitle": "Pagamentos",
-  "clientVansSecuritySection": "Segurança",
   "clientVansDocumentsTitle": "Documentos",
   "clientVanCredentialsDriverSection": "Motorista",
   "clientVanCredentialsVehicleSection": "Van",
@@ -1330,30 +1278,10 @@
     }
   },
   "clientVansCancelContractTitle": "Cancelar contrato",
-  "clientVanNoDependents": "Nenhum dependente vinculado a esta van ainda.",
-  "clientVanNoContract": "Contrato pendente de ativação",
   "clientVanDriverPhoneTitle": "Telefone do motorista",
-  "clientVanDriverPhoneMissing": "Telefone não informado pelo motorista.",
   "clientVanCopyPhone": "Copiar número",
   "clientVanPhoneCopied": "Número copiado.",
   "dependentNoLinkedVan": "Este dependente ainda não está vinculado a uma van.",
-  "clientVanDetailSchool": "Colégio",
-  "clientVanDetailOutboundTime": "Ida: {time}",
-  "@clientVanDetailOutboundTime": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "clientVanDetailReturnTime": "Volta: {time}",
-  "@clientVanDetailReturnTime": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
   "clientVansNoConversationYet": "Ainda não há uma conversa iniciada com este motorista.",
   "clientVansSheetTitle": "{count, plural, =1{Sua van} other{Suas vans}}",
   "clientVansSwitchVan": "{van}. Escolher outra van.",
