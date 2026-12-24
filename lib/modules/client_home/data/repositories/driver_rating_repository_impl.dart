@@ -4,6 +4,7 @@ import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/client_home/data/datasources/driver_rating_remote_datasource.dart';
 import 'package:vanep_mobile/modules/client_home/domain/failures/client_home_failure.dart';
 import 'package:vanep_mobile/modules/client_home/domain/repositories/driver_rating_repository.dart';
+import 'package:vanep_mobile/modules/client_home/domain/value_objects/driver_rating_availability.dart';
 import 'package:vanep_mobile/modules/client_home/domain/value_objects/driver_to_rate.dart';
 
 class DriverRatingRepositoryImpl implements DriverRatingRepository {
@@ -28,10 +29,18 @@ class DriverRatingRepositoryImpl implements DriverRatingRepository {
   /// A status that cannot be read hides only that driver, not the whole list.
   Future<bool> canRateOrFalse(String driverToken) async {
     try {
-      return await remote.canRate(driverToken);
+      return await remote.fetchAvailability(driverToken) ==
+          DriverRatingAvailability.open;
     } on DioException {
       return false;
     }
+  }
+
+  @override
+  Future<Result<ClientHomeFailure, DriverRatingAvailability>> findAvailability(
+    String driverToken,
+  ) {
+    return _guard(() => remote.fetchAvailability(driverToken));
   }
 
   @override

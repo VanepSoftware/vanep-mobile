@@ -17,6 +17,9 @@ abstract class Contract {
 
   String? get vehicleToken;
 
+  // Null when the driver did not pick a van or removed it afterwards.
+  ContractVehicle? get vehicle;
+
   DateTime get startsOn;
 
   DateTime get endsOn;
@@ -40,7 +43,24 @@ abstract class Contract {
   // Null on a contract created by the admin, which is never signed in the app.
   ContractSignature? get signature;
 
+  // When the contract reached a final status; null while it is in progress.
+  DateTime? get closedAt;
+
   DateTime get createdAt;
+}
+
+abstract class ContractVehicle {
+  String get plate;
+
+  String get brand;
+
+  String get model;
+
+  String get color;
+
+  String? get photoFrontUrl;
+
+  String? get photoSideUrl;
 }
 
 abstract class ContractItem {

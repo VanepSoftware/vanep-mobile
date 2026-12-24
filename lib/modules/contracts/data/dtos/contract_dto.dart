@@ -39,6 +39,23 @@ abstract class ContractItemDto with _$ContractItemDto implements ContractItem {
 }
 
 @Freezed(toJson: false)
+abstract class ContractVehicleDto
+    with _$ContractVehicleDto
+    implements ContractVehicle {
+  const factory ContractVehicleDto({
+    @JsonKey(fromJson: readText) required String plate,
+    @JsonKey(fromJson: readText) required String brand,
+    @JsonKey(fromJson: readText) required String model,
+    @JsonKey(fromJson: readText) required String color,
+    @JsonKey(name: 'photoFront') String? photoFrontUrl,
+    @JsonKey(name: 'photoSide') String? photoSideUrl,
+  }) = _ContractVehicleDto;
+
+  factory ContractVehicleDto.fromJson(Map<String, Object?> json) =>
+      _$ContractVehicleDtoFromJson(json);
+}
+
+@Freezed(toJson: false)
 abstract class ContractDocumentInfoDto
     with _$ContractDocumentInfoDto
     implements ContractDocumentInfo {
@@ -88,6 +105,7 @@ abstract class ContractDto with _$ContractDto implements Contract {
     @JsonKey(fromJson: readText) required String driverName,
     @JsonKey(fromJson: readToken) required String driverToken,
     String? vehicleToken,
+    ContractVehicleDto? vehicle,
     @JsonKey(fromJson: readCalendarDate) required DateTime startsOn,
     @JsonKey(fromJson: readCalendarDate) required DateTime endsOn,
     @JsonKey(name: 'totalAmount', fromJson: readCents)
@@ -102,6 +120,7 @@ abstract class ContractDto with _$ContractDto implements Contract {
     int? driverWaitToleranceMinutes,
     ContractDocumentInfoDto? document,
     ContractSignatureDto? signature,
+    @JsonKey(fromJson: readOptionalInstant) DateTime? closedAt,
     @JsonKey(fromJson: readInstant) required DateTime createdAt,
   }) = _ContractDto;
 

@@ -37,7 +37,7 @@ class ClientVanDocumentsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final vehicleName = van.vehicle?.displayName.trim() ?? '';
+    final vehicle = van.vehicle;
 
     return Scaffold(
       backgroundColor: context.palette.surface,
@@ -45,7 +45,7 @@ class ClientVanDocumentsPage extends StatelessWidget {
         title: l10n.clientVansDocumentsTitle,
         caption: [
           van.driver.name,
-          if (vehicleName.isNotEmpty) vehicleName,
+          if (vehicle != null) '${vehicle.brand} ${vehicle.model}',
         ].join(' · '),
       ),
       body: BlocBuilder<ContractCredentialsCubit, ContractCredentialsState>(

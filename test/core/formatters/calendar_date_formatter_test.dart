@@ -49,6 +49,13 @@ void main() {
     );
   });
 
+  test('shows the day with its month, in full or short', () {
+    expect(formatDayOfMonth(l10n, DateTime(2027, 2)), '1º de fevereiro');
+    expect(formatDayOfMonth(l10n, DateTime(2026, 12, 17)), '17 de dezembro');
+    expect(formatDayAndShortMonth(l10n, DateTime(2027, 2)), '1º fev');
+    expect(formatDayAndShortMonth(l10n, DateTime(2026, 12, 17)), '17 dez');
+  });
+
   test('shows the short month without the abbreviation dot', () {
     expect(formatShortMonth(l10n, DateTime(2027, 2)), 'fev');
   });

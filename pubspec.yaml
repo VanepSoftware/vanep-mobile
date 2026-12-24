@@ -71,6 +71,7 @@ dependencies:
   pdfrx: 3.2.0
   material_ui: ^1.11.0
   cupertino_ui: ^1.1.6
+  flutter_svg: ^2.6.0
 
 dev_dependencies:
   flutter_test:
@@ -108,6 +109,7 @@ flutter:
   # .gitignore — cada dev cria o seu a partir do .env.example (cp .env.example .env).
   assets:
     - .env
+    - assets/illustrations/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
