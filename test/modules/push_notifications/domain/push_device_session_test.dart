@@ -14,6 +14,8 @@ void main() {
   late MockPushMessagingGateway gateway;
   late MockPushDeviceRepository repository;
   late StreamController<String> tokenRefreshes;
+  late StreamController<bool> reachabilityChanges;
+  late StreamController<bool> foregroundChanges;
   late PushDeviceSession session;
 
   setUpAll(() => registerFallbackValue(PushDevicePlatform.android));
@@ -22,6 +24,8 @@ void main() {
     gateway = MockPushMessagingGateway();
     repository = MockPushDeviceRepository();
     tokenRefreshes = StreamController<String>.broadcast();
+    reachabilityChanges = StreamController<bool>.broadcast();
+    foregroundChanges = StreamController<bool>.broadcast();
     when(gateway.requestPermission).thenAnswer((_) async => true);
     when(gateway.readToken).thenAnswer((_) async => pushToken);
     when(() => gateway.tokenRefreshes).thenAnswer((_) => tokenRefreshes.stream);
@@ -37,10 +41,16 @@ void main() {
       gateway: gateway,
       repository: repository,
       platform: PushDevicePlatform.android,
+      reachabilityChanges: reachabilityChanges.stream,
+      foregroundChanges: foregroundChanges.stream,
     );
   });
 
-  tearDown(() => tokenRefreshes.close());
+  tearDown(() async {
+    await tokenRefreshes.close();
+    await reachabilityChanges.close();
+    await foregroundChanges.close();
+  });
 
   test('registers the token as an android device', () async {
     await session.onSessionStarted();
@@ -149,4 +159,107 @@ void main() {
       completes,
     );
   });
+
+  test('retries reading and registering when connectivity returns', () async {
+    var reads = 0;
+    when(gateway.readToken)
+        .thenAnswer((_) async => ++reads == 1 ? null : pushToken);
+
+    await session.onSessionStarted();
+    verifyNever(
+      () => repository.registerDevice(
+        token: any(named: 'token'),
+        platform: any(named: 'platform'),
+      ),
+    );
+
+    reachabilityChanges.add(false);
+    reachabilityChanges.add(true);
+    await pumpEventQueue();
+
+    verify(
+      () => repository.registerDevice(
+        token: pushToken,
+        platform: PushDevicePlatform.android,
+      ),
+    ).called(1);
+  });
+
+  test(
+    'retries registering an already read token when connectivity returns',
+    () async {
+      var attempts = 0;
+      when(
+        () => repository.registerDevice(
+          token: pushToken,
+          platform: PushDevicePlatform.android,
+        ),
+      ).thenAnswer((_) async {
+        attempts++;
+        return attempts == 1
+            ? const Err(PushDeviceFailure.network)
+            : const Ok(null);
+      });
+
+      await session.onSessionStarted();
+      expect(session.registeredToken, isNull);
+
+      reachabilityChanges.add(false);
+      reachabilityChanges.add(true);
+      await pumpEventQueue();
+
+      verify(gateway.readToken).called(1);
+      verify(
+        () => repository.registerDevice(
+          token: pushToken,
+          platform: PushDevicePlatform.android,
+        ),
+      ).called(2);
+      expect(session.registeredToken, pushToken);
+    },
+  );
+
+  test(
+    'retries reading on foreground resume when not yet registered',
+    () async {
+      var reads = 0;
+      when(gateway.readToken)
+          .thenAnswer((_) async => ++reads == 1 ? null : pushToken);
+
+      await session.onSessionStarted();
+
+      foregroundChanges.add(true);
+      await pumpEventQueue();
+
+      verify(
+        () => repository.registerDevice(
+          token: pushToken,
+          platform: PushDevicePlatform.android,
+        ),
+      ).called(1);
+    },
+  );
+
+  test(
+    'cancels pending registration when session ends before readToken resolves',
+    () async {
+      final tokenCompleter = Completer<String?>();
+      when(gateway.readToken).thenAnswer((_) => tokenCompleter.future);
+
+      final startFuture = session.onSessionStarted();
+      await pumpEventQueue();
+      await session.onSessionEnding();
+
+      tokenCompleter.complete(pushToken);
+      await startFuture;
+
+      verifyNever(
+        () => repository.registerDevice(
+          token: any(named: 'token'),
+          platform: any(named: 'platform'),
+        ),
+      );
+      expect(session.registeredToken, isNull);
+    },
+  );
 }

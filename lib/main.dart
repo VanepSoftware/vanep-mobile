@@ -79,10 +79,13 @@ Future<void> main() async {
   registerAuthDependencies(getIt, secureStorage: const FlutterSecureStorage());
   registerPushNavigationDependencies(getIt);
   startAppLinks(getIt);
+  final foregroundChanges = watchAppForeground();
   if (firebaseEnabled) {
     await startPushNotifications(
       getIt,
       reportError: FirebaseCrashlytics.instance.recordError,
+      reachabilityChanges: watchReachability(Connectivity()),
+      foregroundChanges: foregroundChanges,
     );
   }
   registerMediaDependencies(getIt);
@@ -117,7 +120,7 @@ Future<void> main() async {
     reportError: (error, stackTrace) => firebaseEnabled
         ? FirebaseCrashlytics.instance.recordError(error, stackTrace)
         : debugPrint('$error\n$stackTrace'),
-    foregroundChanges: watchAppForeground(),
+    foregroundChanges: foregroundChanges,
     reachabilityChanges: watchReachability(Connectivity()),
   );
   registerClientHomeDependencies(getIt);
