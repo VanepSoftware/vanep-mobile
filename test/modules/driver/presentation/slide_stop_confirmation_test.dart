@@ -86,8 +86,8 @@ void main() {
               DriverListRow(
                 leading: const DriverIconBubble(
                   icon: Icons.autorenew_outlined,
-                  backgroundColor: DriverHomeTokens.actionSoft,
-                  iconColor: DriverHomeTokens.action,
+                  backgroundColor: Colors.white,
+                  iconColor: Colors.blue,
                 ),
                 title: 'Renovação para 2027',
                 subtitle: 'Envie proposta de renovação aos pais atuais.',

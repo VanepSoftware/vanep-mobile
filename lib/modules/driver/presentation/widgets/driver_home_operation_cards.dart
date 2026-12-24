@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -292,7 +293,7 @@ class DriverInProgressCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Column(
@@ -301,20 +302,20 @@ class DriverInProgressCard extends StatelessWidget {
                 if (next != null) ...[
                   Text(
                     l10n.driverHomeNextStopLabel.toUpperCase(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.66,
-                      color: DriverHomeTokens.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     next.studentName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: DriverHomeTokens.textPrimary,
+                      color: context.palette.textPrimary,
                       letterSpacing: -0.25,
                     ),
                   ),
@@ -339,10 +340,8 @@ class DriverInProgressCard extends StatelessWidget {
                         height: 44,
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: DriverHomeTokens.textPrimary,
-                            side: const BorderSide(
-                              color: DriverHomeTokens.border,
-                            ),
+                            foregroundColor: context.palette.textPrimary,
+                            side: BorderSide(color: context.palette.cardBorder),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -350,17 +349,17 @@ class DriverInProgressCard extends StatelessWidget {
                           onPressed: enabled
                               ? () => navigation.openShortcut(Shortcut.absences)
                               : null,
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.person_off_outlined,
                             size: 18,
-                            color: DriverHomeTokens.textPrimary,
+                            color: context.palette.textPrimary,
                           ),
                           label: Text(
                             l10n.driverHomeExceptionAction,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: DriverHomeTokens.textPrimary,
+                              color: context.palette.textPrimary,
                             ),
                           ),
                         ),
@@ -372,10 +371,8 @@ class DriverInProgressCard extends StatelessWidget {
                         height: 44,
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: DriverHomeTokens.textPrimary,
-                            side: const BorderSide(
-                              color: DriverHomeTokens.border,
-                            ),
+                            foregroundColor: context.palette.textPrimary,
+                            side: BorderSide(color: context.palette.cardBorder),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -383,17 +380,17 @@ class DriverInProgressCard extends StatelessWidget {
                           onPressed: enabled
                               ? () => navigation.openShortcut(Shortcut.route)
                               : null,
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.navigation_outlined,
                             size: 18,
-                            color: DriverHomeTokens.textPrimary,
+                            color: context.palette.textPrimary,
                           ),
                           label: Text(
                             l10n.driverHomeWazeAction,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: DriverHomeTokens.textPrimary,
+                              color: context.palette.textPrimary,
                             ),
                           ),
                         ),
@@ -446,9 +443,11 @@ class DriverShiftCompletedCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFFF2FAF5),
+        color: context.palette.successSurface,
         borderRadius: BorderRadius.circular(DriverHomeTokens.radiusLg),
-        border: Border.all(color: const Color(0xFFC6E6D3)),
+        border: Border.all(
+          color: context.palette.success.withValues(alpha: 0.3),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -458,8 +457,8 @@ class DriverShiftCompletedCard extends StatelessWidget {
               Container(
                 width: 48,
                 height: 48,
-                decoration: const BoxDecoration(
-                  color: DriverHomeTokens.success,
+                decoration: BoxDecoration(
+                  color: context.palette.success,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -476,21 +475,21 @@ class DriverShiftCompletedCard extends StatelessWidget {
                     if (shift != null) ...[
                       Text(
                         shift.toUpperCase(),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.72,
-                          color: DriverHomeTokens.success,
+                          color: context.palette.avatarGreenText,
                         ),
                       ),
                       const SizedBox(height: 2),
                     ],
                     Text(
                       l10n.driverHomeCompleted,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 21,
                         fontWeight: FontWeight.w800,
-                        color: DriverHomeTokens.textPrimary,
+                        color: context.palette.textPrimary,
                         letterSpacing: -0.3,
                       ),
                     ),
@@ -498,10 +497,10 @@ class DriverShiftCompletedCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         nextShiftLabel,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: DriverHomeTokens.textSecondary,
+                          color: context.palette.textSecondary,
                         ),
                       ),
                     ],
@@ -518,17 +517,17 @@ class DriverShiftCompletedCard extends StatelessWidget {
               children: [
                 Text(
                   l10n.driverHomeSeeTripReport,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: DriverHomeTokens.action,
+                    color: context.palette.action,
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(
+                Icon(
                   Icons.chevron_right,
                   size: 18,
-                  color: DriverHomeTokens.action,
+                  color: context.palette.action,
                 ),
               ],
             ),
@@ -551,22 +550,22 @@ class DriverNoRouteTodayCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: DriverHomeTokens.surface,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(DriverHomeTokens.radiusMd),
-        border: Border.all(color: DriverHomeTokens.border),
+        border: Border.all(color: context.palette.cardBorder),
       ),
       child: Row(
         children: [
           Container(
             width: 44,
             height: 44,
-            decoration: const BoxDecoration(
-              color: DriverHomeTokens.actionSoft,
+            decoration: BoxDecoration(
+              color: context.palette.actionSurface,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.weekend_outlined,
-              color: DriverHomeTokens.action,
+              color: context.palette.action,
               size: 22,
             ),
           ),
@@ -577,10 +576,10 @@ class DriverNoRouteTodayCard extends StatelessWidget {
               children: [
                 Text(
                   l10n.driverHomeNoRouteTitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: DriverHomeTokens.textPrimary,
+                    color: context.palette.textPrimary,
                   ),
                 ),
               ],
@@ -611,9 +610,9 @@ class DriverBlockedCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFFFDF3F1),
+        color: context.palette.dangerSurface,
         borderRadius: BorderRadius.circular(DriverHomeTokens.radiusLg),
-        border: Border.all(color: const Color(0xFFEFC9C3)),
+        border: Border.all(color: context.palette.dangerBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -624,8 +623,8 @@ class DriverBlockedCard extends StatelessWidget {
               Container(
                 width: 48,
                 height: 48,
-                decoration: const BoxDecoration(
-                  color: DriverHomeTokens.danger,
+                decoration: BoxDecoration(
+                  color: context.palette.danger,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -643,21 +642,21 @@ class DriverBlockedCard extends StatelessWidget {
                       label: l10n.driverHomeBlockedTitle,
                       child: Text(
                         l10n.driverHomeBlockedTitle.toUpperCase(),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.72,
-                          color: DriverHomeTokens.danger,
+                          color: context.palette.dangerText,
                         ),
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       l10n.driverHomeBlockedHeadline,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w800,
-                        color: DriverHomeTokens.textPrimary,
+                        color: context.palette.textPrimary,
                         height: 1.2,
                         letterSpacing: -0.3,
                       ),
@@ -665,10 +664,10 @@ class DriverBlockedCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       data.blockReason.localize(l10n),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: DriverHomeTokens.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                     ),
                   ],

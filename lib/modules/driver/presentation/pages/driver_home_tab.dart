@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/core/ui/vanep_greeting_header.dart';
 import 'package:vanep_mobile/core/ui/vanep_home_top_bar.dart';
@@ -12,7 +13,6 @@ import 'package:vanep_mobile/modules/driver/presentation/driver_home_localizatio
 import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_companion_sections.dart';
 import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_main_card.dart';
 import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_onboarding_cards.dart';
-import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_primitives.dart';
 import 'package:vanep_mobile/modules/driver/presentation/widgets/driver_home_shortcuts.dart';
 
 class DriverHomeTab extends StatefulWidget {
@@ -139,7 +139,7 @@ void showStopConfirmedMessage(
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle, color: DriverHomeTokens.success),
+            Icon(Icons.check_circle, color: context.palette.success),
             const SizedBox(width: 12),
             Expanded(child: Text(message)),
           ],
@@ -242,10 +242,10 @@ class DriverHomeGreetingSection extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 26,
             fontWeight: FontWeight.w800,
-            color: DriverHomeTokens.textPrimary,
+            color: context.palette.textPrimary,
             letterSpacing: -0.4,
             height: 1.15,
           ),
@@ -254,20 +254,16 @@ class DriverHomeGreetingSection extends StatelessWidget {
         Row(
           children: [
             if (showVerifiedIcon) ...[
-              const Icon(
-                Icons.verified,
-                size: 16,
-                color: DriverHomeTokens.success,
-              ),
+              Icon(Icons.verified, size: 16, color: context.palette.success),
               const SizedBox(width: 6),
             ],
             Expanded(
               child: Text(
                 subtitle,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: DriverHomeTokens.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
               ),
             ),
