@@ -6,7 +6,7 @@ String assistantFailureMessage(
   AssistantFailure failure,
 ) {
   return switch (failure) {
-    AssistantFailure.invalidInviteCode => l10n.assistantFailureInvalidCode,
+    AssistantFailure.inviteNotFound => l10n.assistantFailureInviteNotFound,
     AssistantFailure.expiredInvite => l10n.assistantFailureExpired,
     AssistantFailure.alreadyUsedInvite => l10n.assistantFailureAlreadyUsed,
     AssistantFailure.invalidPersonalData =>
