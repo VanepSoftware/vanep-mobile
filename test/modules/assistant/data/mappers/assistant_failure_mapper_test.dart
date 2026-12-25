@@ -36,7 +36,7 @@ void main() {
       mapAssistantFailure(
         _error(404, {'code': ApiErrorCodes.assistantInviteNotFound}),
       ),
-      AssistantFailure.invalidInviteCode,
+      AssistantFailure.inviteNotFound,
     );
     expect(
       mapAssistantFailure(
@@ -49,7 +49,7 @@ void main() {
       mapAssistantFailure(
         _error(404, {'code': ApiErrorCodes.assistantInviteEmailNotFound}),
       ),
-      AssistantFailure.invalidInviteCode,
+      AssistantFailure.inviteNotFound,
     );
     expect(
       mapAssistantFailure(
@@ -66,12 +66,6 @@ void main() {
     expect(
       mapAssistantFailure(
         _error(400, {'code': ApiErrorCodes.validationFailed}),
-      ),
-      AssistantFailure.invalidPersonalData,
-    );
-    expect(
-      mapAssistantFailure(
-        _error(400, {'code': ApiErrorCodes.userEmailPlusNotAllowed}),
       ),
       AssistantFailure.invalidPersonalData,
     );

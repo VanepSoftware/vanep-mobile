@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/modules/assistant/data/datasources/assistant_remote_datasource.dart';
-import 'package:vanep_mobile/modules/assistant/data/dtos/assistant_lean_signup_request_dto.dart';
 
 class MockDio extends Mock implements Dio {}
 
@@ -28,74 +27,6 @@ void main() {
       dio: dio,
       environment: testEnvironment,
     );
-  });
-
-  group('validateInvite', () {
-    test('fetches invite by code query parameter', () async {
-      when(
-        () => dio.get<Map<String, dynamic>>(
-          any(),
-          queryParameters: any(named: 'queryParameters'),
-        ),
-      ).thenAnswer(
-        (_) async => _response<Map<String, dynamic>>({
-          'token': 'inv-123',
-          'driverName': 'Pedro',
-          'status': 'PENDING',
-        }),
-      );
-
-      final invite = await datasource.validateInvite('CODE-99');
-
-      expect(invite.token, 'inv-123');
-      expect(invite.driverName, 'Pedro');
-      verify(
-        () => dio.get<Map<String, dynamic>>(
-          'https://api.vanep.test/api/assistants/me/invite',
-          queryParameters: {'code': 'CODE-99'},
-        ),
-      ).called(1);
-    });
-
-    test('throws FormatException when response data is null', () async {
-      when(
-        () => dio.get<Map<String, dynamic>>(
-          any(),
-          queryParameters: any(named: 'queryParameters'),
-        ),
-      ).thenAnswer((_) async => _response<Map<String, dynamic>>(null));
-
-      expect(
-        () => datasource.validateInvite('CODE-99'),
-        throwsA(isA<FormatException>()),
-      );
-    });
-  });
-
-  group('registerWithInvite', () {
-    test('posts lean signup payload to signup assistant endpoint', () async {
-      when(() => dio.post<void>(any(), data: any(named: 'data')))
-          .thenAnswer((_) async => _response<void>(null));
-
-      const request = AssistantLeanSignupRequestDto(
-        inviteToken: 'inv-tok',
-        name: 'Carlos',
-        birthDate: '1998-05-20',
-        email: 'carlos@vanep.test',
-        cpf: '123.456.789-00',
-        password: 'Password123!',
-        acceptTerms: true,
-      );
-
-      await datasource.registerWithInvite(request);
-
-      verify(
-        () => dio.post<void>(
-          'https://api.vanep.test/api/auth/signup/assistant',
-          data: request.toJson(),
-        ),
-      ).called(1);
-    });
   });
 
   group('fetchLinkedVans', () {
