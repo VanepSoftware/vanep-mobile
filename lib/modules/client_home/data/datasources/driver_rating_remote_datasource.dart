@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import 'package:vanep_mobile/core/environment/environment.dart';
+import 'package:vanep_mobile/modules/client_home/domain/value_objects/driver_rating_availability.dart';
 import 'package:vanep_mobile/modules/client_home/domain/value_objects/driver_to_rate.dart';
 
 class DriverRatingRemoteDataSource {
@@ -30,14 +31,18 @@ class DriverRatingRemoteDataSource {
     return drivers.values.toList();
   }
 
-  /// Whether the API accepts a rating from the client for this driver now: it
-  /// requires a contract that reached active, a link old enough and no rating.
-  Future<bool> canRate(String driverToken) async {
+  /// The API accepts a rating after a contract that reached active, on a link
+  /// old enough and only once.
+  Future<DriverRatingAvailability> fetchAvailability(String driverToken) async {
     final response = await dio.get<Map<String, dynamic>>(
       environment.driverRatingStatusEndpoint,
       queryParameters: {'driverToken': driverToken},
     );
-    return response.data?['canRate'] == true;
+    final status = response.data;
+    if (status?['canRate'] == true) return DriverRatingAvailability.open;
+    return status?['rated'] == true
+        ? DriverRatingAvailability.alreadyRated
+        : DriverRatingAvailability.tooEarly;
   }
 
   Future<void> rate(String driverToken, int stars) {

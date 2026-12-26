@@ -5,7 +5,9 @@ import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/modules/client_home/data/datasources/driver_rating_remote_datasource.dart';
 import 'package:vanep_mobile/modules/client_home/data/repositories/driver_rating_repository_impl.dart';
 import 'package:vanep_mobile/modules/client_home/domain/failures/client_home_failure.dart';
+import 'package:vanep_mobile/modules/client_home/domain/usecases/find_driver_rating_availability.dart';
 import 'package:vanep_mobile/modules/client_home/domain/usecases/find_drivers_to_rate.dart';
+import 'package:vanep_mobile/modules/client_home/domain/value_objects/driver_rating_availability.dart';
 import 'package:vanep_mobile/modules/client_home/domain/value_objects/needs_you_item.dart';
 
 class MockDio extends Mock implements Dio {}
@@ -97,6 +99,51 @@ void main() {
     expect(items, const [
       RateDriverItem(driverToken: 'drv-carlos', driverName: 'Carlos Souza'),
     ]);
+  });
+
+  test('tells why a driver cannot be rated now', () async {
+    final find = FindDriverRatingAvailability(repository: repository);
+    final expected = {
+      (rated: false, canRate: true): DriverRatingAvailability.open,
+      (rated: true, canRate: false): DriverRatingAvailability.alreadyRated,
+      (rated: false, canRate: false): DriverRatingAvailability.tooEarly,
+    };
+
+    for (final MapEntry(key: status, value: availability) in expected.entries) {
+      when(
+        () => dio.get<Map<String, dynamic>>(
+          any(),
+          queryParameters: any(named: 'queryParameters'),
+        ),
+      ).thenAnswer(
+        (_) async => ok<Map<String, dynamic>>({
+          'rated': status.rated,
+          'canRate': status.canRate,
+        }),
+      );
+
+      expect((await find('drv-carlos')).valueOrNull, availability);
+    }
+  });
+
+  test('a status that cannot be read is a failure, not a refusal', () async {
+    when(
+      () => dio.get<Map<String, dynamic>>(
+        any(),
+        queryParameters: any(named: 'queryParameters'),
+      ),
+    ).thenThrow(
+      DioException(
+        requestOptions: RequestOptions(path: ''),
+        type: DioExceptionType.connectionError,
+      ),
+    );
+
+    final result = await FindDriverRatingAvailability(repository: repository)(
+      'drv-carlos',
+    );
+
+    expect(result.errorOrNull, ClientHomeFailure.network);
   });
 
   test('posts the stars as the rating', () async {

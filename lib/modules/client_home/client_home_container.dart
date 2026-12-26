@@ -9,6 +9,7 @@ import 'package:vanep_mobile/modules/client_home/data/datasources/daily_overview
 import 'package:vanep_mobile/modules/client_home/data/datasources/driver_rating_remote_datasource.dart';
 import 'package:vanep_mobile/modules/client_home/data/repositories/driver_rating_repository_impl.dart';
 import 'package:vanep_mobile/modules/client_home/domain/repositories/driver_rating_repository.dart';
+import 'package:vanep_mobile/modules/client_home/domain/usecases/find_driver_rating_availability.dart';
 import 'package:vanep_mobile/modules/client_home/domain/usecases/find_drivers_to_rate.dart';
 import 'package:vanep_mobile/modules/client_home/domain/usecases/rate_driver.dart';
 import 'package:vanep_mobile/modules/client_home/data/datasources/remote_daily_overview_datasource.dart';
@@ -72,6 +73,11 @@ void registerClientHomeDependencies(GetIt getIt) {
     )
     ..registerFactory<FindDriversToRate>(
       () => FindDriversToRate(repository: getIt<DriverRatingRepository>()),
+    )
+    ..registerFactory<FindDriverRatingAvailability>(
+      () => FindDriverRatingAvailability(
+        repository: getIt<DriverRatingRepository>(),
+      ),
     )
     ..registerFactory<RateDriver>(
       () => RateDriver(repository: getIt<DriverRatingRepository>()),

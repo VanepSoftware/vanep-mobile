@@ -11,22 +11,17 @@ const Map<String, AssistantFailure> _failuresByCode = {
   ApiErrorCodes.authForbidden: AssistantFailure.unauthorized,
   ApiErrorCodes.assistantInviteForbidden: AssistantFailure.unauthorized,
   ApiErrorCodes.assistantLinkForbidden: AssistantFailure.unauthorized,
-  ApiErrorCodes.assistantInviteEmailNotFound:
-      AssistantFailure.invalidInviteCode,
+  ApiErrorCodes.assistantInviteEmailNotFound: AssistantFailure.inviteNotFound,
   ApiErrorCodes.validationFailed: AssistantFailure.invalidPersonalData,
   ApiErrorCodes.requestBodyUnreadable: AssistantFailure.invalidPersonalData,
   ApiErrorCodes.requestParameterInvalid: AssistantFailure.invalidPersonalData,
   ApiErrorCodes.assistantInviteEmailInvalid:
       AssistantFailure.invalidPersonalData,
-  ApiErrorCodes.userEmailPlusNotAllowed: AssistantFailure.invalidPersonalData,
   ApiErrorCodes.assistantInviteEmailRequired:
       AssistantFailure.invalidPersonalData,
   ApiErrorCodes.assistantInviteWrongUserType:
       AssistantFailure.invalidPersonalData,
   ApiErrorCodes.assistantInviteNotUnlinked:
-      AssistantFailure.invalidPersonalData,
-  ApiErrorCodes.authSignupEmailDuplicate: AssistantFailure.invalidPersonalData,
-  ApiErrorCodes.authSignupDocumentDuplicate:
       AssistantFailure.invalidPersonalData,
 };
 
@@ -41,7 +36,7 @@ const Set<String> _contextualNotFoundCodes = {
 
 AssistantFailure mapAssistantFailure(
   DioException exception, {
-  AssistantFailure notFound = AssistantFailure.invalidInviteCode,
+  AssistantFailure notFound = AssistantFailure.inviteNotFound,
 }) {
   final problem = ApiProblem.fromDioException(exception);
   if (problem.isNetworkFailure) return AssistantFailure.network;

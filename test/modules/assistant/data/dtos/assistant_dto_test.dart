@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/modules/assistant/data/dtos/assistant_invite_dto.dart';
-import 'package:vanep_mobile/modules/assistant/data/dtos/assistant_lean_signup_request_dto.dart';
 import 'package:vanep_mobile/modules/assistant/data/dtos/assistant_van_dto.dart';
 
 void main() {
@@ -88,30 +87,6 @@ void main() {
       final serialized = dto.toJson();
       expect(serialized['token'], 'van-1');
       expect(serialized['plate'], 'BRA2E19');
-    });
-  });
-
-  group('AssistantLeanSignupRequestDto', () {
-    test('serializes cleaning non-digit characters from cpf and includes password and acceptTerms', () {
-      const dto = AssistantLeanSignupRequestDto(
-        inviteToken: 'inv-tok-99',
-        name: ' Lucas Lima ',
-        birthDate: '2000-01-15',
-        email: ' lucas@example.com ',
-        cpf: '123.456.789-00',
-        password: 'Password123!',
-        acceptTerms: true,
-      );
-
-      final json = dto.toJson();
-
-      expect(json['inviteToken'], 'inv-tok-99');
-      expect(json['name'], 'Lucas Lima');
-      expect(json['birthDate'], '2000-01-15');
-      expect(json['email'], 'lucas@example.com');
-      expect(json['password'], 'Password123!');
-      expect(json['document'], '12345678900');
-      expect(json['acceptTerms'], true);
     });
   });
 }

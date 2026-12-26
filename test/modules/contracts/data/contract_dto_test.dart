@@ -37,6 +37,31 @@ void main() {
       expect(contract.dueDay, 5);
     });
 
+    test('reads the van the driver picked', () {
+      final vehicle = ContractDto.fromJson(contractJson()).vehicle!;
+
+      expect(vehicle.plate, 'SDF4E21');
+      expect(vehicle.brand, 'Mercedes-Benz');
+      expect(vehicle.model, 'Sprinter 415');
+      expect(vehicle.color, 'Branca');
+      expect(vehicle.photoFrontUrl, '/api/vehicles/photos/front.jpg');
+      expect(vehicle.photoSideUrl, isNull);
+    });
+
+    test('has no van while the driver did not pick one', () {
+      expect(ContractDto.fromJson(contractJson(vehicle: null)).vehicle, isNull);
+    });
+
+    test('reads the moment it closed only after it closed', () {
+      expect(ContractDto.fromJson(contractJson()).closedAt, isNull);
+      expect(
+        ContractDto.fromJson(
+          contractJson(status: 'TERMINATED', closedAt: '2026-12-10T15:00:00Z'),
+        ).closedAt,
+        DateTime.utc(2026, 12, 10, 15),
+      );
+    });
+
     test('reads the driver token and the moment of the acceptance', () {
       final contract = ContractDto.fromJson(contractJson());
 
