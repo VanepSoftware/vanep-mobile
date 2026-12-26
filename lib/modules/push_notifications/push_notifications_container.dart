@@ -46,6 +46,8 @@ void startAppLinks(GetIt getIt) {
 Future<void> startPushNotifications(
   GetIt getIt, {
   required ReportPushError reportError,
+  Stream<bool>? reachabilityChanges,
+  Stream<bool>? foregroundChanges,
 }) async {
   FirebaseMessaging.onBackgroundMessage(showBackgroundPushMessage);
   final gateway = FirebasePushMessagingGateway(
@@ -82,6 +84,8 @@ Future<void> startPushNotifications(
       gateway: gateway,
       repository: getIt<PushDeviceRepository>(),
       platform: PushDevicePlatform.android,
+      reachabilityChanges: reachabilityChanges,
+      foregroundChanges: foregroundChanges,
     ),
   );
   await getIt<PushMessageRouter>().start();
