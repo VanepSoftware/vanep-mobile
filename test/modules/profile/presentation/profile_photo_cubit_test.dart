@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -99,4 +101,60 @@ void main() {
       ),
     ],
   );
+
+  group('closed before the answer', () {
+    test('does not upload a photo picked after closing', () async {
+      final picking = Completer<Result<PhotoFailure, PickedPhoto?>>();
+      when(
+        () => picker.pick(PhotoSource.gallery),
+      ).thenAnswer((_) => picking.future);
+      final cubit = buildCubit();
+
+      final change = cubit.changePhoto(
+        testDriverSummaryDto,
+        PhotoSource.gallery,
+      );
+      await cubit.close();
+      picking.complete(const Ok(testPickedPhoto));
+
+      await expectLater(change, completes);
+      verifyNever(() => changeProfilePhoto(any(), any()));
+    });
+
+    test('ignores a picker failure', () async {
+      final picking = Completer<Result<PhotoFailure, PickedPhoto?>>();
+      when(
+        () => picker.pick(PhotoSource.gallery),
+      ).thenAnswer((_) => picking.future);
+      final cubit = buildCubit();
+
+      final change = cubit.changePhoto(
+        testDriverSummaryDto,
+        PhotoSource.gallery,
+      );
+      await cubit.close();
+      picking.complete(const Err(PhotoFailure.permissionDenied));
+
+      await expectLater(change, completes);
+    });
+
+    test('ignores the upload answer', () async {
+      final uploading = Completer<Result<PhotoFailure, void>>();
+      stubPick(const Ok(testPickedPhoto));
+      when(
+        () => changeProfilePhoto(testDriverSummaryDto, testPickedPhoto),
+      ).thenAnswer((_) => uploading.future);
+      final cubit = buildCubit();
+
+      final change = cubit.changePhoto(
+        testDriverSummaryDto,
+        PhotoSource.gallery,
+      );
+      await pumpEventQueue();
+      await cubit.close();
+      uploading.complete(const Ok(null));
+
+      await expectLater(change, completes);
+    });
+  });
 }
