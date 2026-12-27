@@ -386,7 +386,7 @@ String? cancelledNextStepOf(
 }) {
   final count = contract.items.length;
   final students = contractStudentsOf(l10n, contract);
-  final driver = firstNameOf(contract.driverName);
+  final driver = contract.driverDisplayName;
   final client = firstNameOf(contract.clientName);
   if (viewer == ContractViewer.client) {
     return switch (cancelledCase) {

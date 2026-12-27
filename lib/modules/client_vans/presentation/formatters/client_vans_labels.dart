@@ -12,9 +12,6 @@ import 'package:vanep_mobile/modules/client_vans/domain/value_objects/van_trip.d
 
 const maxTripNamesTogether = 3;
 
-String clientVanTitle(AppLocalizations l10n, ClientVan van) =>
-    l10n.clientVansVanSelectorTitle(firstNameOf(van.driver.name));
-
 String clientVanPassengerNames(AppLocalizations l10n, ClientVan van) {
   return joinFirstNames(l10n, [
     for (final item in van.passengers) item.dependentName,

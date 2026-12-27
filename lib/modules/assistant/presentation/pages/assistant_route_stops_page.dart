@@ -79,7 +79,7 @@ class _AssistantRouteStopsPageState extends State<AssistantRouteStopsPage> {
                 if (link != null)
                   Text(
                     l10n.assistantStopsSubtitle(
-                      firstNameOf(link.van.driverName),
+                      link.van.driverName,
                       assistantVansShiftLabel(l10n, link.van.shift),
                       l10n.assistantHomeStopsCount(route.stopCountOf(leg)),
                     ),

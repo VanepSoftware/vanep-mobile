@@ -28,6 +28,7 @@ import 'package:vanep_mobile/modules/auth/presentation/widgets/password_requirem
 import 'package:vanep_mobile/modules/auth/presentation/pages/account_type_page.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/email_code_verification_page.dart';
 
+import 'package:vanep_mobile/core/domain/driver_display_name.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
 Future<void> openSignup(
@@ -392,6 +393,18 @@ class SignupProfessionalFields extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: withSpacing([
+        AccountTextField(
+          label: l10n.driverDisplayNameLabel,
+          initialValue: form.displayName,
+          onChanged: cubit.updateDisplayName,
+          errorText: issueOf(AccountField.displayName),
+          hintText: l10n.driverDisplayNameHint,
+          supportText: l10n.driverDisplayNameSupport,
+          prefixIcon: Icons.airport_shuttle_outlined,
+          inputFormatters: [
+            LengthLimitingTextInputFormatter(driverDisplayNameMaxLength),
+          ],
+        ),
         AccountTextField(
           label: l10n.signupFieldExperienceYears,
           initialValue: form.experienceYears,

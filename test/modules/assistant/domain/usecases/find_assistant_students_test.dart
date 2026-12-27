@@ -9,9 +9,8 @@ import '../../mocks/assistant_mocks.dart';
 void main() {
   test('returns the overview of the repository', () async {
     final repository = MockAssistantStudentsRepository();
-    when(
-      () => repository.findStudentsOverview(),
-    ).thenAnswer((_) async => const Ok(testAssistantStudentsOverview));
+    when(() => repository.findStudentsOverview())
+        .thenAnswer((_) async => const Ok(testAssistantStudentsOverview));
 
     final result = await FindAssistantStudents(repository)();
 

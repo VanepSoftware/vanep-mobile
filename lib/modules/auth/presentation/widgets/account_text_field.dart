@@ -10,6 +10,7 @@ class AccountTextField extends StatefulWidget {
     required this.onChanged,
     this.errorText,
     this.hintText,
+    this.supportText,
     this.prefixIcon,
     this.enabled = true,
     this.obscureText = false,
@@ -25,6 +26,7 @@ class AccountTextField extends StatefulWidget {
   final ValueChanged<String> onChanged;
   final String? errorText;
   final String? hintText;
+  final String? supportText;
   final IconData? prefixIcon;
   final bool enabled;
   final bool obscureText;
@@ -56,6 +58,7 @@ class _AccountTextFieldState extends State<AccountTextField> {
       onChanged: widget.onChanged,
       errorText: widget.errorText,
       hintText: widget.hintText,
+      supportText: widget.supportText,
       prefixIcon: widget.prefixIcon,
       enabled: widget.enabled,
       obscureText: widget.obscureText,

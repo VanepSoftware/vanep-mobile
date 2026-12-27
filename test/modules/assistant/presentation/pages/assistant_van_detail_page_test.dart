@@ -165,7 +165,10 @@ void main() {
       expect(find.text('Você está ativo'), findsOneWidget);
       expect(find.text('Carlos Mendes'), findsOneWidget);
       expect(find.text('O que você pode fazer aqui'), findsOneWidget);
-      expect(find.text('Só Carlos muda a ordem das paradas'), findsOneWidget);
+      expect(
+        find.text('Só Carlos Mendes muda a ordem das paradas'),
+        findsOneWidget,
+      );
       expect(find.text('8 paradas no total'), findsOneWidget);
       expect(find.text('Sair desta van'), findsOneWidget);
     });

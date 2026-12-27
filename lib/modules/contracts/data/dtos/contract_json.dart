@@ -77,6 +77,9 @@ String? readOptionalHash(Object? raw) =>
 String readText(Object? raw) =>
     requireRead(raw is String ? raw : null, 'text', raw);
 
+Object? readDriverDisplayName(Map<dynamic, dynamic> json, String key) =>
+    json[key] ?? json['driverName'];
+
 List<Weekday> readWeekdays(Object? raw) {
   final entries = raw is List ? raw : const <Object?>[];
   return [for (final entry in entries) ?Weekday.fromApi(entry)];

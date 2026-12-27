@@ -54,7 +54,7 @@ class AssistantOnboardStudentsPage extends StatelessWidget {
               ? const SizedBox.shrink()
               : AssistantOnboardStudentsBody(
                   route: route,
-                  driverName: firstNameOf(link?.van.driverName ?? ''),
+                  driverName: link?.van.driverName ?? '',
                 ),
         );
       },

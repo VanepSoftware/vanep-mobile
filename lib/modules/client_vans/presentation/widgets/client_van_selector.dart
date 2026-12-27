@@ -26,7 +26,7 @@ class ClientVanSelector extends StatelessWidget {
       container: true,
       button: true,
       label: [
-        l10n.clientVansSwitchVan(clientVanTitle(l10n, van)),
+        l10n.clientVansSwitchVan(van.driver.name),
         if (anotherVanNeedsYou) l10n.clientVansAnotherVanNeedsYou,
       ].join(' '),
       onTap: onTap,
@@ -63,7 +63,7 @@ class ClientVanNames extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          clientVanTitle(l10n, van),
+          van.driver.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: context.typography.cardTitle.copyWith(fontSize: titleSize),

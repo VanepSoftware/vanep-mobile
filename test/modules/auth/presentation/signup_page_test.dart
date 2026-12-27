@@ -139,6 +139,11 @@ void main() {
 
     expect(find.text('Cadastro de motorista'), findsOneWidget);
     expect(find.text('Etapa 3 de 4'), findsOneWidget);
+    expect(find.text('Nome de exibição'), findsOneWidget);
+    expect(
+      find.text('É assim que as famílias veem você no app'),
+      findsOneWidget,
+    );
     expect(find.text('Valor base (R\$)'), findsNothing);
     expect(find.text('CNPJ (próprio ou da empresa)'), findsOneWidget);
   });

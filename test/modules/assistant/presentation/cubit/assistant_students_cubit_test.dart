@@ -28,9 +28,8 @@ void main() {
   blocTest<AssistantStudentsCubit, AssistantStudentsState>(
     'loads the overview',
     build: () {
-      when(
-        () => findAssistantStudents(),
-      ).thenAnswer((_) async => const Ok(testAssistantStudentsOverview));
+      when(() => findAssistantStudents())
+          .thenAnswer((_) async => const Ok(testAssistantStudentsOverview));
       return buildCubit();
     },
     act: (cubit) => cubit.loadStudents(),
@@ -40,9 +39,8 @@ void main() {
   blocTest<AssistantStudentsCubit, AssistantStudentsState>(
     'fails and keeps the failure',
     build: () {
-      when(
-        () => findAssistantStudents(),
-      ).thenAnswer((_) async => const Err(AssistantFailure.network));
+      when(() => findAssistantStudents())
+          .thenAnswer((_) async => const Err(AssistantFailure.network));
       return buildCubit();
     },
     act: (cubit) => cubit.loadStudents(),

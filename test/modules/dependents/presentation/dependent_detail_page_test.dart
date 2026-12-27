@@ -195,7 +195,7 @@ void main() {
         await tester.tap(find.text('Van'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Van de Carlos'), findsOneWidget);
+        expect(find.text('Carlos Souza'), findsWidgets);
         expect(find.text('SDF4E21'), findsOneWidget);
       },
     );

@@ -103,6 +103,8 @@ abstract class ContractDto with _$ContractDto implements Contract {
     @JsonKey(fromJson: readContractStatus) ContractStatus? status,
     @JsonKey(fromJson: readText) required String clientName,
     @JsonKey(fromJson: readText) required String driverName,
+    @JsonKey(readValue: readDriverDisplayName, fromJson: readText)
+    required String driverDisplayName,
     @JsonKey(fromJson: readToken) required String driverToken,
     String? vehicleToken,
     ContractVehicleDto? vehicle,

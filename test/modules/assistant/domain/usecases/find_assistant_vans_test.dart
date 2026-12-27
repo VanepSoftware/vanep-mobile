@@ -17,9 +17,8 @@ void main() {
   });
 
   test('returns the overview from the repository', () async {
-    when(
-      () => repository.findVansOverview(),
-    ).thenAnswer((_) async => Ok(testAssistantVansOverview));
+    when(() => repository.findVansOverview())
+        .thenAnswer((_) async => Ok(testAssistantVansOverview));
 
     final result = await findAssistantVans();
 
@@ -27,9 +26,8 @@ void main() {
   });
 
   test('returns the failure from the repository', () async {
-    when(
-      () => repository.findVansOverview(),
-    ).thenAnswer((_) async => const Err(AssistantFailure.network));
+    when(() => repository.findVansOverview())
+        .thenAnswer((_) async => const Err(AssistantFailure.network));
 
     final result = await findAssistantVans();
 

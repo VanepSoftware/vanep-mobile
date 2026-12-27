@@ -20,6 +20,7 @@ final validClientSignupForm = SignupForm(
 
 final validDriverSignupForm = validClientSignupForm.copyWith(
   type: UserType.driver,
+  displayName: ' Trans Vans ',
   cnpj: '11.222.333/0001-81',
   experienceYears: '7',
 );

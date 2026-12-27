@@ -173,9 +173,8 @@ void main() {
     });
 
     test('a partial address lists what is missing', () {
-      final draft = const DependentDraft(
-        name: 'Helena',
-      ).withAddress(const PostalAddressDraft().withStreet('Rua Sete'));
+      final draft = const DependentDraft(name: 'Helena')
+          .withAddress(const PostalAddressDraft().withStreet('Rua Sete'));
 
       expect(findAddressIssues(draft), {
         PostalAddressIssue.cityRequired,
@@ -184,9 +183,8 @@ void main() {
     });
 
     test('a complete address has no pending issue', () {
-      final draft = const DependentDraft(
-        name: 'Helena',
-      ).withAddress(fakeCompleteDraft());
+      final draft = const DependentDraft(name: 'Helena')
+          .withAddress(fakeCompleteDraft());
 
       expect(findAddressIssues(draft), isEmpty);
     });
@@ -253,7 +251,9 @@ void main() {
         today: today,
       );
 
-      expect(errors, {DependentField.document: DependentDraftError.documentInvalid});
+      expect(errors, {
+        DependentField.document: DependentDraftError.documentInvalid,
+      });
     });
 
     test('an empty CPF is not an error', () {
@@ -286,7 +286,9 @@ void main() {
         today: today,
       );
 
-      expect(errors, {DependentField.document: DependentDraftError.documentInvalid});
+      expect(errors, {
+        DependentField.document: DependentDraftError.documentInvalid,
+      });
     });
 
     test('withDocument and withSchoolToken replace only their field', () {

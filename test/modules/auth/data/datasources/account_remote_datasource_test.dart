@@ -46,6 +46,7 @@ void main() {
 
     final body = capturedBody('http://10.0.2.2:8080/api/auth/signup/driver');
     expect(body.containsKey('basePrice'), isFalse);
+    expect(body['displayName'], 'Trans Vans');
     expect(body['cnpj'], '11222333000181');
     expect(body['experienceYears'], 7);
   });

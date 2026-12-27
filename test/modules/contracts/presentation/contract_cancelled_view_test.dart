@@ -246,8 +246,8 @@ void main() {
       ]);
       expect(
         view.nextStep,
-        'João recebeu o aviso. Se mudar de ideia, peça um novo orçamento: ele '
-        'monta uma nova proposta.',
+        'Trans Vans recebeu o aviso. Se mudar de ideia, peça um novo orçamento: '
+        'ele monta uma nova proposta.',
       );
       expect(view.nextStepMark, ContractCancelledNextMark.info);
       expect(view.actions, [
@@ -342,7 +342,7 @@ void main() {
       ]);
       expect(
         view.nextStep,
-        'Ainda quer o transporte com João? Peça um novo orçamento: ele monta '
+        'Ainda quer o transporte com Trans Vans? Peça um novo orçamento: ele monta '
         'uma nova proposta, e o contrato sai de novo depois do aceite.',
       );
       expect(view.nextStepMark, ContractCancelledNextMark.quote);
@@ -377,7 +377,7 @@ void main() {
       ]);
       expect(
         view.nextStep,
-        'Pedro está livre para outro motorista. Se ainda quiser João, peça um '
+        'Pedro está livre para outro motorista. Se ainda quiser Trans Vans, peça um '
         'novo orçamento.',
       );
       expect(view.nextStepMark, ContractCancelledNextMark.search);
@@ -710,7 +710,7 @@ void main() {
 
       expect(
         view.nextStep,
-        'Pedro e Ana estão livres para outro motorista. Se ainda quiser João, '
+        'Pedro e Ana estão livres para outro motorista. Se ainda quiser Trans Vans, '
         'peça um novo orçamento.',
       );
     });

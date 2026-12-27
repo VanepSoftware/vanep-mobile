@@ -89,10 +89,10 @@ void main() {
     expect(stopKindTitle(pt, RouteStopKind.dropOffSchool), 'Chegada na escola');
   });
 
-  test('the van label uses the driver first name', () {
+  test('the van label uses the driver display name', () {
     expect(
       assistantHomeVanLabel(pt, testAssistantVanPrimary),
-      'João · Mercedes Sprinter 2024 ABC-1234',
+      'João Motorista · Mercedes Sprinter 2024 ABC-1234',
     );
   });
 

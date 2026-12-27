@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
-import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_card_deck.dart';
 import 'package:vanep_mobile/core/ui/vanep_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
@@ -142,9 +141,7 @@ class ClientVanInForceView extends StatelessWidget {
             ),
             menu.buildItem(
               icon: Icons.star_outline_rounded,
-              label: l10n.clientVansRateDriverTitle(
-                firstNameOf(van.driver.name),
-              ),
+              label: l10n.clientVansRateDriverTitle(van.driver.name),
               onTap: () => showDriverRatingSheet(context, van.driver),
             ),
           ],

@@ -65,6 +65,10 @@
   "signupFieldBirthDate": "Data de nascimento",
   "signupFieldGender": "Sexo",
   "signupFieldCnpj": "CNPJ (próprio ou da empresa)",
+  "driverDisplayNameLabel": "Nome de exibição",
+  "driverDisplayNameHint": "Ex.: Tio Carlos, Trans Vans",
+  "driverDisplayNameSupport": "É assim que as famílias veem você no app",
+  "driverDisplayNameRequired": "Informe o nome de exibição",
   "signupFieldExperienceYears": "Anos de experiência",
   "legalConsentSentence": "Li e aceito os {termsOfUse} e a {privacyPolicy}",
   "legalTermsOfUse": "Termos de Uso",
@@ -429,7 +433,6 @@
   "assistantVansDeclineConfirmCancel": "Voltar",
   "assistantVansExpiresInDays": "{count, plural, =1{Expira em 1 dia} other{Expira em {count} dias}}",
   "assistantVansExpiresToday": "Expira hoje",
-  "assistantVansVanTitle": "Van de {name}",
   "assistantVansDeparture": "Saída {time}",
   "assistantVansStudentCount": "{count, plural, =1{1 aluno} other{{count} alunos}}",
   "assistantVansDetails": "Detalhes",
@@ -441,7 +444,7 @@
   "assistantVansShiftNight": "noite",
   "assistantVansShiftFullTime": "integral",
   "assistantStudentsTitle": "Alunos",
-  "assistantStudentsSubtitle": "Van de {name} · {shift} · {count, plural, =1{1 aluno} other{{count} alunos}}",
+  "assistantStudentsSubtitle": "{name} · {shift} · {count, plural, =1{1 aluno} other{{count} alunos}}",
   "assistantStudentsSearchHint": "Buscar aluno",
   "assistantStudentsStop": "Parada {number} · {place}",
   "assistantStudentsAbsentToday": "Não vai hoje",
@@ -526,7 +529,7 @@
   "clientHomeShiftAfternoon": "tarde",
   "clientHomeShiftNight": "noite",
   "clientHomeShiftFullTime": "integral",
-  "clientHomeVanTitle": "Van de {driver} · {shift}",
+  "clientHomeVanTitle": "{driver} · {shift}",
   "clientHomeVanSubtitle": "{model} {plate} · sai às {time}",
   "clientHomeVanSubtitleNoVehicle": "Sai às {time}",
   "clientHomeVanRowSubtitle": "{names} · embarque {time}",
@@ -602,8 +605,8 @@
   "clientHomeRenewalFor": "Renovação para {year}",
   "clientHomeDriverSentProposal": "{driver} mandou a proposta",
   "clientHomeInspectionExpired": "Vistoria da van venceu",
-  "clientHomeInspectionExpiredOn": "A vistoria da van de {driver} venceu em {date}",
-  "clientHomeRateVan": "Como está a van de {driver}?",
+  "clientHomeInspectionExpiredOn": "A vistoria de {driver} venceu em {date}",
+  "clientHomeRateVan": "Como está o transporte com {driver}?",
   "clientHomeRatingIsAnonymous": "Sua avaliação é anônima.",
   "clientHomeRateConfirmTitle": "Avaliar {driver}?",
   "clientHomeRateConfirmMessage": "Você vai enviar {stars}. Depois de enviada, a avaliação não pode ser alterada.",
@@ -1198,14 +1201,6 @@
   "clientVansChatDriver": "Conversar com motorista",
   "clientVansLoadError": "Não foi possível carregar suas vans.",
   "clientVansRetry": "Tentar novamente",
-  "clientVansVanSelectorTitle": "Van de {driver}",
-  "@clientVansVanSelectorTitle": {
-    "placeholders": {
-      "driver": {
-        "type": "String"
-      }
-    }
-  },
   "clientVansDriverRole": "Motorista",
   "clientVansCallDriver": "Ligar para {name}",
   "@clientVansCallDriver": {

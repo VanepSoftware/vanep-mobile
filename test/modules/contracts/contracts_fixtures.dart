@@ -90,6 +90,7 @@ class TestContract implements Contract {
     this.status = ContractStatus.active,
     this.clientName = 'Fernanda Dias',
     this.driverName = 'Carlos Alberto Silva',
+    this.driverDisplayName = 'Trans Vans',
     this.driverToken = 'driver-test-01',
     this.vehicleToken,
     this.vehicle,
@@ -118,6 +119,8 @@ class TestContract implements Contract {
   final String clientName;
   @override
   final String driverName;
+  @override
+  final String driverDisplayName;
   @override
   final String driverToken;
   @override

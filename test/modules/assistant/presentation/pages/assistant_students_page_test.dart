@@ -50,20 +50,20 @@ void main() {
     await pumpPage(tester, readyState);
 
     expect(find.text('Alunos'), findsOneWidget);
-    expect(find.text('Van de João · manhã · 3 alunos'), findsOneWidget);
+    expect(find.text('João Motorista · manhã · 3 alunos'), findsOneWidget);
   });
 
   testWidgets('shows one tab for each van', (tester) async {
     await pumpPage(tester, readyState);
 
-    expect(find.text('João · manhã'), findsOneWidget);
-    expect(find.text('Maria · tarde'), findsOneWidget);
+    expect(find.text('João Motorista · manhã'), findsOneWidget);
+    expect(find.text('Maria Motorista · tarde'), findsOneWidget);
   });
 
   testWidgets('selects the other van when its tab is tapped', (tester) async {
     await pumpPage(tester, readyState);
 
-    await tester.tap(find.text('Maria · tarde'));
+    await tester.tap(find.text('Maria Motorista · tarde'));
 
     verify(() => cubit.selectRoster(1)).called(1);
   });
@@ -79,7 +79,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Maria · tarde'), findsNothing);
+    expect(find.text('Maria Motorista · tarde'), findsNothing);
   });
 
   testWidgets('lists the students alphabetically with their stop', (

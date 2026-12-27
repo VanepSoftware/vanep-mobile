@@ -18,6 +18,8 @@ abstract class ClientProfileSummary extends ProfileSummary {
 }
 
 abstract class DriverProfileSummary extends ProfileSummary {
+  String? get displayName;
+
   double? get rating;
 
   int? get ratingCount;

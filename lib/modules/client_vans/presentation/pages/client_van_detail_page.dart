@@ -56,7 +56,7 @@ class ClientVanDetailPage extends StatelessWidget {
         return Scaffold(
           backgroundColor: context.palette.surface,
           appBar: VanepAppBar(
-            title: clientVanTitle(l10n, van),
+            title: van.driver.name,
             caption: passengers.isEmpty ? null : passengers,
           ),
           body: ListView(

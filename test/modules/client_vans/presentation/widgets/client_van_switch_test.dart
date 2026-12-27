@@ -33,7 +33,7 @@ void main() {
       var taps = 0;
       await pumpSelector(tester, onTap: () => taps++);
 
-      expect(find.text('Van de Carlos'), findsOneWidget);
+      expect(find.text('Carlos Souza'), findsOneWidget);
       expect(find.text('Ana e Pedro'), findsOneWidget);
       await tester.tap(find.byIcon(Icons.unfold_more_rounded));
       expect(taps, 1);
@@ -44,14 +44,14 @@ void main() {
     ) async {
       await pumpSelector(tester);
       expect(
-        find.bySemanticsLabel('Van de Carlos. Escolher outra van.'),
+        find.bySemanticsLabel('Carlos Souza. Escolher outra van.'),
         findsOneWidget,
       );
 
       await pumpSelector(tester, anotherVanNeedsYou: true);
       expect(
         find.bySemanticsLabel(
-          'Van de Carlos. Escolher outra van. Outra van precisa de você.',
+          'Carlos Souza. Escolher outra van. Outra van precisa de você.',
         ),
         findsOneWidget,
       );

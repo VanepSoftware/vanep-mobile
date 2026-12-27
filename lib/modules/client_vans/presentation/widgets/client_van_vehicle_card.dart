@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
-import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/network/api_image_provider.dart';
 import 'package:vanep_mobile/core/ui/vanep_illustration.dart';
 import 'package:vanep_mobile/core/ui/vanep_license_plate.dart';
@@ -49,7 +48,7 @@ class ClientVanVehicleCard extends StatelessWidget {
           width: 160,
         ),
         title: l10n.clientVanMissingTitle,
-        subtitle: l10n.clientVanMissingMessage(firstNameOf(driverName)),
+        subtitle: l10n.clientVanMissingMessage(driverName),
       );
     }
     final photos = clientVanPhotos(l10n, vehicle);

@@ -80,10 +80,9 @@ void main() {
       verify: (cubit) {
         expect(cubit.state.week.dayCount, 5);
         expect(cubit.state.week.isOn(Weekday.saturday), isFalse);
-        expect(
-          cubit.state.week.days.map((day) => day.shift).toSet(),
-          {SchoolShift.morning},
-        );
+        expect(cubit.state.week.days.map((day) => day.shift).toSet(), {
+          SchoolShift.morning,
+        });
         expect(cubit.state.canSave, isTrue);
       },
     );

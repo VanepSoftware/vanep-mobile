@@ -82,6 +82,10 @@
   "signupFieldBirthDate": "Birth date",
   "signupFieldGender": "Sex",
   "signupFieldCnpj": "CNPJ (yours or your company's)",
+  "driverDisplayNameLabel": "Display name",
+  "driverDisplayNameHint": "E.g. Tio Carlos, Trans Vans",
+  "driverDisplayNameSupport": "This is how families see you in the app",
+  "driverDisplayNameRequired": "Enter your display name",
   "signupFieldExperienceYears": "Years of experience",
   "legalConsentSentence": "I have read and agree to the {termsOfUse} and the {privacyPolicy}",
   "@legalConsentSentence": {
@@ -576,14 +580,6 @@
     }
   },
   "assistantVansExpiresToday": "Expires today",
-  "assistantVansVanTitle": "{name}'s van",
-  "@assistantVansVanTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "assistantVansDeparture": "Departs {time}",
   "@assistantVansDeparture": {
     "placeholders": {
@@ -616,7 +612,7 @@
   "assistantVansShiftNight": "night",
   "assistantVansShiftFullTime": "full time",
   "assistantStudentsTitle": "Students",
-  "assistantStudentsSubtitle": "{name}'s van · {shift} · {count, plural, =1{1 student} other{{count} students}}",
+  "assistantStudentsSubtitle": "{name} · {shift} · {count, plural, =1{1 student} other{{count} students}}",
   "assistantStudentsSearchHint": "Search student",
   "assistantStudentsStop": "Stop {number} · {place}",
   "assistantStudentsAbsentToday": "Not going today",
@@ -780,7 +776,7 @@
   "clientHomeShiftAfternoon": "afternoon",
   "clientHomeShiftNight": "night",
   "clientHomeShiftFullTime": "full-time",
-  "clientHomeVanTitle": "{driver}'s van · {shift}",
+  "clientHomeVanTitle": "{driver} · {shift}",
   "@clientHomeVanTitle": {
     "placeholders": {
       "driver": {
@@ -1163,7 +1159,7 @@
     }
   },
   "clientHomeInspectionExpired": "Van inspection expired",
-  "clientHomeInspectionExpiredOn": "The inspection of {driver}'s van expired on {date}",
+  "clientHomeInspectionExpiredOn": "The inspection of {driver} expired on {date}",
   "@clientHomeInspectionExpiredOn": {
     "placeholders": {
       "driver": {
@@ -1174,7 +1170,7 @@
       }
     }
   },
-  "clientHomeRateVan": "How is {driver}'s van?",
+  "clientHomeRateVan": "How is the ride with {driver}?",
   "@clientHomeRateVan": {
     "placeholders": {
       "driver": {
@@ -2595,14 +2591,6 @@
   "clientVansChatDriver": "Chat with driver",
   "clientVansLoadError": "Could not load your vans.",
   "clientVansRetry": "Try again",
-  "clientVansVanSelectorTitle": "{driver}'s van",
-  "@clientVansVanSelectorTitle": {
-    "placeholders": {
-      "driver": {
-        "type": "String"
-      }
-    }
-  },
   "clientVansDriverRole": "Driver",
   "clientVansCallDriver": "Call {name}",
   "@clientVansCallDriver": {

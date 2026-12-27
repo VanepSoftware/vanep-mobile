@@ -60,6 +60,7 @@ abstract class DriverProfileSummaryDto
     implements DriverProfileSummary {
   const factory DriverProfileSummaryDto({
     required String token,
+    String? displayName,
     @JsonKey(name: 'photo') String? photoUrl,
     double? rating,
     int? ratingCount,
