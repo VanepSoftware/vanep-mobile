@@ -18,6 +18,7 @@ class ProfilePhotoCubit extends Cubit<ProfilePhotoState> {
   Future<void> changePhoto(ProfileSummary owner, PhotoSource source) async {
     if (state.isUploading) return;
     final picked = await photoPicker.pick(source);
+    if (isClosed) return;
     final photo = picked.valueOrNull;
     if (picked.isErr) {
       emit(
@@ -32,6 +33,7 @@ class ProfilePhotoCubit extends Cubit<ProfilePhotoState> {
 
     emit(const ProfilePhotoState(status: ProfilePhotoStatus.uploading));
     final result = await changeProfilePhoto(owner, photo);
+    if (isClosed) return;
     emit(
       result.fold(
         (failure) => ProfilePhotoState(

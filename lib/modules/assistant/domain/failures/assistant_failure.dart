@@ -1,5 +1,5 @@
 enum AssistantFailure {
-  invalidInviteCode,
+  inviteNotFound,
   expiredInvite,
   alreadyUsedInvite,
   unauthorized,

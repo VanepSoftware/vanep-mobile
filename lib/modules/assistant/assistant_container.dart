@@ -41,10 +41,7 @@ import 'package:vanep_mobile/modules/assistant/domain/repositories/assistant_van
 import 'package:vanep_mobile/modules/assistant/domain/usecases/find_assistant_students.dart';
 import 'package:vanep_mobile/modules/assistant/domain/usecases/find_assistant_vans.dart';
 import 'package:vanep_mobile/modules/assistant/domain/usecases/get_linked_vans.dart';
-import 'package:vanep_mobile/modules/assistant/domain/usecases/register_assistant_with_invite.dart';
-import 'package:vanep_mobile/modules/assistant/domain/usecases/validate_assistant_invite.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_home_cubit.dart';
-import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_invite_cubit.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_van_selector_cubit.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_students_cubit.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_vans_cubit.dart';
@@ -72,12 +69,6 @@ void registerAssistantDependencies(GetIt getIt) {
     )
     ..registerSingleton<AssistantRepository>(
       AssistantRepositoryImpl(remote: getIt<AssistantRemoteDataSource>()),
-    )
-    ..registerFactory<ValidateAssistantInvite>(
-      () => ValidateAssistantInvite(getIt<AssistantRepository>()),
-    )
-    ..registerFactory<RegisterAssistantWithInvite>(
-      () => RegisterAssistantWithInvite(getIt<AssistantRepository>()),
     )
     ..registerFactory<GetLinkedVans>(
       () => GetLinkedVans(getIt<AssistantRepository>()),
@@ -207,13 +198,6 @@ void registerAssistantDependencies(GetIt getIt) {
         undoStopConfirmation: getIt<UndoStopConfirmation>(),
         markPresentInVan: getIt<MarkPresentInVan>(),
         respondToInvite: RespondToAssistantInvite(getIt<AssistantRepository>()),
-      ),
-    )
-    ..registerFactoryParam<AssistantInviteCubit, String?, void>(
-      (initialCode, _) => AssistantInviteCubit(
-        validateInvite: getIt<ValidateAssistantInvite>(),
-        registerWithInvite: getIt<RegisterAssistantWithInvite>(),
-        initialCode: initialCode,
       ),
     );
 }
