@@ -1,18 +1,21 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/proposal_adjustment_form.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_draft.dart';
 
 class ProposalAdjustmentState extends Equatable {
   const ProposalAdjustmentState({
-    this.draft = const ProposalAdjustmentDraft(),
+    required this.form,
+    required this.today,
     this.isSending = false,
     this.failure,
     this.sentProposal,
   });
 
-  final ProposalAdjustmentDraft draft;
+  final ProposalAdjustmentForm form;
+
+  final DateTime today;
 
   final bool isSending;
 
@@ -20,17 +23,17 @@ class ProposalAdjustmentState extends Equatable {
 
   final Proposal? sentProposal;
 
-  bool get canSend =>
-      !isSending && validateProposalAdjustmentDraft(draft).isEmpty;
+  bool get canSend => !isSending && form.canBeSentOn(today);
 
   ProposalAdjustmentState copyWith({
-    ProposalAdjustmentDraft? draft,
+    ProposalAdjustmentForm? form,
     bool? isSending,
     NegotiationFailure? failure,
     Proposal? sentProposal,
   }) {
     return ProposalAdjustmentState(
-      draft: draft ?? this.draft,
+      form: form ?? this.form,
+      today: today,
       isSending: isSending ?? false,
       failure: failure,
       sentProposal: sentProposal,
@@ -38,5 +41,5 @@ class ProposalAdjustmentState extends Equatable {
   }
 
   @override
-  List<Object?> get props => [draft, isSending, failure, sentProposal];
+  List<Object?> get props => [form, today, isSending, failure, sentProposal];
 }

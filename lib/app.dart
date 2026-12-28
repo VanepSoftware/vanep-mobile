@@ -5,11 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
-import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/detail_actions.dart';
-import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/keep_proposal_cubit.dart';
-import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/keep_proposal_sheet.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_client_proposal.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_client_service_request.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
@@ -42,6 +37,7 @@ import 'package:vanep_mobile/modules/auth/presentation/pages/login_page.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/personal_address_form_page.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/personal_data_page.dart';
 import 'package:vanep_mobile/modules/client_home/presentation/cubit/client_home_cubit.dart';
+import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/proposal_adjustment_form.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/client_proposals_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_adjustment_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_cubit.dart';
@@ -52,20 +48,20 @@ import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposa
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_adjustment_page.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_detail_page.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/quote_request_page.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/detail_actions.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_decline_sheet.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
 import 'package:vanep_mobile/modules/contracts/contracts_container.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
-import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_group_cubit.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
@@ -73,10 +69,11 @@ import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_labels.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_page_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signing_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/client_contracts_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_group_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_group_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_pdf_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_read_only_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_review_page.dart';
@@ -112,6 +109,7 @@ import 'package:vanep_mobile/modules/driver_professional_data/presentation/pages
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_proposal_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_service_request_cubit.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/keep_proposal_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request_decline_cubit.dart';
@@ -121,6 +119,7 @@ import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_service_request_page.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/proposal_composer_page.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_negotiation_actions.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/keep_proposal_sheet.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/request_decline_sheet.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/cubit/driver_search_cubit.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/pages/driver_search_page.dart';
@@ -146,6 +145,8 @@ import 'package:vanep_mobile/modules/family_invite/presentation/cubit/family_inv
 import 'package:vanep_mobile/modules/family_invite/presentation/pages/family_invite_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_client_proposal.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_client_service_request.dart';
 import 'package:vanep_mobile/modules/profile/presentation/cubit/profile_summary_cubit.dart';
 import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
 import 'package:vanep_mobile/modules/push_notifications/presentation/cubit/push_navigation_cubit.dart';
@@ -611,8 +612,10 @@ Future<bool> openProposalAdjustment(
       context: context,
       settings: const RouteSettings(name: '/proposals/adjustment'),
       builder: (_) => BlocProvider<ProposalAdjustmentCubit>(
-        create: (_) => getIt<ProposalAdjustmentCubit>(param1: proposal.token),
-        child: ProposalAdjustmentPage(request: request, proposal: proposal),
+        create: (_) => getIt<ProposalAdjustmentCubit>(
+          param1: ProposalAdjustmentForm.of(proposal, request),
+        ),
+        child: ProposalAdjustmentPage(request: request),
       ),
     ),
   );

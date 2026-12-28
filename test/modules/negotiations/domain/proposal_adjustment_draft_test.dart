@@ -44,39 +44,30 @@ void main() {
   });
 
   test('"other" needs only the message', () {
-    const draft = ProposalAdjustmentDraft(field: ProposalAdjustmentField.other);
+    ProposalAdjustmentDraft otherWith(String note) => ProposalAdjustmentDraft(
+      field: ProposalAdjustmentField.other,
+      note: note,
+    );
 
-    expect(validateProposalAdjustmentDraft(draft.withNote('  ')), {
+    expect(validateProposalAdjustmentDraft(otherWith('  ')), {
       ProposalAdjustmentDraftError.noteRequired,
     });
-    expect(
-      validateProposalAdjustmentDraft(draft.withNote('Sem a taxa?')),
-      isEmpty,
-    );
+    expect(validateProposalAdjustmentDraft(otherWith('Sem a taxa?')), isEmpty);
   });
 
-  test('the message has up to 500 characters', () {
-    final draft = priceAdjustment.withNote('a' * 501);
+  ProposalAdjustmentDraft priceWith(String note) => ProposalAdjustmentDraft(
+    field: ProposalAdjustmentField.price,
+    suggestion: price,
+    note: note,
+  );
 
-    expect(validateProposalAdjustmentDraft(draft), {
+  test('the message has up to 500 characters', () {
+    expect(validateProposalAdjustmentDraft(priceWith('a' * 501)), {
       ProposalAdjustmentDraftError.noteTooLong,
     });
   });
 
-  test('another subject drops the suggestion and keeps the message', () {
-    final draft = priceAdjustment.withNote('Fica melhor assim.');
-
-    expect(draft.withField(ProposalAdjustmentField.price), draft);
-    expect(
-      draft.withField(ProposalAdjustmentField.installments),
-      const ProposalAdjustmentDraft(
-        field: ProposalAdjustmentField.installments,
-        note: 'Fica melhor assim.',
-      ),
-    );
-  });
-
   test('a blank message is sent as absent', () {
-    expect(priceAdjustment.withNote('   ').noteToSend, isNull);
+    expect(priceWith('   ').noteToSend, isNull);
   });
 }

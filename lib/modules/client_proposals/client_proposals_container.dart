@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/usecases/load_client_proposals.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/usecases/load_proposal_detail.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/usecases/load_quote_request.dart';
+import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/proposal_adjustment_form.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/client_proposals_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_adjustment_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_cubit.dart';
@@ -69,9 +70,13 @@ void registerClientProposalsDependencies(GetIt getIt) {
         findContractReadiness: getIt<FindContractReadiness>(),
       ),
     )
-    ..registerFactoryParam<ProposalAdjustmentCubit, String, void>(
-      (proposalToken, _) => ProposalAdjustmentCubit(
-        proposalToken: proposalToken,
+    ..registerFactoryParam<
+      ProposalAdjustmentCubit,
+      ProposalAdjustmentForm,
+      void
+    >(
+      (form, _) => ProposalAdjustmentCubit(
+        form: form,
         requestAdjustment: getIt<RequestProposalAdjustment>(),
       ),
     )

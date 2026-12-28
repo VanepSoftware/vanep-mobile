@@ -19,7 +19,7 @@
 - [x] 2.2 Quote request
 - [x] 2.3 List and request page
 - [x] 2.4 Proposal page and versions sheet
-- [ ] 2.5 Adjustment by type
+- [x] 2.5 Adjustment by type
 - [x] 2.6 Accept, decline and accepted page
 - [ ] 2.7 `make lint` and `make test`
 

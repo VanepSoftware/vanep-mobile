@@ -24,23 +24,6 @@ class ProposalAdjustmentDraft extends Equatable {
 
   String? get noteToSend => trimmedOrNull(note);
 
-  ProposalAdjustmentDraft withField(ProposalAdjustmentField value) {
-    if (value == field) return this;
-    return ProposalAdjustmentDraft(field: value, note: note);
-  }
-
-  ProposalAdjustmentDraft withSuggestion(ProposalAdjustmentSuggestion? value) {
-    return ProposalAdjustmentDraft(field: field, suggestion: value, note: note);
-  }
-
-  ProposalAdjustmentDraft withNote(String value) {
-    return ProposalAdjustmentDraft(
-      field: field,
-      suggestion: suggestion,
-      note: value,
-    );
-  }
-
   @override
   List<Object?> get props => [field, suggestion, note];
 }

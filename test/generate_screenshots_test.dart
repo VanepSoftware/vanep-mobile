@@ -20,6 +20,7 @@ import 'package:vanep_mobile/core/places/place_autocomplete_datasource.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/auth/domain/entities/personal_address.dart';
+import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/proposal_adjustment_form.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/quote_request_setup.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_adjustment_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_adjustment_state.dart';
@@ -764,8 +765,15 @@ void main() {
     {
       final key = GlobalKey();
       final adjustmentCubit = MockProposalAdjustmentCubit();
-      when(() => adjustmentCubit.state)
-          .thenReturn(const ProposalAdjustmentState());
+      when(() => adjustmentCubit.state).thenReturn(
+        ProposalAdjustmentState(
+          form: ProposalAdjustmentForm.of(
+            testVersion2,
+            testProposalForSiblings,
+          ),
+          today: testProposalsNow,
+        ),
+      );
       when(() => adjustmentCubit.stream)
           .thenAnswer((_) => const Stream<ProposalAdjustmentState>.empty());
 
@@ -774,10 +782,7 @@ void main() {
           key: key,
           child: BlocProvider<ProposalAdjustmentCubit>.value(
             value: adjustmentCubit,
-            child: ProposalAdjustmentPage(
-              request: testProposalForSiblings,
-              proposal: testVersion2,
-            ),
+            child: ProposalAdjustmentPage(request: testProposalForSiblings),
           ),
         ),
       );
