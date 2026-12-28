@@ -72,14 +72,17 @@ class DriverNegotiationPage extends StatelessWidget {
     bool appliesAdjustments = false,
   }) async {
     final cubit = context.read<DriverNegotiationCubit>();
-    final chosenVan = cubit.state.chosenVan;
+    // A new version keeps the van of the one already sent.
+    final shownVan = previous == null ? cubit.state.chosenVan : null;
+    final van = shownVan != null && shownVan.canOffer
+        ? shownVan.van.token
+        : null;
     await actions.onComposeProposal(
       ProposalComposerArguments(
         requestToken: detail.request.token,
         previousProposalToken: previous?.token,
-        vehicleToken: chosenVan != null && chosenVan.canOffer
-            ? chosenVan.van.token
-            : null,
+        vehicleToken: van == cubit.state.chosenVanToken ? van : null,
+        suggestedVehicleToken: van,
         firstStep: firstStep,
         appliesAdjustments: appliesAdjustments,
       ),
@@ -156,23 +159,31 @@ class DriverNegotiationPage extends StatelessWidget {
             onOpenNegotiations: actions.onOpenNegotiations,
           );
         }
-        return Scaffold(
-          backgroundColor: context.palette.surface,
-          appBar: buildAppBar(context, detail),
-          body: switch (state.status) {
-            DriverNegotiationStatus.ready when detail != null =>
-              RefreshIndicator(
-                onRefresh: cubit.load,
-                child: buildStage(context, state, detail),
+        // While the adjustments are being accepted, nothing else can answer
+        // them and the page is not left.
+        return PopScope(
+          canPop: !state.isAccepting,
+          child: Scaffold(
+            backgroundColor: context.palette.surface,
+            appBar: buildAppBar(context, detail),
+            body: switch (state.status) {
+              DriverNegotiationStatus.ready when detail != null =>
+                AbsorbPointer(
+                  absorbing: state.isAccepting,
+                  child: RefreshIndicator(
+                    onRefresh: cubit.load,
+                    child: buildStage(context, state, detail),
+                  ),
+                ),
+              DriverNegotiationStatus.loadFailed => VanepLoadFailedView(
+                onRetry: cubit.load,
               ),
-            DriverNegotiationStatus.loadFailed => VanepLoadFailedView(
-              onRetry: cubit.load,
-            ),
-            _ => const DriverDetailSkeleton(),
-          },
-          bottomNavigationBar: detail == null
-              ? null
-              : buildFooter(context, state, detail),
+              _ => const DriverDetailSkeleton(),
+            },
+            bottomNavigationBar: detail == null
+                ? null
+                : buildFooter(context, state, detail),
+          ),
         );
       },
     );
@@ -189,6 +200,7 @@ class DriverNegotiationPage extends StatelessWidget {
     final isRequest =
         detail.versions.isEmpty || detail.stage == DriverNegotiationStage.open;
     final onChat = isAdjustment ? null : actions.chatWith(detail.request);
+    final cubit = context.read<DriverNegotiationCubit>();
     return VanepAppBar(
       title: isAdjustment
           ? l10n.driverProposalsAdjustmentRequested
@@ -201,7 +213,7 @@ class DriverNegotiationPage extends StatelessWidget {
           IconButton(
             tooltip: l10n.clientProposalsChat,
             icon: const Icon(Icons.chat_bubble_outline),
-            onPressed: onChat,
+            onPressed: () => resolve(cubit, onChat),
           ),
       ],
     );
@@ -312,7 +324,7 @@ class DriverNegotiationPage extends StatelessWidget {
           VanepShortcut(
             icon: Icons.chat_bubble_outline,
             label: l10n.clientProposalsChat,
-            onTap: onChat,
+            onTap: () => resolve(cubit, onChat),
           ),
       ],
     );

@@ -83,6 +83,7 @@ class LoadProposalComposer {
       request: request,
       previousVersion: previousVersion,
       conditions: conditions,
+      vans: vans,
     );
     return Ok(
       ProposalComposerSetup(
@@ -97,7 +98,7 @@ class LoadProposalComposer {
           request,
           day: draft.startsOn ?? request.desiredStartDate,
         ),
-        hasDefaultConditions: conditions != null,
+        hasDefaultConditions: conditions == ProposalConditions.ofDraft(draft),
       ).withOfferableVehicle(),
     );
   }
@@ -107,6 +108,7 @@ class LoadProposalComposer {
     required DriverServiceRequest request,
     required Proposal? previousVersion,
     required ProposalConditions? conditions,
+    required List<DriverVan> vans,
   }) async {
     if (previousVersion != null && arguments.appliesAdjustments) {
       return applyPendingAdjustments(previousVersion, request);
@@ -117,7 +119,9 @@ class LoadProposalComposer {
     );
     final draft = saved ?? startDraft(request, previousVersion, conditions);
     final chosenVan = arguments.vehicleToken;
-    return chosenVan == null ? draft : draft.withVehicle(chosenVan);
+    if (chosenVan != null) return draft.withVehicle(chosenVan);
+    final hasVan = vans.any((van) => van.token == draft.vehicleToken);
+    return hasVan ? draft : draft.withVehicle(arguments.suggestedVehicleToken);
   }
 
   ProposalDraft startDraft(

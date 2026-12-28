@@ -5,7 +5,6 @@ import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/usecases/load_driver_negotiation.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/usecases/load_request_vans.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_negotiation_detail.dart';
-import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/van_option.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiation_state.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
@@ -65,7 +64,6 @@ class DriverNegotiationCubit extends Cubit<DriverNegotiationState> {
         status: DriverNegotiationStatus.ready,
         detail: detail,
         vans: vans,
-        chosenVanToken: resolveChosenVan(vans)?.van.token,
       ),
     );
   }
@@ -75,19 +73,6 @@ class DriverNegotiationCubit extends Cubit<DriverNegotiationState> {
     if (request.openedAt != null || hasMarkedAsOpened) return;
     hasMarkedAsOpened = true;
     unawaited(openServiceRequest(request.token));
-  }
-
-  VanOption? resolveChosenVan(List<VanOption>? vans) {
-    if (vans == null) return null;
-    final offerable = vans.where((option) => option.canOffer);
-    return offerable
-            .where((option) => option.van.token == state.chosenVanToken)
-            .firstOrNull ??
-        offerable
-            .where((option) => option.hasEnoughSeats ?? false)
-            .firstOrNull ??
-        offerable.firstOrNull ??
-        vans.firstOrNull;
   }
 
   void chooseVan(String vehicleToken) {

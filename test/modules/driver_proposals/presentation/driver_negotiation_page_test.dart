@@ -107,6 +107,7 @@ void main() {
     DriverNegotiationState state, {
     Stream<DriverNegotiationState> stream = const Stream.empty(),
     double width = 390,
+    bool settles = true,
   }) async {
     tester.view.physicalSize = Size(width, 2400);
     tester.view.devicePixelRatio = 1;
@@ -126,7 +127,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    // The spinner of a send never settles.
+    settles ? await tester.pumpAndSettle() : await tester.pump();
   }
 
   DriverNegotiationState readyWith(
@@ -138,7 +140,6 @@ void main() {
       status: DriverNegotiationStatus.ready,
       detail: DriverNegotiationDetail(request: request, versions: versions),
       vans: vans,
-      chosenVanToken: vans?.firstOrNull?.van.token,
     );
   }
 
@@ -204,7 +205,7 @@ void main() {
       verifyNever(() => cubit.chooseVan(any()));
     });
 
-    testWidgets('composes with the chosen van', (tester) async {
+    testWidgets('composes suggesting the van it shows', (tester) async {
       await pumpState(tester, readyWith(newRequestForSiblings, vans: vans));
 
       await tapText(tester, 'Montar proposta');
@@ -212,10 +213,24 @@ void main() {
       expect(composed, const [
         ProposalComposerArguments(
           requestToken: 'request-new',
-          vehicleToken: 'van-master',
+          suggestedVehicleToken: 'van-master',
         ),
       ]);
       verify(() => cubit.load()).called(1);
+    });
+
+    testWidgets('composes with the van the driver chose', (tester) async {
+      await pumpState(
+        tester,
+        readyWith(
+          newRequestForSiblings,
+          vans: vans,
+        ).copyWith(chosenVanToken: 'van-master'),
+      );
+
+      await tapText(tester, 'Montar proposta');
+
+      expect(composed.single.vehicleToken, 'van-master');
     });
 
     testWidgets('a blocked van is not taken to the composer', (tester) async {
@@ -227,6 +242,7 @@ void main() {
       await tapText(tester, 'Montar proposta');
 
       expect(composed.single.vehicleToken, isNull);
+      expect(composed.single.suggestedVehicleToken, isNull);
     });
 
     testWidgets('declining and the chat are on the page', (tester) async {
@@ -235,8 +251,11 @@ void main() {
       await tapText(tester, 'Recusar pedido');
       await tester.tap(find.byTooltip('Conversar'));
 
+      await tester.pumpAndSettle();
+
       expect(called, ['decline', 'chat']);
-      verify(() => cubit.load()).called(1);
+      // Both can change the negotiation, so each one reads it again.
+      verify(() => cubit.load()).called(2);
     });
 
     testWidgets('without a van it asks for one and still shows the request', (
@@ -289,6 +308,23 @@ void main() {
       expect(find.text('Família responde'), findsOneWidget);
       expect(find.text('até 09/10'), findsOneWidget);
       expect(find.textContaining('Você recebe'), findsNothing);
+    });
+
+    testWidgets('a new version keeps the van of the one sent', (tester) async {
+      // Read while the request was open, before the proposal went.
+      await pumpState(
+        tester,
+        readyWith(
+          request,
+          versions: [TestProposal()],
+          vans: const [VanOption(van: sprinterVan)],
+        ),
+      );
+
+      await tapText(tester, 'Mudar proposta');
+
+      expect(composed.single.vehicleToken, isNull);
+      expect(composed.single.suggestedVehicleToken, isNull);
     });
 
     testWidgets('can be changed or ended', (tester) async {
@@ -426,6 +462,27 @@ void main() {
       await tapText(tester, 'Conversar');
       await tapText(tester, 'Encerrar negociação');
       expect(called.skip(1), ['chat', 'decline']);
+    });
+
+    testWidgets('nothing else goes while accepting', (tester) async {
+      await pumpState(
+        tester,
+        askedFor([asking(price)]).copyWith(isAccepting: true),
+        settles: false,
+      );
+
+      for (final label in [
+        'Manter R\$${nbsp}340',
+        'Propor outro valor',
+        'Encerrar negociação',
+      ]) {
+        await tester.tap(find.text(label), warnIfMissed: false);
+        await tester.pump();
+      }
+
+      expect(called, isEmpty);
+      expect(composed, isEmpty);
+      expect(tester.widget<PopScope>(find.byType(PopScope)).canPop, isFalse);
     });
 
     testWidgets('shows the whole proposal to read', (tester) async {

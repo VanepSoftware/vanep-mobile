@@ -67,7 +67,7 @@ class ProposalComposerSetup extends Equatable {
 
   final Map<String, List<ShiftSeats>> seatsByVan;
 
-  // The draft started with the conditions of the driver's last proposal.
+  // The draft opened with the conditions of the driver's last proposal.
   final bool hasDefaultConditions;
 
   bool get isNewVersion => previousVersion != null;

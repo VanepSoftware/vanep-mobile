@@ -25,6 +25,7 @@ class DriverNegotiationState extends Equatable {
   // Null until they are read, or when they could not be.
   final List<VanOption>? vans;
 
+  // Only what the driver chose by hand.
   final String? chosenVanToken;
 
   final bool isAccepting;
@@ -38,11 +39,18 @@ class DriverNegotiationState extends Equatable {
 
   final NegotiationFailure? actionFailure;
 
+  // The van on the screen: the driver's while it can go, or the best one.
   VanOption? get chosenVan {
-    for (final option in vans ?? const <VanOption>[]) {
-      if (option.van.token == chosenVanToken) return option;
-    }
-    return null;
+    final all = vans ?? const <VanOption>[];
+    final offerable = all.where((option) => option.canOffer);
+    return offerable
+            .where((option) => option.van.token == chosenVanToken)
+            .firstOrNull ??
+        offerable
+            .where((option) => option.hasEnoughSeats ?? false)
+            .firstOrNull ??
+        offerable.firstOrNull ??
+        all.firstOrNull;
   }
 
   // What only happened once is not carried over.

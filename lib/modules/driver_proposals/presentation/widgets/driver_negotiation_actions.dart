@@ -63,7 +63,7 @@ class DriverNegotiationActions {
 
   final DriverRequirementActions requirements;
 
-  VoidCallback? chatWith(DriverServiceRequest request) {
+  Future<void> Function()? chatWith(DriverServiceRequest request) {
     if (request.conversationToken == null) return null;
     return () => onChat(request);
   }

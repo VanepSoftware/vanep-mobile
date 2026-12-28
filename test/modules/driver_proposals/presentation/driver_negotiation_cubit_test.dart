@@ -155,6 +155,12 @@ void main() {
       expect(await chosenAmong(const [blocked]), 'van-third');
     });
 
+    test('is only the driver choice after a tap', () async {
+      await chosenAmong(const [withoutSeats, withSeats]);
+
+      expect(cubit.state.chosenVanToken, isNull);
+    });
+
     test('stays the one the driver chose after a reload', () async {
       await chosenAmong(const [withoutSeats, withSeats]);
       cubit.chooseVan('van-master');

@@ -245,6 +245,67 @@ void main() {
       expect(setup.draft.vehicleToken, 'van-sprinter');
     });
 
+    test('a suggested van leaves the one being written with', () async {
+      when(() => listMyVans())
+          .thenAnswer((_) async => const Ok([masterVan, sprinterVan]));
+      final saved = filledDraftOf(newRequestForSiblings);
+      when(() => repository.findDraft(newRequestForSiblings))
+          .thenAnswer((_) async => saved);
+
+      final setup = (await open(
+        const ProposalComposerArguments(
+          requestToken: 'request-new',
+          suggestedVehicleToken: 'van-sprinter',
+        ),
+      )).valueOrNull!;
+
+      expect(setup.draft, saved);
+    });
+
+    test('a suggested van leaves the one of the kept conditions', () async {
+      when(() => listMyVans())
+          .thenAnswer((_) async => const Ok([masterVan, sprinterVan]));
+      when(() => repository.findDefaultConditions())
+          .thenAnswer((_) async => masterConditions);
+
+      final setup = (await open(
+        const ProposalComposerArguments(
+          requestToken: 'request-new',
+          suggestedVehicleToken: 'van-sprinter',
+        ),
+      )).valueOrNull!;
+
+      expect(setup.draft.vehicleToken, 'van-master');
+      expect(setup.hasDefaultConditions, isTrue);
+    });
+
+    test('a suggested van fills a draft without one', () async {
+      when(() => listMyVans())
+          .thenAnswer((_) async => const Ok([masterVan, sprinterVan]));
+      when(() => loadMyCompliance())
+          .thenAnswer((_) async => const Err(ComplianceFailure.network));
+
+      final setup = (await open(
+        const ProposalComposerArguments(
+          requestToken: 'request-new',
+          suggestedVehicleToken: 'van-sprinter',
+        ),
+      )).valueOrNull!;
+
+      expect(setup.draft.vehicleToken, 'van-sprinter');
+    });
+
+    test('a saved draft that differs is not said to be the kept one', () async {
+      when(() => repository.findDefaultConditions())
+          .thenAnswer((_) async => masterConditions);
+      when(() => repository.findDraft(newRequestForSiblings))
+          .thenAnswer((_) async => filledDraftOf(newRequestForSiblings));
+
+      final setup = (await open(firstProposal)).valueOrNull!;
+
+      expect(setup.hasDefaultConditions, isFalse);
+    });
+
     test('a new version starts from the previous one', () async {
       final setup = (await open(newVersion)).valueOrNull!;
 
