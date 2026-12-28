@@ -18,7 +18,7 @@ Highlight the main changes and their purpose.
 Required (constitution R13a): screenshots AND a screen recording of a real run of
 the app on an Android emulator (e.g. Pixel_9a), an iOS simulator or a device.
 No mockups or design exports.
-Host the files on the `pr-assets` branch under `van-<N>/` and link them here.
+Drag the files into this description: GitHub hosts them. Do not commit them to the repo.
 -->
 
 | Screen / scenario | Screenshot |
