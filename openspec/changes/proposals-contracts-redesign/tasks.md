@@ -7,11 +7,11 @@
 ## Phase 1: contracts and signature (branch `feat/VAN-158-1-contracts`)
 
 - [x] 1.1 Drawings, hero card, deadline card, linked timeline, closed card, empty and error states
-- [ ] 1.2 Contract data: vehicle year, client's phone
-- [ ] 1.3 Contract page for every state, both sides
-- [ ] 1.4 Refusal, review and PDF states
-- [ ] 1.5 Lists, groups and search by student
-- [ ] 1.6 `make lint` and `make test`
+- [x] 1.2 Contract data: vehicle year, client's phone
+- [x] 1.3 Contract page for every state, both sides
+- [x] 1.4 Refusal, review and PDF states
+- [x] 1.5 Lists, groups and search by student
+- [x] 1.6 `make lint` and `make test`
 
 ## Phase 2: client proposals (branch `feat/VAN-158-2-client-proposals`)
 
