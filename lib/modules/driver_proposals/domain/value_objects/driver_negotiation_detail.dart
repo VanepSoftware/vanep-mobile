@@ -63,11 +63,11 @@ class DriverNegotiationDetail extends Equatable {
   bool get takesProposals => request.status == ServiceRequestStatus.open;
 
   DriverNegotiationStage get stage {
-    final proposalStatus = latestProposal?.status;
+    final proposal = latestProposal;
     return switch (request.status) {
       // An expired proposal opens the request again.
       ServiceRequestStatus.open || ServiceRequestStatus.expired
-          when proposalStatus == ProposalStatus.expired =>
+          when proposal?.status == ProposalStatus.expired =>
         DriverNegotiationStage.proposalExpired,
       ServiceRequestStatus.open => DriverNegotiationStage.open,
       ServiceRequestStatus.expired => DriverNegotiationStage.requestExpired,
@@ -77,7 +77,7 @@ class DriverNegotiationDetail extends Equatable {
       ServiceRequestStatus.converted => DriverNegotiationStage.accepted,
       ServiceRequestStatus.declined => DriverNegotiationStage.declinedByDriver,
       ServiceRequestStatus.withdrawn
-          when proposalStatus == ProposalStatus.declined =>
+          when proposal != null && isDeclinedByFamily(proposal) =>
         DriverNegotiationStage.proposalDeclined,
       ServiceRequestStatus.withdrawn => switch (requestClosureOf(request)) {
         RequestClosure.contractedElsewhere =>

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_negotiation_detail.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
@@ -73,9 +74,29 @@ void main() {
     'a proposal the family declined': (
       detailOf(
         ServiceRequestStatus.withdrawn,
-        versions: [versionWith(ProposalStatus.declined)],
+        versions: [
+          TestProposal(
+            status: ProposalStatus.declined,
+            declineReason: ProposalDeclineReason.priceTooHigh,
+          ),
+        ],
       ),
       DriverNegotiationStage.proposalDeclined,
+    ),
+    'a family that cancelled with a live proposal': (
+      detailOf(
+        ServiceRequestStatus.withdrawn,
+        versions: [versionWith(ProposalStatus.declined)],
+      ),
+      DriverNegotiationStage.cancelledByFamily,
+    ),
+    'a family that closed with another driver over a live proposal': (
+      detailOf(
+        ServiceRequestStatus.withdrawn,
+        versions: [versionWith(ProposalStatus.declined)],
+        withdrawalReason: ServiceRequestWithdrawalReason.contractedElsewhere,
+      ),
+      DriverNegotiationStage.contractedElsewhere,
     ),
     'a family that closed with another driver': (
       detailOf(
