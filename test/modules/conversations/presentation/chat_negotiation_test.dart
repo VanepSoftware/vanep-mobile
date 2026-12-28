@@ -311,7 +311,10 @@ void main() {
     await pumpChat(tester, ready);
 
     expect(find.byType(NegotiationAdjustmentCard), findsOneWidget);
-    expect(find.text('Valor: R\$ 290'), findsOneWidget);
+    expect(
+      find.text('Valor: de R\$\u00a0340 para R\$\u00a0290'),
+      findsOneWidget,
+    );
     expect(find.text('Consegue um pouco menos?'), findsOneWidget);
   });
 

@@ -15,22 +15,22 @@
 
 ## Phase 2: client proposals (branch `feat/VAN-158-2-client-proposals`)
 
-- [ ] 2.1 Negotiation data: decline reasons, `openedAt`, `pendingAdjustments`, adjustment suggestions
-- [ ] 2.2 Quote request
-- [ ] 2.3 List and request page
-- [ ] 2.4 Proposal page and versions sheet
-- [ ] 2.5 Adjustment by type
-- [ ] 2.6 Accept, decline and accepted page
-- [ ] 2.7 `make lint` and `make test`
+- [x] 2.1 Negotiation data: decline reasons, `openedAt`, `pendingAdjustments`, adjustment suggestions
+- [x] 2.2 Quote request
+- [x] 2.3 List and request page
+- [x] 2.4 Proposal page and versions sheet
+- [x] 2.5 Adjustment by type
+- [x] 2.6 Accept, decline and accepted page
+- [x] 2.7 `make lint` and `make test`
 
 ## Phase 3: driver proposals (branch `feat/VAN-158-3-driver-proposals`)
 
-- [ ] 3.1 List, "Novo" and closed page
-- [ ] 3.2 Request page and decline
-- [ ] 3.3 Composer in four steps with the local draft
-- [ ] 3.4 Sent page
-- [ ] 3.5 Proposal page, adjustment by type and ending the negotiation
-- [ ] 3.6 Conversation cards
-- [ ] 3.7 Dark theme review of every new screen
-- [ ] 3.8 `make lint` and `make test`
-- [ ] 3.9 Manual test on the simulator, both sides
+- [x] 3.1 List, "Novo" and closed page
+- [x] 3.2 Request page and decline
+- [x] 3.3 Composer in four steps with the local draft
+- [x] 3.4 Sent page
+- [x] 3.5 Proposal page, adjustment by type and ending the negotiation
+- [x] 3.6 Conversation cards
+- [x] 3.7 Dark theme review of every new screen
+- [x] 3.8 `make lint` and `make test`
+- [x] 3.9 Manual test on the simulator, both sides

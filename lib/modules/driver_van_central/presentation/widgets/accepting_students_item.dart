@@ -12,6 +12,7 @@ VanepMenuItem? acceptingStudentsItem(
   required bool isChanging,
   required ValueChanged<bool> onChanged,
   Widget? leading,
+  String? acceptingHint,
 }) {
   if (attendance == null || !attendance.approved) return null;
   final accepting = attendance.acceptingStudents;
@@ -19,6 +20,7 @@ VanepMenuItem? acceptingStudentsItem(
     label: AppLocalizations.of(context)!.vanCentralAccepting,
     icon: Icons.how_to_reg_outlined,
     leading: leading,
+    subtitle: accepting ? acceptingHint : null,
     onTap: isChanging ? null : () => onChanged(!accepting),
     trailing: Switch(
       value: accepting,

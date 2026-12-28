@@ -127,7 +127,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(opened, ['active']);
-    verify(() => countMyContracts()).called(2);
   });
 
   testWidgets('without pending the section is hidden', (tester) async {
@@ -187,9 +186,7 @@ void main() {
     expect(opened, ['proposals']);
   });
 
-  testWidgets('opening a pending contract reloads the overview after', (
-    tester,
-  ) async {
+  testWidgets('a pending contract opens', (tester) async {
     answer(pending: 1, active: 0, closed: 0);
 
     await pumpSegment(tester);
@@ -197,7 +194,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(opened, ['pending0']);
-    verify(() => countMyContracts()).called(2);
   });
 
   testWidgets('the closed card opens the closed group', (tester) async {

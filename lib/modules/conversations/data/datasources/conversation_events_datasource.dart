@@ -9,6 +9,8 @@ import 'package:vanep_mobile/modules/conversations/domain/value_objects/conversa
 
 const conversationEventsQueue = '/user/queue/conversation-events';
 
+const negotiationChangesQueue = '/user/queue/negotiation-changes';
+
 class ConversationEventsDataSource {
   ConversationEventsDataSource({
     required String webSocketUrl,
@@ -30,14 +32,26 @@ class ConversationEventsDataSource {
   final StreamController<ConversationRealtimeEvent> controller =
       StreamController<ConversationRealtimeEvent>.broadcast();
 
+  final StreamController<void> negotiationChangesController =
+      StreamController<void>.broadcast();
+
   Stream<ConversationRealtimeEvent> get events => controller.stream;
+
+  Stream<void> get negotiationChanges => negotiationChangesController.stream;
 
   void subscribeToEvents(StompClient client, {required bool isReconnection}) {
     client.subscribe(
       destination: conversationEventsQueue,
       callback: emitReceivedEvent,
     );
-    if (isReconnection) controller.add(const ConversationRealtimeReconnected());
+    client.subscribe(
+      destination: negotiationChangesQueue,
+      callback: (_) => negotiationChangesController.add(null),
+    );
+    if (isReconnection) {
+      controller.add(const ConversationRealtimeReconnected());
+      negotiationChangesController.add(null);
+    }
   }
 
   void emitReceivedEvent(StompFrame frame) {

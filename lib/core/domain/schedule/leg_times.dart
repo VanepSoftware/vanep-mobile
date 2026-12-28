@@ -7,13 +7,6 @@ class LegTimes {
   const LegTimes(this.byDay);
 
   final Map<Weekday, ClockTime> byDay;
-
-  bool get isEmpty => byDay.isEmpty;
-
-  ClockTime? get shared {
-    final times = byDay.values.toSet();
-    return times.length == 1 ? times.single : null;
-  }
 }
 
 LegTimes timesOfLeg(Iterable<ScheduleSlot> slots, RouteLeg leg) {

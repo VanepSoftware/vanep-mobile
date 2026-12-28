@@ -13,6 +13,7 @@ class DriverNegotiations extends Equatable {
     this.page = 0,
     this.isLastPage = true,
     this.closed = const [],
+    this.closedCount = 0,
     this.closedPage = 0,
     this.isLastClosedPage = true,
   });
@@ -28,6 +29,7 @@ class DriverNegotiations extends Equatable {
       totalCount: firstPage.totalElements,
       isLastPage: firstPage.isLast,
       closed: closedFirstPage?.items ?? const [],
+      closedCount: closedFirstPage?.totalElements ?? 0,
       isLastClosedPage: closedFirstPage?.isLast ?? true,
     );
   }
@@ -44,6 +46,8 @@ class DriverNegotiations extends Equatable {
 
   // The requests the family withdrew, listed apart from the open ones.
   final List<DriverServiceRequest> closed;
+
+  final int closedCount;
 
   final int closedPage;
 
@@ -62,7 +66,7 @@ class DriverNegotiations extends Equatable {
         request,
   ];
 
-  bool get isEmpty => pending.isEmpty && awaiting.isEmpty && closed.isEmpty;
+  bool get hasNoneOpen => pending.isEmpty && awaiting.isEmpty;
 
   bool get hasMore => !isLastPage;
 
@@ -84,6 +88,7 @@ class DriverNegotiations extends Equatable {
       page: page,
       isLastPage: nextPage.isLast,
       closed: closed,
+      closedCount: closedCount,
       closedPage: closedPage,
       isLastClosedPage: isLastClosedPage,
     );
@@ -105,6 +110,7 @@ class DriverNegotiations extends Equatable {
         for (final request in nextPage.items)
           if (!knownTokens.contains(request.token)) request,
       ],
+      closedCount: nextPage.totalElements,
       closedPage: page,
       isLastClosedPage: nextPage.isLast,
     );
@@ -118,6 +124,7 @@ class DriverNegotiations extends Equatable {
     page,
     isLastPage,
     closed,
+    closedCount,
     closedPage,
     isLastClosedPage,
   ];

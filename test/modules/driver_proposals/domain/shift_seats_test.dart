@@ -4,20 +4,18 @@ import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/core/result/result.dart';
-import 'package:vanep_mobile/modules/driver_proposals/domain/usecases/load_request_seats.dart';
+import 'package:vanep_mobile/modules/driver_proposals/domain/usecases/load_van_seats.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/shift_seats.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/failures/van_central_failure.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/failures/driver_student_failure.dart';
-import 'package:vanep_mobile/modules/driver_vans/domain/failures/driver_van_failure.dart';
+import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 
-import '../../driver_van_central/driver_van_central_fixtures.dart';
 import '../../driver_van_central/driver_van_central_mocks.dart'
     show MockFindDriverOccupancy;
 import '../../driver_van_students/driver_van_students_fixtures.dart';
 import '../../driver_van_students/driver_van_students_mocks.dart'
     show MockListDriverStudents;
-import '../../driver_vans/driver_vans_mocks.dart';
 import '../../negotiations/negotiations_fixtures.dart';
 import '../driver_proposals_fixtures.dart';
 
@@ -50,29 +48,6 @@ void main() {
       );
 
       expect(shifts, {OperationShift.morning, OperationShift.afternoon});
-    });
-
-    test('has no seats without a van', () {
-      final seats = findRequestedShiftSeats(
-        van: null,
-        occupancy: afternoonOccupancy,
-        items: afternoonSiblings,
-        students: const [],
-      );
-
-      expect(seats, isEmpty);
-    });
-
-    test('the seats carry the van they were counted for', () {
-      final seats = findRequestedShiftSeats(
-        van: sprinterVan,
-        occupancy: afternoonOccupancy,
-        items: afternoonSiblings,
-        students: const [],
-      );
-
-      expect(seats.single.van, sprinterVan);
-      expect(seats.single.capacity, sprinterVan.capacity);
     });
 
     test('has no seats without the occupancy', () {
@@ -182,56 +157,37 @@ void main() {
     });
   });
 
-  group('LoadRequestSeats', () {
-    late MockListMyVans listMyVans;
+  group('LoadVanSeats', () {
     late MockFindDriverOccupancy findOccupancy;
     late MockListDriverStudents listStudents;
     final request = TestDriverServiceRequest(items: afternoonSiblings);
-    final startDate = request.desiredStartDate;
+    final day = DateTime(2027, 3, 2);
 
     setUp(() {
-      listMyVans = MockListMyVans();
       findOccupancy = MockFindDriverOccupancy();
       listStudents = MockListDriverStudents();
       when(() => listStudents()).thenAnswer((_) async => const Ok([]));
-      when(() => listMyVans()).thenAnswer((_) async => const Ok([masterVan]));
-      when(() => findOccupancy(day: startDate))
+      when(() => findOccupancy(day: day))
           .thenAnswer((_) async => const Ok(afternoonOccupancy));
     });
 
-    LoadRequestSeats useCase() => LoadRequestSeats(
-      listMyVans: listMyVans,
-      findDriverOccupancy: findOccupancy,
-      listDriverStudents: listStudents,
-    );
+    Future<Map<String, List<ShiftSeats>>> loadSeats(List<DriverVan> vans) =>
+        LoadVanSeats(
+          findDriverOccupancy: findOccupancy,
+          listDriverStudents: listStudents,
+        )(vans, request, day: day);
 
-    test('reads the seats of the only van', () async {
-      expect(await useCase()(request), [afternoonSeats]);
+    test('reads the seats of the only van on that day', () async {
+      expect(await loadSeats(const [masterVan]), {
+        'van-master': [afternoonSeats],
+      });
     });
 
-    test(
-      'counts the seats held on the start of the current proposal',
-      () async {
-        final march = DateTime(2027, 3, 2);
-        when(() => findOccupancy(day: march))
-            .thenAnswer((_) async => const Ok(afternoonOccupancy));
-
-        final seats = await useCase()(
-          TestDriverServiceRequest(
-            items: afternoonSiblings,
-            currentProposal: TestProposalSummary(startsOn: march),
-          ),
-        );
-
-        expect(seats, [afternoonSeats]);
-      },
-    );
-
     test('shows no seats when the occupancy fails', () async {
-      when(() => findOccupancy(day: startDate))
+      when(() => findOccupancy(day: day))
           .thenAnswer((_) async => const Err(VanCentralFailure.network));
 
-      expect(await useCase()(request), isEmpty);
+      expect(await loadSeats(const [masterVan]), {'van-master': isEmpty});
     });
 
     test('discounts the students already in the van', () async {
@@ -244,72 +200,40 @@ void main() {
         ]),
       );
 
-      final seats = await useCase()(request);
+      final seats = await loadSeats(const [masterVan]);
 
-      expect(seats.single.requested, 1);
+      expect(seats['van-master']!.single.requested, 1);
     });
 
-    test(
-      'shows the vacancies without projection when the students fail',
-      () async {
-        when(() => listStudents())
-            .thenAnswer((_) async => const Err(DriverStudentNetworkFailure()));
+    test('has no projection when the students fail', () async {
+      when(() => listStudents())
+          .thenAnswer((_) async => const Err(DriverStudentNetworkFailure()));
 
-        final seats = await useCase()(request);
+      final seats = await loadSeats(const [masterVan]);
 
-        expect(seats.single.passengers, 12);
-        expect(seats.single.requested, isNull);
-      },
-    );
-
-    group('with several vans', () {
-      const sprinterOccupancy = TestDriverOccupancy(
-        shifts: [TestShiftOccupancy(OperationShift.afternoon, 5)],
-        students: 5,
-        studentsWithFamily: 0,
-      );
-
-      setUp(() {
-        when(() => listMyVans())
-            .thenAnswer((_) async => const Ok([masterVan, sprinterVan]));
-        when(() => findOccupancy.ofVan('van-master', day: startDate))
-            .thenAnswer((_) async => const Ok(afternoonOccupancy));
-        when(() => findOccupancy.ofVan('van-sprinter', day: startDate))
-            .thenAnswer((_) async => const Ok(sprinterOccupancy));
-        when(() => listStudents(vehicleToken: any(named: 'vehicleToken')))
-            .thenAnswer((_) async => const Ok([]));
-      });
-
-      test('counts the seats of each van apart', () async {
-        final seats = await useCase()(request);
-
-        expect(seats.map((shift) => shift.van), [masterVan, sprinterVan]);
-        expect(seats.map((shift) => shift.passengers), [12, 5]);
-        expect(seats.map((shift) => shift.capacity), [15, 18]);
-      });
-
-      test('asks the students of each van', () async {
-        await useCase()(request);
-
-        verify(() => listStudents(vehicleToken: 'van-master')).called(1);
-        verify(() => listStudents(vehicleToken: 'van-sprinter')).called(1);
-      });
-
-      test('a van whose occupancy fails shows no seats', () async {
-        when(() => findOccupancy.ofVan('van-sprinter', day: startDate))
-            .thenAnswer((_) async => const Err(VanCentralFailure.network));
-
-        final seats = await useCase()(request);
-
-        expect(seats.map((shift) => shift.van), [masterVan]);
-      });
+      expect(seats['van-master']!.single.passengers, 12);
+      expect(seats['van-master']!.single.requested, isNull);
     });
 
-    test('shows no seats when the vans fail', () async {
-      when(() => listMyVans())
-          .thenAnswer((_) async => const Err(DriverVanFailure.network));
+    test('without vans there is nothing to read', () async {
+      expect(await loadSeats(const []), isEmpty);
+      verifyZeroInteractions(findOccupancy);
+    });
 
-      expect(await useCase()(request), isEmpty);
+    test('with several vans reads the seats and students of each', () async {
+      when(() => findOccupancy.ofVan('van-master', day: day))
+          .thenAnswer((_) async => const Ok(afternoonOccupancy));
+      when(() => findOccupancy.ofVan('van-sprinter', day: day))
+          .thenAnswer((_) async => const Err(VanCentralFailure.network));
+      when(() => listStudents(vehicleToken: any(named: 'vehicleToken')))
+          .thenAnswer((_) async => const Ok([]));
+
+      expect(await loadSeats(const [masterVan, sprinterVan]), {
+        'van-master': [afternoonSeats],
+        'van-sprinter': isEmpty,
+      });
+      verify(() => listStudents(vehicleToken: 'van-master')).called(1);
+      verify(() => listStudents(vehicleToken: 'van-sprinter')).called(1);
     });
   });
 }

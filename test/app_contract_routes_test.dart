@@ -116,6 +116,7 @@ void main() {
     );
     when(cubit.load).thenAnswer((_) async {});
     when(cubit.refresh).thenAnswer((_) async {});
+    registerNegotiationChanges(getIt);
     getIt
       ..registerFactoryParam<ContractDetailCubit, String, bool?>((
         token,
@@ -406,10 +407,10 @@ void main() {
       await pumpAccepted(tester);
 
       expect(openedTokens, ['c1']);
-      expect(find.text('Pronto'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('Contrato pronto'), findsOneWidget);
+      expect(find.text('Contrato quase pronto'), findsNothing);
       expect(
-        find.text('Seu contrato está pronto para revisar e assinar.'),
+        find.text('O contrato já está pronto para assinar.'),
         findsOneWidget,
       );
     });
@@ -419,8 +420,7 @@ void main() {
 
       await pumpAccepted(tester);
 
-      expect(find.text('Pronto'), findsNothing);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('Contrato quase pronto'), findsOneWidget);
     });
 
     testWidgets('the contract takes the place of the acceptance', (

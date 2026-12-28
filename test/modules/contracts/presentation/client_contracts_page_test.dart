@@ -154,18 +154,15 @@ void main() {
     expect(opened, ['proposals']);
   });
 
-  testWidgets('refusing and coming back reloads the screen', (tester) async {
+  testWidgets('a pending contract opens', (tester) async {
     answerCounts(1, 0, 0);
     answer(ContractListGroup.pending, [pedro]);
 
     await pumpPage(tester);
-    answerCounts(0, 0, 1);
     await tester.tap(find.text('Pedro'));
     await tester.pumpAndSettle();
 
     expect(opened, ['pedro']);
-    expect(find.text('Pedro'), findsNothing);
-    expect(find.text('Encerrados'), findsOneWidget);
   });
 
   testWidgets('a failed load offers to try again', (tester) async {

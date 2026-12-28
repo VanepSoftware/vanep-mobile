@@ -15,6 +15,10 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_adjustment.dart';
 
 import '../../../core/data/postal_address_json_fixture.dart';
 import '../negotiation_json_fixtures.dart';
@@ -54,7 +58,9 @@ void main() {
     test('reads the current proposal in cents', () {
       final summary = ClientServiceRequestDto.fromJson(
         clientServiceRequestJson(
-          currentProposal: proposalSummaryJson(hasPendingAdjustment: true),
+          currentProposal: proposalSummaryJson(
+            pendingAdjustments: [adjustmentJson(note: 'Consegue?')],
+          ),
         ),
       ).currentProposal!;
 
@@ -65,7 +71,11 @@ void main() {
       expect(summary.lastInstallmentAmountCents, 30000);
       expect(summary.startsOn, DateTime(2027, 2, 15));
       expect(summary.validUntil, DateTime.utc(2026, 10, 9, 12));
-      expect(summary.hasPendingAdjustment, isTrue);
+      expect(
+        summary.pendingAdjustments.single.suggestion,
+        const PriceSuggestion(installmentAmountCents: 29000),
+      );
+      expect(summary.pendingAdjustments.single.note, 'Consegue?');
     });
 
     test('reads the credential hold of the current proposal', () {
@@ -147,6 +157,38 @@ void main() {
       );
     });
 
+    test('reads why the driver declined, for the family and the driver', () {
+      final forFamily = ClientServiceRequestDto.fromJson(
+        clientServiceRequestJson(
+          declineReason: 'NO_SEATS',
+          declineNote: 'Lotou.',
+        ),
+      );
+      final forDriver = DriverServiceRequestDto.fromJson(
+        driverServiceRequestJson(
+          declineReason: 'OUT_OF_ROUTE',
+          declineNote: 'Não passo aí.',
+        ),
+      );
+
+      expect(forFamily.declineReason, RequestDeclineReason.noSeats);
+      expect(forFamily.declineNote, 'Lotou.');
+      expect(forDriver.declineReason, RequestDeclineReason.outOfRoute);
+      expect(forDriver.declineNote, 'Não passo aí.');
+    });
+
+    test('an unknown decline reason reads as absent and keeps the message', () {
+      final request = ClientServiceRequestDto.fromJson(
+        clientServiceRequestJson(
+          declineReason: 'FUTURE_REASON',
+          declineNote: 'Lotou.',
+        ),
+      );
+
+      expect(request.declineReason, isNull);
+      expect(request.declineNote, 'Lotou.');
+    });
+
     test('reads withdrawalReason as optional and ignores unknown values', () {
       final contracted = ClientServiceRequestDto.fromJson(
         clientServiceRequestJson(
@@ -184,6 +226,16 @@ void main() {
     expect(request.items.single.dependentAge, 9);
     expect(request.notes, isNull);
     expect(request.withdrawalReason, isNull);
+  });
+
+  test('the driver view reads when the request was opened', () {
+    final opened = DriverServiceRequestDto.fromJson(
+      driverServiceRequestJson(openedAt: '2026-10-01T15:00:00Z'),
+    );
+    final isNew = DriverServiceRequestDto.fromJson(driverServiceRequestJson());
+
+    expect(opened.openedAt, DateTime.utc(2026, 10, 1, 15));
+    expect(isNew.openedAt, isNull);
   });
 
   test('the driver view reads withdrawalReason when present', () {
@@ -238,7 +290,10 @@ void main() {
       expect(proposal.vehicle?.model, 'Master');
       expect(proposal.vehicle?.capacity, 15);
       expect(proposal.adjustments.single.field, ProposalAdjustmentField.price);
-      expect(proposal.adjustments.single.suggestedValue, 'R\$ 290');
+      expect(
+        proposal.adjustments.single.suggestion,
+        const PriceSuggestion(installmentAmountCents: 29000),
+      );
       expect(
         proposal.adjustments.single.createdAt,
         DateTime.utc(2026, 10, 2, 15),
@@ -249,21 +304,28 @@ void main() {
       );
     });
 
-    test(
-      'the driver view has no full name, and the client view no van token',
-      () {
-        final forDriver = ProposalDto.fromJson(
-          proposalJson(dependentName: null),
-        );
-        final forClient = ProposalDto.fromJson(
-          proposalJson(vehicleToken: null),
-        );
+    test('the driver view has no full name, and the client view no van', () {
+      final forDriver = ProposalDto.fromJson(proposalJson(dependentName: null));
+      final forClient = ProposalDto.fromJson(proposalJson(vehicle: null));
 
-        expect(forDriver.items.single.dependentName, isNull);
-        expect(forDriver.items.single.dependentFirstName, 'Theo');
-        expect(forClient.vehicle?.token, isNull);
-      },
-    );
+      expect(forDriver.items.single.dependentName, isNull);
+      expect(forDriver.items.single.dependentFirstName, 'Theo');
+      expect(forClient.vehicle, isNull);
+    });
+
+    test('reads why the family declined', () {
+      final proposal = ProposalDto.fromJson(
+        proposalJson(declineReason: 'PRICE_TOO_HIGH', declineNote: 'Passou.'),
+      );
+      final unknown = ProposalDto.fromJson(
+        proposalJson(declineReason: 'FUTURE_REASON'),
+      );
+
+      expect(proposal.declineReason, ProposalDeclineReason.priceTooHigh);
+      expect(proposal.declineNote, 'Passou.');
+      expect(unknown.declineReason, isNull);
+      expect(unknown.declineNote, isNull);
+    });
 
     test('a proposal missing a required number is unreadable', () {
       expect(
@@ -402,7 +464,7 @@ void main() {
       final request = ClientServiceRequestDto.fromJson(
         withoutField(clientServiceRequestJson(), 'conversationToken'),
       );
-      final proposal = ProposalDto.fromJson(proposalJson(vehicleToken: null));
+      final proposal = ProposalDto.fromJson(proposalJson(vehicle: null));
 
       expect(request.conversationToken, isNull);
       expect(proposal.vehicle?.token, isNull);

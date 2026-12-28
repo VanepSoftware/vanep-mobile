@@ -139,6 +139,24 @@ void main() {
     expect(negotiation.openProposal, version2);
   });
 
+  test('an adjustment names the version it wanted to change', () {
+    final negotiation = ConversationNegotiation(
+      request: latest,
+      versions: [version1, version2],
+    );
+    final adjustment = negotiation.events
+        .whereType<AdjustmentRequestedEvent>()
+        .single;
+
+    expect(negotiation.versionAdjustedBy(adjustment), version1);
+    expect(
+      negotiation.versionAdjustedBy(
+        AdjustmentRequestedEvent(at: DateTime.utc(2026, 10, 9)),
+      ),
+      isNull,
+    );
+  });
+
   test('the events are built once, not on every read', () {
     final negotiation = ConversationNegotiation(
       request: latest,
