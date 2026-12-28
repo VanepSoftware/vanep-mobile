@@ -61,7 +61,9 @@ final newRequestForSiblings = TestDriverServiceRequest(
 final adjustmentRequest = TestDriverServiceRequest(
   token: 'request-adjust',
   status: ServiceRequestStatus.answered,
-  currentProposal: TestProposalSummary(hasPendingAdjustment: true),
+  currentProposal: TestProposalSummary(
+    pendingAdjustments: [pendingPriceAdjustment],
+  ),
   clientFirstName: 'Joana',
 );
 

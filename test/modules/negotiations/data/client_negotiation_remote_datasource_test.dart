@@ -8,6 +8,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
 
 import '../negotiation_json_fixtures.dart';
 import '../negotiations_mocks.dart';
@@ -206,14 +207,17 @@ void main() {
       'proposal-v2',
       const ProposalAdjustmentDraft(
         field: ProposalAdjustmentField.price,
-        suggestedValue: 'R\$ 290',
+        suggestion: PriceSuggestion(installmentAmountCents: 29000),
       ),
     );
 
     verify(
       () => dio.post<Map<String, dynamic>>(
         '$proposalsUrl/proposal-v2/adjustments',
-        data: {'field': 'PRICE', 'suggestedValue': 'R\$ 290'},
+        data: {
+          'field': 'PRICE',
+          'suggestion': {'installmentAmount': 290.0},
+        },
       ),
     ).called(1);
   });

@@ -868,7 +868,6 @@
   "proposalAdjustmentCurrentVersion": "Versão {version} · {installments}",
   "proposalAdjustmentValidUntil": "A versão {version} segue válida até {date}.",
   "proposalAdjustmentChangesTitle": "Alterações",
-  "proposalAdjustmentSuggestedValue": "Valor sugerido",
   "proposalAdjustmentPricePerInstallment": "Mensalidade",
   "proposalAdjustmentMessage": "Mensagem",
   "proposalAdjustmentOptional": "Opcional",

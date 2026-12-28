@@ -20,6 +20,8 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_s
 import 'package:vanep_mobile/core/formatters/schedule_labels.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
+import 'package:vanep_mobile/core/formatters/money_formatter.dart';
 
 export 'package:vanep_mobile/core/formatters/schedule_labels.dart';
 
@@ -57,6 +59,28 @@ String adjustmentFieldLabel(
     ProposalAdjustmentField.schedule => l10n.negotiationAdjustmentFieldSchedule,
     ProposalAdjustmentField.period => l10n.negotiationAdjustmentFieldPeriod,
     ProposalAdjustmentField.other => l10n.negotiationAdjustmentFieldOther,
+  };
+}
+
+// A new week does not fit in one line, and "other" has only its message.
+String? formatAdjustmentSuggestion(
+  AppLocalizations l10n,
+  ProposalAdjustmentSuggestion? suggestion,
+) {
+  return switch (suggestion) {
+    PriceSuggestion(:final installmentAmountCents) => formatMoney(
+      l10n,
+      installmentAmountCents,
+    ),
+    InstallmentsSuggestion(:final installments) => l10n.installmentsCount(
+      installments,
+    ),
+    PeriodSuggestion(:final startsOn, :final endsOn) => formatCalendarRange(
+      l10n,
+      startsOn,
+      endsOn,
+    ),
+    ScheduleSuggestion() || null => null,
   };
 }
 
@@ -180,11 +204,10 @@ String negotiationEventTitle(AppLocalizations l10n, NegotiationEvent event) {
   return switch (event) {
     RequestSentEvent() => l10n.negotiationHistoryRequestSent,
     ProposalSentEvent(:final version) => l10n.proposalDetailVersion(version),
-    AdjustmentRequestedEvent(:final field, :final suggestedValue) =>
+    AdjustmentRequestedEvent(:final field, :final suggestion) =>
       l10n.negotiationHistoryAdjustment(
-        suggestedValue != null && suggestedValue.trim().isNotEmpty
-            ? suggestedValue.trim()
-            : adjustmentFieldLabel(l10n, field),
+        formatAdjustmentSuggestion(l10n, suggestion) ??
+            adjustmentFieldLabel(l10n, field),
       ),
     ProposalAcceptedEvent() => l10n.negotiationHistoryAccepted,
     ProposalDeclinedEvent() => l10n.negotiationHistoryDeclined,

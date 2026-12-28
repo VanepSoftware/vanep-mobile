@@ -48,7 +48,7 @@ RequestClosure? requestClosureOf(ServiceRequest request) {
 }
 
 bool isAdjustmentPending(ServiceRequest request) {
-  return request.currentProposal?.hasPendingAdjustment ?? false;
+  return request.currentProposal?.pendingAdjustments.isNotEmpty ?? false;
 }
 
 ClientTurn clientTurnOf(ServiceRequest request) {

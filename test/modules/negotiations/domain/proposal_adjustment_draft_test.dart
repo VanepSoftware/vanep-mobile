@@ -1,52 +1,58 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
 
 void main() {
+  const price = PriceSuggestion(installmentAmountCents: 29000);
+
   const priceAdjustment = ProposalAdjustmentDraft(
     field: ProposalAdjustmentField.price,
-    suggestedValue: 'R\$ 290',
+    suggestion: price,
   );
 
-  test('a subject with a suggested value is valid', () {
+  test('a subject with its suggestion is valid without a message', () {
     expect(validateProposalAdjustmentDraft(priceAdjustment), isEmpty);
   });
 
-  test('a subject with only a message is valid', () {
+  test('the subject is required', () {
+    expect(validateProposalAdjustmentDraft(const ProposalAdjustmentDraft()), {
+      ProposalAdjustmentDraftError.fieldRequired,
+    });
+  });
+
+  test('a subject with only a message still needs its suggestion', () {
     const draft = ProposalAdjustmentDraft(
       field: ProposalAdjustmentField.schedule,
       note: 'Pode buscar 10 min antes?',
     );
 
-    expect(validateProposalAdjustmentDraft(draft), isEmpty);
-  });
-
-  test('the subject is required', () {
-    const draft = ProposalAdjustmentDraft(suggestedValue: 'R\$ 290');
-
     expect(validateProposalAdjustmentDraft(draft), {
-      ProposalAdjustmentDraftError.fieldRequired,
+      ProposalAdjustmentDraftError.suggestionRequired,
     });
   });
 
-  test('needs a suggested value or a message', () {
+  test('the suggestion of another subject does not count', () {
     const draft = ProposalAdjustmentDraft(
-      field: ProposalAdjustmentField.other,
-      suggestedValue: '  ',
-      note: '',
+      field: ProposalAdjustmentField.installments,
+      suggestion: price,
     );
 
     expect(validateProposalAdjustmentDraft(draft), {
-      ProposalAdjustmentDraftError.valueOrNoteRequired,
+      ProposalAdjustmentDraftError.suggestionRequired,
     });
   });
 
-  test('the suggested value has up to 100 characters', () {
-    final draft = priceAdjustment.withSuggestedValue('a' * 101);
+  test('"other" needs only the message', () {
+    const draft = ProposalAdjustmentDraft(field: ProposalAdjustmentField.other);
 
-    expect(validateProposalAdjustmentDraft(draft), {
-      ProposalAdjustmentDraftError.suggestedValueTooLong,
+    expect(validateProposalAdjustmentDraft(draft.withNote('  ')), {
+      ProposalAdjustmentDraftError.noteRequired,
     });
+    expect(
+      validateProposalAdjustmentDraft(draft.withNote('Sem a taxa?')),
+      isEmpty,
+    );
   });
 
   test('the message has up to 500 characters', () {
@@ -57,10 +63,20 @@ void main() {
     });
   });
 
-  test('blank texts are sent as absent', () {
-    final draft = priceAdjustment.withNote('   ');
+  test('another subject drops the suggestion and keeps the message', () {
+    final draft = priceAdjustment.withNote('Fica melhor assim.');
 
-    expect(draft.suggestedValueToSend, 'R\$ 290');
-    expect(draft.noteToSend, isNull);
+    expect(draft.withField(ProposalAdjustmentField.price), draft);
+    expect(
+      draft.withField(ProposalAdjustmentField.installments),
+      const ProposalAdjustmentDraft(
+        field: ProposalAdjustmentField.installments,
+        note: 'Fica melhor assim.',
+      ),
+    );
+  });
+
+  test('a blank message is sent as absent', () {
+    expect(priceAdjustment.withNote('   ').noteToSend, isNull);
   });
 }

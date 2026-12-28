@@ -2,72 +2,60 @@ import 'package:equatable/equatable.dart';
 
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/draft_text.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
-
-const adjustmentSuggestedValueMaxLength = 100;
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
 
 const adjustmentNoteMaxLength = 500;
 
 enum ProposalAdjustmentDraftError {
   fieldRequired,
-  valueOrNoteRequired,
-  suggestedValueTooLong,
+  suggestionRequired,
+  noteRequired,
   noteTooLong,
 }
 
 class ProposalAdjustmentDraft extends Equatable {
-  const ProposalAdjustmentDraft({
-    this.field,
-    this.suggestedValue = '',
-    this.note = '',
-  });
+  const ProposalAdjustmentDraft({this.field, this.suggestion, this.note = ''});
 
   final ProposalAdjustmentField? field;
 
-  final String suggestedValue;
+  final ProposalAdjustmentSuggestion? suggestion;
 
   final String note;
-
-  String? get suggestedValueToSend => trimmedOrNull(suggestedValue);
 
   String? get noteToSend => trimmedOrNull(note);
 
   ProposalAdjustmentDraft withField(ProposalAdjustmentField value) {
-    return ProposalAdjustmentDraft(
-      field: value,
-      suggestedValue: suggestedValue,
-      note: note,
-    );
+    if (value == field) return this;
+    return ProposalAdjustmentDraft(field: value, note: note);
   }
 
-  ProposalAdjustmentDraft withSuggestedValue(String value) {
-    return ProposalAdjustmentDraft(
-      field: field,
-      suggestedValue: value,
-      note: note,
-    );
+  ProposalAdjustmentDraft withSuggestion(ProposalAdjustmentSuggestion? value) {
+    return ProposalAdjustmentDraft(field: field, suggestion: value, note: note);
   }
 
   ProposalAdjustmentDraft withNote(String value) {
     return ProposalAdjustmentDraft(
       field: field,
-      suggestedValue: suggestedValue,
+      suggestion: suggestion,
       note: value,
     );
   }
 
   @override
-  List<Object?> get props => [field, suggestedValue, note];
+  List<Object?> get props => [field, suggestion, note];
 }
 
 Set<ProposalAdjustmentDraftError> validateProposalAdjustmentDraft(
   ProposalAdjustmentDraft draft,
 ) {
+  final field = draft.field;
   return {
-    if (draft.field == null) ProposalAdjustmentDraftError.fieldRequired,
-    if (draft.suggestedValueToSend == null && draft.noteToSend == null)
-      ProposalAdjustmentDraftError.valueOrNoteRequired,
-    if (isLongerThan(draft.suggestedValue, adjustmentSuggestedValueMaxLength))
-      ProposalAdjustmentDraftError.suggestedValueTooLong,
+    if (field == null)
+      ProposalAdjustmentDraftError.fieldRequired
+    else if (field != adjustmentFieldOf(draft.suggestion))
+      ProposalAdjustmentDraftError.suggestionRequired,
+    if (field == ProposalAdjustmentField.other && draft.noteToSend == null)
+      ProposalAdjustmentDraftError.noteRequired,
     if (isLongerThan(draft.note, adjustmentNoteMaxLength))
       ProposalAdjustmentDraftError.noteTooLong,
   };

@@ -41,7 +41,9 @@ void main() {
       request: TestDriverServiceRequest(
         status: ServiceRequestStatus.answered,
         currentProposal: TestProposalSummary(
-          hasPendingAdjustment: hasPendingAdjustment,
+          pendingAdjustments: [
+            if (hasPendingAdjustment) pendingPriceAdjustment,
+          ],
         ),
         createdAt: DateTime(2026, 10, 1, 18),
       ),

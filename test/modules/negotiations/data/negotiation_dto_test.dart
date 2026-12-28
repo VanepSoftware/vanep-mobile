@@ -17,6 +17,8 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_r
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_adjustment.dart';
 
 import '../../../core/data/postal_address_json_fixture.dart';
 import '../negotiation_json_fixtures.dart';
@@ -56,7 +58,9 @@ void main() {
     test('reads the current proposal in cents', () {
       final summary = ClientServiceRequestDto.fromJson(
         clientServiceRequestJson(
-          currentProposal: proposalSummaryJson(hasPendingAdjustment: true),
+          currentProposal: proposalSummaryJson(
+            pendingAdjustments: [adjustmentJson(note: 'Consegue?')],
+          ),
         ),
       ).currentProposal!;
 
@@ -67,7 +71,11 @@ void main() {
       expect(summary.lastInstallmentAmountCents, 30000);
       expect(summary.startsOn, DateTime(2027, 2, 15));
       expect(summary.validUntil, DateTime.utc(2026, 10, 9, 12));
-      expect(summary.hasPendingAdjustment, isTrue);
+      expect(
+        summary.pendingAdjustments.single.suggestion,
+        const PriceSuggestion(installmentAmountCents: 29000),
+      );
+      expect(summary.pendingAdjustments.single.note, 'Consegue?');
     });
 
     test('reads the credential hold of the current proposal', () {
@@ -282,7 +290,10 @@ void main() {
       expect(proposal.vehicle?.model, 'Master');
       expect(proposal.vehicle?.capacity, 15);
       expect(proposal.adjustments.single.field, ProposalAdjustmentField.price);
-      expect(proposal.adjustments.single.suggestedValue, 'R\$ 290');
+      expect(
+        proposal.adjustments.single.suggestion,
+        const PriceSuggestion(installmentAmountCents: 29000),
+      );
       expect(
         proposal.adjustments.single.createdAt,
         DateTime.utc(2026, 10, 2, 15),

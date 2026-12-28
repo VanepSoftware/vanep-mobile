@@ -3,13 +3,13 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:vanep_mobile/modules/negotiations/data/dtos/negotiation_json.dart';
 import 'package:vanep_mobile/modules/negotiations/data/dtos/pending_credential_dto.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_policy.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_cancellation_policy.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/core/data/postal_address_dto.dart';
 import 'package:vanep_mobile/core/data/schedule_slot_dto.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/data/dtos/proposal_adjustment_dto.dart';
 
 part 'proposal_dto.freezed.dart';
 part 'proposal_dto.g.dart';
@@ -50,23 +50,6 @@ abstract class ProposalVehicleDto
 
   factory ProposalVehicleDto.fromJson(Map<String, Object?> json) =>
       _$ProposalVehicleDtoFromJson(json);
-}
-
-@Freezed(toJson: false)
-abstract class ProposalAdjustmentDto
-    with _$ProposalAdjustmentDto
-    implements ProposalAdjustment {
-  const factory ProposalAdjustmentDto({
-    @JsonKey(fromJson: readAdjustmentField)
-    required ProposalAdjustmentField field,
-    String? suggestedValue,
-    String? note,
-    @JsonKey(fromJson: readInstant) required DateTime createdAt,
-    @JsonKey(fromJson: readOptionalInstant) DateTime? answeredAt,
-  }) = _ProposalAdjustmentDto;
-
-  factory ProposalAdjustmentDto.fromJson(Map<String, Object?> json) =>
-      _$ProposalAdjustmentDtoFromJson(json);
 }
 
 @Freezed(toJson: false)

@@ -30,6 +30,7 @@ import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiati
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_students_section.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_adjustment.dart';
 
 void openFullProposal(BuildContext context, DriverNegotiationActions actions) {
   final cubit = context.read<DriverProposalCubit>();
@@ -272,7 +273,7 @@ class AdjustmentRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final suggestion = adjustment.suggestedValue?.trim() ?? '';
+    final suggestion = formatAdjustmentSuggestion(l10n, adjustment.suggestion);
     final note = adjustment.note?.trim() ?? '';
     return VanepCard(
       borderColor: context.palette.actionBorder,
@@ -300,7 +301,7 @@ class AdjustmentRequestCard extends StatelessWidget {
               ),
             ],
           ),
-          if (suggestion.isNotEmpty) ...[
+          if (suggestion != null) ...[
             const SizedBox(height: 20),
             AdjustmentComparison(
               version: proposal.version,

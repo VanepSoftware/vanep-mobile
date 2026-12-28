@@ -15,6 +15,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_cancellation_policy.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
 
 import '../negotiations_fixtures.dart';
 
@@ -183,19 +184,17 @@ void main() {
         l10n,
         AdjustmentRequestedEvent(
           at: at,
-          field: ProposalAdjustmentField.price,
-          suggestedValue: 'R\$ 290',
+          suggestion: const PriceSuggestion(installmentAmountCents: 29000),
         ),
       ),
-      'Ajuste pedido · R\$ 290',
+      'Ajuste pedido · R\$\u00a0290',
     );
     expect(
       negotiationEventTitle(
         l10n,
         AdjustmentRequestedEvent(
           at: at,
-          field: ProposalAdjustmentField.schedule,
-          suggestedValue: ' ',
+          suggestion: const ScheduleSuggestion(students: []),
         ),
       ),
       'Ajuste pedido · Dias e horários',

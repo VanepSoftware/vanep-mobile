@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_history.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 
@@ -57,8 +57,7 @@ void main() {
       ),
       AdjustmentRequestedEvent(
         at: adjustmentAt,
-        field: ProposalAdjustmentField.price,
-        suggestedValue: 'R\$ 290',
+        suggestion: const PriceSuggestion(installmentAmountCents: 29000),
         isAnswered: true,
       ),
       ProposalSentEvent(
@@ -94,15 +93,14 @@ void main() {
     );
   });
 
-  test('an adjustment without a value keeps its subject', () {
+  test('an adjustment without a suggestion keeps its message', () {
     final history = buildNegotiationHistory(TestDriverServiceRequest(), [
       TestProposal(
         createdAt: versionOneSentAt,
         adjustments: [
           TestProposalAdjustment(
             createdAt: adjustmentAt,
-            field: ProposalAdjustmentField.schedule,
-            suggestedValue: null,
+            suggestion: null,
             note: 'Pode buscar 10 min antes?',
           ),
         ],
@@ -113,7 +111,6 @@ void main() {
       history.last,
       AdjustmentRequestedEvent(
         at: adjustmentAt,
-        field: ProposalAdjustmentField.schedule,
         note: 'Pode buscar 10 min antes?',
       ),
     );

@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/installments_formatter.dart';
-import 'package:vanep_mobile/core/formatters/money_formatter.dart';
 import 'package:vanep_mobile/core/formatters/money_input_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
@@ -24,6 +23,14 @@ import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negoti
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
+
+// TODO(VAN-158): installments, days and times and period come with the fields
+// of task 2.5 (proposals-contracts-redesign), which rebuilds this page.
+const offeredAdjustmentFields = [
+  ProposalAdjustmentField.price,
+  ProposalAdjustmentField.other,
+];
 
 class ProposalAdjustmentPage extends StatefulWidget {
   const ProposalAdjustmentPage({
@@ -40,27 +47,26 @@ class ProposalAdjustmentPage extends StatefulWidget {
 }
 
 class ProposalAdjustmentPageState extends State<ProposalAdjustmentPage> {
-  final suggestedValue = TextEditingController();
+  final price = TextEditingController();
   final note = TextEditingController();
 
   @override
   void dispose() {
-    suggestedValue.dispose();
+    price.dispose();
     note.dispose();
     super.dispose();
   }
 
   void selectField(ProposalAdjustmentField field) {
-    if (context.read<ProposalAdjustmentCubit>().state.draft.field != field) {
-      suggestedValue.clear();
-    }
-    context.read<ProposalAdjustmentCubit>().selectField(field);
+    final cubit = context.read<ProposalAdjustmentCubit>();
+    if (cubit.state.draft.field != field) price.clear();
+    cubit.selectField(field);
   }
 
-  void changePrice(AppLocalizations l10n, String text) {
-    final cents = parseMoneyInput(text);
-    context.read<ProposalAdjustmentCubit>().changeSuggestedValue(
-      cents == null ? '' : formatMoney(l10n, cents),
+  void changePrice(String text) {
+    final cents = parseMoneyInput(text) ?? 0;
+    context.read<ProposalAdjustmentCubit>().changeSuggestion(
+      cents > 0 ? PriceSuggestion(installmentAmountCents: cents) : null,
     );
   }
 
@@ -133,7 +139,7 @@ class ProposalAdjustmentPageState extends State<ProposalAdjustmentPage> {
                 ),
                 child: Column(
                   children: [
-                    for (final option in ProposalAdjustmentField.values)
+                    for (final option in offeredAdjustmentFields)
                       ProposalChoiceOption(
                         label: adjustmentFieldLabel(l10n, option),
                         isSelected: field == option,
@@ -144,33 +150,27 @@ class ProposalAdjustmentPageState extends State<ProposalAdjustmentPage> {
               ),
               if (field != null) ...[
                 const SizedBox(height: detailSectionSpacing),
-                if (field == ProposalAdjustmentField.price)
+                if (field == ProposalAdjustmentField.price) ...[
                   VanepTextField(
                     key: const ValueKey('adjustment-price'),
                     label: l10n.proposalAdjustmentPricePerInstallment,
-                    controller: suggestedValue,
-                    hintText: l10n.proposalAdjustmentOptional,
+                    controller: price,
+                    isRequired: true,
                     keyboardType: TextInputType.number,
                     inputFormatters: [
                       MoneyInputFormatter(localeName: l10n.localeName),
                     ],
-                    maxLength: adjustmentSuggestedValueMaxLength,
-                    onChanged: (text) => changePrice(l10n, text),
-                  )
-                else
-                  VanepTextField(
-                    key: const ValueKey('adjustment-value'),
-                    label: l10n.proposalAdjustmentSuggestedValue,
-                    controller: suggestedValue,
-                    hintText: l10n.proposalAdjustmentOptional,
-                    maxLength: adjustmentSuggestedValueMaxLength,
-                    onChanged: cubit.changeSuggestedValue,
+                    onChanged: changePrice,
                   ),
-                const SizedBox(height: detailSectionSpacing),
+                  const SizedBox(height: detailSectionSpacing),
+                ],
                 VanepTextField(
                   label: l10n.proposalAdjustmentMessage,
                   controller: note,
-                  hintText: l10n.proposalAdjustmentOptional,
+                  isRequired: field == ProposalAdjustmentField.other,
+                  hintText: field == ProposalAdjustmentField.other
+                      ? null
+                      : l10n.proposalAdjustmentOptional,
                   maxLength: adjustmentNoteMaxLength,
                   minLines: 3,
                   maxLines: 6,

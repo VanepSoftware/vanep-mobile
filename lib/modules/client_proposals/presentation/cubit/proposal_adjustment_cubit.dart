@@ -2,7 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_adjustment_state.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/request_proposal_adjustment.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_draft.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
 
 class ProposalAdjustmentCubit extends Cubit<ProposalAdjustmentState> {
@@ -16,16 +16,11 @@ class ProposalAdjustmentCubit extends Cubit<ProposalAdjustmentState> {
   final RequestProposalAdjustment requestAdjustment;
 
   void selectField(ProposalAdjustmentField field) {
-    if (state.draft.field == field) return;
-    emit(
-      state.copyWith(
-        draft: ProposalAdjustmentDraft(field: field, note: state.draft.note),
-      ),
-    );
+    emit(state.copyWith(draft: state.draft.withField(field)));
   }
 
-  void changeSuggestedValue(String value) {
-    emit(state.copyWith(draft: state.draft.withSuggestedValue(value)));
+  void changeSuggestion(ProposalAdjustmentSuggestion? suggestion) {
+    emit(state.copyWith(draft: state.draft.withSuggestion(suggestion)));
   }
 
   void changeNote(String value) {

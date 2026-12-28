@@ -1890,7 +1890,6 @@
     }
   },
   "proposalAdjustmentChangesTitle": "Changes",
-  "proposalAdjustmentSuggestedValue": "Suggested value",
   "proposalAdjustmentPricePerInstallment": "Monthly fee",
   "proposalAdjustmentMessage": "Message",
   "proposalAdjustmentOptional": "Optional",

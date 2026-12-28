@@ -44,7 +44,7 @@ enum ProposalDraftError {
 
 typedef Replace<T> = T Function();
 
-class ScheduleSlotDraft extends Equatable {
+class ScheduleSlotDraft extends Equatable implements ScheduleSlot {
   const ScheduleSlotDraft({
     required this.weekday,
     required this.leg,
@@ -52,12 +52,16 @@ class ScheduleSlotDraft extends Equatable {
     required this.pickupTime,
   });
 
+  @override
   final Weekday weekday;
 
+  @override
   final RouteLeg leg;
 
+  @override
   final OperationShift shift;
 
+  @override
   final ClockTime pickupTime;
 
   @override

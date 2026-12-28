@@ -78,7 +78,7 @@ final testAdjustmentForPedro = TestClientServiceRequest(
   currentProposal: TestProposalSummary(
     token: 'proposal-rita-v1',
     validUntil: testProposalsNow.add(const Duration(days: 3)),
-    hasPendingAdjustment: true,
+    pendingAdjustments: [pendingPriceAdjustment],
   ),
 );
 

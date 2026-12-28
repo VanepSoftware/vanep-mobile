@@ -11,6 +11,7 @@ import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposa
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
 
 import '../../../core/ui/localized_harness.dart';
 import '../client_proposals_fixtures.dart';
@@ -60,25 +61,16 @@ void main() {
     expect(find.text('A versão 2 segue válida até 31/10.'), findsOneWidget);
   });
 
-  testWidgets('the five subjects are a single choice', (tester) async {
+  testWidgets('the subject is a single choice', (tester) async {
     await pumpAdjustment(tester, const ProposalAdjustmentState());
 
-    for (final subject in [
-      'Valor',
-      'Parcelas',
-      'Dias e horários',
-      'Período do contrato',
-      'Outro',
-    ]) {
-      expect(find.text(subject), findsOneWidget);
-    }
+    expect(find.text('Valor'), findsOneWidget);
+    await tester.tap(find.text('Outro'));
 
-    await tester.tap(find.text('Dias e horários'));
-
-    verify(() => cubit.selectField(ProposalAdjustmentField.schedule)).called(1);
+    verify(() => cubit.selectField(ProposalAdjustmentField.other)).called(1);
   });
 
-  testWidgets('the price asks for the amount of each installment', (
+  testWidgets('the price suggests the amount of each installment', (
     tester,
   ) async {
     await pumpAdjustment(
@@ -88,33 +80,20 @@ void main() {
       ),
     );
 
-    expect(find.text('Mensalidade'), findsOneWidget);
-    expect(find.text('Valor sugerido'), findsNothing);
-
     await tester.enterText(find.byType(TextField).first, '29000');
+    await tester.enterText(find.byType(TextField).first, '0');
 
-    verify(() => cubit.changeSuggestedValue('R\$${nbsp}290')).called(1);
-  });
-
-  testWidgets('the other subjects take a free suggested value', (tester) async {
-    await pumpAdjustment(
-      tester,
-      const ProposalAdjustmentState(
-        draft: ProposalAdjustmentDraft(field: ProposalAdjustmentField.period),
+    verifyInOrder([
+      () => cubit.changeSuggestion(
+        const PriceSuggestion(installmentAmountCents: 29000),
       ),
-    );
-
-    expect(find.text('Valor sugerido'), findsOneWidget);
-    expect(find.text('Mensalidade'), findsNothing);
-
-    await tester.enterText(find.byType(TextField).first, 'Começar em março');
-    await tester.enterText(find.byType(TextField).last, 'Obrigada.');
-
-    verify(() => cubit.changeSuggestedValue('Começar em março')).called(1);
-    verify(() => cubit.changeNote('Obrigada.')).called(1);
+      () => cubit.changeSuggestion(null),
+    ]);
   });
 
-  testWidgets('the limits of the texts are 100 and 500', (tester) async {
+  testWidgets('"other" takes only a message of up to 500 characters', (
+    tester,
+  ) async {
     await pumpAdjustment(
       tester,
       const ProposalAdjustmentState(
@@ -122,17 +101,10 @@ void main() {
       ),
     );
 
-    final fields = tester.widgetList<TextField>(find.byType(TextField));
-    expect(fields.map((field) => field.maxLength), [100, 500]);
-  });
+    expect(tester.widget<TextField>(find.byType(TextField)).maxLength, 500);
 
-  testWidgets('sending waits for a value or a message', (tester) async {
-    await pumpAdjustment(
-      tester,
-      const ProposalAdjustmentState(
-        draft: ProposalAdjustmentDraft(field: ProposalAdjustmentField.other),
-      ),
-    );
+    await tester.enterText(find.byType(TextField), 'Sem a taxa?');
+    verify(() => cubit.changeNote('Sem a taxa?')).called(1);
 
     await tester.tap(find.text('Enviar pedido de ajuste'));
     verifyNever(cubit.send);
@@ -143,8 +115,8 @@ void main() {
       tester,
       const ProposalAdjustmentState(
         draft: ProposalAdjustmentDraft(
-          field: ProposalAdjustmentField.schedule,
-          note: 'Pode buscar 10 min antes?',
+          field: ProposalAdjustmentField.price,
+          suggestion: PriceSuggestion(installmentAmountCents: 29000),
         ),
       ),
     );

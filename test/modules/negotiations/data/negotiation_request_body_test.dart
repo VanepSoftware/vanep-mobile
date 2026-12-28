@@ -10,7 +10,9 @@ import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
 
+import '../negotiation_json_fixtures.dart';
 import '../negotiations_fixtures.dart';
 
 ProposalDraft proposalForTheo() {
@@ -129,16 +131,61 @@ void main() {
     expect(body['enrollmentFee'], 150.0);
   });
 
-  test('an adjustment sends the subject and only the texts filled in', () {
+  Object? suggestionBodyOf(ProposalAdjustmentSuggestion suggestion) {
+    final body = proposalAdjustmentDraftToJson(
+      ProposalAdjustmentDraft(field: suggestion.field, suggestion: suggestion),
+    );
+    expect(body['field'], ProposalAdjustmentField.toApi(suggestion.field));
+    expect(body, isNot(contains('note')));
+    return body['suggestion'];
+  }
+
+  test('each adjustment sends the suggestion of its subject', () {
+    expect(
+      suggestionBodyOf(const PriceSuggestion(installmentAmountCents: 30000)),
+      {'installmentAmount': 300.0},
+    );
+    expect(suggestionBodyOf(const InstallmentsSuggestion(installments: 10)), {
+      'installments': 10,
+    });
+    expect(
+      suggestionBodyOf(
+        PeriodSuggestion(
+          startsOn: DateTime(2027, 2, 1),
+          endsOn: DateTime(2027, 11, 30),
+        ),
+      ),
+      {'startsOn': '2027-02-01', 'endsOn': '2027-11-30'},
+    );
+    expect(
+      suggestionBodyOf(
+        const ScheduleSuggestion(
+          students: [
+            StudentWeekSuggestion(
+              dependentToken: 'dep-theo',
+              slots: [
+                TestScheduleSlot(
+                  weekday: Weekday.monday,
+                  leg: RouteLeg.outbound,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      newWeekOfTheoJson,
+    );
+  });
+
+  test('"other" sends only the message, trimmed', () {
     const draft = ProposalAdjustmentDraft(
-      field: ProposalAdjustmentField.schedule,
-      suggestedValue: ' ',
-      note: ' Pode buscar 10 min antes? ',
+      field: ProposalAdjustmentField.other,
+      note: ' Dá para tirar a taxa? ',
     );
 
     expect(proposalAdjustmentDraftToJson(draft), {
-      'field': 'SCHEDULE',
-      'note': 'Pode buscar 10 min antes?',
+      'field': 'OTHER',
+      'note': 'Dá para tirar a taxa?',
     });
   });
 

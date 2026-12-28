@@ -430,7 +430,7 @@ void main() {
       expect(find.text('Histórico'), findsOneWidget);
       expect(find.text('Pedido de orçamento'), findsOneWidget);
       expect(find.text('Versão 1'), findsOneWidget);
-      expect(find.text('Ajuste pedido · R\$ 290'), findsOneWidget);
+      expect(find.text('Ajuste pedido · R\$\u00a0290'), findsOneWidget);
       expect(find.text('Versão 2'), findsOneWidget);
       expect(find.text('Atual'), findsNothing);
       final dots = tester.widgetList<VanepCurrentDot>(
@@ -842,66 +842,69 @@ void main() {
     verifyNever(cubit.load);
   });
 
-  testWidgets('a request withdrawn for another contract shows closure header and chat', (
-    tester,
-  ) async {
-    final closedProposal = TestProposal(
-      token: 'proposal-closed',
-      serviceRequestToken: 'request-elsewhere',
-      status: ProposalStatus.withdrawn,
-    );
-    await pumpDetail(
-      tester,
-      ProposalDetailState(
-        status: ProposalDetailStatus.ready,
-        proposalToken: closedProposal.token,
-        request: TestClientServiceRequest(
-          token: 'request-elsewhere',
-          status: ServiceRequestStatus.withdrawn,
-          withdrawalReason: ServiceRequestWithdrawalReason.contractedElsewhere,
-          items: [testItemFor(testPedro)],
+  testWidgets(
+    'a request withdrawn for another contract shows closure header and chat',
+    (tester) async {
+      final closedProposal = TestProposal(
+        token: 'proposal-closed',
+        serviceRequestToken: 'request-elsewhere',
+        status: ProposalStatus.withdrawn,
+      );
+      await pumpDetail(
+        tester,
+        ProposalDetailState(
+          status: ProposalDetailStatus.ready,
+          proposalToken: closedProposal.token,
+          request: TestClientServiceRequest(
+            token: 'request-elsewhere',
+            status: ServiceRequestStatus.withdrawn,
+            withdrawalReason:
+                ServiceRequestWithdrawalReason.contractedElsewhere,
+            items: [testItemFor(testPedro)],
+          ),
+          proposal: closedProposal,
+          versions: [closedProposal],
         ),
-        proposal: closedProposal,
-        versions: [closedProposal],
-      ),
-    );
+      );
 
-    expect(find.text('PEDIDO ENCERRADO'), findsOneWidget);
-    expect(find.text('Contrato firmado com outro motorista'), findsOneWidget);
-    expect(find.text('Encerrada'), findsOneWidget);
+      expect(find.text('PEDIDO ENCERRADO'), findsOneWidget);
+      expect(find.text('Contrato firmado com outro motorista'), findsOneWidget);
+      expect(find.text('Encerrada'), findsOneWidget);
 
-    await tester.tap(find.text('Abrir conversa'));
-    expect(calls, ['chat']);
-  });
+      await tester.tap(find.text('Abrir conversa'));
+      expect(calls, ['chat']);
+    },
+  );
 
-  testWidgets('a request cancelled by the family shows cancellation header and chat', (
-    tester,
-  ) async {
-    final closedProposal = TestProposal(
-      token: 'proposal-cancelled',
-      serviceRequestToken: 'request-cancelled',
-      status: ProposalStatus.withdrawn,
-    );
-    await pumpDetail(
-      tester,
-      ProposalDetailState(
-        status: ProposalDetailStatus.ready,
-        proposalToken: closedProposal.token,
-        request: TestClientServiceRequest(
-          token: 'request-cancelled',
-          status: ServiceRequestStatus.withdrawn,
-          items: [testItemFor(testPedro)],
+  testWidgets(
+    'a request cancelled by the family shows cancellation header and chat',
+    (tester) async {
+      final closedProposal = TestProposal(
+        token: 'proposal-cancelled',
+        serviceRequestToken: 'request-cancelled',
+        status: ProposalStatus.withdrawn,
+      );
+      await pumpDetail(
+        tester,
+        ProposalDetailState(
+          status: ProposalDetailStatus.ready,
+          proposalToken: closedProposal.token,
+          request: TestClientServiceRequest(
+            token: 'request-cancelled',
+            status: ServiceRequestStatus.withdrawn,
+            items: [testItemFor(testPedro)],
+          ),
+          proposal: closedProposal,
+          versions: [closedProposal],
         ),
-        proposal: closedProposal,
-        versions: [closedProposal],
-      ),
-    );
+      );
 
-    expect(find.text('PEDIDO CANCELADO'), findsOneWidget);
-    expect(find.text('Pedido cancelado pela família'), findsOneWidget);
-    expect(find.text('Encerrada'), findsOneWidget);
+      expect(find.text('PEDIDO CANCELADO'), findsOneWidget);
+      expect(find.text('Pedido cancelado pela família'), findsOneWidget);
+      expect(find.text('Encerrada'), findsOneWidget);
 
-    await tester.tap(find.text('Abrir conversa'));
-    expect(calls, ['chat']);
-  });
+      await tester.tap(find.text('Abrir conversa'));
+      expect(calls, ['chat']);
+    },
+  );
 }

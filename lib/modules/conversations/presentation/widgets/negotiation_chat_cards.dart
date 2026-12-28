@@ -447,7 +447,7 @@ class NegotiationAdjustmentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final field = adjustmentFieldLabel(l10n, event.field);
-    final suggestion = event.suggestedValue?.trim() ?? '';
+    final suggestion = formatAdjustmentSuggestion(l10n, event.suggestion);
     final note = event.note?.trim() ?? '';
     return NegotiationChatCard(
       icon: Icons.tune,
@@ -464,7 +464,7 @@ class NegotiationAdjustmentCard extends StatelessWidget {
           : null,
       children: [
         NegotiationCardLine(
-          text: suggestion.isEmpty
+          text: suggestion == null
               ? field
               : l10n.negotiationChatSuggestion(field, suggestion),
           isStrong: true,

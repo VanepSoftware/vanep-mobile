@@ -5,6 +5,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/entities/service_reques
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
 
 sealed class NegotiationEvent extends Equatable {
   const NegotiationEvent({required this.at});
@@ -40,22 +41,21 @@ final class ProposalSentEvent extends NegotiationEvent {
 final class AdjustmentRequestedEvent extends NegotiationEvent {
   const AdjustmentRequestedEvent({
     required super.at,
-    required this.field,
-    this.suggestedValue,
+    this.suggestion,
     this.note,
     this.isAnswered = false,
   });
 
-  final ProposalAdjustmentField field;
+  final ProposalAdjustmentSuggestion? suggestion;
 
   final bool isAnswered;
 
-  final String? suggestedValue;
-
   final String? note;
 
+  ProposalAdjustmentField get field => adjustmentFieldOf(suggestion);
+
   @override
-  List<Object?> get props => [at, field, suggestedValue, note, isAnswered];
+  List<Object?> get props => [at, suggestion, note, isAnswered];
 }
 
 final class ProposalAcceptedEvent extends NegotiationEvent {
@@ -121,8 +121,7 @@ List<NegotiationEvent> eventsOfVersion(Proposal proposal) {
     for (final adjustment in proposal.adjustments)
       AdjustmentRequestedEvent(
         at: adjustment.createdAt,
-        field: adjustment.field,
-        suggestedValue: adjustment.suggestedValue,
+        suggestion: adjustment.suggestion,
         note: adjustment.note,
         // A newer version answers the adjustment without an answeredAt.
         isAnswered:
