@@ -21,7 +21,7 @@
 - [x] 2.4 Proposal page and versions sheet
 - [x] 2.5 Adjustment by type
 - [x] 2.6 Accept, decline and accepted page
-- [ ] 2.7 `make lint` and `make test`
+- [x] 2.7 `make lint` and `make test`
 
 ## Phase 3: driver proposals (branch `feat/VAN-158-3-driver-proposals`)
 
