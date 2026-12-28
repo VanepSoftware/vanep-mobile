@@ -7,13 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/core/ui/vanep_chip.dart';
-import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
 import 'package:vanep_mobile/core/ui/vanep_expiry_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_state.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_comparison_page.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_detail_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/accept_rejection.dart';
@@ -21,8 +19,6 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_dat
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
-import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
-import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
 
 import '../../../core/domain/postal_address_fixture.dart';
 import '../../../core/ui/localized_harness.dart';
@@ -141,7 +137,7 @@ void main() {
       expect(find.text('15 fev a 17 dez 2027'), findsOneWidget);
       expect(find.text('Dia 10'), findsOneWidget);
       expect(find.text('IPCA na renovação'), findsOneWidget);
-      expect(find.text('Aviso de 30 dias + 10%'), findsOneWidget);
+      expect(find.text('Aviso de 30 dias + 10% do saldo'), findsOneWidget);
       expect(find.text('Taxa de reserva'), findsNothing);
       expect(find.text('Consigo buscar 10 minutos antes.'), findsOneWidget);
       expect(
@@ -204,184 +200,6 @@ void main() {
       expect(find.text('R\$${nbsp}150'), findsOneWidget);
     });
 
-    testWidgets('a second version shows the difference and the comparison', (
-      tester,
-    ) async {
-      await pumpDetail(tester, proposalState(testVersion2));
-
-      final value = find.byType(ProposalValueCard);
-      expect(
-        find.descendant(of: value, matching: find.text('R\$${nbsp}480')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: value, matching: find.byIcon(Icons.arrow_downward)),
-        findsOneWidget,
-      );
-      expect(
-        find.bySemanticsLabel(RegExp('R\\\$${nbsp}480 a menos no total')),
-        findsOneWidget,
-      );
-      expect(find.textContaining('versão 1'), findsNothing);
-      final compare = find.widgetWithText(ProposalLinkButton, 'Comparar');
-      expect(
-        find.descendant(
-          of: compare,
-          matching: find.byIcon(Icons.compare_arrows),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: compare,
-          matching: find.byIcon(Icons.chevron_right),
-        ),
-        findsNothing,
-      );
-
-      await tester.tap(find.text('Comparar'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(ProposalComparisonPage), findsOneWidget);
-      expect(find.text('R\$${nbsp}340/mês · 12x'), findsOneWidget);
-    });
-
-    testWidgets('the value card has the same space above and below', (
-      tester,
-    ) async {
-      await pumpDetail(tester, proposalState(testVersion2));
-
-      final card = tester.getRect(find.byType(ProposalValueCard));
-      final chip = tester.getRect(find.byType(VanepChip));
-      final compare = tester.getRect(find.text('Comparar'));
-      final total = tester.getRect(find.text('R\$${nbsp}3.600 no total'));
-      final divider = tester.getRect(
-        find.descendant(
-          of: find.byType(ProposalValueCard),
-          matching: find.byType(Divider),
-        ),
-      );
-
-      final topGap = chip.top - card.top;
-      final bottomGap = card.bottom - compare.bottom;
-      expect((bottomGap - topGap).abs(), lessThanOrEqualTo(1));
-      final aboveDivider = divider.top - total.bottom;
-      final belowDivider = compare.top - divider.bottom;
-      expect((aboveDivider - belowDivider).abs(), lessThanOrEqualTo(2));
-    });
-
-    testWidgets('a higher total shows the increase without green', (
-      tester,
-    ) async {
-      final pricier = TestProposal(
-        token: 'proposal-carlos-v2-pricier',
-        serviceRequestToken: testProposalForSiblings.token,
-        version: 2,
-        installmentAmountCents: 36000,
-        totalAmountCents: 432000,
-      );
-      await pumpDetail(
-        tester,
-        proposalState(pricier, versions: [testVersion1, pricier]),
-      );
-
-      expect(
-        find.bySemanticsLabel(RegExp('R\\\$${nbsp}240 a mais no total')),
-        findsOneWidget,
-      );
-      expect(find.byIcon(Icons.arrow_upward), findsOneWidget);
-    });
-
-    testWidgets('more installments with the same total is not a discount', (
-      tester,
-    ) async {
-      final previous = TestProposal(
-        token: testVersion1.token,
-        serviceRequestToken: testProposalForSiblings.token,
-        installments: 10,
-        installmentAmountCents: 40800,
-        totalAmountCents: 408000,
-      );
-      final current = TestProposal(
-        token: 'proposal-carlos-v2-installments',
-        serviceRequestToken: testProposalForSiblings.token,
-        version: 2,
-        installments: 12,
-        installmentAmountCents: 34000,
-        totalAmountCents: 408000,
-      );
-      await pumpDetail(
-        tester,
-        proposalState(current, versions: [previous, current]),
-      );
-
-      final summary = find.byType(PriceChangeSummary);
-      expect(find.byIcon(Icons.arrow_downward), findsNothing);
-      expect(find.byIcon(Icons.arrow_upward), findsNothing);
-      expect(
-        find.descendant(of: summary, matching: find.text('10x')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: summary, matching: find.text('12x')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: summary,
-          matching: find.byIcon(Icons.arrow_forward),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.bySemanticsLabel(RegExp('De 10 para 12 parcelas')),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('a new total and new installments show both', (tester) async {
-      final previous = TestProposal(
-        token: testVersion1.token,
-        serviceRequestToken: testProposalForSiblings.token,
-        installments: 10,
-        installmentAmountCents: 40800,
-        totalAmountCents: 408000,
-      );
-      final current = TestProposal(
-        token: 'proposal-carlos-v2-both',
-        serviceRequestToken: testProposalForSiblings.token,
-        version: 2,
-        installments: 12,
-        installmentAmountCents: 29000,
-        totalAmountCents: 348000,
-      );
-      await pumpDetail(
-        tester,
-        proposalState(current, versions: [previous, current]),
-      );
-
-      final summary = find.byType(PriceChangeSummary);
-      expect(
-        find.descendant(of: summary, matching: find.text('R\$${nbsp}600')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: summary,
-          matching: find.byIcon(Icons.arrow_downward),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: summary, matching: find.text('10x')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: summary, matching: find.text('12x')),
-        findsOneWidget,
-      );
-    });
-
     testWidgets('a proposal that expires within two days shows it in amber', (
       tester,
     ) async {
@@ -411,43 +229,6 @@ void main() {
       expect(
         tester.widget<VanepExpiryChip>(find.byType(VanepExpiryChip)).isUrgent,
         isFalse,
-      );
-    });
-
-    testWidgets('a first version has no comparison', (tester) async {
-      await pumpDetail(
-        tester,
-        proposalState(testVersion2, versions: [testVersion2]),
-      );
-
-      expect(find.text('Comparar'), findsNothing);
-      expect(find.byIcon(Icons.arrow_downward), findsNothing);
-    });
-
-    testWidgets('the history lists the events with the open version', (
-      tester,
-    ) async {
-      await pumpDetail(tester, proposalState(testVersion2));
-
-      expect(find.text('Histórico'), findsOneWidget);
-      expect(find.text('Pedido de orçamento'), findsOneWidget);
-      expect(find.text('Versão 1'), findsOneWidget);
-      expect(find.text('Ajuste pedido · R\$\u00a0290'), findsOneWidget);
-      expect(find.text('Versão 2'), findsOneWidget);
-      expect(find.text('Atual'), findsNothing);
-      final dots = tester.widgetList<VanepCurrentDot>(
-        find.byType(VanepCurrentDot),
-      );
-      expect(
-        [for (final dot in dots) dot.isCurrent],
-        [false, false, false, true],
-      );
-      final entries = tester.widgetList<NegotiationHistoryEntry>(
-        find.byType(NegotiationHistoryEntry),
-      );
-      expect(
-        [for (final entry in entries) entry.showsConnector],
-        [true, true, true, false],
       );
     });
 

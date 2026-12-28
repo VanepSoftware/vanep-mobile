@@ -209,7 +209,7 @@ class DriverAdjustmentBody extends StatelessWidget {
           onSeeFullProposal: () => openFullProposal(context, actions),
         ),
         const SizedBox(height: detailSectionSpacing),
-        NegotiationHistorySection(events: detail.history),
+        NegotiationHistorySection(events: detail.history, isDriver: true),
         const SizedBox(height: detailSectionSpacing),
         DetailNotice(text: l10n.driverAdjustmentReplacesNotice),
         const SizedBox(height: 10),
@@ -556,7 +556,7 @@ class DriverProposalBody extends StatelessWidget {
           ),
         ],
         const SizedBox(height: detailSectionSpacing),
-        NegotiationHistorySection(events: detail.history),
+        NegotiationHistorySection(events: detail.history, isDriver: true),
       ],
     );
   }

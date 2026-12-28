@@ -16,7 +16,6 @@ import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposa
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/formatters/accept_rejection_labels.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/formatters/client_proposals_labels.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_comparison_page.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/accept_consent_sheet.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/accept_rejection_sheet.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_detail_sections.dart';
@@ -75,19 +74,6 @@ Future<void> confirmCancelDetailRequest(
     isDestructive: true,
   );
   if (confirmed) await cubit.cancelRequest();
-}
-
-void openProposalComparison(
-  BuildContext context, {
-  required Proposal previous,
-  required Proposal current,
-}) {
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) =>
-          ProposalComparisonPage(previous: previous, current: current),
-    ),
-  );
 }
 
 Future<void> declineFromDetail(
@@ -281,7 +267,6 @@ class ProposalDetailBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final proposal = state.proposal;
-    final previous = state.previousVersion;
     final notes = request.notes;
     final closure = requestClosureOf(request);
 
@@ -309,14 +294,6 @@ class ProposalDetailBody extends StatelessWidget {
             proposal: proposal,
             today: today,
             statusLabel: closure != null ? l10n.proposalClosedStatus : null,
-            previousVersion: previous,
-            onCompare: previous == null
-                ? null
-                : () => openProposalComparison(
-                    context,
-                    previous: previous,
-                    current: proposal,
-                  ),
           ),
           const SizedBox(height: detailSectionSpacing),
         ],
@@ -350,7 +327,7 @@ class ProposalDetailBody extends StatelessWidget {
             const SizedBox(height: detailSectionSpacing),
           ],
         ],
-        NegotiationHistorySection(events: state.history),
+        NegotiationHistorySection(events: state.history, isDriver: false),
         if (proposal != null) ...[
           const SizedBox(height: detailSectionSpacing),
           DetailNotice(text: l10n.proposalDetailContractNotice),

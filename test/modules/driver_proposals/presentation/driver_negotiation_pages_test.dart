@@ -482,7 +482,6 @@ void main() {
     ) async {
       await pumpProposal(tester, adjustment);
 
-      expect(find.text('Aluno'), findsOneWidget);
       expect(find.text('Theo'), findsOneWidget);
       expect(find.text('Dias e trechos'), findsNothing);
       expect(find.text('Embarque'), findsNothing);

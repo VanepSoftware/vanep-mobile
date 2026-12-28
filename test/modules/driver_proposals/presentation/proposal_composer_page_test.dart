@@ -277,7 +277,7 @@ void main() {
     expect(find.text('Sem reajuste'), findsOneWidget);
     expect(find.text('IPCA na renovação'), findsOneWidget);
     expect(find.text('Aviso de 30 dias'), findsOneWidget);
-    expect(find.text('Aviso de 30 dias + 10%'), findsOneWidget);
+    expect(find.text('Aviso de 30 dias + 10% do saldo'), findsOneWidget);
     expect(find.text('Mensagem'), findsOneWidget);
   });
 
@@ -298,7 +298,9 @@ void main() {
     expect(find.text('Validade em dias'), findsNothing);
     expect(
       tester.getTopLeft(find.text('Validade da proposta')).dy,
-      greaterThan(tester.getTopLeft(find.text('Aviso de 30 dias + 10%')).dy),
+      greaterThan(
+        tester.getTopLeft(find.text('Aviso de 30 dias + 10% do saldo')).dy,
+      ),
     );
   });
 

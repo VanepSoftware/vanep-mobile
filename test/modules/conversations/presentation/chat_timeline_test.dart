@@ -23,6 +23,7 @@ void main() {
     at: DateTime(2026, 10, 12, 9),
     proposalToken: 'proposal-v1',
     version: 1,
+    installmentAmountCents: 34000,
     isOpen: true,
   );
 

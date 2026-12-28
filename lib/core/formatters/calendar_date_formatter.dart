@@ -56,3 +56,16 @@ String formatCalendarRange(
       : formatCalendarDate(l10n, start);
   return l10n.calendarDateRange(startLabel, formatCalendarDate(l10n, end));
 }
+
+// "1º fev a 17 dez": the year appears only when it changes on the way.
+String formatCalendarDayRange(
+  AppLocalizations l10n,
+  DateTime start,
+  DateTime end,
+) {
+  if (start.year != end.year) return formatCalendarRange(l10n, start, end);
+  return l10n.calendarDateRange(
+    formatDayAndShortMonth(l10n, start),
+    formatDayAndShortMonth(l10n, end),
+  );
+}

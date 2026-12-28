@@ -377,7 +377,8 @@ class ChatMessageList<R extends ServiceRequest> extends StatelessWidget {
       // Not shown in the conversation, see isShownInConversation.
       ProposalAcceptedEvent() ||
       ProposalDeclinedEvent() ||
-      RequestDeclinedEvent() => const SizedBox.shrink(),
+      RequestDeclinedEvent() ||
+      NegotiationClosedEvent() => const SizedBox.shrink(),
     };
   }
 

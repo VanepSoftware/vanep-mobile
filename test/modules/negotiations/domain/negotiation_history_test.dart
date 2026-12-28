@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_history.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_turn.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 
 import '../negotiations_fixtures.dart';
 
@@ -53,6 +55,7 @@ void main() {
         at: versionOneSentAt,
         proposalToken: 'proposal-v1',
         version: 1,
+        installmentAmountCents: 34000,
         isOpen: false,
       ),
       AdjustmentRequestedEvent(
@@ -64,6 +67,7 @@ void main() {
         at: versionTwoSentAt,
         proposalToken: 'proposal-v2',
         version: 2,
+        installmentAmountCents: 30000,
         isOpen: true,
       ),
     ]);
@@ -153,6 +157,40 @@ void main() {
     );
 
     expect(history.last, RequestDeclinedEvent(at: declinedAt));
+  });
+
+  test('ends with the family cancelling or signing with another driver', () {
+    final closedAt = DateTime.utc(2026, 10, 4, 8);
+
+    expect(
+      buildNegotiationHistory(
+        TestDriverServiceRequest(
+          status: ServiceRequestStatus.withdrawn,
+          updatedAt: closedAt,
+        ),
+        [],
+      ).last,
+      NegotiationClosedEvent(
+        at: closedAt,
+        closure: RequestClosure.cancelledByFamily,
+        hadProposal: false,
+      ),
+    );
+    expect(
+      buildNegotiationHistory(
+        TestDriverServiceRequest(
+          status: ServiceRequestStatus.withdrawn,
+          withdrawalReason: ServiceRequestWithdrawalReason.contractedElsewhere,
+          updatedAt: closedAt,
+        ),
+        [versionTwo(status: ProposalStatus.withdrawn)],
+      ).last,
+      NegotiationClosedEvent(
+        at: closedAt,
+        closure: RequestClosure.contractedElsewhere,
+        hadProposal: true,
+      ),
+    );
   });
 
   test('events at the same moment keep the negotiation order', () {

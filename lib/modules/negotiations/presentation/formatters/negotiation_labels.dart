@@ -6,6 +6,7 @@ import 'package:vanep_mobile/core/formatters/weekday_label.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/school_shift_label.dart';
+import 'package:vanep_mobile/core/ui/vanep_timeline.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
@@ -200,19 +201,82 @@ String formatProposalVehicle(AppLocalizations l10n, ProposalVehicle vehicle) {
   );
 }
 
-String negotiationEventTitle(AppLocalizations l10n, NegotiationEvent event) {
+String negotiationEventTitle(
+  AppLocalizations l10n,
+  NegotiationEvent event, {
+  required bool isDriver,
+}) {
   return switch (event) {
-    RequestSentEvent() => l10n.negotiationHistoryRequestSent,
-    ProposalSentEvent(:final version) => l10n.proposalDetailVersion(version),
-    AdjustmentRequestedEvent(:final field, :final suggestion) =>
-      l10n.negotiationHistoryAdjustment(
-        formatAdjustmentSuggestion(l10n, suggestion) ??
-            adjustmentFieldLabel(l10n, field),
+    RequestSentEvent() =>
+      isDriver
+          ? l10n.negotiationHistoryRequestReceived
+          : l10n.negotiationHistoryYouRequested,
+    ProposalSentEvent(:final version, :final installmentAmountCents) =>
+      l10n.negotiationHistoryVersion(
+        version,
+        formatMoney(l10n, installmentAmountCents),
       ),
+    AdjustmentRequestedEvent(:final suggestion) =>
+      isDriver
+          ? l10n.negotiationHistoryFamilyAsked(
+              adjustmentSubject(l10n, suggestion),
+            )
+          : l10n.negotiationHistoryYouAsked(
+              adjustmentSubject(l10n, suggestion),
+            ),
     ProposalAcceptedEvent() => l10n.negotiationHistoryAccepted,
-    ProposalDeclinedEvent() => l10n.negotiationHistoryDeclined,
-    ProposalKeptEvent(:final version) => l10n.negotiationHistoryKept(version),
-    RequestDeclinedEvent() => l10n.negotiationHistoryRequestDeclined,
+    ProposalDeclinedEvent() =>
+      isDriver
+          ? l10n.negotiationHistoryDeclined
+          : l10n.negotiationHistoryYouDeclined,
+    ProposalKeptEvent(:final version) =>
+      isDriver
+          ? l10n.negotiationChatKeptByViewer(version)
+          : l10n.negotiationHistoryKept(version),
+    RequestDeclinedEvent() =>
+      isDriver
+          ? l10n.negotiationHistoryYouDeclinedRequest
+          : l10n.negotiationHistoryRequestDeclined,
+    NegotiationClosedEvent(closure: RequestClosure.cancelledByFamily) =>
+      isDriver
+          ? l10n.requestCancelledReason
+          : l10n.negotiationHistoryYouCancelled,
+    NegotiationClosedEvent(:final hadProposal) =>
+      hadProposal
+          ? l10n.negotiationHistoryProposalClosed
+          : l10n.negotiationHistoryRequestClosed,
+  };
+}
+
+// What was asked, inside a sentence: "Você pediu 10 parcelas".
+String adjustmentSubject(
+  AppLocalizations l10n,
+  ProposalAdjustmentSuggestion? suggestion,
+) {
+  return switch (suggestion) {
+    PriceSuggestion(:final installmentAmountCents) => formatMoney(
+      l10n,
+      installmentAmountCents,
+    ),
+    InstallmentsSuggestion(:final installments) =>
+      l10n.proposalComparisonInstallmentsValue(installments),
+    PeriodSuggestion() => l10n.negotiationSubjectPeriod,
+    ScheduleSuggestion() => l10n.negotiationSubjectSchedule,
+    null => l10n.negotiationSubjectOther,
+  };
+}
+
+VanepTimelineState negotiationEventState(
+  NegotiationEvent event, {
+  required bool isLast,
+  required bool isOpen,
+}) {
+  return switch (event) {
+    ProposalDeclinedEvent() ||
+    RequestDeclinedEvent() ||
+    NegotiationClosedEvent() => VanepTimelineState.failed,
+    _ when isLast && isOpen => VanepTimelineState.current,
+    _ => VanepTimelineState.done,
   };
 }
 

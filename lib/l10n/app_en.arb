@@ -1597,7 +1597,7 @@
   "negotiationAdjustmentFieldPeriod": "Contract period",
   "negotiationAdjustmentFieldOther": "Other",
   "negotiationCancellationNotice30Days": "30 days' notice",
-  "negotiationCancellationNotice30DaysWithFee": "30 days' notice + 10%",
+  "negotiationCancellationNotice30DaysWithFee": "30 days' notice + 10% of the balance",
   "negotiationClientTurnRequestSent": "Request sent",
   "negotiationClientTurnProposalReceived": "Proposal received",
   "negotiationClientTurnAdjustmentRequested": "Adjustment requested",
@@ -1640,14 +1640,6 @@
   },
   "negotiationHistoryRequestSent": "Quote request",
   "negotiationHistoryRequestDeclined": "Request declined by the driver",
-  "negotiationHistoryAdjustment": "Change asked · {subject}",
-  "@negotiationHistoryAdjustment": {
-    "placeholders": {
-      "subject": {
-        "type": "String"
-      }
-    }
-  },
   "negotiationHistoryAccepted": "Proposal accepted",
   "negotiationHistoryDeclined": "Proposal declined",
   "negotiationHistoryKept": "Version {version} kept by the driver",
@@ -1814,33 +1806,6 @@
   "proposalDetailYourMessage": "Your message",
   "proposalDetailAnswerBy": "Reply deadline",
   "proposalDetailCompare": "Compare",
-  "proposalDetailCheaperBy": "{amount} less in total",
-  "@proposalDetailCheaperBy": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "proposalDetailPricierBy": "{amount} more in total",
-  "@proposalDetailPricierBy": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "proposalDetailInstallmentsChanged": "From {before} to {after} installments",
-  "@proposalDetailInstallmentsChanged": {
-    "placeholders": {
-      "before": {
-        "type": "int"
-      },
-      "after": {
-        "type": "int"
-      }
-    }
-  },
   "proposalComparisonTitle": "Compare versions",
   "proposalComparisonVersions": "Version {previous} → version {current}",
   "@proposalComparisonVersions": {
@@ -4593,6 +4558,42 @@
   "loadFailedTitle": "We could not load this",
   "loadFailedMessage": "Check your connection and try again.",
   "loadFailedRetry": "Try again",
+  "weekEditorOutboundHint": "From home to school",
+  "weekEditorHomeboundHint": "From school to home",
+  "weekEditorDifferentDay": "Different time on one day",
+  "weekEditorAnotherDifferentDay": "Different time on another day",
+  "weekEditorRemoveDifferentDay": "Remove the different time",
+  "weekEditorOnlyFor": "Only for {name}.",
+  "@weekEditorOnlyFor": {"placeholders": {"name": {"type": "String"}}},
+  "weekEditorOtherDays": "On the other days, {time}",
+  "@weekEditorOtherDays": {"placeholders": {"time": {"type": "String"}}},
+  "weekEditorLegAtTime": "{leg} at {time}",
+  "@weekEditorLegAtTime": {"placeholders": {"leg": {"type": "String"}, "time": {"type": "String"}}},
+  "weekEditorTimeLabel": "{leg} time",
+  "@weekEditorTimeLabel": {"placeholders": {"leg": {"type": "String"}}},
+  "weekEditorSave": "Save",
+  "installmentsStepperLess": "One installment less",
+  "installmentsStepperMore": "One installment more",
+  "moneyCurrencySymbol": "R$",
+  "negotiationHistoryRequestReceived": "Request received",
+  "negotiationHistoryVersion": "Version {version} · {price}",
+  "@negotiationHistoryVersion": {"placeholders": {"version": {"type": "int"}, "price": {"type": "String"}}},
+  "negotiationHistoryYouAsked": "You asked for {subject}",
+  "@negotiationHistoryYouAsked": {"placeholders": {"subject": {"type": "String"}}},
+  "negotiationHistoryFamilyAsked": "The family asked for {subject}",
+  "@negotiationHistoryFamilyAsked": {"placeholders": {"subject": {"type": "String"}}},
+  "negotiationSubjectPeriod": "another period",
+  "negotiationSubjectSchedule": "other days and times",
+  "negotiationSubjectOther": "a change",
+  "negotiationHistoryYouDeclined": "You declined the proposal",
+  "negotiationHistoryYouDeclinedRequest": "You declined the request",
+  "negotiationHistoryYouCancelled": "You cancelled the request",
+  "negotiationHistoryProposalClosed": "Proposal closed",
+  "negotiationHistoryRequestClosed": "Request closed",
+  "proposalConditionPeriod": "Period",
+  "proposalConditionDueDay": "Every month on day {day}",
+  "@proposalConditionDueDay": {"placeholders": {"day": {"type": "int"}}},
+  "negotiationHistoryYouRequested": "You asked for a quote",
   "phoneCopy": "Copy number",
   "phoneCopied": "Number copied.",
   "contractRefresh": "Refresh",
