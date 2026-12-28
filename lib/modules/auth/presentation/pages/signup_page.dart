@@ -6,6 +6,7 @@ import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/domain/iso_calendar_date.dart';
 import 'package:vanep_mobile/core/formatters/birth_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/cpf_input_formatter.dart';
+import 'package:vanep_mobile/core/formatters/gender_label.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_gender_select.dart';
 import 'package:vanep_mobile/core/ui/vanep_legal_consent_text.dart';
@@ -487,6 +488,10 @@ class SignupConfirmation extends StatelessWidget {
             SignupReviewItem(
               label: l10n.signupFieldBirthDate,
               value: birthDateText,
+            ),
+            SignupReviewItem(
+              label: l10n.signupFieldGender,
+              value: genderLabel(form.gender, l10n),
             ),
           ],
         ),

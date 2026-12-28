@@ -6,6 +6,7 @@ import 'package:vanep_mobile/modules/auth/domain/usecases/verify_email_code.dart
 
 class OtpCodeInput extends StatefulWidget {
   const OtpCodeInput({
+    required this.label,
     required this.value,
     required this.onChanged,
     this.enabled = true,
@@ -14,6 +15,7 @@ class OtpCodeInput extends StatefulWidget {
     super.key,
   });
 
+  final String label;
   final String value;
   final ValueChanged<String> onChanged;
   final bool enabled;
@@ -32,7 +34,7 @@ class _OtpCodeInputState extends State<OtpCodeInput> {
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.value);
-    _focusNode = FocusNode()..addListener(_handleFocusChange);
+    _focusNode = FocusNode()..addListener(handleFocusChange);
   }
 
   @override
@@ -44,22 +46,30 @@ class _OtpCodeInputState extends State<OtpCodeInput> {
         selection: TextSelection.collapsed(offset: widget.value.length),
       );
     }
+    final reenabled = !oldWidget.enabled && widget.enabled;
+    final errorAppeared =
+        oldWidget.errorText == null && widget.errorText != null;
+    if (widget.enabled && (reenabled || errorAppeared)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) focusInput();
+      });
+    }
   }
 
   @override
   void dispose() {
     _focusNode
-      ..removeListener(_handleFocusChange)
+      ..removeListener(handleFocusChange)
       ..dispose();
     _controller.dispose();
     super.dispose();
   }
 
-  void _handleFocusChange() {
+  void handleFocusChange() {
     if (mounted) setState(() {});
   }
 
-  void _focusInput() {
+  void focusInput() {
     if (!widget.enabled) return;
     _focusNode.requestFocus();
     _controller.selection = TextSelection.collapsed(
@@ -80,12 +90,13 @@ class _OtpCodeInputState extends State<OtpCodeInput> {
       children: [
         GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: _focusInput,
+          onTap: focusInput,
           child: Stack(
             alignment: Alignment.center,
             children: [
               Opacity(
                 opacity: 0,
+                alwaysIncludeSemantics: true,
                 child: SizedBox(
                   height: 56,
                   width: double.infinity,
@@ -94,6 +105,7 @@ class _OtpCodeInputState extends State<OtpCodeInput> {
                     focusNode: _focusNode,
                     enabled: widget.enabled,
                     autofocus: true,
+                    decoration: InputDecoration(labelText: widget.label),
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.done,
                     autofillHints: const [AutofillHints.oneTimeCode],
@@ -105,26 +117,28 @@ class _OtpCodeInputState extends State<OtpCodeInput> {
                   ),
                 ),
               ),
-              IgnorePointer(
-                child: Row(
-                  children: [
-                    for (var index = 0; index < widget.length; index++) ...[
-                      if (index > 0) const SizedBox(width: 8),
-                      Expanded(
-                        child: _OtpDigitBox(
-                          digit: index < widget.value.length
-                              ? widget.value[index]
-                              : '',
-                          isFocused:
-                              widget.enabled &&
-                              _focusNode.hasFocus &&
-                              index == activeIndex,
-                          hasError: hasError,
-                          enabled: widget.enabled,
+              ExcludeSemantics(
+                child: IgnorePointer(
+                  child: Row(
+                    children: [
+                      for (var index = 0; index < widget.length; index++) ...[
+                        if (index > 0) const SizedBox(width: 8),
+                        Expanded(
+                          child: _OtpDigitBox(
+                            digit: index < widget.value.length
+                                ? widget.value[index]
+                                : '',
+                            isFocused:
+                                widget.enabled &&
+                                _focusNode.hasFocus &&
+                                index == activeIndex,
+                            hasError: hasError,
+                            enabled: widget.enabled,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ],

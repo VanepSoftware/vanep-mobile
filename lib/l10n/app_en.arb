@@ -119,7 +119,7 @@
   "emailVerificationTitle": "Confirm your email",
   "verificationCodeLabel": "Code",
   "verificationCodeHint": "000000",
-  "emailVerificationSubmit": "Confirm",
+  "emailVerificationRetry": "Try again",
   "resendCode": "Resend code",
   "resendCodeIn": "Resend code in {seconds}s",
   "@resendCodeIn": {

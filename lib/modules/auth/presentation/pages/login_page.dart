@@ -225,36 +225,12 @@ class LoginForm extends StatelessWidget {
                   style: context.typography.cardSubtitle.copyWith(fontSize: 15),
                 ),
                 const SizedBox(height: 10),
-                SizedBox(
-                  height: 52,
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: editable
-                        ? () => openAccountTypeChoice(context)
-                        : null,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: context.palette.action,
-                      disabledForegroundColor: context.palette.textMuted,
-                      side: BorderSide(
-                        color: editable
-                            ? context.palette.action
-                            : context.palette.divider,
-                        width: 1.5,
-                      ),
-                      backgroundColor: context.palette.card,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: Text(
-                      l10n.signupCreateAccount,
-                      style: context.typography.button.copyWith(
-                        color: editable
-                            ? context.palette.action
-                            : context.palette.textMuted,
-                      ),
-                    ),
-                  ),
+                VanepSecondaryButton(
+                  label: l10n.signupCreateAccount,
+                  emphasized: true,
+                  onPressed: editable
+                      ? () => openAccountTypeChoice(context)
+                      : null,
                 ),
               ],
             ),

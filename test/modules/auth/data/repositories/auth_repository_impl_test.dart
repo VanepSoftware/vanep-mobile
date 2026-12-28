@@ -82,6 +82,7 @@ void main() {
         expect(session.expiresAt, fixedNow.add(const Duration(seconds: 900)));
         verify(() => remote.fetchProfile('access-1')).called(1);
         verify(() => local.saveSession(any())).called(1);
+        verify(() => local.saveLastEmail('ana@vanep.com.br')).called(1);
       },
     );
 
@@ -311,6 +312,78 @@ void main() {
 
       verify(() => remote.refresh('refresh-1')).called(2);
     });
+
+    test(
+      'notifies onSessionExpired when the refresh token is rejected',
+      () async {
+        final expired = testAuthSessionDto(
+          expiresAt: fixedNow.subtract(const Duration(minutes: 1)),
+        );
+        when(local.readSession).thenAnswer((_) async => expired);
+        when(() => remote.refresh(any())).thenThrow(_invalidGrantError());
+        when(local.clearSession).thenAnswer((_) => Future<void>.value());
+
+        final expiredEvents = <void>[];
+        final sub = repository.onSessionExpired.listen(expiredEvents.add);
+        addTearDown(sub.cancel);
+
+        final result = await repository.refreshSession();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(result.valueOrNull, isNull);
+        expect(expiredEvents, hasLength(1));
+        verify(local.clearSession).called(1);
+      },
+    );
+
+    test(
+      'clears session and notifies onSessionExpired when refresh token is empty',
+      () async {
+        final withoutRefresh = testAuthSessionDto().copyWith(refreshToken: '');
+        when(local.readSession).thenAnswer((_) async => withoutRefresh);
+        when(local.clearSession).thenAnswer((_) => Future<void>.value());
+
+        final expiredEvents = <void>[];
+        final sub = repository.onSessionExpired.listen(expiredEvents.add);
+        addTearDown(sub.cancel);
+
+        final result = await repository.refreshSession();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(result.valueOrNull, isNull);
+        expect(expiredEvents, hasLength(1));
+        verify(local.clearSession).called(1);
+        verifyNever(() => remote.refresh(any()));
+      },
+    );
+
+    test(
+      'does not notify onSessionExpired on a transient network failure',
+      () async {
+        final expired = testAuthSessionDto(
+          expiresAt: fixedNow.subtract(const Duration(minutes: 1)),
+        );
+        when(local.readSession).thenAnswer((_) async => expired);
+        when(() => remote.refresh(any())).thenThrow(_dioError());
+
+        final expiredEvents = <void>[];
+        final sub = repository.onSessionExpired.listen(expiredEvents.add);
+        addTearDown(sub.cancel);
+
+        final result = await repository.refreshSession();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(result.valueOrNull, expired);
+        expect(expiredEvents, isEmpty);
+        verifyNever(local.clearSession);
+      },
+    );
+  });
+
+  test('lastSignedInEmail delegates to the local store', () async {
+    when(local.readLastEmail).thenAnswer((_) async => 'ana@vanep.com.br');
+
+    expect(await repository.lastSignedInEmail(), 'ana@vanep.com.br');
   });
 
   group('signOut', () {

@@ -18,10 +18,14 @@ class AuthLocalDataSource {
     return _storage.write(key: sessionKey, value: jsonEncode(session.toJson()));
   }
 
-  Future<void> saveLastEmail(String email) {
+  Future<void> saveLastEmail(String email) async {
     final trimmed = email.trim();
-    if (trimmed.isEmpty) return Future.value();
-    return _storage.write(key: lastEmailKey, value: trimmed);
+    if (trimmed.isEmpty) return;
+    try {
+      await _storage.write(key: lastEmailKey, value: trimmed);
+    } on PlatformException {
+      // Best-effort convenience: never fail login when the platform store fails.
+    }
   }
 
   Future<String?> readLastEmail() async {

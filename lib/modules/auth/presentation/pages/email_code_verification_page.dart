@@ -4,7 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_illustration.dart';
+import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/auth/domain/failures/account_failure.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verification_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verification_state.dart';
@@ -57,13 +59,17 @@ class EmailCodeVerificationPage extends StatelessWidget {
       listener: presentEmailCodeVerificationOutcome,
       builder: (context, state) {
         final cubit = context.read<EmailCodeVerificationCubit>();
-        final inlineError = switch (state.feedback) {
-          AccountFailureCodeFeedback(:final failure) => accountFailureMessage(
-            l10n,
-            failure,
-          ),
+        final failure = switch (state.feedback) {
+          AccountFailureCodeFeedback(:final failure) => failure,
           _ => null,
         };
+        final inlineError = failure == null
+            ? null
+            : accountFailureMessage(l10n, failure);
+        final showRetry =
+            failure != null &&
+            failure is! InvalidCodeAccountFailure &&
+            state.canVerify;
         final subtitleText = state.codeAlreadySent
             ? l10n.emailCodeSentTo(state.email)
             : l10n.emailCodeEnterFor(state.email);
@@ -92,11 +98,24 @@ class EmailCodeVerificationPage extends StatelessWidget {
               ),
               const SizedBox(height: 28),
               OtpCodeInput(
+                label: l10n.verificationCodeLabel,
                 value: state.code,
                 onChanged: cubit.updateCode,
                 enabled: state.isEditing,
                 errorText: inlineError,
               ),
+              if (showRetry) ...[
+                const SizedBox(height: 16),
+                Center(
+                  child: VanepSecondaryButton(
+                    label: l10n.emailVerificationRetry,
+                    icon: Icons.refresh,
+                    compact: true,
+                    emphasized: true,
+                    onPressed: cubit.verify,
+                  ),
+                ),
+              ],
               if (state.isVerifying) ...[
                 const SizedBox(height: 20),
                 Center(

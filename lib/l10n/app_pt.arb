@@ -81,7 +81,7 @@
   "emailVerificationTitle": "Confirme seu e-mail",
   "verificationCodeLabel": "Código",
   "verificationCodeHint": "000000",
-  "emailVerificationSubmit": "Confirmar",
+  "emailVerificationRetry": "Tentar novamente",
   "resendCode": "Reenviar código",
   "resendCodeIn": "Reenviar código em {seconds}s",
   "codeResent": "Enviamos um novo código.",

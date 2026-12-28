@@ -125,7 +125,55 @@ void main() {
     await tester.pump();
 
     expect(find.text('Código inválido ou expirado.'), findsOneWidget);
+    expect(find.text('Tentar novamente'), findsNothing);
     verifyNever(() => cubit.clearFeedback());
+  });
+
+  testWidgets('a network failure offers Tentar novamente without retyping', (
+    tester,
+  ) async {
+    givenState(
+      initial.copyWith(
+        code: '482910',
+        feedback: const AccountFailureCodeFeedback(NetworkAccountFailure()),
+      ),
+    );
+    when(() => cubit.verify()).thenAnswer((_) async {});
+
+    await tester.pumpWidget(authTestApp(page()));
+    await tester.pump();
+
+    expect(
+      find.text('Sem conexão com o servidor. Tente novamente.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Tentar novamente'));
+    verify(() => cubit.verify()).called(1);
+  });
+
+  testWidgets('OTP field stays accessible and regains focus after error', (
+    tester,
+  ) async {
+    final verifying = initial.copyWith(
+      code: '482910',
+      status: EmailCodeVerificationStatus.verifying,
+    );
+    final failed = initial.copyWith(
+      code: '482910',
+      feedback: const AccountFailureCodeFeedback(InvalidCodeAccountFailure()),
+    );
+    givenState(verifying, changes: Stream.value(failed));
+
+    final handle = tester.ensureSemantics();
+    addTearDown(handle.dispose);
+
+    await tester.pumpWidget(authTestApp(page()));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.bySemanticsLabel('Código'), findsOneWidget);
+    final textField = tester.widget<TextField>(find.byType(TextField));
+    expect(textField.focusNode?.hasFocus, isTrue);
   });
 
   testWidgets('a verified e-mail without session returns to login', (
