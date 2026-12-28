@@ -31,6 +31,7 @@ class ClientHomeTab extends StatelessWidget {
     required this.onProposalsTapped,
     required this.onContractsTapped,
     required this.onDriverInviteTapped,
+    required this.onContractTapped,
     required this.onProposalTapped,
     required this.onNegotiationChatTapped,
     super.key,
@@ -45,6 +46,7 @@ class ClientHomeTab extends StatelessWidget {
   final VoidCallback onProposalsTapped;
   final VoidCallback onContractsTapped;
   final VoidCallback onDriverInviteTapped;
+  final ValueChanged<String> onContractTapped;
   final void Function(ClientServiceRequest request) onProposalTapped;
   final void Function(ClientServiceRequest request) onNegotiationChatTapped;
 
@@ -79,6 +81,7 @@ class ClientHomeTab extends StatelessWidget {
                     onContractsTapped: onContractsTapped,
                     onDriverInviteTapped: onDriverInviteTapped,
                     negotiationActions: HomeNegotiationActions(
+                      onContractTapped: onContractTapped,
                       onProposalTapped: onProposalTapped,
                       onChatTapped: onNegotiationChatTapped,
                       onFindVanTapped: onFindVanTapped,

@@ -9,6 +9,8 @@ import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/core/ui/vanep_load_failed_view.dart';
+import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
+import 'package:vanep_mobile/core/ui/vanep_shortcut_grid.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_negotiation_detail.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/offer_eligibility.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/proposal_composer_arguments.dart';
@@ -574,9 +576,13 @@ void main() {
 
       expect(find.text('Dá para esperar 10 minutos?'), findsOneWidget);
       expect(find.textContaining('Aceitar'), findsNothing);
+      expect(find.byType(VanepBottomBar), findsNothing);
       expect(
-        find.widgetWithText(FilledButton, 'Mudar proposta'),
-        findsOneWidget,
+        tester
+            .widget<VanepShortcutGrid>(find.byType(VanepShortcutGrid))
+            .shortcuts
+            .map((shortcut) => shortcut.label),
+        ['Mudar proposta', 'Manter proposta', 'Ver proposta', 'Conversar'],
       );
 
       await tapText(tester, 'Mudar proposta');

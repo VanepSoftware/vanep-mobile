@@ -5,4 +5,5 @@ The cards SHALL show the price as "R$ 300/mês · 12x", say what changed in an a
 
 #### Scenario: Adjustment (m-12-1)
 - **WHEN** the family asked for a new price
-- **THEN** the driver's card shows the current and the new price and "Responder"
+- **THEN** the driver's card shows the current and the new price, "Manter atual" and "Nova versão"
+- **AND** the banner above the conversation keeps "Responder", which opens the negotiation

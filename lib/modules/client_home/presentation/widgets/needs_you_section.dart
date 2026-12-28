@@ -23,21 +23,7 @@ import 'package:vanep_mobile/modules/client_home/presentation/widgets/home_build
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
-const hoursLeftThreshold = 48;
-
 const rateStarsCount = 5;
-
-String signatureDeadlineLabel(
-  AppLocalizations l10n,
-  DateTime signBy,
-  DateTime now,
-) {
-  final hoursLeft = signBy.difference(now).inHours;
-  if (hoursLeft < hoursLeftThreshold) {
-    return l10n.clientHomeHoursLeft(hoursLeft.clamp(0, hoursLeftThreshold));
-  }
-  return l10n.clientHomeUntilDate(formatDayMonth(l10n, signBy));
-}
 
 class NeedsYouSection extends StatelessWidget {
   const NeedsYouSection({
@@ -67,7 +53,7 @@ class NeedsYouSection extends StatelessWidget {
               openUnavailableFeature(context, l10n.clientHomeNeedsYouTitle),
         ),
         if (featured is ContractToSignItem)
-          ContractToSignCard(item: featured, now: now),
+          ContractToSignCard(item: featured, now: now, actions: actions),
         if (featured is NewProposalItem)
           FeaturedProposalCard(item: featured, now: now, actions: actions),
         if (featured != null && rows.isNotEmpty)
@@ -85,16 +71,22 @@ class NeedsYouSection extends StatelessWidget {
 }
 
 class ContractToSignCard extends StatelessWidget {
-  const ContractToSignCard({required this.item, required this.now, super.key});
+  const ContractToSignCard({
+    required this.item,
+    required this.now,
+    required this.actions,
+    super.key,
+  });
 
   final ContractToSignItem item;
   final DateTime now;
+  final HomeNegotiationActions actions;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return VanepCard(
-      highlighted: true,
+      borderColor: context.palette.actionBorder,
       child: Column(
         children: [
           Row(
@@ -107,22 +99,20 @@ class ContractToSignCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      l10n.clientHomeContractReady(item.childName),
+                      l10n.clientHomeContractReady(
+                        joinFirstNames(l10n, item.childNames),
+                      ),
                       style: context.typography.cardTitle,
                     ),
                     Text(
-                      l10n.clientHomeDriverAndMonthlyFee(
-                        item.driverName,
-                        formatMoney(l10n, item.monthlyFeeCents),
-                      ),
+                      formatContractToSign(l10n, item),
                       style: context.typography.cardSubtitle,
                     ),
                   ],
                 ),
               ),
-              VanepStatusText(
-                text: signatureDeadlineLabel(l10n, item.signBy, now),
-              ),
+              if (item.signBy case final signBy?)
+                VanepStatusText(text: formatSignBy(l10n, signBy, now)),
             ],
           ),
           const SizedBox(height: 14),
@@ -138,10 +128,8 @@ class ContractToSignCard extends StatelessWidget {
           const SizedBox(height: 14),
           VanepPrimaryButton(
             label: l10n.clientHomeReviewAndSign,
-            onPressed: () => openUnavailableFeature(
-              context,
-              l10n.clientHomeShortcutContracts,
-            ),
+            leadingIcon: Icons.draw_outlined,
+            onPressed: () => actions.onContractTapped(item.contractToken),
           ),
         ],
       ),
@@ -363,16 +351,17 @@ class NeedsYouRow extends StatelessWidget {
     return switch (item) {
       ContractToSignItem() => HomeRowTile(
         leading: const HomeIconBubble(icon: Icons.draw_outlined),
-        title: l10n.clientHomeContractReady(item.childName),
-        subtitle: l10n.clientHomeDriverAndMonthlyFee(
-          item.driverName,
-          formatMoney(l10n, item.monthlyFeeCents),
+        title: l10n.clientHomeContractReady(
+          joinFirstNames(l10n, item.childNames),
         ),
-        trailing: VanepStatusText(
-          text: signatureDeadlineLabel(l10n, item.signBy, now),
-        ),
-        onTap: () =>
-            openUnavailableFeature(context, l10n.clientHomeShortcutContracts),
+        subtitle: formatContractToSign(l10n, item),
+        trailing: switch (item.signBy) {
+          null => null,
+          final signBy => VanepStatusText(
+            text: formatSignBy(l10n, signBy, now),
+          ),
+        },
+        onTap: () => actions.onContractTapped(item.contractToken),
       ),
       NewProposalItem() => HomeRowTile(
         leading: VanepPersonAvatar(name: item.driverName),

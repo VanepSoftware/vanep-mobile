@@ -1045,17 +1045,6 @@
       }
     }
   },
-  "clientHomeDriverAndMonthlyFee": "{driver} · {price}/month",
-  "@clientHomeDriverAndMonthlyFee": {
-    "placeholders": {
-      "driver": {
-        "type": "String"
-      },
-      "price": {
-        "type": "String"
-      }
-    }
-  },
   "clientHomeDriverAndInstallments": "{driver} · {installments}",
   "@clientHomeDriverAndInstallments": {
     "placeholders": {
@@ -1067,14 +1056,6 @@
       }
     }
   },
-  "clientHomeHoursLeft": "{hours}h left",
-  "@clientHomeHoursLeft": {
-    "placeholders": {
-      "hours": {
-        "type": "int"
-      }
-    }
-  },
   "clientHomeUntilDate": "Until {date}",
   "@clientHomeUntilDate": {
     "placeholders": {
@@ -1083,6 +1064,7 @@
       }
     }
   },
+  "clientHomeUntilToday": "Until today",
   "clientHomeContractStepAccepted": "Accepted",
   "clientHomeContractStepYou": "You",
   "clientHomeContractStepDriver": "Driver",
@@ -1972,6 +1954,10 @@
   "proposalContractedElsewhereMessage": "This proposal was closed.",
   "detailOtherProposals": "{count, plural, =1{You still have 1 proposal} other{You still have {count} proposals}}",
   "@detailOtherProposals": {"placeholders": {"count": {"type": "int"}}},
+  "studentOtherProposals": "{names} {students, plural, =1{still has} other{still have}} {proposals}",
+  "@studentOtherProposals": {"placeholders": {"names": {"type": "String"}, "students": {"type": "int"}, "proposals": {"type": "String"}}},
+  "proposalsCount": "{count, plural, =1{1 proposal} other{{count} proposals}}",
+  "@proposalsCount": {"placeholders": {"count": {"type": "int"}}},
   "detailDaysLeft": "{count, plural, =0{today} =1{1 day} other{{count} days}}",
   "@detailDaysLeft": {"placeholders": {"count": {"type": "int"}}},
   "detailDateAndTime": "{date}, at {time}",
@@ -2283,6 +2269,8 @@
   "proposalComposerErrorBelowOneCent": "At least 1 cent per installment",
   "proposalComposerErrorStudentWithoutLeg": "Keep at least one leg for each student.",
   "negotiationChatRespond": "Respond",
+  "negotiationChatKeepCurrent": "Keep current",
+  "negotiationChatNewVersion": "New version",
   "negotiationChatDriverPrivacyNotice": "Full address and name available after acceptance.",
   "vanStudentsTitle": "Students",
   "vanStudentsCaption": "{model} · {plate}",

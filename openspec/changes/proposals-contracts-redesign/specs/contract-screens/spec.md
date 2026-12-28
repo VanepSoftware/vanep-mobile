@@ -16,6 +16,15 @@ The contract page SHALL show, for both parties, in this order: the state (drawin
 - **THEN** one red card shows the reason in neutral words and "Este contrato não tem validade."
 - **AND** a contract that had been signed still opens its signed PDF
 
+#### Scenario: Refused by the driver (r-9-1)
+- **WHEN** the client opens a contract the driver refused and its students still have proposals to answer
+- **THEN** the page lists them between the actions and the summary, and a tap opens the proposal
+- **AND** nothing is shown when there is none
+
+#### Scenario: Loading (r-6-8)
+- **WHEN** the contract is loading
+- **THEN** the page shows the grey shape of its cards
+
 #### Scenario: In force (r-10-3, m-9-2)
 - **WHEN** the contract is in force
 - **THEN** the page shows the other party, the van with year and plate, the monthly amount with the due day, the shortcuts and the students, and no payment status

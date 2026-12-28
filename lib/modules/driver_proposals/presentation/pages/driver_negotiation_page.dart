@@ -277,18 +277,16 @@ class DriverNegotiationPage extends StatelessWidget {
       changes: changes,
       onEnd: () => endNegotiation(cubit, request),
       shortcuts: [
-        // Without anything to accept, changing the proposal is in the footer.
-        if (wording.accept != null)
-          VanepShortcut(
-            icon: Icons.edit_outlined,
-            label: wording.propose,
-            onTap: () => compose(
-              context,
-              detail,
-              previous: proposal,
-              firstStep: wording.firstStep,
-            ),
+        VanepShortcut(
+          icon: Icons.edit_outlined,
+          label: wording.propose,
+          onTap: () => compose(
+            context,
+            detail,
+            previous: proposal,
+            firstStep: wording.firstStep,
           ),
+        ),
         VanepShortcut(
           icon: Icons.lock_outline,
           label: wording.keep,
@@ -328,30 +326,18 @@ class DriverNegotiationPage extends StatelessWidget {
           onComposeProposal: () => compose(context, detail),
         );
       case DriverNegotiationStage.adjustmentRequested when proposal != null:
-        final wording = AdjustmentWording.of(
+        final acceptLabel = AdjustmentWording.of(
           AppLocalizations.of(context)!,
           findPendingChanges(detail),
-        );
-        final acceptLabel = wording.accept;
+        ).accept;
+        if (acceptLabel == null) return null;
         return VanepBottomBar(
-          child: acceptLabel == null
-              ? VanepPrimaryButton(
-                  label: wording.propose,
-                  leadingIcon: Icons.edit_outlined,
-                  onPressed: () => compose(
-                    context,
-                    detail,
-                    previous: proposal,
-                    firstStep: wording.firstStep,
-                  ),
-                )
-              : VanepPrimaryButton(
-                  label: acceptLabel,
-                  leadingIcon: Icons.check,
-                  isLoading: state.isAccepting,
-                  onPressed: () =>
-                      accept(context, detail, proposal, acceptLabel),
-                ),
+          child: VanepPrimaryButton(
+            label: acceptLabel,
+            leadingIcon: Icons.check,
+            isLoading: state.isAccepting,
+            onPressed: () => accept(context, detail, proposal, acceptLabel),
+          ),
         );
       default:
         return null;

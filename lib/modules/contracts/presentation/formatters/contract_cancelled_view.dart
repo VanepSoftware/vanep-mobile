@@ -72,6 +72,8 @@ ContractPageView cancelledPageViewOf(ContractPageInput input) {
     ),
     closure: closureViewOf(input, cancelledCase),
     actions: cancelledActionsOf(cancelledCase, isClient: input.isClient),
+    offersOtherProposals:
+        input.isClient && cancelledCase == ContractCancelledCase.otherRefused,
     facts: [
       VanepInfoItem(
         label: input.isClient
