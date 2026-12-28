@@ -725,7 +725,7 @@ void main() {
       expect(find.byIcon(Icons.chevron_right), findsNothing);
       expect(find.text('Dias e trechos'), findsNothing);
       expect(find.text('Início'), findsOneWidget);
-      expect(find.text('1 fev 2027'), findsOneWidget);
+      expect(find.text('1º fev 2027'), findsOneWidget);
       expect(find.text('Lucas sai às 11h30.'), findsOneWidget);
       expect(find.text('Prazo de resposta'), findsOneWidget);
       expect(find.text('27/10 14:00'), findsOneWidget);

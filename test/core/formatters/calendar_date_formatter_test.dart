@@ -73,6 +73,10 @@ void main() {
       formatCalendarRange(l10n, DateTime(2026, 11, 3), DateTime(2027, 6, 30)),
       '3 nov 2026 a 30 jun 2027',
     );
+    expect(
+      formatCalendarRange(l10n, DateTime(2027, 2), DateTime(2027, 12, 17)),
+      '1º fev a 17 dez 2027',
+    );
   });
 
   test('shows the day and the month, with the time when asked', () {

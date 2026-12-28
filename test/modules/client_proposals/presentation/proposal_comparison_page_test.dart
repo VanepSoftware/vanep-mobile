@@ -44,7 +44,7 @@ void main() {
     expect(inTable('R\$${nbsp}340/mês · 12x'), findsOneWidget);
     expect(inTable('R\$${nbsp}300/mês · 12x'), findsOneWidget);
     expect(inTable('Período do contrato'), findsOneWidget);
-    expect(inTable('1 fev a 17 dez 2027'), findsOneWidget);
+    expect(inTable('1º fev a 17 dez 2027'), findsOneWidget);
     expect(inTable('15 fev a 17 dez 2027'), findsOneWidget);
     expect(find.text('Antes'), findsNothing);
     expect(find.text('Agora'), findsNothing);

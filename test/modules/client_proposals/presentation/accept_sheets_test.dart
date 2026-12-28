@@ -59,7 +59,7 @@ void main() {
       expect(find.text('Aceitar proposta'), findsOneWidget);
       expect(find.text('João Pedro Lima'), findsOneWidget);
       expect(find.textContaining('/mês · 12x'), findsOneWidget);
-      expect(find.text('1 fev 2027'), findsOneWidget);
+      expect(find.text('1º fev 2027'), findsOneWidget);
       expect(
         find.text('Autorizo o compartilhamento de dados com o motorista'),
         findsOneWidget,
