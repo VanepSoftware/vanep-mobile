@@ -243,6 +243,26 @@ void main() {
       verify: (_) => verifyNever(() => findProposal(any())),
     );
 
+    test('a cancellation finished meanwhile is not undone', () async {
+      final answer = Completer<Result<NegotiationFailure, Proposal>>();
+      when(() => findProposal(testVersion2.token))
+          .thenAnswer((_) => answer.future);
+      final cubit = buildCubit(proposalToken: testVersion2.token)
+        ..emit(readyState());
+      addTearDown(cubit.close);
+      final closed = TestClientServiceRequest(
+        status: ServiceRequestStatus.withdrawn,
+      );
+      when(() => withdrawServiceRequest(any())).thenAnswer((_) async => Ok(closed));
+
+      final refreshing = cubit.refresh();
+      await cubit.cancelRequest();
+      answer.complete(Ok(testVersion2));
+      await refreshing;
+
+      expect(cubit.state.request, closed);
+    });
+
     test('an acceptance started meanwhile is not undone', () async {
       final answer = Completer<Result<NegotiationFailure, Proposal>>();
       when(() => findProposal(testVersion2.token))

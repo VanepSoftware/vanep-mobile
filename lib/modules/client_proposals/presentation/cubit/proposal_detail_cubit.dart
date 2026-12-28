@@ -33,7 +33,12 @@ class ProposalDetailCubit extends Cubit<ProposalDetailState> {
 
   final FindContractReadiness findContractReadiness;
 
+  // Bumped by each read and by each answer that changes the negotiation, so
+  // an older read that arrives late is dropped.
+  int requestGeneration = 0;
+
   Future<void> load() async {
+    final generation = ++requestGeneration;
     if (!state.isReady) {
       emit(
         ProposalDetailState(
@@ -47,7 +52,7 @@ class ProposalDetailCubit extends Cubit<ProposalDetailState> {
       requestToken,
       proposalToken: proposalToken,
     );
-    if (isClosed) return;
+    if (isClosed || generation != requestGeneration) return;
     result.fold(
       showLoadFailure,
       (detail) => showDetail(detail, proposalToken: proposalToken),
@@ -58,12 +63,14 @@ class ProposalDetailCubit extends Cubit<ProposalDetailState> {
   // fails and never takes the screen from an action under way.
   Future<void> refresh() async {
     if (!state.isReady || state.isActionBusy) return;
+    final generation = ++requestGeneration;
     final proposalToken = state.proposalToken;
     final result = await loadProposalDetail(
       requestToken,
       proposalToken: proposalToken,
     );
     if (isClosed ||
+        generation != requestGeneration ||
         !state.isReady ||
         state.isActionBusy ||
         state.proposalToken != proposalToken) {
@@ -172,6 +179,7 @@ class ProposalDetailCubit extends Cubit<ProposalDetailState> {
   }
 
   void showAccepted(Proposal accepted) {
+    requestGeneration++;
     emit(state.copyWith(proposal: accepted, acceptedProposal: accepted));
   }
 
@@ -182,6 +190,7 @@ class ProposalDetailCubit extends Cubit<ProposalDetailState> {
     if (isClosed) return;
     switch (result) {
       case Ok(:final value):
+        requestGeneration++;
         emit(state.copyWith(request: value));
       case Err(:final error):
         emit(state.copyWith(actionFailure: error));

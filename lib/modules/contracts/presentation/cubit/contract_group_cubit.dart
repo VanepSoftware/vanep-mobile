@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract_list_item.dart';
+import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/usecases/list_my_contracts.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_page.dart';
@@ -33,7 +35,9 @@ class ContractGroupCubit extends Cubit<ContractGroupState> {
   // when it matches, so none is appended to a list being reloaded.
   int settledGeneration = 0;
 
-  Future<void> load() => loadFirstPage(state.query);
+  // A silent load is one nobody asked for, so its failure is not told.
+  Future<void> load({bool isSilent = false}) =>
+      loadFromStart(state.query, isSilent: isSilent);
 
   void search(String text) {
     searchTimer?.cancel();
@@ -41,15 +45,18 @@ class ContractGroupCubit extends Cubit<ContractGroupState> {
     if (query == state.query && state.status == ContractGroupStatus.ready) {
       return;
     }
-    searchTimer = Timer(searchDelay, () => loadFirstPage(query));
+    searchTimer = Timer(searchDelay, () => loadFromStart(query));
   }
 
-  Future<void> loadFirstPage(String query) async {
+  // Reloading the same list reads again every page already on screen, so it
+  // does not get shorter under who is reading it.
+  Future<void> loadFromStart(String query, {bool isSilent = false}) async {
     // A reload awaited after a screen closes may land on a disposed cubit.
     if (isClosed) return;
     final generation = ++requestGeneration;
     final keepsItems =
         state.status == ContractGroupStatus.ready && query == state.query;
+    final pagesOnScreen = keepsItems ? state.nextPage : 1;
     // A warning still on the state would make the same failure, if it
     // happens again, an equal state that is never emitted nor shown.
     emit(
@@ -57,28 +64,29 @@ class ContractGroupCubit extends Cubit<ContractGroupState> {
           ? state.copyWith()
           : ContractGroupState(query: query, groupTotal: state.groupTotal),
     );
-    final result = await listMyContracts(
-      group: group,
-      page: 0,
-      query: query.isEmpty ? null : query,
-    );
+    final result = await readPages(query, count: pagesOnScreen);
     if (isClosed || generation != requestGeneration) return;
     settledGeneration = generation;
     switch (result) {
-      case Ok(value: final page):
+      case Ok(value: (final items, final page, final nextPage)):
         emit(
           ContractGroupState(
             status: ContractGroupStatus.ready,
-            items: page.items,
+            items: items,
             isLast: page.isLast,
             groupTotal: query.isEmpty ? page.totalElements : state.groupTotal,
-            nextPage: 1,
+            nextPage: nextPage,
             query: query,
           ),
         );
         await skipEmptyPage(page);
       case Err(error: final failure) when keepsItems:
-        emit(state.copyWith(isLoadingMore: false, actionFailure: failure));
+        emit(
+          state.copyWith(
+            isLoadingMore: false,
+            actionFailure: isSilent ? null : failure,
+          ),
+        );
       case Err():
         emit(
           ContractGroupState(
@@ -87,6 +95,32 @@ class ContractGroupCubit extends Cubit<ContractGroupState> {
             groupTotal: state.groupTotal,
           ),
         );
+    }
+  }
+
+  Future<
+    Result<
+      ContractFailure,
+      (List<ContractListItem> items, ContractListPage last, int nextPage)
+    >
+  >
+  readPages(String query, {required int count}) async {
+    final items = <ContractListItem>[];
+    for (var page = 0; ; page++) {
+      final result = await listMyContracts(
+        group: group,
+        page: page,
+        query: query.isEmpty ? null : query,
+      );
+      switch (result) {
+        case Ok(value: final read):
+          items.addAll(read.items);
+          if (read.isLast || page + 1 >= count) {
+            return Ok((items, read, page + 1));
+          }
+        case Err(error: final failure):
+          return Err(failure);
+      }
     }
   }
 

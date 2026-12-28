@@ -97,6 +97,30 @@ void main() {
   );
 
   blocTest<ContractGroupCubit, ContractGroupState>(
+    'a reload reads again every page on screen',
+    setUp: () {
+      answer(0, Ok(pageOf([first], isLast: false, total: 3)));
+      answer(1, Ok(pageOf([third], isLast: false, total: 3)));
+    },
+    build: build,
+    seed: () =>
+        readyWith([first, second], isLast: false, total: 3, nextPage: 2),
+    act: (cubit) => cubit.load(),
+    expect: () => [
+      readyWith([first, third], isLast: false, total: 3, nextPage: 2),
+    ],
+  );
+
+  blocTest<ContractGroupCubit, ContractGroupState>(
+    'a silent reload that fails keeps the list without a warning',
+    setUp: () => answer(0, const Err(ContractFailure.network)),
+    build: build,
+    seed: () => readyWith([first]),
+    act: (cubit) => cubit.load(isSilent: true),
+    expect: () => const <ContractGroupState>[],
+  );
+
+  blocTest<ContractGroupCubit, ContractGroupState>(
     'loads the next page and appends it',
     setUp: () => answer(1, Ok(pageOf([second], total: 2))),
     build: build,
@@ -174,6 +198,7 @@ void main() {
     final refreshed = Completer<PageResult>();
     when(() => listMyContracts(group: ContractListGroup.active, page: 0))
         .thenAnswer((_) => refreshed.future);
+    answer(1, Ok(pageOf([third], isLast: false)));
     final cubit = build()..emit(readyWith([first], isLast: false, nextPage: 2));
 
     final reload = cubit.load();
@@ -184,7 +209,10 @@ void main() {
     verifyNever(
       () => listMyContracts(group: ContractListGroup.active, page: 2),
     );
-    expect(cubit.state, readyWith([second], isLast: false));
+    expect(
+      cubit.state,
+      readyWith([second, third], isLast: false, total: 1, nextPage: 2),
+    );
     await cubit.close();
   });
 
@@ -273,7 +301,7 @@ void main() {
     setUp: () => answer(0, Ok(pageOf([second])), query: 'joao'),
     build: build,
     seed: () => readyWith([first, second, third], total: 42),
-    act: (cubit) => cubit.loadFirstPage('joao'),
+    act: (cubit) => cubit.loadFromStart('joao'),
     expect: () => [
       const ContractGroupState(query: 'joao', groupTotal: 42),
       readyWith([second], query: 'joao', total: 42),

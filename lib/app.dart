@@ -259,7 +259,9 @@ void refreshDriverShell(BuildContext context) {
   final negotiations = context.read<DriverNegotiationsCubit>();
   if (negotiations.state.negotiations != null) negotiations.load();
   final contracts = context.read<ContractsOverviewCubit>();
-  if (contracts.state.status != ContractsOverviewStatus.idle) contracts.load();
+  if (contracts.state.status != ContractsOverviewStatus.idle) {
+    contracts.load(isSilent: true);
+  }
 }
 
 class AuthGate extends StatelessWidget {
@@ -765,7 +767,8 @@ Future<void> openClientContracts(BuildContext context) {
       builder: (_) => BlocProvider<ContractsOverviewCubit>(
         create: (_) => getIt<ContractsOverviewCubit>()..load(),
         child: withAutoRefresh(
-          onRefresh: (context) => context.read<ContractsOverviewCubit>().load(),
+          onRefresh: (context) =>
+              context.read<ContractsOverviewCubit>().load(isSilent: true),
           child: ClientContractsPage(
             onOpenContract: (token) => openContract(context, token),
             onOpenGroup: (group) => openContractGroup(
@@ -793,7 +796,8 @@ Future<void> openContractGroup(
       builder: (_) => BlocProvider<ContractGroupCubit>(
         create: (_) => getIt<ContractGroupCubit>(param1: group)..load(),
         child: withAutoRefresh(
-          onRefresh: (context) => context.read<ContractGroupCubit>().load(),
+          onRefresh: (context) =>
+              context.read<ContractGroupCubit>().load(isSilent: true),
           child: ContractGroupPage(
             group: group,
             viewer: viewer,
