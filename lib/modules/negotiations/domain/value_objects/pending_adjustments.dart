@@ -14,20 +14,32 @@ List<ProposalAdjustment> pendingAdjustmentsOf(Proposal proposal) {
   ];
 }
 
-// What accepting applies: the latest suggestion of each type. "Other" has
-// nothing to apply, so with only that the list is empty.
+// What accepting applies: the latest suggestion of each type and, for the
+// schedule, of each student. "Other" has nothing to apply.
 List<ProposalAdjustmentSuggestion> latestSuggestionsOf(
   List<ProposalAdjustment> adjustments,
 ) {
-  final latestByField = <ProposalAdjustmentField, ProposalAdjustment>{};
-  for (final adjustment in adjustments) {
-    final current = latestByField[adjustment.field];
-    if (current == null || !adjustment.createdAt.isBefore(current.createdAt)) {
-      latestByField[adjustment.field] = adjustment;
+  final latestByField =
+      <ProposalAdjustmentField, ProposalAdjustmentSuggestion>{};
+  final latestWeekByStudent = <String, StudentWeekSuggestion>{};
+  final oldestFirst = [...adjustments]
+    ..sort((first, second) => first.createdAt.compareTo(second.createdAt));
+  for (final adjustment in oldestFirst) {
+    switch (adjustment.suggestion) {
+      case null:
+        break;
+      case ScheduleSuggestion(:final students):
+        for (final student in students) {
+          latestWeekByStudent[student.dependentToken] = student;
+        }
+        latestByField[ProposalAdjustmentField.schedule] = ScheduleSuggestion(
+          students: [...latestWeekByStudent.values],
+        );
+      case final suggestion:
+        latestByField[suggestion.field] = suggestion;
     }
   }
   return [
-    for (final field in ProposalAdjustmentField.values)
-      ?latestByField[field]?.suggestion,
+    for (final field in ProposalAdjustmentField.values) ?latestByField[field],
   ];
 }

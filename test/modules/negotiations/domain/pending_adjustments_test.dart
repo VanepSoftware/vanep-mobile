@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
+import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/pending_adjustments.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
@@ -48,6 +50,42 @@ void main() {
       expect(suggestions, const [
         PriceSuggestion(installmentAmountCents: 30000),
         InstallmentsSuggestion(installments: 10),
+      ]);
+    });
+
+    test('the latest week of each student wins', () {
+      StudentWeekSuggestion weekOf(String student, TestScheduleSlot slot) {
+        return StudentWeekSuggestion(dependentToken: student, slots: [slot]);
+      }
+
+      const monday = TestScheduleSlot(
+        weekday: Weekday.monday,
+        leg: RouteLeg.outbound,
+      );
+      const friday = TestScheduleSlot(
+        weekday: Weekday.friday,
+        leg: RouteLeg.outbound,
+      );
+
+      final suggestions = latestSuggestionsOf([
+        TestProposalAdjustment(
+          createdAt: first,
+          suggestion: ScheduleSuggestion(
+            students: [weekOf('dep-theo', monday), weekOf('dep-alice', monday)],
+          ),
+        ),
+        TestProposalAdjustment(
+          createdAt: later,
+          suggestion: ScheduleSuggestion(
+            students: [weekOf('dep-alice', friday)],
+          ),
+        ),
+      ]);
+
+      expect(suggestions, [
+        ScheduleSuggestion(
+          students: [weekOf('dep-theo', monday), weekOf('dep-alice', friday)],
+        ),
       ]);
     });
 
