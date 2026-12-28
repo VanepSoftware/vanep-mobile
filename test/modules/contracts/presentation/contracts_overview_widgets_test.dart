@@ -71,7 +71,10 @@ void main() {
     }
   }
 
-  Future<void> pumpSegment(WidgetTester tester) async {
+  Future<void> pumpSegment(
+    WidgetTester tester, {
+    VoidCallback? onSeeProposals,
+  }) async {
     tester.view.physicalSize = const Size(400, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -86,6 +89,7 @@ void main() {
               )..loadOnce(),
               child: ContractsOverviewSection(
                 viewer: ContractViewer.driver,
+                onSeeProposals: onSeeProposals,
                 onOpenContract: (token) async => opened.add(token),
                 onOpenGroup: (group) async => opened.add(group.name),
               ),
@@ -170,6 +174,17 @@ void main() {
     );
     expect(find.text('Ver negociações'), findsNothing);
     expect(find.text('Encerrados'), findsNothing);
+  });
+
+  testWidgets('without contracts it can lead the driver to the negotiations', (
+    tester,
+  ) async {
+    answer(pending: 0, active: 0, closed: 0);
+
+    await pumpSegment(tester, onSeeProposals: () => opened.add('proposals'));
+    await tester.tap(find.text('Ver negociações'));
+
+    expect(opened, ['proposals']);
   });
 
   testWidgets('opening a pending contract reloads the overview after', (

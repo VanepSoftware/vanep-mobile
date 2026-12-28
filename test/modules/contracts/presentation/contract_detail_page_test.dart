@@ -12,6 +12,7 @@ import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_send_failure_code.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
@@ -193,6 +194,76 @@ void main() {
     expect(calls, isEmpty);
   });
 
+  testWidgets('the page follows the contract when its document is ready', (
+    tester,
+  ) async {
+    final changes = StreamController<ContractDetailState>();
+    addTearDown(changes.close);
+    await pumpDetail(
+      tester,
+      familyContract(document: const TestContractDocumentInfo.pending()),
+      changes: changes.stream,
+    );
+    expect(find.text('Preparando o contrato'), findsOneWidget);
+
+    changes.add(readyWith(yourTurn));
+    await tester.pump();
+
+    expect(find.text('Preparando o contrato'), findsNothing);
+    await tester.tap(find.text('Revisar e assinar'));
+    expect(calls, ['review c1']);
+  });
+
+  testWidgets('a blocked contract leads out of the problem or is refused', (
+    tester,
+  ) async {
+    final blocked = familyContract(
+      signature: sendFailed(SignatureSendFailureCode.invalidClientEmail),
+    );
+    final cancelled = familyContract(status: ContractStatus.cancelled);
+    when(() => detail.showContract(any())).thenAnswer((_) async {});
+    await pumpDetail(
+      tester,
+      blocked,
+      refusal: ContractRefusalOutcome(
+        ContractRefusalExit.refused,
+        contract: cancelled,
+      ),
+    );
+
+    expect(find.text('Seu e-mail não foi aceito'), findsOneWidget);
+    await tester.tap(find.text('Contrato em PDF'));
+    await tester.tap(find.text('Trocar e-mail'));
+    await tester.tap(find.text('Falar com o suporte'));
+    await tester.tap(find.text('Recusar contrato'));
+    await tester.pumpAndSettle();
+
+    expect(calls, [
+      'openPdf c1',
+      'openPersonalData c1',
+      'talkToSupport c1',
+      'refuse',
+    ]);
+    verify(() => detail.showContract(cancelled)).called(1);
+  });
+
+  testWidgets('refreshing a blocked contract spins and is not asked twice', (
+    tester,
+  ) async {
+    final blocked = familyContract(
+      signature: sendFailed(SignatureSendFailureCode.unknown),
+    );
+    await pumpDetail(tester, blocked, isRefreshing: true);
+
+    final button = tester.widget<VanepPrimaryButton>(
+      find.byType(VanepPrimaryButton),
+    );
+    expect(button.isLoading, isTrue);
+    await tester.tap(find.byType(VanepPrimaryButton));
+
+    verifyNever(detail.refresh);
+  });
+
   testWidgets('the action on its way spins in its button', (tester) async {
     await pumpDetail(
       tester,
@@ -371,7 +442,7 @@ void main() {
     expect(find.byType(VanepPrimaryButton), findsNothing);
   });
 
-  testWidgets('an unavailable contract says so and leaves', (tester) async {
+  Future<void> openAndLose(WidgetTester tester, Widget page) async {
     final changes = StreamController<ContractDetailState>();
     addTearDown(changes.close);
     whenListen(
@@ -391,11 +462,7 @@ void main() {
                       BlocProvider<ContractDetailCubit>.value(value: detail),
                       BlocProvider<ContractSigningCubit>.value(value: signing),
                     ],
-                    child: ContractDetailPage(
-                      viewer: ContractViewer.client,
-                      onExit: (_, _, _) {},
-                      onRefuse: (_) async => null,
-                    ),
+                    child: page,
                   ),
                 ),
               ),
@@ -420,9 +487,30 @@ void main() {
       const ContractDetailState(status: ContractDetailStatus.unavailable),
     );
     await tester.pumpAndSettle();
+  }
+
+  testWidgets('an unavailable contract says so and leaves', (tester) async {
+    await openAndLose(
+      tester,
+      ContractDetailPage(
+        viewer: ContractViewer.client,
+        onExit: (_, _, _) {},
+        onRefuse: (_) async => null,
+      ),
+    );
 
     expect(find.byType(ContractDetailPage), findsNothing);
     expect(find.text('Este contrato não está disponível.'), findsOneWidget);
+  });
+
+  testWidgets('the terms of an unavailable contract leave too', (tester) async {
+    await openAndLose(
+      tester,
+      ContractReadOnlyPage(viewer: ContractViewer.client, onExit: (_, _, _) {}),
+    );
+
+    expect(find.byType(ContractReadOnlyPage), findsNothing);
+    expect(find.text('Abrir'), findsOneWidget);
   });
 
   group('the answer of the signing', () {

@@ -116,9 +116,10 @@ ContractPageInput pageInput(
   bool isDocumentSlow = false,
   ContractSigningPhase phase = ContractSigningPhase.none,
   bool hasTriedSigning = false,
+  AppLocalizations? l10n,
 }) {
   return ContractPageInput(
-    l10n: ptL10n,
+    l10n: l10n ?? ptL10n,
     contract: contract,
     summary: hasSummary
         ? summary ?? TestContractSummary(enrollmentFeeCents: 30000)

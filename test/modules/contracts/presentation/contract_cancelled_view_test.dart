@@ -1,6 +1,8 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:vanep_mobile/core/ui/vanep_info_card.dart';
+import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
@@ -82,6 +84,36 @@ void main() {
       [ContractAction.seeNegotiations, ContractAction.talkToSupport],
     ),
     (
+      'the driver refused, to the driver',
+      driver,
+      cancelledFor(
+        ContractCancelReason.driverRefused,
+        refusal: ContractRefusalReason.noSeats,
+      ),
+      'Você recusou o contrato',
+      'Não tenho mais vaga.',
+      [ContractAction.seeNegotiations, ContractAction.talkToSupport],
+    ),
+    (
+      'the client refused without a reason',
+      client,
+      cancelledFor(ContractCancelReason.clientRefused),
+      'Você recusou o contrato',
+      null,
+      [ContractAction.searchDriver, ContractAction.requestQuote],
+    ),
+    (
+      'the deadline of the driver, to the driver',
+      driver,
+      cancelledFor(
+        ContractCancelReason.signatureExpired,
+        clientSigned: clientSignedAt,
+      ),
+      'Você não assinou no prazo',
+      'O prazo terminou em 05/12, às 15:10.',
+      [ContractAction.seeNegotiations, ContractAction.talkToSupport],
+    ),
+    (
       'the deadline of the client',
       client,
       cancelledFor(ContractCancelReason.signatureExpired),
@@ -115,6 +147,14 @@ void main() {
       'A vaga já foi preenchida',
       'Pedro já tem contrato para os mesmos dias e trechos.',
       [ContractAction.seeVans, ContractAction.talkToSupport],
+    ),
+    (
+      'the seat was taken, to the driver',
+      driver,
+      cancelledFor(ContractCancelReason.slotTaken),
+      'A vaga já foi preenchida',
+      'Pedro já tem contrato para os mesmos dias e trechos.',
+      [ContractAction.seeNegotiations, ContractAction.talkToSupport],
     ),
     (
       'contracted elsewhere',
@@ -181,6 +221,68 @@ void main() {
       expect(view.closing, isNull);
     });
   }
+
+  for (final (reason, viewer, texts) in [
+    (
+      ContractCancelReason.driverRefused,
+      client,
+      {
+        ContractRefusalReason.noSeats: 'Não há mais vaga na van.',
+        ContractRefusalReason.cannotServeRoute:
+            'O trajeto ou os horários não podem ser atendidos.',
+        ContractRefusalReason.wrongContractData:
+            'Há dados errados no contrato.',
+        ContractRefusalReason.other: null,
+      },
+    ),
+    (
+      ContractCancelReason.clientRefused,
+      driver,
+      {
+        ContractRefusalReason.foundAnotherTransport:
+            'Encontrou outro transporte.',
+        ContractRefusalReason.noLongerNeeded: 'Não precisa mais do transporte.',
+        ContractRefusalReason.disagreeWithTerms:
+            'Discorda de algum termo do contrato.',
+        ContractRefusalReason.wrongContractData:
+            'Há dados errados no contrato.',
+        ContractRefusalReason.other: null,
+      },
+    ),
+  ]) {
+    test('what the ${viewer.name} reads of each reason of the other', () {
+      expect({
+        for (final refusal in texts.keys)
+          refusal: viewOf(
+            cancelledFor(reason, refusal: refusal),
+            viewer: viewer,
+          ).closure?.text,
+      }, texts);
+    });
+  }
+
+  test('in English, one and two students agree with the sentence', () async {
+    await initializeDateFormatting('en');
+    String? textOf(List<String> students) => contractPageViewOf(
+      pageInput(
+        familyContract(
+          status: ContractStatus.cancelled,
+          signature: cancelledFor(ContractCancelReason.slotTaken),
+          students: students,
+        ),
+        l10n: lookupAppLocalizations(const Locale('en')),
+      ),
+    ).closure?.text;
+
+    expect(
+      textOf(['Pedro Oliveira']),
+      'Pedro already has a contract for the same days and legs.',
+    );
+    expect(
+      textOf(['Pedro Oliveira', 'Ana Oliveira']),
+      'Pedro and Ana already have a contract for the same days and legs.',
+    );
+  });
 
   test('two students are both named', () {
     final view = viewOf(

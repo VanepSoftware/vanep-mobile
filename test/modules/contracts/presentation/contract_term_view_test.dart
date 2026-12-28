@@ -3,6 +3,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_page_builder.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_page_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_term_view.dart';
@@ -81,6 +82,41 @@ void main() {
 
       expect(view.hero?.title, 'Contrato assinado!');
     });
+
+    test('is signed even when the signature still says not sent', () {
+      final view = contractPageViewOf(
+        pageInput(
+          familyContract(
+            status: ContractStatus.signed,
+            signature: const TestContractSignature(
+              status: SignatureStatus.notSent,
+            ),
+          ),
+          now: now,
+        ),
+      );
+
+      expect(view.hero?.title, 'Contrato assinado!');
+    });
+
+    test('a start without trips tells only the day', () {
+      final view = contractPageViewOf(
+        pageInput(
+          TestContract(
+            status: ContractStatus.signed,
+            signature: signedSignature,
+            startsOn: DateTime(2027, 2),
+            endsOn: DateTime(2027, 12, 17),
+            items: const [TestContractItem()],
+          ),
+          now: now,
+        ),
+      );
+
+      expect(view.firstTrip?.caption, 'Segunda-feira');
+      expect(view.firstTrip?.route, isNull);
+      expect(view.party?.caption, isNull);
+    });
   });
 
   group('in force', () {
@@ -97,6 +133,16 @@ void main() {
       expect(view.firstTrip?.countdown, isNull);
       expect(view.payment, isNull);
       expect(view.party?.status?.label, 'Em vigor');
+    });
+
+    test('a signed contract past its start is in force', () {
+      final view = contractPageViewOf(
+        pageInput(contractIn(ContractStatus.signed), now: running),
+      );
+
+      expect(view.hero, isNull);
+      expect(view.party?.status?.label, 'Em vigor');
+      expect(view.payment, isNotNull);
     });
 
     test('the client pays by month, with the shortcuts of the family', () {
@@ -195,6 +241,16 @@ void main() {
       expect(view.footer, isNull);
     });
 
+    test('superseded: only the terms', () {
+      final view = contractPageViewOf(
+        pageInput(contractIn(ContractStatus.superseded), now: running),
+      );
+
+      expect(view.party?.status?.label, 'Substituído');
+      expect(view.facts, isNotEmpty);
+      expect(view.footer, isNull);
+    });
+
     test('ended: the client asks for a new quote', () {
       final client = contractPageViewOf(
         pageInput(contractIn(ContractStatus.ended), now: DateTime(2028)),
@@ -248,5 +304,17 @@ void main() {
     expect(view.hero, isNull);
     expect(view.closing, isNull);
     expect(view.footer, isNull);
+  });
+
+  test('without the summary nor the signed file: no fee, no clauses', () {
+    final view = readOnlyPageViewOf(
+      pageInput(
+        contractIn(ContractStatus.signed, isSigned: false),
+        hasSummary: false,
+      ),
+    );
+
+    expect([for (final fact in view.facts) fact.label], ['Valor', 'Período']);
+    expect(describeRows(view.rows), ['Pedro Oliveira', 'Contrato em PDF']);
   });
 }

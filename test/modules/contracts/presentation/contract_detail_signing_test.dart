@@ -758,40 +758,37 @@ void main() {
       });
     });
 
-    test(
-      'disabled stops polling, and a manual refresh re-checks the link',
-      () {
-        answer(notSent);
-        var linkCalls = 0;
-        when(() => findLink('c1')).thenAnswer((_) async {
-          linkCalls++;
-          return Err(
-            linkCalls == 1
-                ? SignatureLinkFailure.disabled
-                : SignatureLinkFailure.notSent,
-          );
-        });
-        fakeAsync((async) {
-          final cubit = build()..load();
-          async.flushMicrotasks();
-          expect(
-            cubit.state.signingPhase,
-            ContractSigningPhase.signingUnavailable,
-          );
+    test('disabled stops polling, and a manual refresh re-checks the link', () {
+      answer(notSent);
+      var linkCalls = 0;
+      when(() => findLink('c1')).thenAnswer((_) async {
+        linkCalls++;
+        return Err(
+          linkCalls == 1
+              ? SignatureLinkFailure.disabled
+              : SignatureLinkFailure.notSent,
+        );
+      });
+      fakeAsync((async) {
+        final cubit = build()..load();
+        async.flushMicrotasks();
+        expect(
+          cubit.state.signingPhase,
+          ContractSigningPhase.signingUnavailable,
+        );
 
-          async.elapse(const Duration(minutes: 1));
-          verify(() => findLink('c1')).called(1);
+        async.elapse(const Duration(minutes: 1));
+        verify(() => findLink('c1')).called(1);
 
-          cubit.refresh();
-          async.flushMicrotasks();
+        cubit.refresh();
+        async.flushMicrotasks();
 
-          verify(() => findLink('c1')).called(1);
-          expect(cubit.state.signingPhase, ContractSigningPhase.preparing);
-          expect(cubit.state.isRefreshing, isFalse);
-          cubit.close();
-        });
-      },
-    );
+        verify(() => findLink('c1')).called(1);
+        expect(cubit.state.signingPhase, ContractSigningPhase.preparing);
+        expect(cubit.state.isRefreshing, isFalse);
+        cubit.close();
+      });
+    });
 
     test('refresh toggles isRefreshing while the read is in flight', () async {
       final pending = Completer<Result<ContractFailure, Contract>>();

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_send_failure_code.dart';
@@ -40,6 +41,36 @@ void main() {
         ),
       ),
       isNull,
+    );
+  });
+
+  test('signing out of the air holds only who still has to sign', () {
+    ContractBlockedCase? caseOfStatus(SignatureStatus status) => caseOf(
+      familyContract(signature: TestContractSignature(status: status)),
+      phase: ContractSigningPhase.signingUnavailable,
+    );
+
+    for (final status in [
+      SignatureStatus.notSent,
+      SignatureStatus.awaitingClient,
+      SignatureStatus.awaitingDriver,
+    ]) {
+      expect(caseOfStatus(status), ContractBlockedCase.signingUnavailable);
+    }
+    expect(caseOfStatus(SignatureStatus.finishing), isNull);
+  });
+
+  test('a document in an unknown state is read as failed', () {
+    expect(
+      caseOf(
+        familyContract(
+          document: const TestContractDocumentInfo(
+            availability: ContractDocumentAvailability.unknown,
+          ),
+          signature: awaitingClient(),
+        ),
+      ),
+      ContractBlockedCase.documentFailed,
     );
   });
 
@@ -131,6 +162,8 @@ void main() {
       'Você assina (upcoming)',
     ]);
     expect(forDriver.footer?.primary, ContractAction.refresh);
+    expect(forClient.closing, ContractAction.refuse);
+    expect(forDriver.closing, ContractAction.refuse);
   });
 
   test('a failure to send is with the team', () {

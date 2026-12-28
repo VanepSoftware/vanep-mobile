@@ -348,6 +348,7 @@ ContractPdfRow? signingPdfRowOf(
   Contract contract,
   ContractSigningStep step,
 ) {
+  if (contract.document == null) return null;
   return switch (step) {
     ContractSigningStep.generatingDocument ||
     ContractSigningStep.documentSlow => ContractPdfRow(

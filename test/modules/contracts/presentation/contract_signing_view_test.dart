@@ -75,6 +75,51 @@ void main() {
       expect(view.footer?.secondary, ContractAction.talkToSupport);
     });
 
+    test('the driver waits for the document without a review', () {
+      ContractPageView driverViewOf(
+        TestContractDocumentInfo document, {
+        bool isSlow = false,
+      }) => contractPageViewOf(
+        pageInput(
+          familyContract(document: document),
+          viewer: ContractViewer.driver,
+          isDocumentSlow: isSlow,
+        ),
+      );
+      const pendingDocument = TestContractDocumentInfo.pending();
+
+      final generating = driverViewOf(pendingDocument);
+      expect(generating.hero?.title, 'Preparando o contrato');
+      expect(describeTimeline(generating.timeline), [
+        'Proposta aceita (done) 01/12',
+        'Contrato quase pronto (current) busy',
+        'Responsável assina (upcoming)',
+        'Você assina (upcoming)',
+      ]);
+      expect(generating.footer, isNull);
+      expect(
+        driverViewOf(pendingDocument, isSlow: true).footer?.primary,
+        ContractAction.refresh,
+      );
+      final failed = driverViewOf(const TestContractDocumentInfo.failed());
+      expect(failed.hero?.title, 'O contrato ainda não está pronto');
+      expect(failed.footer?.primary, ContractAction.refresh);
+      expect(failed.footer?.secondary, ContractAction.talkToSupport);
+    });
+
+    test('a contract without a document has no PDF and no signing', () {
+      final view = contractPageViewOf(
+        pageInput(familyContract(document: null), hasSummary: false),
+      );
+
+      expect(describeRows(view.rows), [
+        'João Pedro Lima, Motorista, opens',
+        'Pedro Oliveira',
+      ]);
+      expect(view.footer?.primary, ContractAction.refresh);
+      expect(view.closing, isNull);
+    });
+
     test('ready before it is sent: the client goes first', () {
       final client = contractPageViewOf(pageInput(familyContract()));
       final driver = contractPageViewOf(
@@ -227,6 +272,35 @@ void main() {
       expect(view.closing, isNull);
     });
 
+    test('back on the contract after trying, the refusal stays hidden', () {
+      final view = contractPageViewOf(
+        pageInput(yourTurn, hasTriedSigning: true),
+      );
+
+      expect(view.hero?.title, 'Sua vez de assinar');
+      expect(view.closing, isNull);
+    });
+
+    test('the driver confirms the own signature', () {
+      final view = contractPageViewOf(
+        pageInput(
+          familyContract(signature: awaitingDriver()),
+          viewer: ContractViewer.driver,
+          phase: ContractSigningPhase.confirming,
+          hasTriedSigning: true,
+        ),
+      );
+
+      expect(describeTimeline(view.timeline), [
+        'Proposta aceita (done) 01/12',
+        'Responsável assinou (done) 02/12',
+        'Você assina (current) busy',
+        'Primeira viagem (upcoming) 1º fev',
+      ]);
+      expect(view.footer?.secondary, ContractAction.reopenSigning);
+      expect(view.closing, isNull);
+    });
+
     test('the signature did not arrive: open again, refresh or refuse', () {
       final view = contractPageViewOf(
         pageInput(
@@ -263,6 +337,19 @@ void main() {
     expect(view.footer, isNull);
   });
 
+  test('both signed: the driver reads the family as the other party', () {
+    final view = contractPageViewOf(
+      pageInput(finishing, viewer: ContractViewer.driver),
+    );
+
+    expect(describeTimeline(view.timeline).sublist(1, 3), [
+      'Responsável assinou (done) 02/12',
+      'Você assinou (done) 04/12',
+    ]);
+    expect(view.showsChat, isTrue);
+    expect(view.closing, isNull);
+  });
+
   test('finishing for long says that it takes longer', () {
     final view = contractPageViewOf(
       pageInput(finishing, phase: ContractSigningPhase.finishingSlow),
@@ -290,6 +377,7 @@ void main() {
       describeTimeline(driver.timeline)[1],
       'Responsável não assinou (failed) 03/12',
     );
+    expect(driver.closing, isNull);
     expect(client.closing, isNull);
     expect(client.footer, isNull);
   });
@@ -311,6 +399,22 @@ void main() {
     expect(view.closing, ContractAction.refuse);
   });
 
+  test('preparing for long offers to refresh', () {
+    final view = contractPageViewOf(
+      pageInput(
+        familyContract(
+          signature: const TestContractSignature(
+            status: SignatureStatus.notSent,
+          ),
+        ),
+        phase: ContractSigningPhase.preparingSlow,
+      ),
+    );
+
+    expect(view.hero?.text, startsWith('Está demorando mais que o normal.'));
+    expect(view.footer?.primary, ContractAction.refresh);
+  });
+
   test('the hours left are only of the turn of the client', () {
     String? hoursOf(TestContract? contract) =>
         clientSignatureHoursLeftOf(ptL10n, contract, signingNow);
@@ -318,6 +422,18 @@ void main() {
     expect(hoursOf(yourTurn), '53 h');
     expect(hoursOf(familyContract(signature: awaitingDriver())), isNull);
     expect(hoursOf(familyContract()), isNull);
+    expect(
+      hoursOf(familyContract(signature: const TestContractSignature())),
+      isNull,
+    );
+    expect(
+      hoursOf(
+        familyContract(
+          signature: awaitingClient(deadlineAt: DateTime(2026, 12, 3, 9)),
+        ),
+      ),
+      isNull,
+    );
     expect(hoursOf(null), isNull);
   });
 }
