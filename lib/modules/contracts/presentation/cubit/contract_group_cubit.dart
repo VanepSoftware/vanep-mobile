@@ -52,7 +52,11 @@ class ContractGroupCubit extends Cubit<ContractGroupState> {
         state.status == ContractGroupStatus.ready && query == state.query;
     // A warning still on the state would make the same failure, if it
     // happens again, an equal state that is never emitted nor shown.
-    emit(keepsItems ? state.copyWith() : ContractGroupState(query: query));
+    emit(
+      keepsItems
+          ? state.copyWith()
+          : ContractGroupState(query: query, groupTotal: state.groupTotal),
+    );
     final result = await listMyContracts(
       group: group,
       page: 0,
@@ -67,7 +71,7 @@ class ContractGroupCubit extends Cubit<ContractGroupState> {
             status: ContractGroupStatus.ready,
             items: page.items,
             isLast: page.isLast,
-            totalElements: page.totalElements,
+            groupTotal: query.isEmpty ? page.totalElements : state.groupTotal,
             nextPage: 1,
             query: query,
           ),
@@ -80,6 +84,7 @@ class ContractGroupCubit extends Cubit<ContractGroupState> {
           ContractGroupState(
             status: ContractGroupStatus.loadFailed,
             query: query,
+            groupTotal: state.groupTotal,
           ),
         );
     }

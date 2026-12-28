@@ -68,7 +68,7 @@ void main() {
       status: ContractGroupStatus.ready,
       items: items,
       isLast: isLast,
-      totalElements: total ?? items.length,
+      groupTotal: total ?? (query.isEmpty ? items.length : null),
       nextPage: nextPage,
       query: query,
     );
@@ -256,8 +256,8 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 30));
     },
     expect: () => [
-      const ContractGroupState(query: 'joao'),
-      readyWith([second], query: 'joao'),
+      const ContractGroupState(query: 'joao', groupTotal: 2),
+      readyWith([second], query: 'joao', total: 2),
     ],
     verify: (_) => verifyNever(
       () => listMyContracts(
@@ -266,6 +266,18 @@ void main() {
         query: 'jo',
       ),
     ),
+  );
+
+  blocTest<ContractGroupCubit, ContractGroupState>(
+    'a search keeps the total of the group',
+    setUp: () => answer(0, Ok(pageOf([second])), query: 'joao'),
+    build: build,
+    seed: () => readyWith([first, second, third], total: 42),
+    act: (cubit) => cubit.loadFirstPage('joao'),
+    expect: () => [
+      const ContractGroupState(query: 'joao', groupTotal: 42),
+      readyWith([second], query: 'joao', total: 42),
+    ],
   );
 
   blocTest<ContractGroupCubit, ContractGroupState>(

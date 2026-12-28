@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/core/ui/vanep_load_failed_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_search_field.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_list_item.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
@@ -74,7 +75,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the driver searches active contracts by guardian', (
+  testWidgets('the driver searches active contracts by student or guardian', (
     tester,
   ) async {
     answer(
@@ -92,26 +93,36 @@ void main() {
 
     expect(find.text('Em andamento'), findsOneWidget);
     expect(find.byType(VanepSearchField), findsOneWidget);
-    expect(find.text('Buscar responsável'), findsOneWidget);
-    expect(find.text('19 contratos em andamento'), findsOneWidget);
+    expect(find.text('Buscar aluno ou responsável'), findsOneWidget);
+    expect(find.text('19 contratos'), findsOneWidget);
     expect(find.text('Carla Mendes'), findsOneWidget);
     expect(find.text('Ana e Pedro'), findsOneWidget);
   });
 
-  testWidgets('a search without results says no guardian was found', (
+  testWidgets('a search without results keeps the total, and can be cleared', (
     tester,
   ) async {
-    answer(ContractListGroup.active, pageOf([TestContractListItem()]));
+    answer(
+      ContractListGroup.active,
+      pageOf([TestContractListItem()], total: 19),
+    );
     answer(ContractListGroup.active, pageOf(const []), query: 'zz');
 
     await pumpPage(tester, ContractListGroup.active, ContractViewer.driver);
     await tester.enterText(find.byType(TextField), 'zz');
     await tester.pumpAndSettle();
 
-    expect(find.text('Nenhum responsável encontrado'), findsOneWidget);
+    expect(find.text('Nenhum contrato encontrado'), findsOneWidget);
+    expect(find.text('19 contratos'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Carla Mendes'), findsOneWidget);
+    expect(find.byIcon(Icons.close), findsNothing);
   });
 
-  testWidgets('the guardian sees no search, and the Ativo badge', (
+  testWidgets('the guardian sees no search, and what is in force', (
     tester,
   ) async {
     answer(
@@ -132,6 +143,10 @@ void main() {
 
     expect(find.text('Encerrados'), findsOneWidget);
     expect(find.text('Nenhum contrato encerrado'), findsOneWidget);
+    expect(
+      find.text('Os contratos que terminarem ficam aqui.'),
+      findsOneWidget,
+    );
     expect(find.byType(VanepSearchField), findsNothing);
   });
 
@@ -157,12 +172,9 @@ void main() {
 
     await pumpPage(tester, ContractListGroup.closed, ContractViewer.client);
 
-    expect(
-      find.text('Não foi possível carregar os contratos.'),
-      findsOneWidget,
-    );
+    expect(find.byType(VanepLoadFailedView), findsOneWidget);
     answer(ContractListGroup.closed, pageOf([TestContractListItem()]));
-    await tester.tap(find.text('Tentar de novo'));
+    await tester.tap(find.text('Tentar novamente'));
     await tester.pumpAndSettle();
 
     expect(find.text('João Pedro'), findsOneWidget);

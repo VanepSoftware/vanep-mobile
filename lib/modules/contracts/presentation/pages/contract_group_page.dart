@@ -2,9 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
-import 'package:vanep_mobile/core/ui/vanep_empty_message.dart';
-import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
+import 'package:vanep_mobile/core/ui/vanep_empty_state.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
+import 'package:vanep_mobile/core/ui/vanep_illustration.dart';
+import 'package:vanep_mobile/core/ui/vanep_load_failed_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_search_field.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -41,9 +42,19 @@ class ContractGroupPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<ContractGroupCubit>();
+    final groupTotal = group == ContractListGroup.active
+        ? context.select<ContractGroupCubit, int?>(
+            (cubit) => cubit.state.groupTotal,
+          )
+        : null;
     return Scaffold(
       backgroundColor: context.palette.surface,
-      appBar: VanepAppBar(title: contractListGroupTitle(l10n, group)),
+      appBar: VanepAppBar(
+        title: contractListGroupTitle(l10n, group),
+        caption: groupTotal == null
+            ? null
+            : l10n.contractListActiveTotal(groupTotal),
+      ),
       body: BlocConsumer<ContractGroupCubit, ContractGroupState>(
         listenWhen: (previous, current) =>
             current.actionFailure != null &&
@@ -111,29 +122,26 @@ class ContractGroupBody extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return switch (state.status) {
       ContractGroupStatus.loading => const ContractListSkeleton(),
-      ContractGroupStatus.loadFailed => VanepErrorView(
-        message: l10n.contractListLoadError,
-        retryLabel: l10n.contractRetry,
+      ContractGroupStatus.loadFailed => VanepLoadFailedView(
         onRetry: context.read<ContractGroupCubit>().load,
       ),
-      ContractGroupStatus.ready when state.items.isEmpty => VanepEmptyMessage(
-        text: state.query.isEmpty
-            ? contractListGroupEmpty(l10n, group)
-            : l10n.contractListSearchEmpty,
+      ContractGroupStatus.ready
+          when state.items.isEmpty && state.query.isNotEmpty =>
+        VanepEmptyState(
+          illustration: VanepIllustrationAsset.proposalNone,
+          title: l10n.contractListSearchEmpty,
+          text: l10n.contractListSearchEmptyMessage,
+        ),
+      ContractGroupStatus.ready when state.items.isEmpty => VanepEmptyState(
+        illustration: VanepIllustrationAsset.contractNone,
+        title: contractListGroupEmpty(l10n, group),
+        text: group == ContractListGroup.closed
+            ? l10n.contractListClosedEmptyMessage
+            : null,
       ),
       ContractGroupStatus.ready => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (group == ContractListGroup.active) ...[
-            Padding(
-              padding: const EdgeInsets.only(left: 4),
-              child: Text(
-                l10n.contractListActiveTotal(state.totalElements),
-                style: context.typography.cardSubtitle,
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
           ContractListCard(
             rows: [
               for (final item in state.items)
@@ -141,7 +149,7 @@ class ContractGroupBody extends StatelessWidget {
                   l10n,
                   item,
                   viewer: viewer,
-                  today: DateTime.now(),
+                  now: DateTime.now(),
                 ),
             ],
             onRowTapped: (row) => onOpenContract(row.token),

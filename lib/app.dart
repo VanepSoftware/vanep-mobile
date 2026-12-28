@@ -722,6 +722,7 @@ Future<void> openClientContracts(BuildContext context) {
           onOpenContract: (token) => openContract(context, token),
           onOpenGroup: (group) =>
               openContractGroup(context, group, viewer: ContractViewer.client),
+          onSeeProposals: () => openClientProposals(context),
         ),
       ),
     ),

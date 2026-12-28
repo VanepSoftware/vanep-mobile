@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/core/ui/vanep_load_failed_view.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_list_item.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_counts.dart';
@@ -74,6 +75,7 @@ void main() {
           child: ClientContractsPage(
             onOpenContract: (token) async => opened.add(token),
             onOpenGroup: (group) async => opened.add(group.name),
+            onSeeProposals: () => opened.add('proposals'),
           ),
         ),
       ),
@@ -119,13 +121,13 @@ void main() {
     answer(ContractListGroup.active, List.filled(5, ana));
 
     await pumpPage(tester);
-    await tester.tap(find.text('Ver todos os 6 em andamento'));
+    await tester.tap(find.text('Ver os 6 contratos'));
     await tester.pumpAndSettle();
 
     expect(opened, ['active']);
   });
 
-  testWidgets('only closed contracts show just the closed card', (
+  testWidgets('only closed contracts: none is active, and the closed ones', (
     tester,
   ) async {
     answerCounts(0, 0, 3);
@@ -134,18 +136,22 @@ void main() {
 
     expect(find.text('Pendentes'), findsNothing);
     expect(find.text('Em andamento'), findsNothing);
+    expect(find.text('Nenhum contrato ativo'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
     await tester.tap(find.text('Encerrados'));
     await tester.pumpAndSettle();
 
     expect(opened, ['closed']);
   });
 
-  testWidgets('without contracts it says so', (tester) async {
+  testWidgets('without contracts it leads to the proposals', (tester) async {
     answerCounts(0, 0, 0);
 
     await pumpPage(tester);
 
     expect(find.text('Nenhum contrato ainda'), findsOneWidget);
+    await tester.tap(find.text('Ver propostas'));
+    expect(opened, ['proposals']);
   });
 
   testWidgets('refusing and coming back reloads the screen', (tester) async {
@@ -168,12 +174,9 @@ void main() {
 
     await pumpPage(tester);
 
-    expect(
-      find.text('Não foi possível carregar os contratos.'),
-      findsOneWidget,
-    );
+    expect(find.byType(VanepLoadFailedView), findsOneWidget);
     answerCounts(0, 0, 0);
-    await tester.tap(find.text('Tentar de novo'));
+    await tester.tap(find.text('Tentar novamente'));
     await tester.pumpAndSettle();
 
     expect(find.text('Nenhum contrato ainda'), findsOneWidget);
