@@ -11,6 +11,7 @@ class VanepInfoItem {
     this.icon,
     this.detail,
     this.valueColor,
+    this.onTap,
   });
 
   final String label;
@@ -20,6 +21,9 @@ class VanepInfoItem {
   // A second line under the value, such as what it was before.
   final String? detail;
   final Color? valueColor;
+
+  // Opens where the value is changed.
+  final VoidCallback? onTap;
 }
 
 // The label takes only the room it needs, up to this share of the line, so
@@ -61,7 +65,7 @@ class VanepInfoLine extends StatelessWidget {
       fontSize: 14,
       height: 1.4,
     );
-    return MergeSemantics(
+    final line = MergeSemantics(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 13),
         child: LayoutBuilder(
@@ -103,10 +107,24 @@ class VanepInfoLine extends StatelessWidget {
                   ],
                 ),
               ),
+              if (item.onTap != null) ...[
+                const SizedBox(width: 6),
+                Icon(
+                  Icons.chevron_right,
+                  size: 22,
+                  color: context.palette.textMuted,
+                ),
+              ],
             ],
           ),
         ),
       ),
+    );
+    final onTap = item.onTap;
+    if (onTap == null) return line;
+    return Semantics(
+      button: true,
+      child: InkWell(onTap: onTap, child: line),
     );
   }
 }

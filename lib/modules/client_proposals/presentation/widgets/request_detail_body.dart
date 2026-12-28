@@ -13,7 +13,7 @@ import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/negotiation_stage.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/formatters/proposal_detail_labels.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/decline_reason_card.dart';
+import 'package:vanep_mobile/modules/negotiations/presentation/widgets/decline_reason_card.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/detail_actions.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/other_proposals_section.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';

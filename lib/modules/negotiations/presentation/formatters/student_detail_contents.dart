@@ -32,8 +32,11 @@ List<VanepStudentDay> studentDaysOfRequest(
 
 VanepStudentDetailContent driverRequestStudentContent(
   AppLocalizations l10n,
-  DriverRequestItem item,
-) {
+  DriverRequestItem item, {
+  // The week of a proposal still being written, in the place of the requested
+  // one.
+  List<ScheduleSlot>? slots,
+}) {
   final schoolName = item.schoolName;
   return VanepStudentDetailContent(
     name: item.dependentFirstName,
@@ -48,7 +51,9 @@ VanepStudentDetailContent driverRequestStudentContent(
       stateUf: item.pickupStateUf,
     ),
     pickupNote: l10n.studentDetailDriverPickupNote,
-    days: studentDaysOfRequest(l10n, item.days),
+    days: slots == null
+        ? studentDaysOfRequest(l10n, item.days)
+        : studentDaysOfSlots(l10n, slots),
   );
 }
 

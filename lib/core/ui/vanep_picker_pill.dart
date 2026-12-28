@@ -2,7 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
-const pickerPillHeight = 46.0;
+const pickerPillHeight = 34.0;
+
+// Room around the pill that also answers the tap.
+const pickerPillTapMargin = 6.0;
 
 // A value the person changes in a picker, such as a time or a date.
 class VanepPickerPill extends StatelessWidget {
@@ -18,7 +21,7 @@ class VanepPickerPill extends StatelessWidget {
   final String semanticsLabel;
   final VoidCallback onTap;
 
-  // For a value that was changed.
+  // For a value that was changed or is still to be chosen.
   final bool isHighlighted;
 
   @override
@@ -30,43 +33,45 @@ class VanepPickerPill extends StatelessWidget {
       value: label,
       onTap: onTap,
       excludeSemantics: true,
-      child: Material(
-        color: palette.card,
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: isHighlighted ? palette.action : palette.inputBorder,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: pickerPillHeight),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    label,
-                    style: context.typography.cardTitle.copyWith(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: isHighlighted
-                          ? palette.action
-                          : palette.textPrimary,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: pickerPillTapMargin),
+          child: Material(
+            color: palette.card,
+            shape: StadiumBorder(side: BorderSide(color: palette.inputBorder)),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: pickerPillHeight),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        label,
+                        style: context.typography.fieldLabel.copyWith(
+                          fontSize: 14,
+                          color: isHighlighted
+                              ? palette.action
+                              : palette.textPrimary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.expand_more,
+                        size: 16,
+                        color: isHighlighted
+                            ? palette.action
+                            : palette.textSecondary,
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.expand_more,
-                    size: 20,
-                    color: isHighlighted
-                        ? palette.action
-                        : palette.textSecondary,
-                  ),
-                ],
+                ),
               ),
             ),
           ),

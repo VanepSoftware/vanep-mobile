@@ -48,19 +48,17 @@ void main() {
   testWidgets('an open request is declined', (tester) async {
     await pumpSheet(tester, TestDriverServiceRequest());
 
-    expect(find.text('Recusar pedido?'), findsOneWidget);
     expect(find.text('Recusar pedido'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Recusar'), findsOneWidget);
+    expect(find.text('A família vê o motivo e a mensagem.'), findsOneWidget);
     expect(find.textContaining('Encerrar'), findsNothing);
   });
 
   testWidgets('a negotiation in course is ended, not declined', (tester) async {
     await pumpSheet(tester, adjustmentRequest);
 
-    expect(find.text('Encerrar negociação?'), findsOneWidget);
-    expect(
-      find.widgetWithText(FilledButton, 'Encerrar negociação'),
-      findsOneWidget,
-    );
+    expect(find.text('Encerrar negociação'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Encerrar'), findsOneWidget);
     expect(find.textContaining('Recusar'), findsNothing);
   });
 
@@ -105,7 +103,7 @@ void main() {
     await pumpSheet(tester, TestDriverServiceRequest());
 
     final button = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Recusar pedido'),
+      find.widgetWithText(FilledButton, 'Recusar'),
     );
 
     expect(button.onPressed, isNull);
