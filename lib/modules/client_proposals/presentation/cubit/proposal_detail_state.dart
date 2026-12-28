@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/negotiation_stage.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
@@ -37,6 +38,7 @@ class ProposalDetailState extends Equatable {
     this.request,
     this.proposal,
     this.versions = const [],
+    this.otherProposals = const [],
     this.loadFailure,
     this.isCheckingAcceptance = false,
     this.isAccepting = false,
@@ -44,7 +46,6 @@ class ProposalDetailState extends Equatable {
     this.actionFailure,
     this.acceptedProposal,
     this.isCancelling = false,
-    this.cancelledRequest,
   });
 
   final ProposalDetailStatus status;
@@ -56,6 +57,8 @@ class ProposalDetailState extends Equatable {
   final Proposal? proposal;
 
   final List<Proposal> versions;
+
+  final List<ClientServiceRequest> otherProposals;
 
   final NegotiationFailure? loadFailure;
 
@@ -71,13 +74,14 @@ class ProposalDetailState extends Equatable {
 
   final bool isCancelling;
 
-  final ClientServiceRequest? cancelledRequest;
-
   bool get isRequestMode => proposalToken == null;
 
   bool get isReady => status == ProposalDetailStatus.ready && request != null;
 
-  bool get canAct => proposal?.status == ProposalStatus.sent;
+  NegotiationStage? get stage => switch (request) {
+    final request? => negotiationStageOf(request, proposal),
+    null => null,
+  };
 
   bool get canAccept => proposal?.canBeAccepted ?? false;
 
@@ -119,7 +123,6 @@ class ProposalDetailState extends Equatable {
     NegotiationFailure? actionFailure,
     Proposal? acceptedProposal,
     bool? isCancelling,
-    ClientServiceRequest? cancelledRequest,
   }) {
     return ProposalDetailState(
       status: status ?? this.status,
@@ -127,6 +130,7 @@ class ProposalDetailState extends Equatable {
       request: request ?? this.request,
       proposal: proposal ?? this.proposal,
       versions: versions ?? this.versions,
+      otherProposals: otherProposals,
       loadFailure: loadFailure,
       isCheckingAcceptance: isCheckingAcceptance ?? false,
       isAccepting: isAccepting ?? false,
@@ -134,7 +138,6 @@ class ProposalDetailState extends Equatable {
       actionFailure: actionFailure,
       acceptedProposal: acceptedProposal,
       isCancelling: isCancelling ?? false,
-      cancelledRequest: cancelledRequest,
     );
   }
 
@@ -145,6 +148,7 @@ class ProposalDetailState extends Equatable {
     request,
     proposal,
     versions,
+    otherProposals,
     loadFailure,
     isCheckingAcceptance,
     isAccepting,
@@ -152,6 +156,5 @@ class ProposalDetailState extends Equatable {
     actionFailure,
     acceptedProposal,
     isCancelling,
-    cancelledRequest,
   ];
 }

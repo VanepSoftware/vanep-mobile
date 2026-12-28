@@ -62,6 +62,7 @@ import 'package:vanep_mobile/shell/client_shell.dart';
 
 import 'modules/client_proposals/client_proposals_fixtures.dart';
 import 'modules/client_proposals/client_proposals_mocks.dart';
+import 'modules/client_proposals/presentation/proposal_detail_harness.dart';
 import 'modules/conversations/conversations_fixtures.dart';
 import 'modules/conversations/conversations_mocks.dart';
 import 'modules/drivers/presentation/drivers_presentation_mocks.dart';
@@ -750,14 +751,7 @@ void main() {
             value: detailCubit,
             child: ProposalDetailPage(
               clock: () => testProposalsNow,
-              actions: ProposalDetailActions(
-                onChat: (_) {},
-                onAskAdjustment: (_, _) async => false,
-                onDecline: (_, _) async => null,
-                onAccepted: (_, _) {},
-                onOpenPersonalAddress: () async {},
-                onOpenContract: (_) {},
-              ),
+              actions: recordedDetailActions([]),
             ),
           ),
         ),
@@ -813,10 +807,7 @@ void main() {
                 ),
                 child: BlocProvider<ProposalDeclineCubit>.value(
                   value: declineCubit,
-                  child: ProposalDeclineSheet(
-                    request: testProposalForSiblings,
-                    proposal: testVersion2,
-                  ),
+                  child: const ProposalDeclineSheet(),
                 ),
               ),
             ),

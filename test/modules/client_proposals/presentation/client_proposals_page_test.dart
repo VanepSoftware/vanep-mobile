@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/failures/client_proposals_failure.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/client_proposals.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/client_proposals_cubit.dart';
@@ -99,7 +98,7 @@ void main() {
       ),
     );
 
-    expect(find.byType(VanepErrorView), findsOneWidget);
+    expect(find.text('Não foi possível carregar'), findsOneWidget);
     await tester.tap(find.text('Tentar novamente'));
     verify(cubit.loadProposals).called(1);
   });
@@ -274,9 +273,11 @@ void main() {
     await tester.tap(find.text('Cancelar pedido'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Cancelar pedido?'), findsOneWidget);
+    expect(find.text('Cancelar o pedido?'), findsOneWidget);
     expect(
-      find.text('O pedido para João Lima é encerrado e vai para Encerradas.'),
+      find.text(
+        'João deixa de ver seu pedido. Você pode pedir de novo quando quiser.',
+      ),
       findsOneWidget,
     );
 
@@ -322,8 +323,8 @@ void main() {
       readyWith(testClientProposals(open: const <ClientServiceRequest>[])),
     );
 
-    expect(find.text('Nenhuma proposta em aberto'), findsOneWidget);
-    await tester.tap(find.text('Procurar van'));
+    expect(find.text('Nenhuma proposta ainda'), findsOneWidget);
+    await tester.tap(find.text('Buscar motorista'));
     await tester.tap(find.byTooltip('Buscar mais vans'));
 
     expect(calls, ['search', 'search']);

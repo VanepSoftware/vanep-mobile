@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
+import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/detail_actions.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/keep_proposal_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/keep_proposal_sheet.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_client_proposal.dart';
@@ -44,7 +45,6 @@ import 'package:vanep_mobile/modules/client_home/presentation/cubit/client_home_
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/client_proposals_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_adjustment_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_cubit.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/client_proposals_page.dart';
@@ -540,13 +540,17 @@ Route<void> proposalDetailRoute(
           onChat: (request) => openClientNegotiationChat(context, request),
           onAskAdjustment: (request, proposal) =>
               openProposalAdjustment(context, request, proposal),
-          onDecline: (request, proposal) =>
-              showProposalDecline(context, request, proposal),
+          onDecline: (_, proposal) => showProposalDecline(context, proposal),
           onAccepted: (request, proposal) =>
               openProposalAccepted(context, request, proposal),
           onOpenPersonalAddress: () => openPersonalAddressForm(context),
           onOpenContract: (contractToken) =>
               openContract(context, contractToken),
+          onOpenContracts: () => openClientContracts(context),
+          onSearchDriver: () => openDriverSearch(context),
+          onAskAgain: (request) =>
+              openQuoteRequest(context, request.driverToken),
+          onOpenNegotiation: (request) => openProposalDetail(context, request),
         ),
       ),
     ),
@@ -615,23 +619,18 @@ Future<bool> openProposalAdjustment(
   return asked ?? false;
 }
 
-Future<ProposalDeclineOutcome?> showProposalDecline(
+Future<bool> showProposalDecline(
   BuildContext context,
-  ClientServiceRequest request,
   Proposal proposal,
-) {
-  return showModalBottomSheet<ProposalDeclineOutcome>(
+) async {
+  final hasChanged = await showVanepSheet<bool>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: context.palette.card,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
     builder: (_) => BlocProvider<ProposalDeclineCubit>(
       create: (_) => getIt<ProposalDeclineCubit>(param1: proposal.token),
-      child: ProposalDeclineSheet(request: request, proposal: proposal),
+      child: const ProposalDeclineSheet(),
     ),
   );
+  return hasChanged ?? false;
 }
 
 Future<void> openProposalAccepted(
@@ -665,6 +664,7 @@ Future<void> openProposalAccepted(
                 request: request,
                 proposal: proposal,
                 documentStep: acceptedDocumentStepOf(state),
+                documentReadyAt: state.contract?.document?.generatedAt,
                 signatureHoursLeft: clientSignatureHoursLeftOf(
                   AppLocalizations.of(context)!,
                   state.contract,

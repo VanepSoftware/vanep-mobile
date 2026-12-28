@@ -23,8 +23,7 @@ final proposalForPedro = TestProposal(
 void main() {
   group('the consent sheet', () {
     Future<void> pumpConsent(
-      WidgetTester tester,
-      Proposal proposal, {
+      WidgetTester tester, {
       List<Object?>? results,
     }) async {
       final answers = results ?? <Object?>[];
@@ -32,13 +31,8 @@ void main() {
         localizedHarness(
           Builder(
             builder: (context) => TextButton(
-              onPressed: () async => answers.add(
-                await showAcceptConsentSheet(
-                  context,
-                  driverName: 'João Pedro Lima',
-                  proposal: proposal,
-                ),
-              ),
+              onPressed: () async =>
+                  answers.add(await showAcceptConsentSheet(context)),
               child: const Text('Abrir'),
             ),
           ),
@@ -51,15 +45,10 @@ void main() {
     VanepPrimaryButton acceptButton(WidgetTester tester) =>
         tester.widget<VanepPrimaryButton>(find.byType(VanepPrimaryButton));
 
-    testWidgets('opens unchecked with the terms and accept disabled', (
-      tester,
-    ) async {
-      await pumpConsent(tester, proposalForPedro);
+    testWidgets('opens unchecked with accept disabled', (tester) async {
+      await pumpConsent(tester);
 
-      expect(find.text('Aceitar proposta'), findsOneWidget);
-      expect(find.text('João Pedro Lima'), findsOneWidget);
-      expect(find.textContaining('/mês · 12x'), findsOneWidget);
-      expect(find.text('1º fev 2027'), findsOneWidget);
+      expect(find.text('Aceitar a proposta?'), findsOneWidget);
       expect(
         find.text('Autorizo o compartilhamento de dados com o motorista'),
         findsOneWidget,
@@ -79,7 +68,7 @@ void main() {
       tester,
     ) async {
       final results = <Object?>[];
-      await pumpConsent(tester, proposalForPedro, results: results);
+      await pumpConsent(tester, results: results);
 
       await tester.tap(find.byType(Checkbox));
       await tester.pump();
@@ -92,7 +81,7 @@ void main() {
 
     testWidgets('going back closes without a consent', (tester) async {
       final results = <Object?>[];
-      await pumpConsent(tester, proposalForPedro, results: results);
+      await pumpConsent(tester, results: results);
 
       await tester.tap(find.byType(Checkbox));
       await tester.pump();
@@ -100,7 +89,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(results, [null]);
-      expect(find.text('Aceitar proposta'), findsNothing);
+      expect(find.text('Aceitar a proposta?'), findsNothing);
     });
   });
 
@@ -137,7 +126,6 @@ void main() {
       AcceptRejection rejection, {
       required String title,
       required String message,
-      required String secondary,
       required String primary,
       required AcceptRejectionAction action,
       Proposal? proposal,
@@ -150,7 +138,7 @@ void main() {
 
       expect(find.text(title), findsOneWidget);
       expect(find.text(message), findsOneWidget);
-      expect(find.text(secondary), findsOneWidget);
+      expect(find.text('Agora não'), findsOneWidget);
       await tester.tap(find.text(primary));
       await tester.pumpAndSettle();
 
@@ -162,11 +150,7 @@ void main() {
         tester,
         AcceptRejection.slotTaken,
         title: 'Horário já contratado',
-        message:
-            'Pedro já possui contrato assinado em um dos dias e trechos desta '
-            'proposta. Solicite ao motorista uma nova versão sem esses '
-            'horários.',
-        secondary: 'Fechar',
+        message: 'Pedro já tem van em um desses dias. Peça uma versão sem ele.',
         primary: 'Pedir ajuste',
         action: AcceptRejectionAction.askAdjustment,
       );
@@ -181,10 +165,7 @@ void main() {
         proposal: testVersion2,
       );
 
-      expect(
-        find.textContaining('Um dos alunos já possui contrato assinado'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Um dos alunos já tem van'), findsOneWidget);
     });
 
     testWidgets('an outdated proposal asks for a new version', (tester) async {
@@ -193,10 +174,9 @@ void main() {
         AcceptRejection.stale,
         title: 'Proposta desatualizada',
         message:
-            'Houve alterações desde o envio, como escola, endereço ou dias de '
-            'Pedro, ou a van oferecida. Solicite uma nova versão ao motorista.',
-        secondary: 'Fechar',
-        primary: 'Pedir ajuste',
+            'A escola, o endereço ou os dias mudaram no cadastro de Pedro '
+            'depois do envio.',
+        primary: 'Pedir nova versão',
         action: AcceptRejectionAction.askAdjustment,
       );
     });
@@ -205,13 +185,10 @@ void main() {
       await expectAction(
         tester,
         AcceptRejection.expired,
-        title: 'Proposta expirada',
-        message:
-            'A validade terminou em 21/10. O pedido permanece aberto por mais '
-            '3 dias para o envio de uma nova versão.',
-        secondary: 'Fechar',
-        primary: 'Abrir conversa',
-        action: AcceptRejectionAction.openChat,
+        title: 'A proposta venceu',
+        message: 'Ela valia até 21/10. Peça outra com os mesmos dados.',
+        primary: 'Pedir nova proposta',
+        action: AcceptRejectionAction.askNewProposal,
       );
     });
 
@@ -219,26 +196,24 @@ void main() {
       await expectAction(
         tester,
         AcceptRejection.clientAddressRequired,
-        title: 'Endereço obrigatório',
+        title: 'Falta o seu endereço',
         message:
-            'O contrato identifica as partes pelo endereço. Cadastre o seu '
-            'para concluir o aceite.',
-        secondary: 'Agora não',
-        primary: 'Cadastrar',
+            'Necessário para geração do contrato. Leva um minuto para '
+            'completar.',
+        primary: 'Completar endereço',
         action: AcceptRejectionAction.openPersonalAddress,
       );
     });
 
-    testWidgets('a driver updating documents says until when', (tester) async {
+    testWidgets('a driver updating documents offers to talk', (tester) async {
       await expectAction(
         tester,
         AcceptRejection.driverPending,
-        title: 'Aceite indisponível',
+        title: 'Motorista está regularizando documentos',
         message:
-            'O motorista está regularizando documentos. Se não for '
-            'liberado até 21/10, a proposta expira.',
-        secondary: 'Fechar',
-        primary: 'Abrir conversa',
+            'A proposta poderá ser aceita assim que a regularização for '
+            'concluída.',
+        primary: 'Conversar',
         action: AcceptRejectionAction.openChat,
       );
     });
@@ -246,7 +221,7 @@ void main() {
     testWidgets('closing returns no action', (tester) async {
       final results = await pumpRejection(tester, AcceptRejection.expired);
 
-      await tester.tap(find.text('Fechar'));
+      await tester.tap(find.text('Agora não'));
       await tester.pumpAndSettle();
 
       expect(results, [null]);

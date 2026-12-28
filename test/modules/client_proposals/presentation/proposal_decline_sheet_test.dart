@@ -15,8 +15,6 @@ import '../../../core/ui/localized_harness.dart';
 import '../client_proposals_fixtures.dart';
 import '../client_proposals_mocks.dart';
 
-const nbsp = ' ';
-
 void main() {
   late MockProposalDeclineCubit cubit;
 
@@ -42,29 +40,19 @@ void main() {
         Scaffold(
           body: BlocProvider<ProposalDeclineCubit>.value(
             value: cubit,
-            child: ProposalDeclineSheet(
-              request: testProposalForSiblings,
-              proposal: testVersion2,
-            ),
+            child: const ProposalDeclineSheet(),
           ),
         ),
       ),
     );
   }
 
-  testWidgets('shows the driver, the value, the children and the reasons', (
-    tester,
-  ) async {
+  testWidgets('shows the reasons and what declining does', (tester) async {
     await pumpSheet(tester, const ProposalDeclineState());
 
     expect(find.text('Recusar proposta'), findsOneWidget);
     expect(find.text('Voltar'), findsOneWidget);
     expect(find.text('Recusar'), findsOneWidget);
-    expect(find.text('Carlos Souza'), findsOneWidget);
-    expect(
-      find.text('R\$${nbsp}300/mês · 12x · Para Ana e Pedro'),
-      findsOneWidget,
-    );
     for (final reason in [
       'Valor acima do esperado',
       'Horários não atendem',
@@ -75,7 +63,7 @@ void main() {
       expect(find.text(reason), findsOneWidget);
     }
     expect(
-      find.text('A negociação com Carlos Souza é encerrada.'),
+      find.text('A negociação com o motorista é encerrada.'),
       findsOneWidget,
     );
 
@@ -108,31 +96,7 @@ void main() {
     verify(() => cubit.changeNote('Obrigada, Carlos.')).called(1);
   });
 
-  testWidgets('declines after confirming', (tester) async {
-    await pumpSheet(
-      tester,
-      const ProposalDeclineState(
-        reason: ProposalDeclineReason.choseAnotherDriver,
-      ),
-    );
-
-    await tester.tap(find.text('Recusar'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Recusar proposta?'), findsOneWidget);
-    expect(
-      find.text(
-        'Isso encerra a negociação com Carlos Souza e não pode ser desfeito.',
-      ),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Recusar').last);
-    await tester.pumpAndSettle();
-
-    verify(cubit.send).called(1);
-  });
-
-  testWidgets('going back from the confirmation does not decline', (
+  testWidgets('declines with a reason, without a second question', (
     tester,
   ) async {
     await pumpSheet(
@@ -143,18 +107,15 @@ void main() {
     );
 
     await tester.tap(find.text('Recusar'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Voltar').last);
-    await tester.pumpAndSettle();
 
-    verifyNever(cubit.send);
+    verify(cubit.send).called(1);
   });
 
-  Future<List<ProposalDeclineOutcome?>> openSheet(
+  Future<List<bool?>> openSheet(
     WidgetTester tester,
     Stream<ProposalDeclineState> changes,
   ) async {
-    final outcomes = <ProposalDeclineOutcome?>[];
+    final outcomes = <bool?>[];
     whenListen(cubit, changes, initialState: const ProposalDeclineState());
     await tester.pumpWidget(
       localizedHarness(
@@ -162,15 +123,12 @@ void main() {
           body: Builder(
             builder: (context) => TextButton(
               onPressed: () async => outcomes.add(
-                await showModalBottomSheet<ProposalDeclineOutcome>(
+                await showModalBottomSheet<bool>(
                   context: context,
                   isScrollControlled: true,
                   builder: (_) => BlocProvider<ProposalDeclineCubit>.value(
                     value: cubit,
-                    child: ProposalDeclineSheet(
-                      request: testProposalForSiblings,
-                      proposal: testVersion2,
-                    ),
+                    child: const ProposalDeclineSheet(),
                   ),
                 ),
               ),
@@ -185,7 +143,7 @@ void main() {
     return outcomes;
   }
 
-  testWidgets('a declined proposal closes the sheet as declined', (
+  testWidgets('a declined proposal closes the sheet to be read again', (
     tester,
   ) async {
     final changes = StreamController<ProposalDeclineState>();
@@ -195,10 +153,10 @@ void main() {
     changes.add(ProposalDeclineState(declinedProposal: testVersion2));
     await tester.pumpAndSettle();
 
-    expect(outcomes, [ProposalDeclineOutcome.declined]);
+    expect(outcomes, [true]);
   });
 
-  testWidgets('a negotiation changed on the other side closes it as outdated', (
+  testWidgets('a negotiation changed on the other side closes it too', (
     tester,
   ) async {
     final changes = StreamController<ProposalDeclineState>();
@@ -212,7 +170,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(outcomes, [ProposalDeclineOutcome.outdated]);
+    expect(outcomes, [true]);
     expect(find.text('Chegou a versão 3.'), findsOneWidget);
   });
 

@@ -127,6 +127,22 @@ void main() {
       expect(find.textContaining('Nov'), findsNothing);
     });
 
+    testWidgets('a proposal the driver kept after an adjustment says so', (
+      tester,
+    ) async {
+      await pumpPending(
+        tester,
+        TestClientServiceRequest(
+          status: ServiceRequestStatus.answered,
+          currentProposal: TestProposalSummary(keptAt: testProposalsNow),
+        ),
+      );
+      expect(find.text('O motorista manteve a proposta'), findsOneWidget);
+
+      await pumpPending(tester, testProposalForSiblings);
+      expect(find.text('O motorista manteve a proposta'), findsNothing);
+    });
+
     testWidgets('opens the proposal and the chat', (tester) async {
       await pumpPending(tester, testProposalForSiblings);
 
@@ -227,25 +243,27 @@ void main() {
     }
   });
 
-  testWidgets('a request withdrawn for another contract shows Encerrado and taps', (
-    tester,
-  ) async {
-    var tapped = false;
-    await tester.pumpWidget(
-      localizedHost(
-        ClosedProposalCard(
-          request: TestClientServiceRequest(
-            status: ServiceRequestStatus.withdrawn,
-            withdrawalReason: ServiceRequestWithdrawalReason.contractedElsewhere,
-            items: [testItemFor(testPedro)],
+  testWidgets(
+    'a request withdrawn for another contract shows Encerrado and taps',
+    (tester) async {
+      var tapped = false;
+      await tester.pumpWidget(
+        localizedHost(
+          ClosedProposalCard(
+            request: TestClientServiceRequest(
+              status: ServiceRequestStatus.withdrawn,
+              withdrawalReason:
+                  ServiceRequestWithdrawalReason.contractedElsewhere,
+              items: [testItemFor(testPedro)],
+            ),
+            onTap: () => tapped = true,
           ),
-          onTap: () => tapped = true,
         ),
-      ),
-    );
+      );
 
-    expect(find.text('Encerrado'), findsOneWidget);
-    await tester.tap(find.byType(ClosedProposalCard));
-    expect(tapped, isTrue);
-  });
+      expect(find.text('Encerrado'), findsOneWidget);
+      await tester.tap(find.byType(ClosedProposalCard));
+      expect(tapped, isTrue);
+    },
+  );
 }

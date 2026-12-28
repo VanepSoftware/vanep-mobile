@@ -56,6 +56,7 @@ class ProposalDetailCubit extends Cubit<ProposalDetailState> {
           request: detail.request,
           proposal: detail.proposal,
           versions: detail.versions,
+          otherProposals: detail.otherProposals,
         ),
       ),
     );
@@ -157,7 +158,7 @@ class ProposalDetailCubit extends Cubit<ProposalDetailState> {
     if (isClosed) return;
     switch (result) {
       case Ok(:final value):
-        emit(state.copyWith(request: value, cancelledRequest: value));
+        emit(state.copyWith(request: value));
       case Err(:final error):
         emit(state.copyWith(actionFailure: error));
         if (isNegotiationOutdated(error)) await load();

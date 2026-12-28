@@ -81,6 +81,7 @@ void main() {
         findProposal: findProposal,
         findServiceRequest: findServiceRequest,
         listVersions: listVersions,
+        listServiceRequests: MockListClientServiceRequests(),
       ),
       acceptProposal: acceptProposal,
       withdrawServiceRequest: withdrawServiceRequest,
@@ -464,7 +465,7 @@ void main() {
     );
 
     blocTest<ProposalDetailCubit, ProposalDetailState>(
-      'closes the request and says it was cancelled',
+      'shows the request as cancelled',
       setUp: () =>
           when(() => withdrawServiceRequest(requestToken))
               .thenAnswer((_) async => Ok(withdrawn)),
@@ -473,7 +474,7 @@ void main() {
       act: (cubit) => cubit.cancelRequest(),
       expect: () => [
         requestState.copyWith(isCancelling: true),
-        requestState.copyWith(request: withdrawn, cancelledRequest: withdrawn),
+        requestState.copyWith(request: withdrawn),
       ],
     );
 

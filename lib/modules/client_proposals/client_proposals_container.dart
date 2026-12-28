@@ -35,6 +35,7 @@ void registerClientProposalsDependencies(GetIt getIt) {
         findProposal: getIt<FindClientProposal>(),
         findServiceRequest: getIt<FindClientServiceRequest>(),
         listVersions: getIt<ListClientProposalVersions>(),
+        listServiceRequests: getIt<ListClientServiceRequests>(),
       ),
     )
     ..registerFactory<LoadQuoteStudents>(

@@ -1,12 +1,10 @@
 import 'package:equatable/equatable.dart';
 
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/decline_note.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/draft_text.dart';
-
-enum ProposalDeclineOutcome { declined, outdated }
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 
 class ProposalDeclineState extends Equatable {
   const ProposalDeclineState({

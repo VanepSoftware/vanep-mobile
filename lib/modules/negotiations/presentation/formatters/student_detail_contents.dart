@@ -52,6 +52,25 @@ VanepStudentDetailContent driverRequestStudentContent(
   );
 }
 
+VanepStudentDetailContent clientRequestStudentContent(
+  AppLocalizations l10n,
+  ClientRequestItem item,
+) {
+  final schoolName = item.schoolName;
+  return VanepStudentDetailContent(
+    name: item.dependentName,
+    seed: item.dependentToken,
+    school: schoolName == null ? null : schoolPlaceOf(schoolName, null),
+    pickup: areaPickupPlaceOf(
+      neighborhood: item.pickupNeighborhood,
+      cityName: item.pickupCityName,
+      stateUf: item.pickupStateUf,
+    ),
+    pickupNote: l10n.proposalDetailPrivacyNotice,
+    days: studentDaysOfRequest(l10n, item.days),
+  );
+}
+
 String proposalStudentName(ProposalItem item) {
   final fullName = item.dependentName?.trim();
   return fullName == null || fullName.isEmpty

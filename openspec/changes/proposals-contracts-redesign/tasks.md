@@ -17,10 +17,10 @@
 
 - [x] 2.1 Negotiation data: decline reasons, `openedAt`, `pendingAdjustments`, adjustment suggestions
 - [x] 2.2 Quote request
-- [ ] 2.3 List and request page
-- [ ] 2.4 Proposal page and versions sheet
+- [x] 2.3 List and request page
+- [x] 2.4 Proposal page and versions sheet
 - [ ] 2.5 Adjustment by type
-- [ ] 2.6 Accept, decline and accepted page
+- [x] 2.6 Accept, decline and accepted page
 - [ ] 2.7 `make lint` and `make test`
 
 ## Phase 3: driver proposals (branch `feat/VAN-158-3-driver-proposals`)

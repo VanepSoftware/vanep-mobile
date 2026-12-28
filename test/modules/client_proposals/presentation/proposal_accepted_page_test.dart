@@ -9,8 +9,6 @@ import '../../../core/ui/localized_harness.dart';
 import '../../negotiations/negotiations_fixtures.dart';
 import '../client_proposals_fixtures.dart';
 
-const nbsp = ' ';
-
 void main() {
   final accepted = TestProposal(
     token: testVersion2.token,
@@ -27,7 +25,9 @@ void main() {
   Future<void> pumpAccepted(
     WidgetTester tester, {
     AcceptedDocumentStep documentStep = AcceptedDocumentStep.generating,
+    DateTime? documentReadyAt,
     String? signatureHoursLeft,
+    DateTime? now,
   }) async {
     openedContracts = [];
     tester.view.physicalSize = const Size(430, 2000);
@@ -44,7 +44,9 @@ void main() {
                   proposal: accepted,
                   onOpenContract: openedContracts.add,
                   documentStep: documentStep,
+                  documentReadyAt: documentReadyAt,
                   signatureHoursLeft: signatureHoursLeft,
+                  clock: () => now ?? DateTime(2026, 10, 25, 15),
                 ),
               ),
             ),
@@ -57,57 +59,42 @@ void main() {
     await settleRoute(tester);
   }
 
-  testWidgets('says the contract is being prepared and sums up the terms', (
-    tester,
-  ) async {
+  testWidgets('lists what is left until the first trip', (tester) async {
     await pumpAccepted(tester);
 
-    expect(find.text('Proposta aceita'), findsOneWidget);
-    expect(find.text('Estamos preparando o seu contrato.'), findsOneWidget);
-    expect(find.text('Contrato gerado para assinatura.'), findsNothing);
-    expect(find.text('Resumo'), findsOneWidget);
-    expect(find.text('R\$${nbsp}300/mês · 12x'), findsOneWidget);
-    expect(find.text('15 fev a 17 dez 2027'), findsOneWidget);
-    expect(find.text('Seg a sex · ida e volta'), findsOneWidget);
-  });
-
-  testWidgets('lists the next steps with the acceptance date only', (
-    tester,
-  ) async {
-    await pumpAccepted(tester);
-
-    expect(find.text('Próximas etapas'), findsOneWidget);
-    expect(find.text('Aceite da proposta'), findsOneWidget);
-    expect(find.text('25/10 13:40'), findsOneWidget);
-    expect(find.text('Documento do contrato'), findsOneWidget);
-    expect(find.text('Leva só alguns segundos'), findsOneWidget);
+    expect(find.text('Proposta aceita!'), findsOneWidget);
+    expect(find.text('Agora falta assinar o contrato.'), findsOneWidget);
+    final steps = [
+      'Proposta aceita',
+      'Contrato quase pronto',
+      'Você assina',
+      'Motorista assina',
+      'Primeira viagem',
+    ];
+    final tops = [
+      for (final step in steps) tester.getTopLeft(find.text(step)).dy,
+    ];
+    expect(tops, [...tops]..sort());
+    expect(find.text('hoje, 13:40'), findsOneWidget);
+    expect(find.text('Leva alguns segundos'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.text('Sua assinatura'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('Documento do contrato')).dy,
-      lessThan(tester.getTopLeft(find.text('Sua assinatura')).dy),
-    );
-    expect(
-      tester.getTopLeft(find.text('Aceite da proposta')).dy,
-      lessThan(tester.getTopLeft(find.text('Documento do contrato')).dy),
-    );
-    expect(find.text('Assinatura do motorista'), findsOneWidget);
-    expect(find.text('Início das viagens'), findsOneWidget);
+    expect(find.text('Em até 48 horas'), findsOneWidget);
     expect(find.text('15 fev 2027'), findsOneWidget);
     expect(
       find.text(
-        'Ao assinar o contrato, as outras negociações de Ana e Pedro são encerradas.',
+        'Ao assinar o contrato, as outras negociações de Ana e Pedro são '
+        'encerradas.',
       ),
       findsOneWidget,
     );
   });
 
-  testWidgets('your signature has no deadline before the PDF', (tester) async {
-    await pumpAccepted(tester);
+  testWidgets('opened another day, the acceptance shows its date', (
+    tester,
+  ) async {
+    await pumpAccepted(tester, now: DateTime(2026, 10, 26, 8));
 
-    expect(find.text('Sua assinatura'), findsOneWidget);
-    expect(find.textContaining('Falta'), findsNothing);
-    expect(find.textContaining('prazo'), findsNothing);
+    expect(find.text('25/10 13:40'), findsOneWidget);
   });
 
   bool isCurrent(WidgetTester tester, String label) {
@@ -121,17 +108,21 @@ void main() {
   }
 
   testWidgets('a ready PDF moves on to your signature', (tester) async {
-    await pumpAccepted(tester, documentStep: AcceptedDocumentStep.ready);
+    await pumpAccepted(
+      tester,
+      documentStep: AcceptedDocumentStep.ready,
+      documentReadyAt: DateTime(2026, 10, 25, 13, 41),
+    );
 
     expect(
-      find.text('Seu contrato está pronto para revisar e assinar.'),
+      find.text('O contrato já está pronto para assinar.'),
       findsOneWidget,
     );
-    expect(find.text('Estamos preparando o seu contrato.'), findsNothing);
-    expect(find.text('Pronto'), findsOneWidget);
+    expect(find.text('hoje, 13:41'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(isCurrent(tester, 'Documento do contrato'), isFalse);
-    expect(isCurrent(tester, 'Sua assinatura'), isTrue);
+    expect(isCurrent(tester, 'Contrato pronto'), isFalse);
+    expect(isCurrent(tester, 'Você assina'), isTrue);
+    expect(find.text('Em até 48 horas'), findsNothing);
     expect(find.textContaining('Falta'), findsNothing);
     expect(find.text('Ver contrato'), findsOneWidget);
   });
@@ -164,9 +155,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.text('Estamos preparando o seu contrato.'), findsOneWidget);
-    expect(isCurrent(tester, 'Documento do contrato'), isTrue);
-    expect(isCurrent(tester, 'Sua assinatura'), isFalse);
+    expect(isCurrent(tester, 'Contrato quase pronto'), isTrue);
+    expect(isCurrent(tester, 'Você assina'), isFalse);
   });
 
   testWidgets('a PDF that failed stops spinning and says the team is on it', (
@@ -176,13 +166,12 @@ void main() {
 
     expect(
       find.text(
-        'Houve um problema com o PDF e a equipe Vanep já está resolvendo. '
-        'Avisamos quando ficar pronto.',
+        'A equipe Vanep já está resolvendo. Avisamos quando ficar pronto.',
       ),
       findsOneWidget,
     );
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(isCurrent(tester, 'Documento do contrato'), isTrue);
+    expect(isCurrent(tester, 'Contrato com problema'), isTrue);
   });
 
   testWidgets('view contract opens the contract and sign later closes', (

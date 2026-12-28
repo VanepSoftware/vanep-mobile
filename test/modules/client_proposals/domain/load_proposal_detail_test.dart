@@ -4,7 +4,10 @@ import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/usecases/load_proposal_detail.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/proposal_detail.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 
+import '../../negotiations/negotiations_fixtures.dart';
 import '../client_proposals_fixtures.dart';
 import '../client_proposals_mocks.dart';
 
@@ -12,6 +15,7 @@ void main() {
   late MockFindClientProposal findProposal;
   late MockFindClientServiceRequest findServiceRequest;
   late MockListClientProposalVersions listVersions;
+  late MockListClientServiceRequests listServiceRequests;
   late LoadProposalDetail loadProposalDetail;
 
   final requestToken = testProposalForSiblings.token;
@@ -20,10 +24,12 @@ void main() {
     findProposal = MockFindClientProposal();
     findServiceRequest = MockFindClientServiceRequest();
     listVersions = MockListClientProposalVersions();
+    listServiceRequests = MockListClientServiceRequests();
     loadProposalDetail = LoadProposalDetail(
       findProposal: findProposal,
       findServiceRequest: findServiceRequest,
       listVersions: listVersions,
+      listServiceRequests: listServiceRequests,
     );
     when(() => findServiceRequest(requestToken))
         .thenAnswer((_) async => Ok(testProposalForSiblings));
@@ -58,6 +64,51 @@ void main() {
     );
     verifyNever(() => findProposal(any()));
     verifyNever(() => listVersions(any()));
+    verifyNever(() => listServiceRequests(statuses: any(named: 'statuses')));
+  });
+
+  group('a request the driver declined', () {
+    final declined = TestClientServiceRequest(
+      token: 'request-declined',
+      status: ServiceRequestStatus.declined,
+    );
+
+    setUp(() {
+      when(() => findServiceRequest(declined.token))
+          .thenAnswer((_) async => Ok(declined));
+    });
+
+    test('brings the proposals still waiting for the family', () async {
+      when(
+        () => listServiceRequests(
+          statuses: const {ServiceRequestStatus.answered},
+        ),
+      ).thenAnswer(
+        (_) async => Ok(
+          NegotiationPage(
+            items: [testProposalForSiblings, testAdjustmentForPedro],
+            totalElements: 2,
+            isLast: true,
+          ),
+        ),
+      );
+
+      final result = await loadProposalDetail(declined.token);
+
+      expect(result.valueOrNull?.otherProposals, [testProposalForSiblings]);
+    });
+
+    test('opens even when the other proposals cannot be read', () async {
+      when(
+        () => listServiceRequests(
+          statuses: const {ServiceRequestStatus.answered},
+        ),
+      ).thenAnswer((_) async => const Err(NegotiationNetworkFailure()));
+
+      final result = await loadProposalDetail(declined.token);
+
+      expect(result.valueOrNull, ProposalDetail(request: declined));
+    });
   });
 
   test('any of the three failing fails the detail', () async {
