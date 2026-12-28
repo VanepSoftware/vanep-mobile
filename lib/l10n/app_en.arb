@@ -1770,6 +1770,9 @@
       }
     }
   },
+  "quoteRequestAlreadyOpen": "You already have an open negotiation with this driver.",
+  "quoteRequestAllContracted": "Every day of {students} already has a contract.",
+  "@quoteRequestAllContracted": {"placeholders": {"students": {"type": "String"}}},
   "proposalDetailDaysTitle": "Days and legs",
   "proposalDetailScheduleTitle": "Times",
   "proposalDetailConditionsTitle": "Terms",
@@ -1975,7 +1978,6 @@
   },
   "proposalConfirmBack": "Back",
   "quoteRequestTitle": "Request a quote",
-  "quoteRequestLoadError": "Could not open the quote request.",
   "quoteRequestStudentsTitle": "Students",
   "quoteRequestNoStudents": "Add a dependent to request a quote.",
   "quoteRequestIncomplete": "Incomplete profile",
@@ -1998,7 +2000,6 @@
   "quoteRequestSend": "Send request",
   "quoteRequestSeeNegotiation": "See negotiation",
   "quoteRequestDriverUnavailable": "This driver is not taking new students.",
-  "quoteRequestFooter": "Reply within 72 h",
   "calendarDateRange": "{start} to {end}",
   "@calendarDateRange": {
     "placeholders": {

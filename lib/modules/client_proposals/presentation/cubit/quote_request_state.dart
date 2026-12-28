@@ -47,6 +47,10 @@ class QuoteRequestState extends Equatable {
 
   DateTime? get startDate => draft?.desiredStartDate;
 
+  bool get areAllStudentsContracted =>
+      students.isNotEmpty &&
+      students.every((student) => student.isFullyContracted(startDate));
+
   Set<ContractReadinessField> get clientGaps =>
       setup?.students.clientGaps ?? const {};
 

@@ -16,7 +16,7 @@
 ## Phase 2: client proposals (branch `feat/VAN-158-2-client-proposals`)
 
 - [x] 2.1 Negotiation data: decline reasons, `openedAt`, `pendingAdjustments`, adjustment suggestions
-- [ ] 2.2 Quote request
+- [x] 2.2 Quote request
 - [ ] 2.3 List and request page
 - [ ] 2.4 Proposal page and versions sheet
 - [ ] 2.5 Adjustment by type
