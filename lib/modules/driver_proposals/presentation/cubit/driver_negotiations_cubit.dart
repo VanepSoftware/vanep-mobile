@@ -18,7 +18,13 @@ class DriverNegotiationsCubit extends Cubit<DriverNegotiationsState> {
 
   final DateTime Function() clock;
 
-  Future<void> load() async {
+  // Bumped by each load, so the answer of an older one is dropped.
+  int requestGeneration = 0;
+
+  // A silent load is one nobody asked for, so its failure is not told.
+  Future<void> load({bool isSilent = false}) async {
+    final generation = ++requestGeneration;
+    final onScreen = state.negotiations;
     if (state.negotiations == null) {
       emit(
         DriverNegotiationsState(
@@ -31,17 +37,22 @@ class DriverNegotiationsCubit extends Cubit<DriverNegotiationsState> {
       listServiceRequests(statuses: openServiceRequestStatuses),
       listServiceRequests(statuses: driverClosedServiceRequestStatuses),
     ).wait;
-    if (isClosed) return;
+    if (isClosed || generation != requestGeneration) return;
     switch ((open, closed)) {
       case (Ok(value: final firstPage), Ok(value: final closedFirstPage)):
+        final negotiations = await loadUpTo(
+          onScreen,
+          DriverNegotiations.fromFirstPage(
+            firstPage,
+            loadedAt: clock(),
+            closedFirstPage: closedFirstPage,
+          ),
+        );
+        if (isClosed || generation != requestGeneration) return;
         emit(
           DriverNegotiationsState(
             status: DriverNegotiationsStatus.ready,
-            negotiations: DriverNegotiations.fromFirstPage(
-              firstPage,
-              loadedAt: clock(),
-              closedFirstPage: closedFirstPage,
-            ),
+            negotiations: negotiations,
             segment: state.segment,
           ),
         );
@@ -53,8 +64,38 @@ class DriverNegotiationsCubit extends Cubit<DriverNegotiationsState> {
           ),
         );
       case (Err(error: final failure), _) || (_, Err(error: final failure)):
-        emit(state.copyWith(actionFailure: failure));
+        if (!isSilent) emit(state.copyWith(actionFailure: failure));
     }
+  }
+
+  // Reads again every page already on screen, so a reload does not shorten
+  // the list under who is reading it.
+  Future<DriverNegotiations> loadUpTo(
+    DriverNegotiations? onScreen,
+    DriverNegotiations firstPages,
+  ) async {
+    var negotiations = firstPages;
+    if (onScreen == null) return negotiations;
+    while (negotiations.hasMore && negotiations.page < onScreen.page) {
+      final page = negotiations.page + 1;
+      final next = (await listServiceRequests(
+        statuses: openServiceRequestStatuses,
+        page: page,
+      )).valueOrNull;
+      if (next == null) break;
+      negotiations = negotiations.withNextPage(next, page: page);
+    }
+    while (negotiations.hasMoreClosed &&
+        negotiations.closedPage < onScreen.closedPage) {
+      final page = negotiations.closedPage + 1;
+      final next = (await listServiceRequests(
+        statuses: driverClosedServiceRequestStatuses,
+        page: page,
+      )).valueOrNull;
+      if (next == null) break;
+      negotiations = negotiations.withNextClosedPage(next, page: page);
+    }
+    return negotiations;
   }
 
   Future<void> loadMore() async {

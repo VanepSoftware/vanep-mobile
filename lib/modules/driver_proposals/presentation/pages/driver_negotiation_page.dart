@@ -115,12 +115,13 @@ class DriverNegotiationPage extends StatelessWidget {
     String acceptLabel,
   ) async {
     final cubit = context.read<DriverNegotiationCubit>();
+    final accepted = applyPendingAdjustments(proposal, detail.request);
     final isConfirmed = await confirmAcceptAdjustments(
       context,
       acceptLabel: acceptLabel,
-      accepted: applyPendingAdjustments(proposal, detail.request),
+      accepted: accepted,
     );
-    if (isConfirmed && !cubit.isClosed) await cubit.acceptAdjustments();
+    if (isConfirmed && !cubit.isClosed) await cubit.acceptAdjustments(accepted);
   }
 
   @override

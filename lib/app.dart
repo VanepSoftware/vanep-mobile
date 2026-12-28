@@ -257,7 +257,9 @@ void refreshClientShell(BuildContext context) {
 // The lists load when their tab opens; before that there is nothing to renew.
 void refreshDriverShell(BuildContext context) {
   final negotiations = context.read<DriverNegotiationsCubit>();
-  if (negotiations.state.negotiations != null) negotiations.load();
+  if (negotiations.state.negotiations != null) {
+    negotiations.load(isSilent: true);
+  }
   final contracts = context.read<ContractsOverviewCubit>();
   if (contracts.state.status != ContractsOverviewStatus.idle) {
     contracts.load(isSilent: true);

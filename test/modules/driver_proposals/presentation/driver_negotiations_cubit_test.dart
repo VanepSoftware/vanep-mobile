@@ -112,6 +112,45 @@ void main() {
   );
 
   blocTest<DriverNegotiationsCubit, DriverNegotiationsState>(
+    'a reload reads again every page on screen',
+    setUp: () {
+      when(() => listRequests(statuses: openServiceRequestStatuses)).thenAnswer(
+        (_) async => Ok(
+          driverPage([newRequestForSiblings], isLast: false, totalElements: 2),
+        ),
+      );
+      when(() => listRequests(statuses: openServiceRequestStatuses, page: 1))
+          .thenAnswer(
+            (_) async => Ok(driverPage([awaitingRequest], totalElements: 2)),
+          );
+    },
+    build: build,
+    act: (cubit) async {
+      await cubit.load();
+      await cubit.loadMore();
+      await cubit.load(isSilent: true);
+    },
+    verify: (cubit) => expect(cubit.state.negotiations!.requests, [
+      newRequestForSiblings,
+      awaitingRequest,
+    ]),
+  );
+
+  blocTest<DriverNegotiationsCubit, DriverNegotiationsState>(
+    'a silent reload that fails gives no warning',
+    setUp: () =>
+        when(() => listRequests(statuses: openServiceRequestStatuses))
+            .thenAnswer((_) async => const Err(NegotiationNetworkFailure())),
+    build: build,
+    seed: () => DriverNegotiationsState(
+      status: DriverNegotiationsStatus.ready,
+      negotiations: driverNegotiationsOf([newRequestForSiblings]),
+    ),
+    act: (cubit) => cubit.load(isSilent: true),
+    expect: () => const <DriverNegotiationsState>[],
+  );
+
+  blocTest<DriverNegotiationsCubit, DriverNegotiationsState>(
     'loads the requests the family withdrew apart from the open ones',
     setUp: () {
       when(() => listRequests(statuses: openServiceRequestStatuses))

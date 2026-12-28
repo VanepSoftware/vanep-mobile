@@ -15,6 +15,7 @@ import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/other_negotiations_cubit.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/adjusted_proposal_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
@@ -51,6 +52,11 @@ void main() {
         ],
       ),
     ],
+  );
+
+  final adjustedDraft = applyPendingAdjustments(
+    adjusted.latestProposal!,
+    adjusted.request,
   );
 
   setUpAll(() {
@@ -145,6 +151,22 @@ void main() {
       expect(cubit.state, before);
     });
 
+    test('an older read that arrives late is dropped', () async {
+      await cubit.load();
+      final late =
+          Completer<Result<NegotiationFailure, DriverNegotiationDetail>>();
+      when(() => loadNegotiation('request-1')).thenAnswer((_) => late.future);
+      final older = cubit.refresh();
+      when(() => loadNegotiation('request-1'))
+          .thenAnswer((_) async => Ok(adjusted));
+      await cubit.load();
+
+      late.complete(Ok(openDetail));
+      await older;
+
+      expect(cubit.state.detail, adjusted);
+    });
+
     test('leaves alone an acceptance under way', () async {
       when(() => loadNegotiation('request-1'))
           .thenAnswer((_) async => Ok(adjusted));
@@ -153,7 +175,7 @@ void main() {
       when(() => sendProposal(any())).thenAnswer((_) => answer.future);
       clearInteractions(loadNegotiation);
 
-      final accepting = cubit.acceptAdjustments();
+      final accepting = cubit.acceptAdjustments(adjustedDraft);
       await cubit.refresh();
 
       verifyNever(() => loadNegotiation(any()));
@@ -258,7 +280,7 @@ void main() {
     });
 
     test('accepting sends a version with what was asked', () async {
-      await cubit.acceptAdjustments();
+      await cubit.acceptAdjustments(adjustedDraft);
 
       final draft =
           verify(() => sendProposal(captureAny())).captured.single
@@ -269,13 +291,39 @@ void main() {
       expect(cubit.state.isAccepting, isFalse);
     });
 
+    test('nothing goes when the family asked for something else', () async {
+      final askedAgain = DriverNegotiationDetail(
+        request: adjustmentRequest,
+        versions: [
+          TestProposal(
+            serviceRequestToken: 'request-adjust',
+            adjustments: [
+              TestProposalAdjustment(
+                createdAt: DateTime(2026, 10, 3, 11),
+                suggestion: const PriceSuggestion(installmentAmountCents: 100),
+              ),
+            ],
+          ),
+        ],
+      );
+      when(() => loadNegotiation('request-1'))
+          .thenAnswer((_) async => Ok(askedAgain));
+      await cubit.refresh();
+
+      await cubit.acceptAdjustments(adjustedDraft);
+
+      verifyNever(() => sendProposal(any()));
+      expect(cubit.state.isAccepting, isFalse);
+      expect(cubit.state.detail, askedAgain);
+    });
+
     test('a refusal the driver can fix leads to the composer', () async {
       when(() => sendProposal(any())).thenAnswer(
         (_) async =>
             const Err(NegotiationRejectedFailure(detail: 'Documentos.')),
       );
 
-      await cubit.acceptAdjustments();
+      await cubit.acceptAdjustments(adjustedDraft);
 
       expect(cubit.state.needsReviewToAccept, isTrue);
       expect(cubit.state.actionFailure, isNull);
@@ -285,7 +333,7 @@ void main() {
       when(() => sendProposal(any()))
           .thenAnswer((_) async => const Err(NegotiationNetworkFailure()));
 
-      await cubit.acceptAdjustments();
+      await cubit.acceptAdjustments(adjustedDraft);
 
       expect(cubit.state.needsReviewToAccept, isFalse);
       expect(cubit.state.actionFailure, const NegotiationNetworkFailure());
@@ -301,7 +349,7 @@ void main() {
     });
 
     test('closing the sent page reads the negotiation again', () async {
-      await cubit.acceptAdjustments();
+      await cubit.acceptAdjustments(adjustedDraft);
 
       await cubit.closeSent();
 

@@ -12,6 +12,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_fa
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/open_service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/send_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/adjusted_proposal_draft.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 
 // A document, the address or a period the API refuses: the driver changes it
 // and sends again.
@@ -41,13 +42,18 @@ class DriverNegotiationCubit extends Cubit<DriverNegotiationState> {
 
   bool hasMarkedAsOpened = false;
 
+  // Bumped by each read and by each answer that changes the negotiation, so
+  // an older read that arrives late is dropped.
+  int requestGeneration = 0;
+
   Future<void> load() async {
+    final generation = ++requestGeneration;
     if (state.detail == null) emit(const DriverNegotiationState());
     final result = await loadDriverNegotiation(requestToken);
-    if (isClosed) return;
+    if (isClosed || generation != requestGeneration) return;
     switch (result) {
       case Ok(value: final detail):
-        await showNegotiation(detail);
+        await showNegotiation(detail, generation: generation);
       case Err(error: final failure):
         showLoadFailure(failure);
     }
@@ -57,21 +63,25 @@ class DriverNegotiationCubit extends Cubit<DriverNegotiationState> {
   // and leaves alone an acceptance under way.
   Future<void> refresh() async {
     if (!canRefresh) return;
+    final generation = ++requestGeneration;
     final result = await loadDriverNegotiation(requestToken);
-    if (isClosed || !canRefresh) return;
+    if (isClosed || generation != requestGeneration) return;
     final detail = result.valueOrNull;
-    if (detail != null) await showNegotiation(detail);
+    if (detail != null) await showNegotiation(detail, generation: generation);
   }
 
   bool get canRefresh =>
       state.detail != null && !state.isAccepting && state.sentProposal == null;
 
-  Future<void> showNegotiation(DriverNegotiationDetail detail) async {
+  Future<void> showNegotiation(
+    DriverNegotiationDetail detail, {
+    required int generation,
+  }) async {
     markAsOpened(detail.request);
     final vans = detail.stage == DriverNegotiationStage.open
         ? await loadRequestVans(detail.request)
         : null;
-    if (isClosed) return;
+    if (isClosed || generation != requestGeneration) return;
     emit(
       state.copyWith(
         status: DriverNegotiationStatus.ready,
@@ -96,18 +106,21 @@ class DriverNegotiationCubit extends Cubit<DriverNegotiationState> {
   void showKept(Proposal kept) {
     final detail = state.detail;
     if (detail == null) return;
+    requestGeneration++;
     emit(state.copyWith(detail: detail.replacingVersion(kept)));
   }
 
-  // Accepting is sending a new version with everything the family asked.
-  Future<void> acceptAdjustments() async {
+  // Accepting is sending a new version with everything the family asked. The
+  // family may ask for something else while the driver confirms, so it only
+  // sends exactly what the driver was shown.
+  Future<void> acceptAdjustments(ProposalDraft confirmed) async {
     final detail = state.detail;
     final proposal = detail?.latestProposal;
     if (detail == null || proposal == null || state.isAccepting) return;
+    if (applyPendingAdjustments(proposal, detail.request) != confirmed) return;
+    requestGeneration++;
     emit(state.copyWith(isAccepting: true));
-    final result = await sendProposal(
-      applyPendingAdjustments(proposal, detail.request),
-    );
+    final result = await sendProposal(confirmed);
     if (isClosed) return;
     emit(
       result.fold(

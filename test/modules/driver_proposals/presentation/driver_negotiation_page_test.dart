@@ -25,6 +25,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/entities/service_reques
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
@@ -58,6 +59,12 @@ void main() {
   late List<ProposalComposerArguments> composed;
   final now = DateTime(2026, 10, 4, 9);
 
+  setUpAll(
+    () => registerFallbackValue(
+      const ProposalDraft(serviceRequestToken: 'request'),
+    ),
+  );
+
   setUp(() {
     cubit = MockDriverNegotiationCubit();
     others = MockOtherNegotiationsCubit();
@@ -65,7 +72,7 @@ void main() {
     composed = [];
     when(() => cubit.isClosed).thenReturn(false);
     when(() => cubit.load()).thenAnswer((_) async {});
-    when(() => cubit.acceptAdjustments()).thenAnswer((_) async {});
+    when(() => cubit.acceptAdjustments(any())).thenAnswer((_) async {});
     when(() => cubit.closeSent()).thenAnswer((_) async {});
     whenListen(
       others,
@@ -437,11 +444,11 @@ void main() {
       expect(find.text('Aceitar R\$${nbsp}300?'), findsOneWidget);
       expect(find.text('R\$${nbsp}300/mês · 12x'), findsOneWidget);
       await tapText(tester, 'Voltar');
-      verifyNever(() => cubit.acceptAdjustments());
+      verifyNever(() => cubit.acceptAdjustments(any()));
 
       await tapText(tester, 'Aceitar R\$${nbsp}300');
       await tapText(tester, 'Aceitar');
-      verify(() => cubit.acceptAdjustments()).called(1);
+      verify(() => cubit.acceptAdjustments(any())).called(1);
     });
 
     testWidgets('can be answered with another price or by keeping', (
