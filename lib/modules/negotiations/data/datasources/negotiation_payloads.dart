@@ -26,23 +26,6 @@ Map<String, Object?> listQuery({
   };
 }
 
-Map<String, Object?> requireJsonObject(Object? payload) {
-  if (payload is! Map<String, dynamic>) {
-    throw FormatException('Unreadable negotiation payload.', payload);
-  }
-  return Map<String, Object?>.from(payload);
-}
-
-List<T> readEachJsonObject<T>(
-  Object? payload,
-  T Function(Map<String, Object?> json) read,
-) {
-  if (payload is! List) {
-    throw FormatException('Unreadable negotiation list.', payload);
-  }
-  return [for (final entry in payload) read(requireJsonObject(entry))];
-}
-
 T readOne<T>(
   Map<String, dynamic>? payload,
   T Function(Map<String, Object?> json) read,

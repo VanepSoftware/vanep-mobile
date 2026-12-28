@@ -114,8 +114,18 @@ void registerVanCentralCubit() {
 
 void main() {
   late MockAuthCubit cubit;
+  late StreamController<void> changes;
 
-  setUp(() => cubit = MockAuthCubit());
+  setUp(() {
+    cubit = MockAuthCubit();
+    changes = StreamController<void>.broadcast();
+    registerNegotiationChanges(getIt, changes.stream);
+  });
+
+  tearDown(() async {
+    await getIt.reset();
+    await changes.close();
+  });
 
   testWidgets('shows the splash while the session is unknown', (tester) async {
     when(() => cubit.state).thenReturn(const AuthUnknown());
@@ -140,7 +150,6 @@ void main() {
     getIt.registerFactoryParam<LoginCubit, StartSession, void>(
       (_, _) => loginCubit,
     );
-    addTearDown(getIt.reset);
     when(() => cubit.state).thenReturn(const AuthUnauthenticated());
     whenListen(
       cubit,
@@ -217,7 +226,6 @@ void main() {
         () => PlaceAutocompleteController(datasource: autocompleteDatasource),
       );
     registerVanCentralCubit();
-    addTearDown(getIt.reset);
 
     final state = AuthAuthenticated(
       FakeAuthSession(profile: const FakeUserProfile(type: UserType.client)),
@@ -230,6 +238,13 @@ void main() {
     expect(find.byType(ClientShell), findsOneWidget);
     expect(find.byType(DriverShell), findsNothing);
     expect(find.text('Nenhuma van vinculada'), findsOneWidget);
+
+    clearInteractions(clientHomeCubit);
+    clearInteractions(clientVansCubit);
+    changes.add(null);
+    await tester.pump();
+    verify(clientHomeCubit.loadHome).called(1);
+    verify(clientVansCubit.loadVans).called(1);
   });
 
   testWidgets('routes a driver session to the driver shell', (tester) async {
@@ -253,7 +268,6 @@ void main() {
         () => PlaceAutocompleteController(datasource: autocompleteDatasource),
       );
     registerVanCentralCubit();
-    addTearDown(getIt.reset);
 
     final state = AuthAuthenticated(
       FakeAuthSession(profile: const FakeUserProfile(type: UserType.driver)),
@@ -287,7 +301,6 @@ void main() {
       ..registerFactory<AssistantVanSelectorCubit>(() => assistantCubit)
       ..registerFactory<ProfileSummaryCubit>(() => profileSummaryCubit);
     registerFakeAssistantTabs(getIt);
-    addTearDown(getIt.reset);
 
     final state = AuthAuthenticated(
       FakeAuthSession(profile: const FakeUserProfile(type: UserType.assistant)),
@@ -336,7 +349,6 @@ void main() {
       )
       ..registerFactory<DriverNegotiationsCubit>(readyNegotiationsCubit);
     registerVanCentralCubit();
-    addTearDown(getIt.reset);
     final authenticated = AuthAuthenticated(
       FakeAuthSession(profile: const FakeUserProfile(type: UserType.driver)),
     );

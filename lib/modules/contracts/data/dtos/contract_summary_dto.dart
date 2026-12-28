@@ -9,19 +9,6 @@ part 'contract_summary_dto.freezed.dart';
 part 'contract_summary_dto.g.dart';
 
 @Freezed(toJson: false)
-abstract class ContractSummaryVehicleDto
-    with _$ContractSummaryVehicleDto
-    implements ContractSummaryVehicle {
-  const factory ContractSummaryVehicleDto({
-    @Default('') String plate,
-    @Default('') String model,
-  }) = _ContractSummaryVehicleDto;
-
-  factory ContractSummaryVehicleDto.fromJson(Map<String, Object?> json) =>
-      _$ContractSummaryVehicleDtoFromJson(json);
-}
-
-@Freezed(toJson: false)
 abstract class ContractSummaryItemDto
     with _$ContractSummaryItemDto
     implements ContractSummaryItem {
@@ -55,7 +42,6 @@ abstract class ContractSummaryDto
     implements ContractSummary {
   const factory ContractSummaryDto({
     @JsonKey(fromJson: readText) required String driverName,
-    ContractSummaryVehicleDto? vehicle,
     @Default([]) List<ContractSummaryItemDto> items,
     @JsonKey(fromJson: readCalendarDate) required DateTime startsOn,
     @JsonKey(fromJson: readCalendarDate) required DateTime endsOn,

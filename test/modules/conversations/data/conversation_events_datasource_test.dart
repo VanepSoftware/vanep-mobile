@@ -50,10 +50,28 @@ void main() {
 
   tearDown(() => dataSource.connection.endSession());
 
-  test('subscribes once to the user queue', () {
+  test('subscribes once to each queue of the user', () {
     expect(clients.single.callbacksByDestination.keys, [
       conversationEventsQueue,
+      negotiationChangesQueue,
     ]);
+  });
+
+  test('a signal and a reconnection tell that a negotiation changed', () async {
+    var changes = 0;
+    dataSource.negotiationChanges.listen((_) => changes++);
+
+    clients.single.deliver(negotiationChangesQueue, '{}');
+    await settle();
+    expect(changes, 1);
+    expect(received, isEmpty);
+
+    clients.single.dropSocket();
+    dataSource.connection.onForeground();
+    await settle();
+    clients.last.confirmConnection();
+    await settle();
+    expect(changes, 2);
   });
 
   test('turns a conversation event into a received message', () async {
@@ -94,6 +112,9 @@ void main() {
     await settle();
 
     expect(received, [const ConversationRealtimeReconnected()]);
-    expect(clients.last.callbacksByDestination.keys, [conversationEventsQueue]);
+    expect(clients.last.callbacksByDestination.keys, [
+      conversationEventsQueue,
+      negotiationChangesQueue,
+    ]);
   });
 }

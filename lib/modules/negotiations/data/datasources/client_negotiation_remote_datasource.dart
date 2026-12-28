@@ -12,6 +12,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiati
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 
 class ClientNegotiationRemoteDataSource {
   const ClientNegotiationRemoteDataSource({
@@ -95,10 +96,14 @@ class ClientNegotiationRemoteDataSource {
     return readOne(response.data, ProposalDto.fromJson);
   }
 
-  Future<Proposal> declineProposal(String token, {String? reason}) async {
+  Future<Proposal> declineProposal(
+    String token,
+    ProposalDeclineReason reason, {
+    String note = '',
+  }) async {
     final response = await dio.post<Map<String, dynamic>>(
       negotiationPath(proposalsEndpoint, token, 'decline'),
-      data: declineToJson(reason),
+      data: proposalDeclineToJson(reason, note),
     );
     return readOne(response.data, ProposalDto.fromJson);
   }

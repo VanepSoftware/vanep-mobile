@@ -25,6 +25,18 @@ The proposal SHALL show the driver, the monthly price with the installments, the
 - **WHEN** the client opens version 1 while version 2 is current
 - **THEN** the page says it is an old version and has no accept, adjust or decline
 
+#### Scenario: Expired proposal while the driver can still answer (r-4-9, r-5-9)
+- **WHEN** the proposal is past its validity and the request is open again, or the API has not expired the proposal yet
+- **THEN** the page and the notice say the driver can already send another, offer to look for another driver and to chat, and do not offer a new request
+
+#### Scenario: Expired proposal of a closed request (r-4-9)
+- **WHEN** the request expired too
+- **THEN** the page offers "Pedir nova proposta"
+
+#### Scenario: Closed request opened from the list (r-4-10)
+- **WHEN** the client opens a closed request that had proposals
+- **THEN** the page shows the last proposal; one declined with a reason reads as declined, and one closed by cancelling the request reads as cancelled
+
 ### Requirement: Adjustment by type (r-5-1 to r-5-2d)
 The client SHALL choose what to change and fill the new value: price, installments, days and times per student, or period. The message SHALL be optional, except for "Outro", where it is required and there is nothing to fill. Sending SHALL stay disabled while the suggestion is equal to the current proposal.
 

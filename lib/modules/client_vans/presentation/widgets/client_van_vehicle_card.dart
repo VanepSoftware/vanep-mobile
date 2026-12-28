@@ -142,7 +142,11 @@ class VehicleDrawing extends StatelessWidget {
     return ColoredBox(
       color: VanepColors.onBrand.withValues(alpha: 0.11),
       child: Center(
-        child: VanepIllustration(asset: asset, width: width, isOnBrand: true),
+        child: VanepIllustration(
+          asset: asset,
+          width: width,
+          backdrop: VanepIllustrationBackdrop.brand,
+        ),
       ),
     );
   }

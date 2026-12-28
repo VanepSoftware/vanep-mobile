@@ -38,6 +38,7 @@ Map<String, Object?> contractJson({
   String status = 'AWAITING_SIGNATURES',
   String? vehicleToken = '4ef93a4bf03846b6a3c4dd150',
   Map<String, Object?>? vehicle = contractVehicleJson,
+  String? clientPhone,
   String? closedAt,
   List<Map<String, Object?>>? items,
   Map<String, Object?>? document = const {
@@ -55,6 +56,7 @@ Map<String, Object?> contractJson({
     'clientDriverToken': '9a4dc49e06c545e1b99ab2f6f',
     'clientToken': 'c42b68bd9f844054ac3c137b8',
     'clientName': 'Fernanda Dias',
+    'clientPhone': clientPhone,
     'driverToken': '31f71888947b488a8b6e1bfc8',
     'driverName': 'Helena Costa',
     'driverDisplayName': 'Trans Vans',
@@ -82,6 +84,7 @@ const contractVehicleJson = <String, Object?>{
   'plate': 'SDF4E21',
   'brand': 'Mercedes-Benz',
   'model': 'Sprinter 415',
+  'manufactureYear': 2019,
   'color': 'Branca',
   'photoFront': '/api/vehicles/photos/front.jpg',
   'photoSide': null,
@@ -144,7 +147,6 @@ const sendFailedGenericSignatureJson = <String, Object?>{
 Map<String, Object?> contractSummaryJson({Object? enrollmentFee = 100.0}) {
   return {
     'driverName': 'Helena Costa',
-    'vehicle': {'plate': 'VAN3C45', 'model': 'Ducato Minibus'},
     'items': [
       {
         'dependentName': 'Pedro Dias',

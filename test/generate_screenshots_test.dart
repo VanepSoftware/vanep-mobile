@@ -20,6 +20,7 @@ import 'package:vanep_mobile/core/places/place_autocomplete_datasource.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/auth/domain/entities/personal_address.dart';
+import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/proposal_adjustment_form.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/quote_request_setup.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_adjustment_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_adjustment_state.dart';
@@ -62,6 +63,7 @@ import 'package:vanep_mobile/shell/client_shell.dart';
 
 import 'modules/client_proposals/client_proposals_fixtures.dart';
 import 'modules/client_proposals/client_proposals_mocks.dart';
+import 'modules/client_proposals/presentation/proposal_detail_harness.dart';
 import 'modules/conversations/conversations_fixtures.dart';
 import 'modules/conversations/conversations_mocks.dart';
 import 'modules/drivers/presentation/drivers_presentation_mocks.dart';
@@ -750,14 +752,7 @@ void main() {
             value: detailCubit,
             child: ProposalDetailPage(
               clock: () => testProposalsNow,
-              actions: ProposalDetailActions(
-                onChat: (_) {},
-                onAskAdjustment: (_, _) async => false,
-                onDecline: (_, _) async => null,
-                onAccepted: (_, _) {},
-                onOpenPersonalAddress: () async {},
-                onOpenContract: (_) {},
-              ),
+              actions: recordedDetailActions([]),
             ),
           ),
         ),
@@ -770,8 +765,15 @@ void main() {
     {
       final key = GlobalKey();
       final adjustmentCubit = MockProposalAdjustmentCubit();
-      when(() => adjustmentCubit.state)
-          .thenReturn(const ProposalAdjustmentState());
+      when(() => adjustmentCubit.state).thenReturn(
+        ProposalAdjustmentState(
+          form: ProposalAdjustmentForm.of(
+            testVersion2,
+            testProposalForSiblings,
+          ),
+          today: testProposalsNow,
+        ),
+      );
       when(() => adjustmentCubit.stream)
           .thenAnswer((_) => const Stream<ProposalAdjustmentState>.empty());
 
@@ -780,10 +782,7 @@ void main() {
           key: key,
           child: BlocProvider<ProposalAdjustmentCubit>.value(
             value: adjustmentCubit,
-            child: ProposalAdjustmentPage(
-              request: testProposalForSiblings,
-              proposal: testVersion2,
-            ),
+            child: ProposalAdjustmentPage(request: testProposalForSiblings),
           ),
         ),
       );
@@ -813,10 +812,7 @@ void main() {
                 ),
                 child: BlocProvider<ProposalDeclineCubit>.value(
                   value: declineCubit,
-                  child: ProposalDeclineSheet(
-                    request: testProposalForSiblings,
-                    proposal: testVersion2,
-                  ),
+                  child: const ProposalDeclineSheet(),
                 ),
               ),
             ),

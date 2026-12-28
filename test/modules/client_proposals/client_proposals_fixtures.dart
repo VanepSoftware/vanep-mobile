@@ -78,7 +78,7 @@ final testAdjustmentForPedro = TestClientServiceRequest(
   currentProposal: TestProposalSummary(
     token: 'proposal-rita-v1',
     validUntil: testProposalsNow.add(const Duration(days: 3)),
-    hasPendingAdjustment: true,
+    pendingAdjustments: [pendingPriceAdjustment],
   ),
 );
 
@@ -162,6 +162,7 @@ final testVersion1 = TestProposal(
   token: 'proposal-carlos-v1',
   serviceRequestToken: testProposalForSiblings.token,
   status: ProposalStatus.superseded,
+  vehicle: null,
   installmentAmountCents: 34000,
   totalAmountCents: 408000,
   items: [
@@ -186,6 +187,7 @@ final testVersion2 = TestProposal(
   token: 'proposal-carlos-v2',
   serviceRequestToken: testProposalForSiblings.token,
   version: 2,
+  vehicle: null,
   installmentAmountCents: 30000,
   totalAmountCents: 360000,
   validUntil: testProposalsNow.add(const Duration(days: 6)),

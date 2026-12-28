@@ -5,6 +5,8 @@ abstract class Conversation {
 
   String get driverName;
 
+  String get clientToken;
+
   String get clientName;
 
   DateTime? get lastMessageAt;
