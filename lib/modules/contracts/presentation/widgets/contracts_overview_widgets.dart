@@ -57,14 +57,8 @@ class ContractsOverviewSection extends StatelessWidget {
             state: state,
             viewer: viewer,
             onSeeProposals: onSeeProposals,
-            onOpenContract: (token) async {
-              await onOpenContract(token);
-              await cubit.load();
-            },
-            onOpenGroup: (group) async {
-              await onOpenGroup(group);
-              await cubit.load();
-            },
+            onOpenContract: onOpenContract,
+            onOpenGroup: onOpenGroup,
           ),
         };
       },

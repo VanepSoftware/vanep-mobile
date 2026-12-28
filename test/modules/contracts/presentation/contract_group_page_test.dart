@@ -150,9 +150,7 @@ void main() {
     expect(find.byType(VanepSearchField), findsNothing);
   });
 
-  testWidgets('tapping a row opens the contract and reloads after', (
-    tester,
-  ) async {
+  testWidgets('tapping a row opens the contract', (tester) async {
     answer(
       ContractListGroup.pending,
       pageOf([TestContractListItem(token: 'c9', clientName: 'Maria Oliveira')]),
@@ -163,8 +161,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(openedTokens, ['c9']);
-    verify(() => listMyContracts(group: ContractListGroup.pending, page: 0))
-        .called(2);
   });
 
   testWidgets('a failed load offers to try again', (tester) async {

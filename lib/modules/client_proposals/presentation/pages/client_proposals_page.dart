@@ -63,26 +63,6 @@ class ClientProposalsActions {
   }
 }
 
-Future<void> openAndReloadProposals(
-  BuildContext context,
-  ProposalRequestCallback open,
-  ClientServiceRequest request,
-) async {
-  final cubit = context.read<ClientProposalsCubit>();
-  await open(request);
-  await cubit.loadProposals();
-}
-
-Future<void> openContractAndReloadProposals(
-  BuildContext context,
-  Future<void> Function(String contractToken) open,
-  String contractToken,
-) async {
-  final cubit = context.read<ClientProposalsCubit>();
-  await open(contractToken);
-  await cubit.loadProposals();
-}
-
 class ClientProposalsPage extends StatelessWidget {
   const ClientProposalsPage({required this.actions, super.key});
 
@@ -258,11 +238,7 @@ class OpenProposalsTab extends StatelessWidget {
                 case final contractToken?) ...[
               AwaitingSignatureCard(
                 request: request,
-                onOpenContract: () => openContractAndReloadProposals(
-                  context,
-                  actions.onOpenContract,
-                  contractToken,
-                ),
+                onOpenContract: () => actions.onOpenContract(contractToken),
               ),
               const SizedBox(height: proposalsCardSpacing),
             ],
@@ -278,11 +254,7 @@ class OpenProposalsTab extends StatelessWidget {
             PendingProposalCard(
               request: request,
               now: now,
-              onSeeProposal: () => openAndReloadProposals(
-                context,
-                actions.onSeeProposal,
-                request,
-              ),
+              onSeeProposal: () => actions.onSeeProposal(request),
               onChat: actions.chatWith(request),
             ),
             const SizedBox(height: proposalsCardSpacing),
@@ -300,16 +272,8 @@ class OpenProposalsTab extends StatelessWidget {
               now: now,
               isCancelling: cancellingRequestToken == request.token,
               onCancel: () => confirmCancelRequest(context, request),
-              onSeeRequest: () => openAndReloadProposals(
-                context,
-                actions.onSeeRequest,
-                request,
-              ),
-              onSeeProposal: () => openAndReloadProposals(
-                context,
-                actions.onSeeProposal,
-                request,
-              ),
+              onSeeRequest: () => actions.onSeeRequest(request),
+              onSeeProposal: () => actions.onSeeProposal(request),
             ),
             const SizedBox(height: proposalsCardSpacing),
           ],
@@ -347,8 +311,7 @@ class ClosedProposalsTab extends StatelessWidget {
         for (final request in feed.closed) ...[
           ClosedProposalCard(
             request: request,
-            onTap: () =>
-                openAndReloadProposals(context, actions.onSeeRequest, request),
+            onTap: () => actions.onSeeRequest(request),
           ),
           const SizedBox(height: proposalsCardSpacing),
         ],

@@ -212,7 +212,6 @@ void main() {
       'proposal ${testProposalForSiblings.token}',
       'request ${testRequestForLucas.token}',
     ]);
-    verify(cubit.loadProposals).called(2);
   });
 
   testWidgets(
@@ -238,7 +237,6 @@ void main() {
       await tester.pump();
 
       expect(calls, ['contract contract-rita']);
-      verify(cubit.loadProposals).called(1);
     },
   );
 

@@ -60,6 +60,11 @@ class LoadProposalDetail {
     final requestResult = await findServiceRequest(requestToken);
     if (requestResult case Err(:final error)) return Err(error);
     final request = requestResult.valueOrNull!;
+    // The proposal may have arrived while the family waited on the request.
+    final currentProposal = request.currentProposal;
+    if (currentProposal != null) {
+      return call(requestToken, proposalToken: currentProposal.token);
+    }
     if (!closedServiceRequestStatuses.contains(request.status)) {
       return Ok(ProposalDetail(request: request));
     }

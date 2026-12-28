@@ -116,6 +116,7 @@ void main() {
     );
     when(cubit.load).thenAnswer((_) async {});
     when(cubit.refresh).thenAnswer((_) async {});
+    registerNegotiationChanges(getIt);
     getIt
       ..registerFactoryParam<ContractDetailCubit, String, bool?>((
         token,

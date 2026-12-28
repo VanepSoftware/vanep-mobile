@@ -86,6 +86,8 @@ class ProposalDetailState extends Equatable {
 
   bool get isAcceptBusy => isCheckingAcceptance || isAccepting;
 
+  bool get isActionBusy => isAcceptBusy || isCancelling;
+
   Proposal? get previousVersion {
     final version = proposal?.version;
     if (version == null) return null;

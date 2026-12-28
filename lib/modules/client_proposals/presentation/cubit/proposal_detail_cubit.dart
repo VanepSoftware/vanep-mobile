@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/usecases/load_proposal_detail.dart';
+import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/proposal_detail.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_state.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/usecases/find_contract_readiness.dart';
@@ -49,15 +50,38 @@ class ProposalDetailCubit extends Cubit<ProposalDetailState> {
     if (isClosed) return;
     result.fold(
       showLoadFailure,
-      (detail) => emit(
-        ProposalDetailState(
-          status: ProposalDetailStatus.ready,
-          proposalToken: proposalToken ?? detail.proposal?.token,
-          request: detail.request,
-          proposal: detail.proposal,
-          versions: detail.versions,
-          otherProposals: detail.otherProposals,
-        ),
+      (detail) => showDetail(detail, proposalToken: proposalToken),
+    );
+  }
+
+  // Reads in place without the family asking, so it stays silent when it
+  // fails and never takes the screen from an action under way.
+  Future<void> refresh() async {
+    if (!state.isReady || state.isActionBusy) return;
+    final proposalToken = state.proposalToken;
+    final result = await loadProposalDetail(
+      requestToken,
+      proposalToken: proposalToken,
+    );
+    if (isClosed ||
+        !state.isReady ||
+        state.isActionBusy ||
+        state.proposalToken != proposalToken) {
+      return;
+    }
+    final detail = result.valueOrNull;
+    if (detail != null) showDetail(detail, proposalToken: proposalToken);
+  }
+
+  void showDetail(ProposalDetail detail, {required String? proposalToken}) {
+    emit(
+      ProposalDetailState(
+        status: ProposalDetailStatus.ready,
+        proposalToken: proposalToken ?? detail.proposal?.token,
+        request: detail.request,
+        proposal: detail.proposal,
+        versions: detail.versions,
+        otherProposals: detail.otherProposals,
       ),
     );
   }

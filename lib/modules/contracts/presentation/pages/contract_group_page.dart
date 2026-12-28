@@ -88,10 +88,7 @@ class ContractGroupPage extends StatelessWidget {
                     group: group,
                     viewer: viewer,
                     state: state,
-                    onOpenContract: (token) async {
-                      await onOpenContract(token);
-                      await cubit.load();
-                    },
+                    onOpenContract: onOpenContract,
                   ),
                 ],
               ),

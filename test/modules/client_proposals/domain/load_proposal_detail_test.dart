@@ -56,13 +56,19 @@ void main() {
     );
   });
 
-  test('a request without a proposal reads only the request', () async {
+  test('the proposal that arrived is read with the request', () async {
     final result = await loadProposalDetail(requestToken);
 
-    expect(
-      result.valueOrNull,
-      ProposalDetail(request: testProposalForSiblings),
-    );
+    expect(result.valueOrNull?.proposal, testVersion2);
+  });
+
+  test('a request without a proposal reads only the request', () async {
+    when(() => findServiceRequest(requestToken))
+        .thenAnswer((_) async => Ok(testRequestForLucas));
+
+    final result = await loadProposalDetail(requestToken);
+
+    expect(result.valueOrNull, ProposalDetail(request: testRequestForLucas));
     verifyNever(() => findProposal(any()));
     verifyNever(() => listVersions(any()));
     verifyNever(() => listServiceRequests(statuses: any(named: 'statuses')));

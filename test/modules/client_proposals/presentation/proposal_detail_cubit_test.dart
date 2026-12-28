@@ -106,13 +106,16 @@ void main() {
 
     blocTest<ProposalDetailCubit, ProposalDetailState>(
       'a request without a proposal reads only the request',
+      setUp: () =>
+          when(() => findServiceRequest(requestToken))
+              .thenAnswer((_) async => Ok(testRequestForLucas)),
       build: buildCubit,
       act: (cubit) => cubit.load(),
       expect: () => [
         const ProposalDetailState(status: ProposalDetailStatus.loading),
         ProposalDetailState(
           status: ProposalDetailStatus.ready,
-          request: testProposalForSiblings,
+          request: testRequestForLucas,
         ),
       ],
       verify: (_) {
@@ -206,6 +209,56 @@ void main() {
             .copyWith(proposal: testVersion1),
       ],
     );
+  });
+
+  group('refreshing by itself', () {
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'the proposal that arrived takes the place of the wait',
+      build: buildCubit,
+      seed: () => ProposalDetailState(
+        status: ProposalDetailStatus.ready,
+        request: testRequestForLucas,
+      ),
+      act: (cubit) => cubit.refresh(),
+      expect: () => [readyState()],
+    );
+
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'a failure keeps the screen as it is, without a warning',
+      setUp: () =>
+          when(() => findProposal(testVersion2.token))
+              .thenAnswer((_) async => const Err(NegotiationNetworkFailure())),
+      build: () => buildCubit(proposalToken: testVersion2.token),
+      seed: readyState,
+      act: (cubit) => cubit.refresh(),
+      expect: () => const <ProposalDetailState>[],
+    );
+
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'does nothing while an acceptance is under way',
+      build: () => buildCubit(proposalToken: testVersion2.token),
+      seed: () => readyState().copyWith(isAccepting: true),
+      act: (cubit) => cubit.refresh(),
+      expect: () => const <ProposalDetailState>[],
+      verify: (_) => verifyNever(() => findProposal(any())),
+    );
+
+    test('an acceptance started meanwhile is not undone', () async {
+      final answer = Completer<Result<NegotiationFailure, Proposal>>();
+      when(() => findProposal(testVersion2.token))
+          .thenAnswer((_) => answer.future);
+      final cubit = buildCubit(proposalToken: testVersion2.token)
+        ..emit(readyState());
+      addTearDown(cubit.close);
+
+      final refreshing = cubit.refresh();
+      final accepting = readyState().copyWith(isAccepting: true);
+      cubit.emit(accepting);
+      answer.complete(Ok(testVersion2));
+      await refreshing;
+
+      expect(cubit.state, accepting);
+    });
   });
 
   group('asking to accept', () {
