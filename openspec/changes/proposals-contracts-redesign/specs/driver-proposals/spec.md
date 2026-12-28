@@ -39,6 +39,10 @@ After sending, a page SHALL show what happens next and lead back to the negotiat
 ### Requirement: Answer an adjustment (m-4-3*)
 The driver SHALL see the current value beside the one asked for, by type, with the message of the family, and SHALL be able to accept, propose something else or keep the proposal. With "Outro" there is nothing to accept.
 
+#### Scenario: Only a message (m-4-3d)
+- **WHEN** the family asked for "Outro"
+- **THEN** the page has no footer and "Mudar proposta" is the first shortcut
+
 #### Scenario: Accept (m-4-3e)
 - **WHEN** the driver accepts R$ 300
 - **THEN** the app sends a new version equal to the current one with that price

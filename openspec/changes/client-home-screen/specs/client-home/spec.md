@@ -59,6 +59,10 @@ The Needs you block SHALL show at most three items ordered by tier, then by the 
 - **WHEN** a contract awaits signature until Friday and a monthly fee is due tomorrow
 - **THEN** the contract item is listed first and shown expanded, and the payment is a row
 
+#### Scenario: Contract to sign
+- **WHEN** a contract waits for the client's signature and its deadline has not passed
+- **THEN** the item shows the students, the driver, the installments and the day of the deadline, and opens the contract
+
 #### Scenario: Closest deadline within a tier
 - **WHEN** two proposals expire in 6 and 2 days
 - **THEN** the one expiring in 2 days is listed first

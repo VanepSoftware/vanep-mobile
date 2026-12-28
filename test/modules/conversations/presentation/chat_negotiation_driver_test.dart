@@ -98,6 +98,10 @@ void main() {
             clock: () => today,
             negotiationActions: NegotiationChatActions(
               onSeeProposal: (request) async => calls.add('see'),
+              onKeep: (request, proposal) async =>
+                  calls.add('keep ${proposal.token}'),
+              onNewVersion: (request, proposal) async =>
+                  calls.add('new version ${proposal.token}'),
             ),
           ),
         ),
@@ -133,14 +137,14 @@ void main() {
     );
     expect(find.text('Consegue um pouco menos?'), findsOneWidget);
 
-    await tester.tap(
-      find.descendant(of: card, matching: find.text('Responder')),
-    );
+    await tester.tap(find.text('Manter atual'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nova versão'));
     await tester.pumpAndSettle();
 
-    expect(calls, ['see']);
-    verify(timeline.load).called(1);
-    verify(chat.syncMissedMessages).called(1);
+    expect(calls, ['keep proposal-v1', 'new version proposal-v1']);
+    verify(timeline.load).called(2);
+    verify(chat.syncMissedMessages).called(2);
   });
 
   testWidgets('a kept version shows its card and answers the adjustment', (
@@ -165,6 +169,8 @@ void main() {
     expect(find.text('Você manteve a versão 1'), findsOneWidget);
     expect(find.text('Respondido'), findsOneWidget);
     expect(find.text('Responder'), findsNothing);
+    expect(find.text('Manter atual'), findsNothing);
+    expect(find.text('Nova versão'), findsNothing);
   });
 
   testWidgets('a pending adjustment shows the banner with respond', (

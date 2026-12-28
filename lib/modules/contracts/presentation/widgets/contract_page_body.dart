@@ -38,11 +38,14 @@ class ContractPageBody extends StatelessWidget {
   const ContractPageBody({
     required this.view,
     required this.onAction,
+    this.otherProposals,
     super.key,
   });
 
   final ContractPageView view;
   final ContractActionCallback onAction;
+  // Takes no room, not even its spacing, while there is nothing to show.
+  final Widget? otherProposals;
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +73,13 @@ class ContractPageBody extends StatelessWidget {
             note: l10n.contractCancelledNotValid,
           ),
         if (view.actions.isNotEmpty)
-          ContractPageActions(actions: view.actions, onAction: onAction),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ContractPageActions(actions: view.actions, onAction: onAction),
+              ?otherProposals,
+            ],
+          ),
         // The new contract celebrates the first trip; the running one starts
         // with who it is with.
         if (view.party?.status == null)

@@ -19,6 +19,7 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refus
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_read_only_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_detail_skeleton.dart';
 
 import '../../../core/ui/localized_harness.dart';
 import '../contract_page_fixtures.dart';
@@ -107,6 +108,8 @@ void main() {
         clock: () => now ?? signingNow,
         onExit: (action, contract, _) =>
             calls.add('${action.name} ${contract.token}'),
+        buildOtherProposals: (contract) =>
+            Text('Propostas de ${contract.token}'),
         onRefuse: (_) async {
           calls.add('refuse');
           return refusal;
@@ -307,6 +310,45 @@ void main() {
     await tester.tap(find.text('Falar com o suporte'));
 
     expect(calls, ['searchDriver c1', 'talkToSupport c1']);
+  });
+
+  testWidgets('only a refusal of the driver offers the other proposals', (
+    tester,
+  ) async {
+    TestContract cancelled(ContractCancelReason reason) => familyContract(
+      status: ContractStatus.cancelled,
+      signature: cancelledFor(reason),
+    );
+
+    await pumpDetail(tester, cancelled(ContractCancelReason.driverRefused));
+    expect(find.text('Propostas de c1'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpDetail(tester, cancelled(ContractCancelReason.clientRefused));
+    expect(find.text('Propostas de c1'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpDetail(
+      tester,
+      cancelled(ContractCancelReason.clientRefused),
+      viewer: ContractViewer.driver,
+    );
+    expect(find.text('Propostas de c1'), findsNothing);
+  });
+
+  testWidgets('while it loads the page shows its shape', (tester) async {
+    await pumpPage(
+      tester,
+      ContractDetailPage(
+        viewer: ContractViewer.client,
+        onExit: (_, _, _) {},
+        onRefuse: (_) async => null,
+      ),
+      state: const ContractDetailState(status: ContractDetailStatus.loading),
+    );
+
+    expect(find.byType(ContractDetailSkeleton), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
   testWidgets('a new contract closes with an X and opens the terms', (

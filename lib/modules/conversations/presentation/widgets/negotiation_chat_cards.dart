@@ -434,7 +434,8 @@ class NegotiationAdjustmentCard extends StatelessWidget {
     required this.event,
     required this.proposal,
     required this.sentByViewer,
-    this.onRespond,
+    this.onKeep,
+    this.onNewVersion,
     super.key,
   });
 
@@ -443,13 +444,13 @@ class NegotiationAdjustmentCard extends StatelessWidget {
   // The version it wants to change.
   final Proposal? proposal;
   final bool sentByViewer;
-  final VoidCallback? onRespond;
+  final VoidCallback? onKeep;
+  final VoidCallback? onNewVersion;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final note = event.note?.trim() ?? '';
-    final onRespond = this.onRespond;
     return NegotiationChatCard(
       icon: Icons.tune,
       title: l10n.negotiationChatAdjustmentTitle,
@@ -477,11 +478,24 @@ class NegotiationAdjustmentCard extends StatelessWidget {
               ),
             ),
           ),
-        if (onRespond != null) ...[
+        if (onKeep != null && onNewVersion != null) ...[
           const SizedBox(height: 10),
-          VanepPrimaryButton(
-            label: l10n.negotiationChatRespond,
-            onPressed: onRespond,
+          Row(
+            children: [
+              Expanded(
+                child: VanepSecondaryButton(
+                  label: l10n.negotiationChatKeepCurrent,
+                  onPressed: onKeep,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: VanepPrimaryButton(
+                  label: l10n.negotiationChatNewVersion,
+                  onPressed: onNewVersion,
+                ),
+              ),
+            ],
           ),
         ],
       ],

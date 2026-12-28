@@ -16,19 +16,25 @@ sealed class NeedsYouItem extends Equatable {
 
 final class ContractToSignItem extends NeedsYouItem {
   const ContractToSignItem({
-    required this.childName,
+    required this.contractToken,
+    required this.childNames,
     required this.driverName,
-    required this.monthlyFeeCents,
+    required this.installments,
+    required this.installmentAmountCents,
     required this.signBy,
   });
 
-  final String childName;
+  final String contractToken;
+
+  final List<String> childNames;
 
   final String driverName;
 
-  final int monthlyFeeCents;
+  final int installments;
 
-  final DateTime signBy;
+  final int installmentAmountCents;
+
+  final DateTime? signBy;
 
   @override
   NeedsYouTier get tier => NeedsYouTier.signature;
@@ -40,7 +46,14 @@ final class ContractToSignItem extends NeedsYouItem {
   bool get isFeaturable => true;
 
   @override
-  List<Object?> get props => [childName, driverName, monthlyFeeCents, signBy];
+  List<Object?> get props => [
+    contractToken,
+    childNames,
+    driverName,
+    installments,
+    installmentAmountCents,
+    signBy,
+  ];
 }
 
 final class NewProposalItem extends NeedsYouItem {
