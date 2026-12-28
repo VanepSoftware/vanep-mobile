@@ -96,6 +96,7 @@ class TestContract implements Contract {
   TestContract({
     this.token = 'contract-test-01',
     this.status = ContractStatus.active,
+    this.clientToken = 'client-test-01',
     this.clientName = 'Fernanda Dias',
     this.clientPhone,
     this.driverName = 'Carlos Alberto Silva',
@@ -124,6 +125,8 @@ class TestContract implements Contract {
   final String token;
   @override
   final ContractStatus? status;
+  @override
+  final String clientToken;
   @override
   final String clientName;
   @override

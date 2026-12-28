@@ -642,14 +642,7 @@ void main() {
 
     setUp(showInForce);
 
-    testWidgets('"Conversar" opens the chat with the driver', (tester) async {
-      final conversations = MockListMyConversations();
-      when(conversations.call).thenAnswer(
-        (_) async => const Ok([
-          TestConversation(token: 'other', driverToken: 'driver-2'),
-          TestConversation(token: 'chat-1', driverToken: 'driver-1'),
-        ]),
-      );
+    List<String> registerChat() {
       final chat = MockChatCubit();
       whenListen(
         chat,
@@ -657,18 +650,26 @@ void main() {
         initialState: const ChatState(status: ChatStatus.ready),
       );
       when(chat.start).thenAnswer((_) async {});
-      final chats = <String>[];
-      final timeline = MockNegotiationTimelineCubit();
+      final clientTimeline = MockNegotiationTimelineCubit();
       whenListen(
-        timeline,
+        clientTimeline,
         const Stream<NegotiationTimelineState<ClientServiceRequest>>.empty(),
         initialState: const NegotiationTimelineState<ClientServiceRequest>(
           status: NegotiationTimelineStatus.none,
         ),
       );
-      when(timeline.load).thenAnswer((_) async {});
+      when(clientTimeline.load).thenAnswer((_) async {});
+      final driverTimeline = MockDriverNegotiationTimelineCubit();
+      whenListen(
+        driverTimeline,
+        const Stream<NegotiationTimelineState<DriverServiceRequest>>.empty(),
+        initialState: const NegotiationTimelineState<DriverServiceRequest>(
+          status: NegotiationTimelineStatus.none,
+        ),
+      );
+      when(driverTimeline.load).thenAnswer((_) async {});
+      final chats = <String>[];
       getIt
-        ..registerFactory<ListMyConversations>(() => conversations)
         ..registerFactoryParam<ChatCubit, String, void>((token, _) {
           chats.add(token);
           return chat;
@@ -677,7 +678,25 @@ void main() {
           NegotiationTimelineCubit<ClientServiceRequest>,
           String,
           void
-        >((_, _) => timeline);
+        >((_, _) => clientTimeline)
+        ..registerFactoryParam<
+          NegotiationTimelineCubit<DriverServiceRequest>,
+          String,
+          void
+        >((_, _) => driverTimeline);
+      return chats;
+    }
+
+    testWidgets('"Conversar" opens the chat with the driver', (tester) async {
+      final conversations = MockListMyConversations();
+      when(conversations.call).thenAnswer(
+        (_) async => const Ok([
+          TestConversation(token: 'other', driverToken: 'driver-2'),
+          TestConversation(token: 'chat-1', driverToken: 'driver-1'),
+        ]),
+      );
+      final chats = registerChat();
+      getIt.registerFactory<ListMyConversations>(() => conversations);
       await pumpClientContract(tester);
 
       await tester.tap(find.text('Conversar'));
@@ -742,29 +761,57 @@ void main() {
       verify(conversations.call).called(1);
     });
 
-    for (final (name, clients) in [
-      ('no chat with the client', ['Outra Pessoa']),
-      ('two clients of the same name', ['Maria Oliveira', 'Maria Oliveira']),
-    ]) {
-      testWidgets('the driver is told when there is $name', (tester) async {
-        final conversations = MockListMyConversations();
-        when(conversations.call).thenAnswer(
-          (_) async => Ok([
-            for (final client in clients) TestConversation(clientName: client),
-          ]),
-        );
-        getIt.registerFactory<ListMyConversations>(() => conversations);
-        await pumpDriverPage(tester);
+    testWidgets('the driver opens the chat of the client, not of a namesake', (
+      tester,
+    ) async {
+      final conversations = MockListMyConversations();
+      when(conversations.call).thenAnswer(
+        (_) async => const Ok([
+          TestConversation(
+            token: 'namesake',
+            clientToken: 'client-2',
+            clientName: 'Maria Oliveira',
+          ),
+          TestConversation(
+            token: 'chat-1',
+            clientToken: 'client-test-01',
+            clientName: 'Maria Oliveira',
+          ),
+        ]),
+      );
+      final chats = registerChat();
+      getIt.registerFactory<ListMyConversations>(() => conversations);
+      await pumpDriverPage(tester);
 
-        await tester.tap(find.text('Conversar'));
-        await tester.pumpAndSettle();
+      await tester.tap(find.text('Conversar'));
+      await tester.pumpAndSettle();
 
-        expect(
-          find.text('Não encontramos a conversa com o responsável.'),
-          findsOneWidget,
-        );
-      });
-    }
+      expect(chats, ['chat-1']);
+    });
+
+    testWidgets('the driver is told when there is no chat with the client', (
+      tester,
+    ) async {
+      final conversations = MockListMyConversations();
+      when(conversations.call).thenAnswer(
+        (_) async => const Ok([
+          TestConversation(
+            clientToken: 'client-2',
+            clientName: 'Maria Oliveira',
+          ),
+        ]),
+      );
+      getIt.registerFactory<ListMyConversations>(() => conversations);
+      await pumpDriverPage(tester);
+
+      await tester.tap(find.text('Conversar'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Não encontramos a conversa com o responsável.'),
+        findsOneWidget,
+      );
+    });
 
     testWidgets('the driver calls the client', (tester) async {
       final caller = MockPhoneCaller();

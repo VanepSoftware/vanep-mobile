@@ -9,6 +9,8 @@ abstract class Contract {
 
   ContractStatus? get status;
 
+  String get clientToken;
+
   String get clientName;
 
   // Only the driver gets it, once both signed.

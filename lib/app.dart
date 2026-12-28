@@ -1066,16 +1066,14 @@ Future<void> openContractChat(
       return;
     }
     final isClient = viewer == ContractViewer.client;
-    // A conversation brings no token of the client, so two clients with the
-    // same name leave the driver without knowing which chat to open.
     final found = conversations
         .where(
           (item) => isClient
               ? item.driverToken == contract.driverToken
-              : item.clientName == contract.clientName,
+              : item.clientToken == contract.clientToken,
         )
-        .toList();
-    if (found.isEmpty || (!isClient && found.length > 1)) {
+        .firstOrNull;
+    if (found == null) {
       VanepFeedback.showError(
         context,
         isClient
@@ -1086,7 +1084,7 @@ Future<void> openContractChat(
     }
     await openInboxConversation(
       context,
-      found.first,
+      found,
       viewerSide: isClient
           ? ConversationParticipant.client
           : ConversationParticipant.driver,

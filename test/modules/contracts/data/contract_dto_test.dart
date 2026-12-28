@@ -88,9 +88,10 @@ void main() {
       );
     });
 
-    test('reads the driver token and the moment of the acceptance', () {
+    test('reads the party tokens and the moment of the acceptance', () {
       final contract = ContractDto.fromJson(contractJson());
 
+      expect(contract.clientToken, 'c42b68bd9f844054ac3c137b8');
       expect(contract.driverToken, '31f71888947b488a8b6e1bfc8');
       expect(
         contract.createdAt,

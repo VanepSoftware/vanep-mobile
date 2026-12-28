@@ -102,6 +102,7 @@ abstract class ContractDto with _$ContractDto implements Contract {
   const factory ContractDto({
     @JsonKey(fromJson: readToken) required String token,
     @JsonKey(fromJson: readContractStatus) ContractStatus? status,
+    @JsonKey(fromJson: readToken) required String clientToken,
     @JsonKey(fromJson: readText) required String clientName,
     String? clientPhone,
     @JsonKey(fromJson: readText) required String driverName,
