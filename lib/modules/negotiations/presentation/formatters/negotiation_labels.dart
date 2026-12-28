@@ -18,6 +18,8 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_schools.dart';
 import 'package:vanep_mobile/core/formatters/schedule_labels.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 export 'package:vanep_mobile/core/formatters/schedule_labels.dart';
 
@@ -55,6 +57,44 @@ String adjustmentFieldLabel(
     ProposalAdjustmentField.schedule => l10n.negotiationAdjustmentFieldSchedule,
     ProposalAdjustmentField.period => l10n.negotiationAdjustmentFieldPeriod,
     ProposalAdjustmentField.other => l10n.negotiationAdjustmentFieldOther,
+  };
+}
+
+String proposalDeclineReasonLabel(
+  AppLocalizations l10n,
+  ProposalDeclineReason reason,
+) {
+  return switch (reason) {
+    ProposalDeclineReason.priceTooHigh =>
+      l10n.proposalDeclineReasonPriceTooHigh,
+    ProposalDeclineReason.scheduleMismatch =>
+      l10n.proposalDeclineReasonScheduleMismatch,
+    ProposalDeclineReason.choseAnotherDriver =>
+      l10n.proposalDeclineReasonChoseAnotherDriver,
+    ProposalDeclineReason.noLongerNeeded =>
+      l10n.proposalDeclineReasonNoLongerNeeded,
+    ProposalDeclineReason.other => l10n.negotiationDeclineReasonOther,
+  };
+}
+
+// A negotiation already had a proposal, so "no seats" says there are no longer
+// any.
+String requestDeclineReasonLabel(
+  AppLocalizations l10n,
+  RequestDeclineReason reason, {
+  required bool endsNegotiation,
+}) {
+  return switch (reason) {
+    RequestDeclineReason.noSeats =>
+      endsNegotiation
+          ? l10n.requestDeclineReasonNoSeatsAnymore
+          : l10n.requestDeclineReasonNoSeats,
+    RequestDeclineReason.outOfRoute => l10n.requestDeclineReasonOutOfRoute,
+    RequestDeclineReason.scheduleMismatch =>
+      l10n.requestDeclineReasonScheduleMismatch,
+    RequestDeclineReason.cannotMeetPrice =>
+      l10n.requestDeclineReasonCannotMeetPrice,
+    RequestDeclineReason.other => l10n.negotiationDeclineReasonOther,
   };
 }
 

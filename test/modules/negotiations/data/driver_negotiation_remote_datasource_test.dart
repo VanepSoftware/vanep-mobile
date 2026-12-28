@@ -4,6 +4,7 @@ import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/negotiations/data/datasources/driver_negotiation_remote_datasource.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 import '../negotiation_json_fixtures.dart';
 import '../negotiations_fixtures.dart';
@@ -56,12 +57,16 @@ void main() {
   test('declines a request with a reason', () async {
     answerPost(driverServiceRequestJson());
 
-    await remote.declineServiceRequest('request-1', reason: 'Sem vaga.');
+    await remote.declineServiceRequest(
+      'request-1',
+      RequestDeclineReason.noSeats,
+      note: 'Lotou.',
+    );
 
     verify(
       () => dio.post<Map<String, dynamic>>(
         '$requestsUrl/request-1/decline',
-        data: {'reason': 'Sem vaga.'},
+        data: {'reason': 'NO_SEATS', 'note': 'Lotou.'},
       ),
     ).called(1);
   });

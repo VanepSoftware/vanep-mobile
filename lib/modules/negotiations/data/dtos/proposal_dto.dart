@@ -9,6 +9,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/core/data/postal_address_dto.dart';
 import 'package:vanep_mobile/core/data/schedule_slot_dto.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 
 part 'proposal_dto.freezed.dart';
 part 'proposal_dto.g.dart';
@@ -95,7 +96,9 @@ abstract class ProposalDto with _$ProposalDto implements Proposal {
     required ProposalCancellationPolicy cancellationPolicy,
     ProposalVehicleDto? vehicle,
     String? message,
-    String? declineReason,
+    @JsonKey(fromJson: ProposalDeclineReason.fromApi)
+    ProposalDeclineReason? declineReason,
+    String? declineNote,
     @JsonKey(fromJson: readOptionalInstant) DateTime? acceptedAt,
     String? contractToken,
     @Default(false) bool awaitingCredentials,

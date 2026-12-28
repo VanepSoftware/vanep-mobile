@@ -15,6 +15,8 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 import '../../../core/data/postal_address_json_fixture.dart';
 import '../negotiation_json_fixtures.dart';
@@ -147,6 +149,38 @@ void main() {
       );
     });
 
+    test('reads why the driver declined, for the family and the driver', () {
+      final forFamily = ClientServiceRequestDto.fromJson(
+        clientServiceRequestJson(
+          declineReason: 'NO_SEATS',
+          declineNote: 'Lotou.',
+        ),
+      );
+      final forDriver = DriverServiceRequestDto.fromJson(
+        driverServiceRequestJson(
+          declineReason: 'OUT_OF_ROUTE',
+          declineNote: 'Não passo aí.',
+        ),
+      );
+
+      expect(forFamily.declineReason, RequestDeclineReason.noSeats);
+      expect(forFamily.declineNote, 'Lotou.');
+      expect(forDriver.declineReason, RequestDeclineReason.outOfRoute);
+      expect(forDriver.declineNote, 'Não passo aí.');
+    });
+
+    test('an unknown decline reason reads as absent and keeps the message', () {
+      final request = ClientServiceRequestDto.fromJson(
+        clientServiceRequestJson(
+          declineReason: 'FUTURE_REASON',
+          declineNote: 'Lotou.',
+        ),
+      );
+
+      expect(request.declineReason, isNull);
+      expect(request.declineNote, 'Lotou.');
+    });
+
     test('reads withdrawalReason as optional and ignores unknown values', () {
       final contracted = ClientServiceRequestDto.fromJson(
         clientServiceRequestJson(
@@ -264,6 +298,20 @@ void main() {
         expect(forClient.vehicle?.token, isNull);
       },
     );
+
+    test('reads why the family declined', () {
+      final proposal = ProposalDto.fromJson(
+        proposalJson(declineReason: 'PRICE_TOO_HIGH', declineNote: 'Passou.'),
+      );
+      final unknown = ProposalDto.fromJson(
+        proposalJson(declineReason: 'FUTURE_REASON'),
+      );
+
+      expect(proposal.declineReason, ProposalDeclineReason.priceTooHigh);
+      expect(proposal.declineNote, 'Passou.');
+      expect(unknown.declineReason, isNull);
+      expect(unknown.declineNote, isNull);
+    });
 
     test('a proposal missing a required number is unreadable', () {
       expect(

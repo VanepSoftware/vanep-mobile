@@ -10,6 +10,8 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_draft.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 Map<String, Object?> serviceRequestDraftToJson(ServiceRequestDraft draft) {
   return {
@@ -86,6 +88,22 @@ Map<String, Object?> acceptToJson(ChildDataConsent consent) {
   return {'childDataConsent': true};
 }
 
-Map<String, Object?> declineToJson(String? reason) {
-  return {'reason': ?trimmedOrNull(reason ?? '')};
+Map<String, Object?> proposalDeclineToJson(
+  ProposalDeclineReason reason,
+  String note,
+) {
+  return {
+    'reason': ProposalDeclineReason.toApi(reason),
+    'note': ?trimmedOrNull(note),
+  };
+}
+
+Map<String, Object?> requestDeclineToJson(
+  RequestDeclineReason reason,
+  String note,
+) {
+  return {
+    'reason': RequestDeclineReason.toApi(reason),
+    'note': ?trimmedOrNull(note),
+  };
 }

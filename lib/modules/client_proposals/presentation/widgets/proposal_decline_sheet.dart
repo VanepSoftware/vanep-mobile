@@ -5,17 +5,16 @@ import 'package:vanep_mobile/core/formatters/installments_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
-import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/formatters/client_proposals_labels.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/formatters/proposal_detail_labels.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_confirmations.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposals_building_blocks.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/decline_note.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
@@ -36,11 +35,11 @@ class ProposalDeclineSheet extends StatefulWidget {
 }
 
 class ProposalDeclineSheetState extends State<ProposalDeclineSheet> {
-  final message = TextEditingController();
+  final note = TextEditingController();
 
   @override
   void dispose() {
-    message.dispose();
+    note.dispose();
     super.dispose();
   }
 
@@ -60,13 +59,10 @@ class ProposalDeclineSheetState extends State<ProposalDeclineSheet> {
     }
   }
 
-  Future<void> sendAfterConfirming(
-    BuildContext context,
-    String reasonLabel,
-  ) async {
+  Future<void> sendAfterConfirming(BuildContext context) async {
     final cubit = context.read<ProposalDeclineCubit>();
     if (await confirmProposalDecline(context, widget.request)) {
-      await cubit.send(reasonLabel: reasonLabel);
+      await cubit.send();
     }
   }
 
@@ -84,13 +80,6 @@ class ProposalDeclineSheetState extends State<ProposalDeclineSheet> {
       listener: onStateChanged,
       builder: (context, state) {
         final reason = state.reason;
-        final reasonLabel = reason == null
-            ? null
-            : declineReasonLabel(l10n, reason);
-        final messageMaxLength = declineMessageMaxLength([
-          for (final option in ProposalDeclineReason.values)
-            declineReasonLabel(l10n, option),
-        ]);
         return SafeArea(
           child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
@@ -130,20 +119,20 @@ class ProposalDeclineSheetState extends State<ProposalDeclineSheet> {
                 ),
                 for (final option in ProposalDeclineReason.values)
                   ProposalChoiceOption(
-                    label: declineReasonLabel(l10n, option),
+                    label: proposalDeclineReasonLabel(l10n, option),
                     isSelected: reason == option,
                     onTap: () => cubit.selectReason(option),
                   ),
-                if (reasonLabel != null) ...[
+                if (reason != null) ...[
                   const SizedBox(height: 8),
                   VanepTextField(
                     label: l10n.proposalAdjustmentMessage,
-                    controller: message,
+                    controller: note,
                     hintText: l10n.proposalAdjustmentOptional,
-                    maxLength: messageMaxLength,
+                    maxLength: declineNoteMaxLength,
                     minLines: 2,
                     maxLines: 4,
-                    onChanged: cubit.changeMessage,
+                    onChanged: cubit.changeNote,
                   ),
                 ],
                 const SizedBox(height: detailSectionSpacing),
@@ -178,11 +167,8 @@ class ProposalDeclineSheetState extends State<ProposalDeclineSheet> {
                       child: SizedBox(
                         height: 52,
                         child: FilledButton(
-                          onPressed:
-                              reasonLabel != null &&
-                                  state.canSend &&
-                                  !state.isSending
-                              ? () => sendAfterConfirming(context, reasonLabel)
+                          onPressed: state.canSend
+                              ? () => sendAfterConfirming(context)
                               : null,
                           style: FilledButton.styleFrom(
                             backgroundColor: context.palette.danger,

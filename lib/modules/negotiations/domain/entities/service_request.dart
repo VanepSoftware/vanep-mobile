@@ -4,6 +4,7 @@ import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_summary.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 abstract class ServiceRequest {
   String get token;
@@ -18,7 +19,9 @@ abstract class ServiceRequest {
 
   String? get notes;
 
-  String? get declineReason;
+  RequestDeclineReason? get declineReason;
+
+  String? get declineNote;
 
   ServiceRequestWithdrawalReason? get withdrawalReason;
 

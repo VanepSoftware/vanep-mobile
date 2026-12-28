@@ -15,6 +15,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/usecases/withdraw_propo
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 import '../negotiations_mocks.dart';
 
@@ -56,8 +57,11 @@ void main() {
       when(() => repository.findServiceRequest('request-1'))
           .thenAnswer((_) async => requestOk);
       when(
-        () =>
-            repository.declineServiceRequest('request-1', reason: 'Sem vaga.'),
+        () => repository.declineServiceRequest(
+          'request-1',
+          RequestDeclineReason.noSeats,
+          note: 'Lotou.',
+        ),
       ).thenAnswer((_) async => requestOk);
 
       expect(
@@ -67,7 +71,8 @@ void main() {
       expect(
         await DeclineServiceRequest(repository)(
           'request-1',
-          reason: 'Sem vaga.',
+          RequestDeclineReason.noSeats,
+          note: 'Lotou.',
         ),
         requestOk,
       );

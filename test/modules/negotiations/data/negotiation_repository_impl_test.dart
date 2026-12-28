@@ -11,6 +11,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_dat
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 import '../negotiation_json_fixtures.dart';
 import '../negotiations_mocks.dart';
@@ -253,7 +254,8 @@ void main() {
     final proposal = ProposalDto.fromJson(proposalJson(dependentName: null));
     when(() => remote.sendProposal(any())).thenAnswer((_) async => proposal);
     when(
-      () => remote.declineServiceRequest(any(), reason: any(named: 'reason')),
+      () =>
+          remote.declineServiceRequest(any(), any(), note: any(named: 'note')),
     ).thenThrow(dioFailure(null));
 
     final sent = await repository.sendProposal(
@@ -261,12 +263,18 @@ void main() {
     );
     final declined = await repository.declineServiceRequest(
       'request-1',
-      reason: 'Sem vaga.',
+      RequestDeclineReason.noSeats,
+      note: 'Lotou.',
     );
 
     expect(sent.valueOrNull, proposal);
     expect(declined.errorOrNull, const NegotiationNetworkFailure());
-    verify(() => remote.declineServiceRequest('request-1', reason: 'Sem vaga.'))
-        .called(1);
+    verify(
+      () => remote.declineServiceRequest(
+        'request-1',
+        RequestDeclineReason.noSeats,
+        note: 'Lotou.',
+      ),
+    ).called(1);
   });
 }

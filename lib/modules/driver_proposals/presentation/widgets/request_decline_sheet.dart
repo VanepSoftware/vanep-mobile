@@ -10,10 +10,12 @@ import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request_decline_state.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/decline_note.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
+import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 class RequestDeclineSheet extends StatefulWidget {
   const RequestDeclineSheet({required this.request, super.key});
@@ -22,16 +24,20 @@ class RequestDeclineSheet extends StatefulWidget {
 
   bool get endsNegotiation => request.currentProposal != null;
 
+  List<RequestDeclineReason> get reasons => endsNegotiation
+      ? RequestDeclineReason.forNegotiation
+      : RequestDeclineReason.forNewRequest;
+
   @override
   State<RequestDeclineSheet> createState() => RequestDeclineSheetState();
 }
 
 class RequestDeclineSheetState extends State<RequestDeclineSheet> {
-  final reason = TextEditingController();
+  final note = TextEditingController();
 
   @override
   void dispose() {
-    reason.dispose();
+    note.dispose();
     super.dispose();
   }
 
@@ -101,14 +107,29 @@ class RequestDeclineSheetState extends State<RequestDeclineSheet> {
                         ),
                 ),
                 const SizedBox(height: detailSectionSpacing),
+                Text(
+                  l10n.proposalDeclineReasonTitle,
+                  style: context.typography.sectionTitle,
+                ),
+                for (final option in widget.reasons)
+                  ProposalChoiceOption(
+                    label: requestDeclineReasonLabel(
+                      l10n,
+                      option,
+                      endsNegotiation: widget.endsNegotiation,
+                    ),
+                    isSelected: state.reason == option,
+                    onTap: () => cubit.selectReason(option),
+                  ),
+                const SizedBox(height: 8),
                 VanepTextField(
-                  label: l10n.proposalDeclineReasonTitle,
-                  controller: reason,
+                  label: l10n.proposalAdjustmentMessage,
+                  controller: note,
                   hintText: l10n.proposalAdjustmentOptional,
-                  maxLength: declineReasonMaxLength,
+                  maxLength: declineNoteMaxLength,
                   minLines: 2,
                   maxLines: 4,
-                  onChanged: cubit.changeReason,
+                  onChanged: cubit.changeNote,
                 ),
                 const SizedBox(height: detailSectionSpacing),
                 VanepPrimaryButton(

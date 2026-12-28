@@ -2,7 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request_decline_state.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/decline_service_request.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/draft_text.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 class RequestDeclineCubit extends Cubit<RequestDeclineState> {
   RequestDeclineCubit({
@@ -14,14 +14,20 @@ class RequestDeclineCubit extends Cubit<RequestDeclineState> {
 
   final DeclineServiceRequest declineServiceRequest;
 
-  void changeReason(String reason) => emit(state.copyWith(reason: reason));
+  void selectReason(RequestDeclineReason reason) {
+    emit(state.copyWith(reason: reason));
+  }
+
+  void changeNote(String note) => emit(state.copyWith(note: note));
 
   Future<void> send() async {
-    if (!state.canSend) return;
+    final reason = state.reason;
+    if (reason == null || !state.canSend) return;
     emit(state.copyWith(isSending: true));
     final result = await declineServiceRequest(
       requestToken,
-      reason: trimmedOrNull(state.reason),
+      reason,
+      note: state.note,
     );
     if (isClosed) return;
     emit(

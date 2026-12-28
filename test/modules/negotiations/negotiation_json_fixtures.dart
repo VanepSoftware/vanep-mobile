@@ -39,6 +39,8 @@ Map<String, Object?> clientServiceRequestJson({
   Object? withdrawalReason,
   Map<String, Object?>? currentProposal,
   Object? driverRating = 4.8,
+  Object? declineReason,
+  String? declineNote,
 }) {
   return {
     'token': 'request-1',
@@ -50,7 +52,8 @@ Map<String, Object?> clientServiceRequestJson({
     'status': status,
     'desiredStartDate': '2027-02-01',
     'notes': 'Theo sai às 12h.',
-    'declineReason': null,
+    'declineReason': declineReason,
+    'declineNote': declineNote,
     'withdrawalReason': ?withdrawalReason,
     'expiresAt': '2026-10-04T12:00:00Z',
     'currentProposal': currentProposal,
@@ -77,6 +80,8 @@ Map<String, Object?> clientServiceRequestJson({
 Map<String, Object?> driverServiceRequestJson({
   String status = 'OPEN',
   Object? withdrawalReason,
+  Object? declineReason,
+  String? declineNote,
 }) {
   return {
     'token': 'request-1',
@@ -86,7 +91,8 @@ Map<String, Object?> driverServiceRequestJson({
     'status': status,
     'desiredStartDate': '2027-02-01',
     'notes': null,
-    'declineReason': null,
+    'declineReason': declineReason,
+    'declineNote': declineNote,
     'withdrawalReason': ?withdrawalReason,
     'expiresAt': '2026-10-04T12:00:00Z',
     'currentProposal': null,
@@ -112,6 +118,8 @@ Map<String, Object?> proposalJson({
   String? vehicleToken = 'van-master',
   Object? enrollmentFee = 150.00,
   String? contractToken,
+  Object? declineReason,
+  String? declineNote,
   bool awaitingCredentials = false,
   List<Map<String, Object?>>? pendingCredentials,
 }) {
@@ -142,7 +150,8 @@ Map<String, Object?> proposalJson({
       'capacity': 15,
     },
     'message': 'Posso buscar 10 min antes.',
-    'declineReason': null,
+    'declineReason': declineReason,
+    'declineNote': declineNote,
     'acceptedAt': null,
     'contractToken': contractToken,
     'awaitingCredentials': awaitingCredentials,

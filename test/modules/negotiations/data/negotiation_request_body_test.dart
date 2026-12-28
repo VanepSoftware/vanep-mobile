@@ -8,6 +8,8 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_draft.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 import '../negotiations_fixtures.dart';
 
@@ -140,12 +142,24 @@ void main() {
     });
   });
 
-  test('a decline sends the reason only when there is one', () {
-    expect(declineToJson(' Sem vaga à tarde. '), {
-      'reason': 'Sem vaga à tarde.',
+  test('declining a proposal sends the reason and the trimmed message', () {
+    expect(
+      proposalDeclineToJson(ProposalDeclineReason.priceTooHigh, ' Passou. '),
+      {'reason': 'PRICE_TOO_HIGH', 'note': 'Passou.'},
+    );
+    expect(proposalDeclineToJson(ProposalDeclineReason.other, '  '), {
+      'reason': 'OTHER',
     });
-    expect(declineToJson('  '), isEmpty);
-    expect(declineToJson(null), isEmpty);
+  });
+
+  test('declining a request sends the reason and the trimmed message', () {
+    expect(
+      requestDeclineToJson(RequestDeclineReason.cannotMeetPrice, ' Não dá. '),
+      {'reason': 'CANNOT_MEET_PRICE', 'note': 'Não dá.'},
+    );
+    expect(requestDeclineToJson(RequestDeclineReason.noSeats, ''), {
+      'reason': 'NO_SEATS',
+    });
   });
 
   test('an accept sends the granted child data consent', () {

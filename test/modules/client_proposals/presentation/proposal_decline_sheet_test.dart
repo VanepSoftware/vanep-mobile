@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_decline_sheet.dart';
@@ -22,8 +22,7 @@ void main() {
 
   setUp(() {
     cubit = MockProposalDeclineCubit();
-    when(() => cubit.send(reasonLabel: any(named: 'reasonLabel')))
-        .thenAnswer((_) async {});
+    when(cubit.send).thenAnswer((_) async {});
   });
 
   Future<void> pumpSheet(
@@ -82,7 +81,7 @@ void main() {
 
     await tester.tap(find.text('Escolhi outra van'));
 
-    verify(() => cubit.selectReason(ProposalDeclineReason.choseAnotherVan))
+    verify(() => cubit.selectReason(ProposalDeclineReason.choseAnotherDriver))
         .called(1);
   });
 
@@ -91,30 +90,30 @@ void main() {
 
     await tester.tap(find.text('Recusar'));
 
-    verifyNever(() => cubit.send(reasonLabel: any(named: 'reasonLabel')));
+    verifyNever(cubit.send);
   });
 
-  testWidgets('the message fits with any reason in 500 characters', (
-    tester,
-  ) async {
+  testWidgets('the message takes 500 characters', (tester) async {
     await pumpSheet(
       tester,
-      const ProposalDeclineState(reason: ProposalDeclineReason.choseAnotherVan),
+      const ProposalDeclineState(
+        reason: ProposalDeclineReason.choseAnotherDriver,
+      ),
     );
 
     final field = tester.widget<TextField>(find.byType(TextField));
-    expect(field.maxLength, 500 - 'Não preciso mais do transporte'.length - 2);
+    expect(field.maxLength, 500);
 
     await tester.enterText(find.byType(TextField), 'Obrigada, Carlos.');
-    verify(() => cubit.changeMessage('Obrigada, Carlos.')).called(1);
+    verify(() => cubit.changeNote('Obrigada, Carlos.')).called(1);
   });
 
-  testWidgets('declines with the label of the reason after confirming', (
-    tester,
-  ) async {
+  testWidgets('declines after confirming', (tester) async {
     await pumpSheet(
       tester,
-      const ProposalDeclineState(reason: ProposalDeclineReason.choseAnotherVan),
+      const ProposalDeclineState(
+        reason: ProposalDeclineReason.choseAnotherDriver,
+      ),
     );
 
     await tester.tap(find.text('Recusar'));
@@ -130,7 +129,7 @@ void main() {
     await tester.tap(find.text('Recusar').last);
     await tester.pumpAndSettle();
 
-    verify(() => cubit.send(reasonLabel: 'Escolhi outra van')).called(1);
+    verify(cubit.send).called(1);
   });
 
   testWidgets('going back from the confirmation does not decline', (
@@ -138,7 +137,9 @@ void main() {
   ) async {
     await pumpSheet(
       tester,
-      const ProposalDeclineState(reason: ProposalDeclineReason.choseAnotherVan),
+      const ProposalDeclineState(
+        reason: ProposalDeclineReason.choseAnotherDriver,
+      ),
     );
 
     await tester.tap(find.text('Recusar'));
@@ -146,7 +147,7 @@ void main() {
     await tester.tap(find.text('Voltar').last);
     await tester.pumpAndSettle();
 
-    verifyNever(() => cubit.send(reasonLabel: any(named: 'reasonLabel')));
+    verifyNever(cubit.send);
   });
 
   Future<List<ProposalDeclineOutcome?>> openSheet(

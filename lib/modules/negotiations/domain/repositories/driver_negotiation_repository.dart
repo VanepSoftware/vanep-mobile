@@ -5,6 +5,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_fa
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 abstract class DriverNegotiationRepository {
   Future<Result<NegotiationFailure, NegotiationPage<DriverServiceRequest>>>
@@ -19,7 +20,11 @@ abstract class DriverNegotiationRepository {
   );
 
   Future<Result<NegotiationFailure, DriverServiceRequest>>
-  declineServiceRequest(String token, {String? reason});
+  declineServiceRequest(
+    String token,
+    RequestDeclineReason reason, {
+    String note = '',
+  });
 
   Future<Result<NegotiationFailure, Proposal>> sendProposal(
     ProposalDraft draft,

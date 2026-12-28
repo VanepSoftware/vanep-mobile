@@ -1910,10 +1910,15 @@
   },
   "proposalDeclineReasonTitle": "Reason",
   "proposalDeclineReasonPriceTooHigh": "Price above what I expected",
-  "proposalDeclineReasonScheduleDoesNotFit": "The times don't work for me",
-  "proposalDeclineReasonChoseAnotherVan": "I chose another van",
+  "proposalDeclineReasonScheduleMismatch": "The times don't work for me",
+  "proposalDeclineReasonChoseAnotherDriver": "I chose another van",
   "proposalDeclineReasonNoLongerNeeded": "I no longer need transport",
-  "proposalDeclineReasonOther": "Another reason",
+  "negotiationDeclineReasonOther": "Another reason",
+  "requestDeclineReasonNoSeats": "I have no seats",
+  "requestDeclineReasonNoSeatsAnymore": "I have no seats left",
+  "requestDeclineReasonOutOfRoute": "Off my route",
+  "requestDeclineReasonScheduleMismatch": "The times don't fit",
+  "requestDeclineReasonCannotMeetPrice": "I can't do that price",
   "proposalDeclineClosesNegotiation": "The negotiation with {driver} is closed.",
   "@proposalDeclineClosesNegotiation": {
     "placeholders": {

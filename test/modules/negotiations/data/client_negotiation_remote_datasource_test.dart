@@ -7,6 +7,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 
 import '../negotiation_json_fixtures.dart';
 import '../negotiations_mocks.dart';
@@ -172,7 +173,11 @@ void main() {
       'proposal-v2',
       const ChildDataConsent.granted(),
     );
-    await remote.declineProposal('proposal-v2', reason: 'Escolhi outra van.');
+    await remote.declineProposal(
+      'proposal-v2',
+      ProposalDeclineReason.choseAnotherDriver,
+      note: 'Obrigada.',
+    );
 
     verify(
       () => dio.get<Map<String, dynamic>>(
@@ -189,7 +194,7 @@ void main() {
     verify(
       () => dio.post<Map<String, dynamic>>(
         '$proposalsUrl/proposal-v2/decline',
-        data: {'reason': 'Escolhi outra van.'},
+        data: {'reason': 'CHOSE_ANOTHER_DRIVER', 'note': 'Obrigada.'},
       ),
     ).called(1);
   });

@@ -18,6 +18,8 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 final requestCreatedAt = DateTime.utc(2026, 10, 1, 12);
 
@@ -178,6 +180,7 @@ class TestDriverServiceRequest implements DriverServiceRequest {
     DateTime? desiredStartDate,
     this.notes,
     this.declineReason,
+    this.declineNote,
     this.withdrawalReason,
     DateTime? expiresAt,
     this.currentProposal,
@@ -210,7 +213,10 @@ class TestDriverServiceRequest implements DriverServiceRequest {
   final String? notes;
 
   @override
-  final String? declineReason;
+  final RequestDeclineReason? declineReason;
+
+  @override
+  final String? declineNote;
 
   @override
   final ServiceRequestWithdrawalReason? withdrawalReason;
@@ -280,6 +286,7 @@ class TestClientServiceRequest implements ClientServiceRequest {
     DateTime? desiredStartDate,
     this.notes,
     this.declineReason,
+    this.declineNote,
     this.withdrawalReason,
     DateTime? expiresAt,
     this.currentProposal,
@@ -314,7 +321,10 @@ class TestClientServiceRequest implements ClientServiceRequest {
   final String? notes;
 
   @override
-  final String? declineReason;
+  final RequestDeclineReason? declineReason;
+
+  @override
+  final String? declineNote;
 
   @override
   final ServiceRequestWithdrawalReason? withdrawalReason;
@@ -504,6 +514,7 @@ class TestProposal implements Proposal {
     this.vehicle = const TestProposalVehicle(),
     this.message,
     this.declineReason,
+    this.declineNote,
     this.acceptedAt,
     this.contractToken,
     this.awaitingCredentials = false,
@@ -578,7 +589,10 @@ class TestProposal implements Proposal {
   final String? message;
 
   @override
-  final String? declineReason;
+  final ProposalDeclineReason? declineReason;
+
+  @override
+  final String? declineNote;
 
   @override
   final DateTime? acceptedAt;

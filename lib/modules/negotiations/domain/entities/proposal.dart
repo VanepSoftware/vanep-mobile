@@ -5,6 +5,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_policy.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_cancellation_policy.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 
 export 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
 
@@ -45,7 +46,9 @@ abstract class Proposal {
 
   String? get message;
 
-  String? get declineReason;
+  ProposalDeclineReason? get declineReason;
+
+  String? get declineNote;
 
   DateTime? get acceptedAt;
 

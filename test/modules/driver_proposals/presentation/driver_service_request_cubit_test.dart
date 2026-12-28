@@ -11,6 +11,7 @@ import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request_decline_state.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 import '../../negotiations/negotiations_fixtures.dart';
 import '../driver_proposals_fixtures.dart';
@@ -165,6 +166,8 @@ void main() {
   group('RequestDeclineCubit', () {
     late MockDeclineServiceRequest declineRequest;
 
+    setUpAll(() => registerFallbackValue(RequestDeclineReason.other));
+
     setUp(() => declineRequest = MockDeclineServiceRequest());
 
     RequestDeclineCubit build() => RequestDeclineCubit(
@@ -177,60 +180,79 @@ void main() {
       status: ServiceRequestStatus.declined,
     );
 
-    blocTest<RequestDeclineCubit, RequestDeclineState>(
-      'declines without a reason',
-      setUp: () =>
-          when(() => declineRequest('request-new'))
-              .thenAnswer((_) async => Ok(declined)),
-      build: build,
-      act: (cubit) => cubit.send(),
-      expect: () => [
-        const RequestDeclineState(isSending: true),
-        RequestDeclineState(declinedRequest: declined),
-      ],
-    );
+    const noSeats = RequestDeclineState(reason: RequestDeclineReason.noSeats);
 
     blocTest<RequestDeclineCubit, RequestDeclineState>(
-      'sends the reason trimmed',
-      setUp: () =>
-          when(() => declineRequest('request-new', reason: 'Sem vaga'))
-              .thenAnswer((_) async => Ok(declined)),
+      'nothing is sent without a reason',
       build: build,
       act: (cubit) async {
-        cubit.changeReason('  Sem vaga ');
-        await cubit.send();
-      },
-      verify: (_) =>
-          verify(() => declineRequest('request-new', reason: 'Sem vaga'))
-              .called(1),
-    );
-
-    blocTest<RequestDeclineCubit, RequestDeclineState>(
-      'a reason over 500 characters cannot be sent',
-      build: build,
-      act: (cubit) async {
-        cubit.changeReason('a' * 501);
+        cubit.changeNote('Lotou.');
         await cubit.send();
       },
       verify: (cubit) {
         expect(cubit.state.canSend, isFalse);
-        verifyNever(() => declineRequest(any(), reason: any(named: 'reason')));
+        verifyNever(
+          () => declineRequest(any(), any(), note: any(named: 'note')),
+        );
+      },
+    );
+
+    blocTest<RequestDeclineCubit, RequestDeclineState>(
+      'sends the reason and the message',
+      setUp: () => when(
+        () => declineRequest(
+          'request-new',
+          RequestDeclineReason.noSeats,
+          note: 'Lotou.',
+        ),
+      ).thenAnswer((_) async => Ok(declined)),
+      build: build,
+      act: (cubit) async {
+        cubit
+          ..selectReason(RequestDeclineReason.noSeats)
+          ..changeNote('Lotou.');
+        await cubit.send();
+      },
+      skip: 1,
+      expect: () => [
+        noSeats.copyWith(note: 'Lotou.'),
+        noSeats.copyWith(note: 'Lotou.', isSending: true),
+        noSeats.copyWith(note: 'Lotou.', declinedRequest: declined),
+      ],
+    );
+
+    blocTest<RequestDeclineCubit, RequestDeclineState>(
+      'a message over 500 characters cannot be sent',
+      build: build,
+      seed: () => noSeats.copyWith(note: 'a' * 501),
+      act: (cubit) => cubit.send(),
+      verify: (cubit) {
+        expect(cubit.state.canSend, isFalse);
+        verifyNever(
+          () => declineRequest(any(), any(), note: any(named: 'note')),
+        );
       },
     );
 
     blocTest<RequestDeclineCubit, RequestDeclineState>(
       'a 409 reports the conflict so the request reloads',
-      setUp: () => when(() => declineRequest('request-new')).thenAnswer(
-        (_) async => const Err(
-          NegotiationConflictFailure(detail: 'O pedido não está mais aberto.'),
-        ),
-      ),
+      setUp: () =>
+          when(
+            () => declineRequest('request-new', RequestDeclineReason.noSeats),
+          ).thenAnswer(
+            (_) async => const Err(
+              NegotiationConflictFailure(
+                detail: 'O pedido não está mais aberto.',
+              ),
+            ),
+          ),
       build: build,
+      seed: () => noSeats,
       act: (cubit) => cubit.send(),
       skip: 1,
       expect: () => [
-        const RequestDeclineState(
-          failure: NegotiationConflictFailure(
+        noSeats.copyWith(
+          failure: const NegotiationConflictFailure(
             detail: 'O pedido não está mais aberto.',
           ),
         ),
