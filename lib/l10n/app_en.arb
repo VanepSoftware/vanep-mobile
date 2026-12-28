@@ -1336,7 +1336,6 @@
   "clientProposalsEmptyOpenMessage": "Choose a driver and ask for a quote. The answer arrives here.",
   "clientProposalsEmptyClosedTitle": "No closed proposals",
   "clientProposalsEmptyClosedMessage": "Accepted, declined and expired proposals stay here.",
-  "clientProposalsRetry": "Try again",
   "vanCentralNoVanSubtitle": "Your whole operation starts with the van",
   "vanCentralRegisterTitle": "Register your van",
   "vanCentralRegisterAction": "Register van",

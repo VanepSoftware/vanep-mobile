@@ -649,7 +649,6 @@
   "clientProposalsEmptyOpenMessage": "Escolha um motorista e peça um orçamento. A resposta chega aqui.",
   "clientProposalsEmptyClosedTitle": "Nenhuma proposta encerrada",
   "clientProposalsEmptyClosedMessage": "As propostas aceitas, recusadas e vencidas ficam aqui.",
-  "clientProposalsRetry": "Tentar novamente",
   "vanCentralNoVanSubtitle": "Tudo da sua operação começa pela van",
   "vanCentralRegisterTitle": "Cadastre sua van",
   "vanCentralRegisterAction": "Cadastrar Van",

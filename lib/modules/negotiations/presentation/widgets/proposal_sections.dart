@@ -5,7 +5,6 @@ import 'package:vanep_mobile/core/formatters/money_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_expiry_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_info_card.dart';
-import 'package:vanep_mobile/core/ui/vanep_info_row.dart';
 import 'package:vanep_mobile/core/ui/vanep_inline_note.dart';
 import 'package:vanep_mobile/core/ui/vanep_installment_price.dart';
 import 'package:vanep_mobile/core/ui/vanep_timeline.dart';
@@ -58,8 +57,6 @@ class DetailSection extends StatelessWidget {
     );
   }
 }
-
-typedef DetailInfoRow = VanepInfoRow;
 
 typedef DetailNotice = VanepInlineNote;
 
