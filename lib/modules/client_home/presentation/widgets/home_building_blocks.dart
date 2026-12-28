@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
+import 'package:vanep_mobile/core/ui/vanep_adaptive_row.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
@@ -39,19 +40,18 @@ class HomeSectionHeader extends StatelessWidget {
     final label = actionLabel;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        children: [
-          Expanded(child: Text(title, style: context.typography.sectionTitle)),
-          if (label != null)
-            TextButton(
-              onPressed: onAction,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(44, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: VanepAdaptiveRow(
+        main: Text(title, style: context.typography.sectionTitle),
+        trailing: label == null
+            ? const SizedBox.shrink()
+            : TextButton(
+                onPressed: onAction,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(44, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                ),
+                child: Text(label, style: context.typography.linkAction),
               ),
-              child: Text(label, style: context.typography.linkAction),
-            ),
-        ],
       ),
     );
   }
@@ -110,6 +110,18 @@ class HomeRowTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final subtitleText = subtitle;
+    final trailing = this.trailing;
+    final texts = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(title, style: context.typography.cardTitle),
+        if (subtitleText != null) ...[
+          const SizedBox(height: 2),
+          Text(subtitleText, style: context.typography.cardSubtitle),
+        ],
+      ],
+    );
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
@@ -123,29 +135,22 @@ class HomeRowTile extends StatelessWidget {
                   leading,
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(title, style: context.typography.cardTitle),
-                        if (subtitleText != null) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            subtitleText,
-                            style: context.typography.cardSubtitle,
+                    child: trailing == null
+                        ? texts
+                        : VanepAdaptiveRow(
+                            spacing: 8,
+                            main: texts,
+                            trailing: trailing,
                           ),
-                        ],
-                      ],
-                    ),
                   ),
-                  const SizedBox(width: 8),
-                  trailing ??
-                      (onTap == null
-                          ? const SizedBox.shrink()
-                          : Icon(
-                              Icons.chevron_right,
-                              color: context.palette.textMuted,
-                            )),
+                  if (trailing == null) ...[
+                    const SizedBox(width: 8),
+                    if (onTap != null)
+                      Icon(
+                        Icons.chevron_right,
+                        color: context.palette.textMuted,
+                      ),
+                  ],
                 ],
               ),
               ?footer,

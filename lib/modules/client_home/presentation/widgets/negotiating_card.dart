@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
+import 'package:vanep_mobile/core/ui/vanep_adaptive_row.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_person_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
@@ -51,21 +52,16 @@ class NegotiatingCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: VanepSecondaryButton(
-                  label: l10n.clientHomeSeeProposals,
-                  onPressed: onSeeProposalsTapped,
-                ),
+          VanepButtonRow(
+            buttons: [
+              VanepSecondaryButton(
+                label: l10n.clientHomeSeeProposals,
+                onPressed: onSeeProposalsTapped,
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: VanepSecondaryButton(
-                  label: l10n.clientHomeSearchVans,
-                  icon: Icons.search,
-                  onPressed: onSearchVansTapped,
-                ),
+              VanepSecondaryButton(
+                label: l10n.clientHomeSearchVans,
+                icon: Icons.search,
+                onPressed: onSearchVansTapped,
               ),
             ],
           ),

@@ -6,6 +6,7 @@ import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/domain/calendar_days.dart';
 import 'package:vanep_mobile/core/formatters/money_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_status_text.dart';
+import 'package:vanep_mobile/core/ui/vanep_adaptive_row.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_expiry_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_installment_price.dart';
@@ -103,25 +104,28 @@ class ContractToSignCard extends StatelessWidget {
               const HomeIconBubble(icon: Icons.draw_outlined),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
+                child: VanepAdaptiveRow(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.clientHomeContractReady(item.childName),
-                      style: context.typography.cardTitle,
-                    ),
-                    Text(
-                      l10n.clientHomeDriverAndMonthlyFee(
-                        item.driverName,
-                        formatMoney(l10n, item.monthlyFeeCents),
+                  main: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.clientHomeContractReady(item.childName),
+                        style: context.typography.cardTitle,
                       ),
-                      style: context.typography.cardSubtitle,
-                    ),
-                  ],
+                      Text(
+                        l10n.clientHomeDriverAndMonthlyFee(
+                          item.driverName,
+                          formatMoney(l10n, item.monthlyFeeCents),
+                        ),
+                        style: context.typography.cardSubtitle,
+                      ),
+                    ],
+                  ),
+                  trailing: VanepStatusText(
+                    text: signatureDeadlineLabel(l10n, item.signBy, now),
+                  ),
                 ),
-              ),
-              VanepStatusText(
-                text: signatureDeadlineLabel(l10n, item.signBy, now),
               ),
             ],
           ),
@@ -161,9 +165,46 @@ class ContractStepsIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final marks = [
+      for (final index in Iterable<int>.generate(labels.length))
+        Icon(
+          index < currentIndex ? Icons.circle : Icons.radio_button_unchecked,
+          size: 14,
+          color: index <= currentIndex
+              ? context.palette.action
+              : context.palette.textMuted,
+        ),
+    ];
+    final texts = [
+      for (final (index, label) in labels.indexed)
+        Text(
+          label,
+          style: context.typography.cardSubtitle.copyWith(
+            fontSize: 12,
+            color: index == currentIndex
+                ? context.palette.textPrimary
+                : context.palette.textSecondary,
+          ),
+        ),
+    ];
+    if (context.usesLargeText) {
+      return Column(
+        spacing: 4,
+        children: [
+          for (final (index, text) in texts.indexed)
+            Row(
+              spacing: 10,
+              children: [
+                marks[index],
+                Expanded(child: text),
+              ],
+            ),
+        ],
+      );
+    }
     return Row(
       children: [
-        for (final (index, label) in labels.indexed)
+        for (final (index, text) in texts.indexed)
           Expanded(
             child: Column(
               children: [
@@ -179,15 +220,7 @@ class ContractStepsIndicator extends StatelessWidget {
                             : context.palette.divider,
                       ),
                     ),
-                    Icon(
-                      index < currentIndex
-                          ? Icons.circle
-                          : Icons.radio_button_unchecked,
-                      size: 14,
-                      color: index <= currentIndex
-                          ? context.palette.action
-                          : context.palette.textMuted,
-                    ),
+                    marks[index],
                     Expanded(
                       child: Container(
                         height: 2,
@@ -201,15 +234,7 @@ class ContractStepsIndicator extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  label,
-                  style: context.typography.cardSubtitle.copyWith(
-                    fontSize: 12,
-                    color: index == currentIndex
-                        ? context.palette.textPrimary
-                        : context.palette.textSecondary,
-                  ),
-                ),
+                text,
               ],
             ),
           ),
@@ -254,60 +279,59 @@ class FeaturedProposalCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  (item.isKept
-                          ? l10n.clientHomeKeptProposal
-                          : l10n.clientHomeNewProposal)
-                      .toUpperCase(),
-                  style: context.typography.overline,
-                ),
-              ),
-              if (expiresAt != null)
-                VanepExpiryChip(
-                  label: l10n.clientHomeExpiresIn(
-                    calendarDaysBetween(now, expiresAt.toLocal()),
+          VanepAdaptiveRow(
+            main: Text(
+              (item.isKept
+                      ? l10n.clientHomeKeptProposal
+                      : l10n.clientHomeNewProposal)
+                  .toUpperCase(),
+              style: context.typography.overline,
+            ),
+            trailing: expiresAt == null
+                ? const SizedBox.shrink()
+                : VanepExpiryChip(
+                    label: l10n.clientHomeExpiresIn(
+                      calendarDaysBetween(now, expiresAt.toLocal()),
+                    ),
+                    isUrgent: item.isKept
+                        ? isKeptProposalExpiryUrgent(now, expiresAt)
+                        : isExpiryUrgent(now, expiresAt),
                   ),
-                  isUrgent: item.isKept
-                      ? isKeptProposalExpiryUrgent(now, expiresAt)
-                      : isExpiryUrgent(now, expiresAt),
-                ),
-            ],
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              VanepPersonAvatar(name: item.driverName),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.driverName,
-                      style: context.typography.cardTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      joinFirstNames(l10n, item.childNames),
-                      style: context.typography.cardSubtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+          VanepAdaptiveRow(
+            spacing: 12,
+            main: Row(
+              children: [
+                VanepPersonAvatar(name: item.driverName),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.driverName,
+                        style: context.typography.cardTitle,
+                        maxLines: context.usesLargeText ? 2 : 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        joinFirstNames(l10n, item.childNames),
+                        style: context.typography.cardSubtitle,
+                        maxLines: context.usesLargeText ? 2 : 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              VanepInstallmentPrice(
-                amountCents: item.installmentAmountCents,
-                installments: item.installments,
-                amountStyle: featuredPriceStyle(context.palette),
-                countStyle: featuredInstallmentsStyle(context.palette),
-              ),
-            ],
+              ],
+            ),
+            trailing: VanepInstallmentPrice(
+              amountCents: item.installmentAmountCents,
+              installments: item.installments,
+              amountStyle: featuredPriceStyle(context.palette),
+              countStyle: featuredInstallmentsStyle(context.palette),
+            ),
           ),
           if (item.isKept) ...[
             const SizedBox(height: 10),
@@ -317,23 +341,17 @@ class FeaturedProposalCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 14),
-          Row(
-            children: [
-              if (request.conversationToken != null) ...[
-                Expanded(
-                  child: VanepSecondaryButton(
-                    label: l10n.clientHomeChat,
-                    icon: Icons.chat_bubble_outline,
-                    onPressed: () => actions.onChatTapped(request),
-                  ),
+          VanepButtonRow(
+            buttons: [
+              if (request.conversationToken != null)
+                VanepSecondaryButton(
+                  label: l10n.clientHomeChat,
+                  icon: Icons.chat_bubble_outline,
+                  onPressed: () => actions.onChatTapped(request),
                 ),
-                const SizedBox(width: 10),
-              ],
-              Expanded(
-                child: VanepPrimaryButton(
-                  label: l10n.clientHomeSeeProposal,
-                  onPressed: () => actions.onProposalTapped(request),
-                ),
+              VanepPrimaryButton(
+                label: l10n.clientHomeSeeProposal,
+                onPressed: () => actions.onProposalTapped(request),
               ),
             ],
           ),

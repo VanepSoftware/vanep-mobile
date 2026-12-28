@@ -4,6 +4,7 @@ import 'package:vanep_mobile/core/ui/vanep_brand_surface.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
+import 'package:vanep_mobile/core/ui/vanep_adaptive_row.dart';
 import 'package:vanep_mobile/core/ui/vanep_person_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
@@ -62,25 +63,20 @@ class LiveVanCard extends StatelessWidget {
             else
               TripStageProgress(current: live.stage),
             const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: VanepPrimaryButton(
-                    label: l10n.clientHomeLiveMap,
-                    onBrand: true,
-                    onPressed: null,
-                  ),
+            VanepButtonRow(
+              buttons: [
+                VanepPrimaryButton(
+                  label: l10n.clientHomeLiveMap,
+                  onBrand: true,
+                  onPressed: null,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: VanepSecondaryButton(
-                    label: l10n.clientHomeTalkTo(van.driverName),
-                    icon: Icons.chat_bubble_outline,
-                    onBrand: true,
-                    onPressed: () => openUnavailableFeature(
-                      context,
-                      l10n.clientHomeTalkTo(van.driverName),
-                    ),
+                VanepSecondaryButton(
+                  label: l10n.clientHomeTalkTo(van.driverName),
+                  icon: Icons.chat_bubble_outline,
+                  onBrand: true,
+                  onPressed: () => openUnavailableFeature(
+                    context,
+                    l10n.clientHomeTalkTo(van.driverName),
                   ),
                 ),
               ],
@@ -108,44 +104,53 @@ class LiveVanHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final present = van.presentRiders;
-    return Row(
-      children: [
-        const Icon(
-          Icons.radio_button_checked,
-          size: 16,
-          color: VanepColors.brandSheen,
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            l10n.clientHomeLiveLeg(formatLeg(l10n, live.leg)).toUpperCase(),
-            style: context.typography.cardSubtitle.copyWith(
-              color: VanepColors.brandSheen,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
-            ),
+    return VanepAdaptiveRow(
+      main: Row(
+        children: [
+          const Icon(
+            Icons.radio_button_checked,
+            size: 16,
+            color: VanepColors.brandSheen,
           ),
-        ),
-        if (live.approaching)
-          Text(
-            l10n.clientHomeUpdatedSecondsAgo(
-              now.difference(live.updatedAt).inSeconds.clamp(0, 999),
-            ),
-            style: context.typography.cardSubtitle.copyWith(
-              color: onBrandMuted,
-            ),
-          )
-        else if (present.length == 1) ...[
-          VanepPersonAvatar(name: present.single.name, size: 24),
           const SizedBox(width: 6),
-          Text(
-            present.single.name,
-            style: context.typography.ratingLabel.copyWith(
-              color: VanepColors.onBrand,
+          Expanded(
+            child: Text(
+              l10n.clientHomeLiveLeg(formatLeg(l10n, live.leg)).toUpperCase(),
+              style: context.typography.cardSubtitle.copyWith(
+                color: VanepColors.brandSheen,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+              ),
             ),
           ),
         ],
-      ],
+      ),
+      trailing: live.approaching
+          ? Text(
+              l10n.clientHomeUpdatedSecondsAgo(
+                now.difference(live.updatedAt).inSeconds.clamp(0, 999),
+              ),
+              style: context.typography.cardSubtitle.copyWith(
+                color: onBrandMuted,
+              ),
+            )
+          : present.length == 1
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                VanepPersonAvatar(name: present.single.name, size: 24),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    present.single.name,
+                    style: context.typography.ratingLabel.copyWith(
+                      color: VanepColors.onBrand,
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : const SizedBox.shrink(),
     );
   }
 }
@@ -158,44 +163,58 @@ class TripStageProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final stages = [
+      for (final stage in TripStage.values)
+        (
+          bar: ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: LinearProgressIndicator(
+              value: stage.index < current.index
+                  ? 1
+                  : stage == current
+                  ? 0.6
+                  : 0,
+              minHeight: 4,
+              color: VanepColors.brandSheen,
+              backgroundColor: onBrandFaint,
+            ),
+          ),
+          label: Text(
+            formatStage(l10n, stage),
+            style: context.typography.cardSubtitle.copyWith(
+              fontSize: 12,
+              color: stage == current ? VanepColors.onBrand : onBrandMuted,
+              fontWeight: stage == current ? FontWeight.w700 : FontWeight.w400,
+            ),
+          ),
+        ),
+    ];
+    if (context.usesLargeText) {
+      return Column(
+        spacing: 4,
+        children: [
+          for (final stage in stages)
+            Row(
+              spacing: 10,
+              children: [
+                SizedBox(width: 40, child: stage.bar),
+                Expanded(child: stage.label),
+              ],
+            ),
+        ],
+      );
+    }
     return Row(
+      spacing: 6,
       children: [
-        for (final (index, stage) in TripStage.values.indexed) ...[
-          if (index > 0) const SizedBox(width: 6),
+        for (final stage in stages)
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: LinearProgressIndicator(
-                    value: stage.index < current.index
-                        ? 1
-                        : stage == current
-                        ? 0.6
-                        : 0,
-                    minHeight: 4,
-                    color: VanepColors.brandSheen,
-                    backgroundColor: onBrandFaint,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  formatStage(l10n, stage),
-                  style: context.typography.cardSubtitle.copyWith(
-                    fontSize: 12,
-                    color: stage == current
-                        ? VanepColors.onBrand
-                        : onBrandMuted,
-                    fontWeight: stage == current
-                        ? FontWeight.w700
-                        : FontWeight.w400,
-                  ),
-                ),
-              ],
+              spacing: 6,
+              children: [stage.bar, stage.label],
             ),
           ),
-        ],
       ],
     );
   }

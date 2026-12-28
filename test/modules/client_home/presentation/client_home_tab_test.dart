@@ -22,6 +22,7 @@ import 'package:vanep_mobile/modules/client_home/presentation/widgets/home_short
 import 'package:vanep_mobile/modules/client_home/presentation/widgets/live_van_card.dart';
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
 
+import '../../../core/ui/clipped_texts.dart';
 import '../../../core/ui/localized_harness.dart';
 import '../client_home_fixtures.dart';
 import '../client_home_mocks.dart';
@@ -584,5 +585,57 @@ void main() {
       expect(callbacks.contracts, 1);
       expect(find.byType(VanepComingSoonPage), findsNothing);
     });
+  });
+
+  group('home fits large text', () {
+    final sections = <String, TodaySection>{
+      'first steps': const FirstStepsSection(
+        hasAddress: false,
+        hasDependents: false,
+      ),
+      'without a van': const NoLinkedVanSection(),
+      'negotiating': testNegotiatingSection,
+      'before route': testBeforeRouteSection,
+      'live': testLiveSection(),
+      'approaching': testLiveSection(approaching: true),
+      'arrived': testArrivedSection,
+      'no route today': testNoRouteTodaySection,
+    };
+    final pendingItems = <String, List<NeedsYouItem>>{
+      'contract': [testContractToSign, testRitaProposal, testAnaMonthlyFee],
+      'proposal': [testKeptProposal, testExpiredRequest, testRenewal],
+      'reminders': [
+        testOctoberFeeAwaitingConfirmation,
+        testInspectionExpired,
+        testRateCarlos,
+      ],
+    };
+
+    for (final scale in [0.8, 1.235, 2.0, 3.1]) {
+      for (final MapEntry(key: name, value: section) in sections.entries) {
+        for (final MapEntry(key: pending, value: items)
+            in pendingItems.entries) {
+          testWidgets('$name with $pending at $scale', (tester) async {
+            tester.platformDispatcher.textScaleFactorTestValue = scale;
+            addTearDown(
+              tester.platformDispatcher.clearTextScaleFactorTestValue,
+            );
+            await pumpReady(
+              tester,
+              testClientHome(
+                today: section,
+                needsYou: prioritized(items),
+                enabledShortcuts: HomeShortcut.values.toSet(),
+              ),
+            );
+            tester.view.physicalSize = const Size(360, 16000);
+            await tester.pump();
+
+            expect(tester.takeException(), isNull);
+            expect(findClippedTexts(tester), isEmpty);
+          });
+        }
+      }
+    }
   });
 }
