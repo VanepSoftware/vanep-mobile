@@ -57,44 +57,6 @@ bool hasFieldChanged(
   };
 }
 
-class PriceChange extends Equatable {
-  const PriceChange({
-    required this.totalDifferenceCents,
-    required this.previousInstallments,
-    required this.currentInstallments,
-  });
-
-  final int totalDifferenceCents;
-
-  final int previousInstallments;
-
-  final int currentInstallments;
-
-  bool get hasTotalChanged => totalDifferenceCents != 0;
-
-  bool get isCheaper => totalDifferenceCents < 0;
-
-  bool get hasInstallmentsChanged =>
-      previousInstallments != currentInstallments;
-
-  bool get isEmpty => !hasTotalChanged && !hasInstallmentsChanged;
-
-  @override
-  List<Object?> get props => [
-    totalDifferenceCents,
-    previousInstallments,
-    currentInstallments,
-  ];
-}
-
-PriceChange comparePrices(Proposal previous, Proposal current) {
-  return PriceChange(
-    totalDifferenceCents: current.totalAmountCents - previous.totalAmountCents,
-    previousInstallments: previous.installments,
-    currentInstallments: current.installments,
-  );
-}
-
 bool hasAmountChanged(Proposal previous, Proposal current) {
   return previous.totalAmountCents != current.totalAmountCents ||
       previous.installmentAmountCents != current.installmentAmountCents;

@@ -22,41 +22,6 @@ void main() {
     expect(changes, [ProposalComparisonField.amount]);
   });
 
-  test('the price change follows the total, not the installment', () {
-    final change = comparePrices(
-      TestProposal(installments: 10, totalAmountCents: 360000),
-      TestProposal(
-        installments: 12,
-        installmentAmountCents: 30000,
-        totalAmountCents: 360000,
-      ),
-    );
-
-    expect(change.hasTotalChanged, isFalse);
-    expect(change.hasInstallmentsChanged, isTrue);
-    expect(change.isEmpty, isFalse);
-  });
-
-  test('a lower total is cheaper by the difference', () {
-    final change = comparePrices(
-      TestProposal(totalAmountCents: 408000),
-      TestProposal(totalAmountCents: 360000),
-    );
-
-    expect(change.totalDifferenceCents, -48000);
-    expect(change.isCheaper, isTrue);
-    expect(change.hasInstallmentsChanged, isFalse);
-  });
-
-  test('the same total and installments is no price change', () {
-    final change = comparePrices(
-      TestProposal(installmentAmountCents: 34000),
-      TestProposal(installmentAmountCents: 33000),
-    );
-
-    expect(change.isEmpty, isTrue);
-  });
-
   test('lists every changed term in a fixed order', () {
     final changes = compareProposalVersions(
       TestProposal(),

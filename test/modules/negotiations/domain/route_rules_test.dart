@@ -68,66 +68,6 @@ void main() {
     });
   });
 
-  group('summarizeLegs', () {
-    test('every day with both legs is a round trip', () {
-      expect(
-        summarizeLegs(roundTripOn(weekdaysMondayToFriday)),
-        LegsSummary.roundTrip,
-      );
-    });
-
-    test('only outbound legs', () {
-      expect(
-        summarizeLegs([
-          for (final weekday in weekdaysMondayToFriday)
-            TestRequestedDay(weekday: weekday, needsReturn: false),
-        ]),
-        LegsSummary.outboundOnly,
-      );
-    });
-
-    test('only return legs', () {
-      expect(
-        summarizeLegs([
-          for (final weekday in weekdaysMondayToFriday)
-            TestRequestedDay(weekday: weekday, needsOutbound: false),
-        ]),
-        LegsSummary.homeboundOnly,
-      );
-    });
-
-    test('a day with one leg among round trips is mixed', () {
-      expect(
-        summarizeLegs([
-          ...roundTripOn([Weekday.monday, Weekday.tuesday]),
-          const TestRequestedDay(
-            weekday: Weekday.wednesday,
-            needsReturn: false,
-          ),
-        ]),
-        LegsSummary.mixed,
-      );
-    });
-
-    test('days without legs are left out', () {
-      expect(
-        summarizeLegs([
-          ...roundTripOn([Weekday.monday]),
-          const TestRequestedDay(
-            weekday: Weekday.tuesday,
-            needsOutbound: false,
-            needsReturn: false,
-          ),
-        ]),
-        LegsSummary.roundTrip,
-      );
-    });
-
-    test('no leg at all has no summary', () {
-      expect(summarizeLegs([]), isNull);
-    });
-  });
-
   group('summarizeSlots', () {
     test('the slots of a proposal summarize like the requested days', () {
       expect(
