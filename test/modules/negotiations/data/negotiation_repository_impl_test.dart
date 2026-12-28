@@ -147,6 +147,22 @@ void main() {
       );
     });
 
+    test('keeping with nothing left to answer is a conflict', () async {
+      final failure = await failureOf(
+        dioFailure(409, body: {'code': 'proposal.adjustment.none_pending'}),
+      );
+
+      expect(failure, isA<NegotiationConflictFailure>());
+    });
+
+    test('a van that is gone is solved by choosing another', () async {
+      final failure = await failureOf(
+        dioFailure(404, body: {'code': 'proposal.vehicle.not_found'}),
+      );
+
+      expect(failure, isA<NegotiationRejectedFailure>());
+    });
+
     test('400 keeps the code of the missing consent', () async {
       expect(
         await failureOf(
