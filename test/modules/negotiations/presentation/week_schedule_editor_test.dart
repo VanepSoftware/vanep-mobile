@@ -57,6 +57,22 @@ void main() {
     ),
   );
 
+  testWidgets('without a time, the clock of the way back starts at noon', (
+    tester,
+  ) async {
+    final item = ProposalDraftItem.fromRequestItem(
+      TestDriverRequestItem(days: roundTripOn([Weekday.monday])),
+    );
+    await tester.pumpWidget(localizedHost(EditorHost(item: item)));
+
+    await tester.tap(find.text('Definir').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(itemOf(tester).mainTimeOf(RouteLeg.homebound), firstHomeboundTime);
+  });
+
   testWidgets('taking a day out and back keeps its time', (tester) async {
     await tester.pumpWidget(localizedHost(EditorHost(item: weekWithTimes())));
 

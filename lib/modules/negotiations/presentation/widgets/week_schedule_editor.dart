@@ -19,6 +19,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_week.dart';
 
 const weekDayChipHeight = 44.0;
+const firstHomeboundTime = ClockTime(hour: 12, minute: 0);
 
 String routeLegHint(AppLocalizations l10n, RouteLeg leg) {
   return switch (leg) {
@@ -229,7 +230,10 @@ class LegTimeRow extends StatelessWidget {
             semanticsLabel: l10n.weekEditorTimeLabel(routeLegLabel(l10n, leg)),
             isHighlighted: isHighlighted || time == null,
             onTap: () async {
-              final picked = await pickClockTime(context, time);
+              final picked = await pickClockTime(
+                context,
+                time ?? (leg == RouteLeg.homebound ? firstHomeboundTime : null),
+              );
               if (picked != null) onTimePicked(picked);
             },
           ),
