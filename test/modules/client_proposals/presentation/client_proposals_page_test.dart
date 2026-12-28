@@ -274,7 +274,8 @@ void main() {
     expect(find.text('Cancelar o pedido?'), findsOneWidget);
     expect(
       find.text(
-        'João deixa de ver seu pedido. Você pode pedir de novo quando quiser.',
+        'João Lima deixa de ver seu pedido. '
+        'Você pode pedir de novo quando quiser.',
       ),
       findsOneWidget,
     );

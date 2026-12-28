@@ -46,7 +46,7 @@ class RequestDetailBody extends StatelessWidget {
         NegotiationStage.waitingForDriver => [
           VanepHeroCard(
             illustration: VanepIllustrationAsset.requestSent,
-            title: l10n.requestWaitingTitle(firstNameOf(request.driverName)),
+            title: l10n.requestWaitingTitle(request.driverName),
             text: l10n.requestWaitingMessage(
               formatWeekdayDateAndTime(l10n, request.expiresAt),
             ),

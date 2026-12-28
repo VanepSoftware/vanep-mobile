@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
-import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_link_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_sheet.dart';
@@ -42,7 +41,7 @@ class CancelRequestSheet extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              l10n.clientProposalsCancelMessage(firstNameOf(driverName)),
+              l10n.clientProposalsCancelMessage(driverName),
               style: context.typography.cardSubtitle.copyWith(
                 fontSize: 14,
                 height: 1.5,

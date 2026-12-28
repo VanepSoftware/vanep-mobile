@@ -74,7 +74,7 @@ void main() {
 
       expect(find.text('Pedido'), findsOneWidget);
       expect(find.text('Para Lucas'), findsOneWidget);
-      expect(find.text('Esperando João responder'), findsOneWidget);
+      expect(find.text('Esperando João Lima responder'), findsOneWidget);
       expect(find.text('Ele tem até sábado, 17/10, às 14:00.'), findsOneWidget);
       expect(find.text('Próximos passos'), findsOneWidget);
       expect(find.text('Pedido enviado'), findsOneWidget);
