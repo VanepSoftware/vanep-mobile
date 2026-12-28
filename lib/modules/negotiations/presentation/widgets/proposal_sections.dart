@@ -233,11 +233,15 @@ class NegotiationHistorySection extends StatelessWidget {
   const NegotiationHistorySection({
     required this.events,
     required this.isDriver,
+    this.next,
     super.key,
   });
 
   final List<NegotiationEvent> events;
   final bool isDriver;
+
+  // What is awaited now, after everything that happened.
+  final VanepTimelineEntry? next;
 
   @override
   Widget build(BuildContext context) {
@@ -255,10 +259,11 @@ class NegotiationHistorySection extends StatelessWidget {
               date: formatDayAndMonth(l10n, event.at),
               state: negotiationEventState(
                 event,
-                isLast: index == events.length - 1,
+                isLast: next == null && index == events.length - 1,
                 isOpen: isOpen,
               ),
             ),
+          ?next,
         ],
       ),
     );

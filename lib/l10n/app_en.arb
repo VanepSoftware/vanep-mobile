@@ -613,12 +613,12 @@
   "assistantVansShiftFullTime": "full time",
   "assistantStudentsTitle": "Students",
   "assistantStudentsSubtitle": "{name} · {shift} · {count, plural, =1{1 student} other{{count} students}}",
-  "assistantStudentsSearchHint": "Search student",
+  "assistantStudentsSearchHint": "Search student or school...",
   "assistantStudentsStop": "Stop {number} · {place}",
   "assistantStudentsAbsentToday": "Not going today",
   "assistantStudentsWithoutFamily": "No family in the app",
   "assistantStudentsNoResults": "No students found.",
-  "assistantStudentsEmpty": "This van has no students yet.",
+  "assistantStudentsEmpty": "No students found.",
   "@assistantStudentsSubtitle": {
     "placeholders": {
       "name": {"type": "String"},
@@ -1769,6 +1769,10 @@
       }
     }
   },
+  "adjustmentDayRoundTrip": "Both ways",
+  "adjustmentDayOutboundOnly": "Outbound only",
+  "adjustmentDayHomeboundOnly": "Return only",
+  "adjustmentDayNotRidden": "Does not ride",
   "quoteRequestAlreadyOpen": "You already have an open negotiation with this driver.",
   "quoteRequestAllContracted": "Every day of {students} already has a contract.",
   "@quoteRequestAllContracted": {"placeholders": {"students": {"type": "String"}}},
@@ -2527,9 +2531,7 @@
   "assistantNoShowReasonNotAtLocation": "Not at pick-up location",
   "assistantNoShowReasonOther": "Other reason",
   "assistantNoShowConfirm": "Confirm no-show",
-  "assistantStudentsSearchHint": "Search student or school...",
   "assistantFilterAll": "All",
-  "assistantStudentsEmpty": "No students found.",
   "assistantLinkRevokedTitle": "Access revoked",
   "assistantLinkRevokedMessage": "The driver removed your link to this van.",
   "clientVansEmptyTitle": "No van here yet",
