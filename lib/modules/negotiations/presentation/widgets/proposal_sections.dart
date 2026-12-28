@@ -221,7 +221,7 @@ class DetailQuoteSection extends StatelessWidget {
       child: Text(
         l10n.detailQuotedText(text),
         style: context.typography.body.copyWith(
-          color: context.palette.textSecondary,
+          color: context.palette.textPrimary,
           height: 1.5,
         ),
       ),
