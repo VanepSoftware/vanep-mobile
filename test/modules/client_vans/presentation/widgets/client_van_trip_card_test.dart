@@ -7,6 +7,7 @@ import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart
 import 'package:vanep_mobile/modules/client_vans/presentation/widgets/client_van_trip_card.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 
+import '../../../contracts/contracts_fixtures.dart';
 import '../../fixtures/client_vans_fixture.dart';
 import '../../support/client_vans_harness.dart';
 

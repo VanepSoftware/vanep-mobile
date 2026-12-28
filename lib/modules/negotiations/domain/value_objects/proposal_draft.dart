@@ -44,7 +44,7 @@ enum ProposalDraftError {
 
 typedef Replace<T> = T Function();
 
-class ScheduleSlotDraft extends Equatable {
+class ScheduleSlotDraft extends Equatable implements ScheduleSlot {
   const ScheduleSlotDraft({
     required this.weekday,
     required this.leg,
@@ -52,12 +52,16 @@ class ScheduleSlotDraft extends Equatable {
     required this.pickupTime,
   });
 
+  @override
   final Weekday weekday;
 
+  @override
   final RouteLeg leg;
 
+  @override
   final OperationShift shift;
 
+  @override
   final ClockTime pickupTime;
 
   @override
@@ -145,6 +149,17 @@ class ProposalDraftItem extends Equatable {
       timesBySlot: {
         for (final MapEntry(key: slot, value: current) in timesBySlot.entries)
           slot: slot.$2 == leg ? time : current,
+      },
+    );
+  }
+
+  // The week replaces the current one; a leg not requested is left out.
+  ProposalDraftItem withWeek(Iterable<ScheduleSlot> slots) {
+    return copyWith(
+      timesBySlot: {
+        for (final slot in slots)
+          if (isRequested(slot.weekday, slot.leg))
+            (slot.weekday, slot.leg): slot.pickupTime,
       },
     );
   }
@@ -389,14 +404,7 @@ ProposalDraftItem fillItemFromProposal(
   final proposalItem = proposal.items
       .where((candidate) => candidate.dependentToken == item.dependentToken)
       .firstOrNull;
-  if (proposalItem == null) return item;
-  return item.copyWith(
-    timesBySlot: {
-      for (final slot in proposalItem.slots)
-        if (item.isRequested(slot.weekday, slot.leg))
-          (slot.weekday, slot.leg): slot.pickupTime,
-    },
-  );
+  return proposalItem == null ? item : item.withWeek(proposalItem.slots);
 }
 
 DateTime addCalendarMonths(DateTime date, int months) {

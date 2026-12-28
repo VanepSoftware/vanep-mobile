@@ -228,6 +228,8 @@ abstract final class ApiErrorCodes {
   static const proposalInstallmentsBelowOneCent =
       'proposal.installments.below_one_cent';
   static const proposalAdjustmentEmpty = 'proposal.adjustment.empty';
+  static const proposalAdjustmentNonePending =
+      'proposal.adjustment.none_pending';
 
   static const contractNotFound = 'contract.not_found';
   static const contractActiveConflict = 'contract.active_conflict';

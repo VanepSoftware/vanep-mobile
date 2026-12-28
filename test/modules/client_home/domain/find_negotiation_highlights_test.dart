@@ -33,7 +33,9 @@ void main() {
     token: 'request-rita',
     status: ServiceRequestStatus.answered,
     items: [itemOf('pedro', 'Pedro Souza')],
-    currentProposal: TestProposalSummary(hasPendingAdjustment: true),
+    currentProposal: TestProposalSummary(
+      pendingAdjustments: [pendingPriceAdjustment],
+    ),
   );
   final waitingForDriver = TestClientServiceRequest(
     token: 'request-joao',

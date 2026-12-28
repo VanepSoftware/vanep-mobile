@@ -8,6 +8,7 @@ class ProposalDetail extends Equatable {
     required this.request,
     this.proposal,
     this.versions = const [],
+    this.otherProposals = const [],
   });
 
   final ClientServiceRequest request;
@@ -16,6 +17,10 @@ class ProposalDetail extends Equatable {
 
   final List<Proposal> versions;
 
+  // The open proposals of other drivers, for a negotiation that ended without
+  // a contract.
+  final List<ClientServiceRequest> otherProposals;
+
   @override
-  List<Object?> get props => [request, proposal, versions];
+  List<Object?> get props => [request, proposal, versions, otherProposals];
 }

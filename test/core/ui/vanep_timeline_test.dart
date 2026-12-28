@@ -1,201 +1,120 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
-import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
-import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
 import 'package:vanep_mobile/core/ui/vanep_timeline.dart';
 
+import 'localized_host.dart';
+
 void main() {
-  Future<void> pumpTimeline(
-    WidgetTester tester,
-    List<VanepTimelineEntry> entries, {
-    VanepTimelineMarker marker = VanepTimelineMarker.dot,
-  }) {
-    return tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: VanepTimeline(
-            entries: entries,
-            marker: marker,
-            currentSemanticLabel: 'Etapa atual',
-          ),
-        ),
+  Color borderOf(WidgetTester tester, int index) {
+    final dot = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(VanepTimelineDot).at(index),
+        matching: find.byType(Container),
       ),
     );
+    return ((dot.decoration! as BoxDecoration).border! as Border).top.color;
   }
 
-  Color colorOfText(WidgetTester tester, String text) =>
-      tester.widget<Text>(find.text(text)).style!.color!;
-
-  FontWeight weightOfText(WidgetTester tester, String text) =>
-      tester.widget<Text>(find.text(text)).style!.fontWeight!;
-
-  testWidgets('shows each label with its support line and badge', (
+  testWidgets('shows each step with its line of support and its date', (
     tester,
   ) async {
-    await pumpTimeline(tester, [
-      const VanepTimelineEntry(
-        label: 'Aceite da proposta',
-        detail: '01/12 às 10:12',
-        state: VanepTimelineState.done,
-      ),
-      VanepTimelineEntry(
-        label: 'Documento do contrato',
-        state: VanepTimelineState.current,
-        trailing: const Text('Gerando…'),
-      ),
-    ]);
-
-    expect(find.text('Aceite da proposta'), findsOneWidget);
-    expect(find.text('01/12 às 10:12'), findsOneWidget);
-    expect(find.text('Gerando…'), findsOneWidget);
-  });
-
-  testWidgets('joins the dots, with no line after the last one', (
-    tester,
-  ) async {
-    await pumpTimeline(tester, const [
-      VanepTimelineEntry(label: 'A', state: VanepTimelineState.done),
-      VanepTimelineEntry(label: 'B'),
-      VanepTimelineEntry(label: 'C'),
-    ]);
-
-    expect(
-      find.byKey(const ValueKey('vanep-timeline-connector')),
-      findsNWidgets(2),
-    );
-  });
-
-  group('with dots', () {
-    testWidgets('the current step is blue and bold, a done one is quiet', (
-      tester,
-    ) async {
-      await pumpTimeline(tester, const [
-        VanepTimelineEntry(label: 'Feito', state: VanepTimelineState.done),
-        VanepTimelineEntry(label: 'Agora', state: VanepTimelineState.current),
-        VanepTimelineEntry(label: 'Depois'),
-      ]);
-
-      expect(colorOfText(tester, 'Feito'), VanepPalette.light.textSecondary);
-      expect(weightOfText(tester, 'Agora'), FontWeight.w700);
-      expect(colorOfText(tester, 'Depois'), VanepPalette.light.textPrimary);
-      final dots = tester.widgetList<VanepCurrentDot>(
-        find.byType(VanepCurrentDot),
-      );
-      expect(dots.map((dot) => dot.isCurrent), [true, false]);
-      expect(find.bySemanticsLabel('Etapa atual'), findsOneWidget);
-    });
-  });
-
-  group('with icons', () {
-    testWidgets('each state has its icon and tone', (tester) async {
-      await pumpTimeline(tester, marker: VanepTimelineMarker.icon, const [
-        VanepTimelineEntry(label: 'Assinou', state: VanepTimelineState.done),
-        VanepTimelineEntry(label: 'Na vez', state: VanepTimelineState.current),
-        VanepTimelineEntry(label: 'Sem vez'),
-        VanepTimelineEntry(
-          label: 'Cancelado',
-          state: VanepTimelineState.failed,
-          isEmphasized: true,
-        ),
-      ]);
-
-      expect(
-        tester.widget<Icon>(find.byIcon(Icons.check)).color,
-        VanepPalette.light.success,
-      );
-      expect(
-        tester.widget<Icon>(find.byIcon(Icons.hourglass_top)).color,
-        VanepPalette.light.warningText,
-      );
-      expect(
-        tester.widget<Icon>(find.byIcon(Icons.remove)).color,
-        VanepPalette.light.avatarGrayText,
-      );
-      expect(
-        tester.widget<Icon>(find.byIcon(Icons.close)).color,
-        VanepPalette.light.danger,
-      );
-      expect(find.byType(VanepCurrentDot), findsNothing);
-    });
-
-    testWidgets('an emphasized line is bold and the others are quiet', (
-      tester,
-    ) async {
-      await pumpTimeline(tester, marker: VanepTimelineMarker.icon, const [
-        VanepTimelineEntry(label: 'Sem vez'),
-        VanepTimelineEntry(
-          label: 'Cancelado',
-          state: VanepTimelineState.failed,
-          isEmphasized: true,
-        ),
-      ]);
-
-      expect(colorOfText(tester, 'Sem vez'), VanepPalette.light.textSecondary);
-      expect(weightOfText(tester, 'Cancelado'), FontWeight.w700);
-      expect(colorOfText(tester, 'Cancelado'), VanepPalette.light.textPrimary);
-    });
-  });
-
-  testWidgets('a done dot is green and a failed one is red', (tester) async {
-    await pumpTimeline(tester, const [
-      VanepTimelineEntry(label: 'Feito', state: VanepTimelineState.done),
-      VanepTimelineEntry(label: 'Falhou', state: VanepTimelineState.failed),
-    ]);
-
-    final colors = [
-      for (final dot in tester.widgetList<VanepTimelineDot>(
-        find.byType(VanepTimelineDot),
-      ))
-        ((tester.widget<Container>(
-                  find.descendant(
-                    of: find.byWidget(dot),
-                    matching: find.byType(Container),
-                  ),
-                )).decoration!
-                as BoxDecoration)
-            .color,
-    ];
-    expect(colors, [VanepPalette.light.success, VanepPalette.light.danger]);
-  });
-
-  testWidgets('the dark theme uses the dark palette', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        theme: VanepTheme.dark(),
-        home: const Scaffold(
-          body: VanepTimeline(
-            marker: VanepTimelineMarker.icon,
-            entries: [
-              VanepTimelineEntry(
-                label: 'Assinou',
-                state: VanepTimelineState.done,
-              ),
-              VanepTimelineEntry(label: 'Sem vez'),
-            ],
-          ),
+      localizedHost(
+        const VanepTimeline(
+          entries: [
+            VanepTimelineEntry(
+              label: 'Proposta aceita',
+              date: '01/12',
+              state: VanepTimelineState.done,
+            ),
+            VanepTimelineEntry(
+              label: 'Você assina',
+              detail: 'Em até 48 horas',
+              state: VanepTimelineState.current,
+            ),
+          ],
         ),
       ),
     );
 
+    expect(find.text('Em até 48 horas'), findsOneWidget);
     expect(
-      tester.widget<Icon>(find.byIcon(Icons.check)).color,
-      VanepPalette.dark.success,
+      tester.getTopLeft(find.text('01/12')).dx,
+      greaterThan(tester.getTopRight(find.text('Proposta aceita')).dx),
     );
-    expect(colorOfText(tester, 'Sem vez'), VanepPalette.dark.textSecondary);
   });
 
-  testWidgets('the state is read before the label', (tester) async {
-    final semantics = tester.ensureSemantics();
-    await pumpTimeline(tester, marker: VanepTimelineMarker.icon, const [
-      VanepTimelineEntry(
-        label: 'Sua assinatura',
-        state: VanepTimelineState.done,
-        semanticLabel: 'Concluído',
+  testWidgets('a line joins the dots and stops at the last one', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      localizedHost(
+        const VanepTimeline(
+          entries: [
+            VanepTimelineEntry(label: 'A', state: VanepTimelineState.done),
+            VanepTimelineEntry(label: 'B', state: VanepTimelineState.current),
+            VanepTimelineEntry(label: 'C'),
+          ],
+        ),
       ),
-    ]);
+    );
 
-    expect(find.bySemanticsLabel('Concluído, Sua assinatura'), findsOneWidget);
+    final lines = find.byKey(const ValueKey('vanep-timeline-line'));
+    expect(lines, findsNWidgets(2));
+    expect(
+      tester.getBottomLeft(lines.first).dy,
+      tester.getTopLeft(find.byType(VanepTimelineDot).at(1)).dy,
+    );
+  });
+
+  testWidgets('each state has its color and is read with the label', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      localizedHost(
+        const VanepTimeline(
+          entries: [
+            VanepTimelineEntry(label: 'Aceita', state: VanepTimelineState.done),
+            VanepTimelineEntry(label: 'Vez', state: VanepTimelineState.current),
+            VanepTimelineEntry(label: 'Depois'),
+            VanepTimelineEntry(label: 'Não', state: VanepTimelineState.failed),
+          ],
+        ),
+      ),
+    );
+
+    const palette = VanepPalette.light;
+    expect(
+      [for (var index = 0; index < 4; index++) borderOf(tester, index)],
+      [palette.success, palette.action, palette.textMuted, palette.danger],
+    );
+    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(find.byIcon(Icons.close), findsOneWidget);
+    expect(find.bySemanticsLabel('Concluído\nAceita'), findsOneWidget);
+    expect(find.bySemanticsLabel('Etapa atual\nVez'), findsOneWidget);
+    expect(find.bySemanticsLabel('Próxima etapa\nDepois'), findsOneWidget);
+    expect(find.bySemanticsLabel('Não concluído\nNão'), findsOneWidget);
     semantics.dispose();
+  });
+
+  testWidgets('a busy step spins', (tester) async {
+    await tester.pumpWidget(
+      localizedHost(
+        const VanepTimeline(
+          entries: [
+            VanepTimelineEntry(
+              label: 'Contrato quase pronto',
+              state: VanepTimelineState.current,
+              isBusy: true,
+            ),
+            VanepTimelineEntry(label: 'Você assina'),
+          ],
+        ),
+      ),
+    );
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 }

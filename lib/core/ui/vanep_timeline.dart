@@ -1,51 +1,40 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
-import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
+import 'package:vanep_mobile/l10n/app_localizations.dart';
 
-const timelineDotRailWidth = 14.0;
+const timelineDotSize = 24.0;
 
-const timelineIconMarkerSize = 28.0;
+const timelineCurrentRingWidth = 7.0;
 
-const timelineIconSize = 16.0;
-
-const timelineConnectorWidth = 2.0;
+const timelineLineWidth = 2.0;
 
 enum VanepTimelineState { done, current, upcoming, failed }
-
-enum VanepTimelineMarker { dot, icon }
 
 class VanepTimelineEntry {
   const VanepTimelineEntry({
     required this.label,
-    this.detail,
     this.state = VanepTimelineState.upcoming,
-    this.trailing,
-    this.isEmphasized = false,
-    this.semanticLabel,
+    this.detail,
+    this.date,
+    this.isBusy = false,
   });
 
   final String label;
-  final String? detail;
   final VanepTimelineState state;
-  final Widget? trailing;
-  final bool isEmphasized;
+  final String? detail;
 
-  // Read before the label, since the marker of the state is only drawn.
-  final String? semanticLabel;
+  // At the right of the label: when it happened or until when it can.
+  final String? date;
+
+  // Spins at the right, for a step the app is waiting for.
+  final bool isBusy;
 }
 
 class VanepTimeline extends StatelessWidget {
-  const VanepTimeline({
-    required this.entries,
-    this.marker = VanepTimelineMarker.dot,
-    this.currentSemanticLabel,
-    super.key,
-  });
+  const VanepTimeline({required this.entries, super.key});
 
   final List<VanepTimelineEntry> entries;
-  final VanepTimelineMarker marker;
-  final String? currentSemanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -53,12 +42,7 @@ class VanepTimeline extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (index, entry) in entries.indexed)
-          VanepTimelineRow(
-            entry: entry,
-            marker: marker,
-            showsConnector: index < entries.length - 1,
-            currentSemanticLabel: currentSemanticLabel,
-          ),
+          VanepTimelineRow(entry: entry, isLast: index == entries.length - 1),
       ],
     );
   }
@@ -67,170 +51,148 @@ class VanepTimeline extends StatelessWidget {
 class VanepTimelineRow extends StatelessWidget {
   const VanepTimelineRow({
     required this.entry,
-    required this.marker,
-    required this.showsConnector,
-    this.currentSemanticLabel,
+    required this.isLast,
     super.key,
   });
 
   final VanepTimelineEntry entry;
-  final VanepTimelineMarker marker;
-  final bool showsConnector;
-  final String? currentSemanticLabel;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final isDot = marker == VanepTimelineMarker.dot;
-    final isBold =
-        entry.isEmphasized ||
-        (isDot && entry.state == VanepTimelineState.current);
-    final isQuiet = isDot
-        ? entry.state == VanepTimelineState.done
-        : !entry.isEmphasized;
-    final detail = entry.detail;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: isDot ? timelineDotRailWidth : timelineIconMarkerSize,
-            child: Column(
+    final state = entry.state;
+    final support = context.typography.cardSubtitle;
+    return MergeSemantics(
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Column(
               children: [
-                if (isDot) ...[
-                  const SizedBox(height: 5),
-                  VanepTimelineDot(
-                    state: entry.state,
-                    semanticLabel: currentSemanticLabel,
-                  ),
-                ] else
-                  VanepTimelineIcon(state: entry.state),
-                if (showsConnector)
+                VanepTimelineDot(state: state),
+                if (!isLast)
                   Expanded(
                     child: Container(
-                      key: const ValueKey('vanep-timeline-connector'),
-                      width: timelineConnectorWidth,
-                      margin: EdgeInsets.only(top: 4, bottom: isDot ? 0 : 4),
+                      key: const ValueKey('vanep-timeline-line'),
+                      width: timelineLineWidth,
                       color: palette.divider,
                     ),
                   ),
               ],
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(
-                top: isDot ? 0 : 4,
-                bottom: showsConnector ? 16 : 0,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    entry.label,
-                    semanticsLabel: switch (entry.semanticLabel) {
-                      final state? => '$state, ${entry.label}',
-                      null => null,
-                    },
-                    style: context.typography.cardSubtitle.copyWith(
-                      fontSize: 14,
-                      color: isQuiet
-                          ? palette.textSecondary
-                          : palette.textPrimary,
-                      fontWeight: isBold ? FontWeight.w700 : FontWeight.w400,
-                    ),
-                  ),
-                  if (detail != null) ...[
-                    const SizedBox(height: 2),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(top: 2, bottom: isLast ? 0 : 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      detail,
-                      style: context.typography.cardSubtitle.copyWith(
-                        fontSize: 12,
+                      entry.label,
+                      style: context.typography.sectionTitle.copyWith(
+                        height: 1.35,
+                        color: state == VanepTimelineState.upcoming
+                            ? palette.textSecondary
+                            : palette.textPrimary,
+                        fontWeight:
+                            state == VanepTimelineState.done ||
+                                state == VanepTimelineState.upcoming
+                            ? FontWeight.w600
+                            : FontWeight.w700,
                       ),
                     ),
+                    if (entry.detail case final detail?) ...[
+                      const SizedBox(height: 1),
+                      Text(detail, style: support),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-          if (entry.trailing case final trailing?) ...[
-            const SizedBox(width: 8),
-            trailing,
+            if (entry.date case final date?) ...[
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(
+                  date,
+                  style: support.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
+            if (entry.isBusy) ...[
+              const SizedBox(width: 8),
+              Align(
+                alignment: Alignment.topCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: palette.action,
+                      backgroundColor: palette.actionHalo,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
 class VanepTimelineDot extends StatelessWidget {
-  const VanepTimelineDot({required this.state, this.semanticLabel, super.key});
-
-  final VanepTimelineState state;
-  final String? semanticLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return switch (state) {
-      VanepTimelineState.done || VanepTimelineState.failed => ExcludeSemantics(
-        child: Container(
-          width: currentDotSize,
-          height: currentDotSize,
-          decoration: BoxDecoration(
-            color: state == VanepTimelineState.done
-                ? palette.success
-                : palette.danger,
-            shape: BoxShape.circle,
-          ),
-        ),
-      ),
-      VanepTimelineState.current => VanepCurrentDot(
-        isCurrent: true,
-        semanticLabel: semanticLabel,
-      ),
-      VanepTimelineState.upcoming => const VanepCurrentDot(isCurrent: false),
-    };
-  }
-}
-
-class VanepTimelineIcon extends StatelessWidget {
-  const VanepTimelineIcon({required this.state, super.key});
+  const VanepTimelineDot({required this.state, super.key});
 
   final VanepTimelineState state;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final palette = context.palette;
-    final (icon, surface, ink) = switch (state) {
+    final (label, color, icon) = switch (state) {
       VanepTimelineState.done => (
-        Icons.check,
-        palette.successSurface,
+        l10n.timelineStepDone,
         palette.success,
+        Icons.check,
       ),
       VanepTimelineState.current => (
-        Icons.hourglass_top,
-        palette.warningSurface,
-        palette.warningText,
+        l10n.timelineStepCurrent,
+        palette.action,
+        null,
       ),
       VanepTimelineState.upcoming => (
-        Icons.remove,
-        palette.avatarGraySurface,
-        palette.avatarGrayText,
+        l10n.timelineStepUpcoming,
+        palette.textMuted,
+        null,
       ),
       VanepTimelineState.failed => (
-        Icons.close,
-        palette.dangerSurface,
+        l10n.timelineStepFailed,
         palette.danger,
+        Icons.close,
       ),
     };
-    return ExcludeSemantics(
+    return Semantics(
+      label: label,
       child: Container(
-        width: timelineIconMarkerSize,
-        height: timelineIconMarkerSize,
-        decoration: BoxDecoration(color: surface, shape: BoxShape.circle),
-        child: Icon(icon, size: timelineIconSize, color: ink),
+        width: timelineDotSize,
+        height: timelineDotSize,
+        decoration: BoxDecoration(
+          color: palette.card,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: color,
+            width: state == VanepTimelineState.current
+                ? timelineCurrentRingWidth
+                : timelineLineWidth,
+          ),
+        ),
+        child: icon == null ? null : Icon(icon, size: 15, color: color),
       ),
     );
   }

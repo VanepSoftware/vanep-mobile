@@ -25,5 +25,7 @@ abstract class ConversationRepository {
 
   Stream<ConversationRealtimeEvent> watchEvents();
 
+  Stream<void> watchNegotiationChanges();
+
   Stream<ConversationRealtimeEvent> watchConversation(String conversationToken);
 }

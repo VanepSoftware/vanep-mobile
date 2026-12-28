@@ -1,7 +1,7 @@
 import 'package:vanep_mobile/core/formatters/student_detail_labels.dart';
 import 'package:vanep_mobile/core/ui/vanep_student_detail.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_student_rows.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_students_view.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/unlinked_passenger.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_student_detail_state.dart';
 

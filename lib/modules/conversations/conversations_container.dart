@@ -20,6 +20,7 @@ import 'package:vanep_mobile/modules/conversations/domain/usecases/list_my_conve
 import 'package:vanep_mobile/modules/conversations/domain/usecases/send_conversation_message.dart';
 import 'package:vanep_mobile/modules/conversations/domain/usecases/watch_conversation.dart';
 import 'package:vanep_mobile/modules/conversations/domain/usecases/watch_conversation_events.dart';
+import 'package:vanep_mobile/modules/conversations/domain/usecases/watch_negotiation_changes.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/chat_cubit.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/conversations_inbox_cubit.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/negotiation_timeline_cubit.dart';
@@ -73,6 +74,9 @@ void registerConversationsDependencies(
     )
     ..registerFactory<WatchConversationEvents>(
       () => WatchConversationEvents(getIt<ConversationRepository>()),
+    )
+    ..registerFactory<WatchNegotiationChanges>(
+      () => WatchNegotiationChanges(getIt<ConversationRepository>()),
     )
     ..registerFactory<ListConversationMessagesAfter>(
       () => ListConversationMessagesAfter(getIt<ConversationRepository>()),

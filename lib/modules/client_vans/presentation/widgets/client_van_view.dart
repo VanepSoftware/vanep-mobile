@@ -11,7 +11,7 @@ import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/value_objects/client_van_stage.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/client_van_actions.dart';
-import 'package:vanep_mobile/modules/client_vans/presentation/helpers/client_van_call_launcher.dart';
+import 'package:vanep_mobile/core/phone/phone_call_launcher.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/pages/client_van_documents_page.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/widgets/client_van_contract_card.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/widgets/client_van_driver_card.dart';
@@ -202,11 +202,18 @@ class ClientVanContactCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final phone = callablePhoneOf(van.driver);
+    final l10n = AppLocalizations.of(context)!;
+    final phone = callablePhoneOf(van.driver.phone);
     return ClientVanDriverCard(
       driver: van.driver,
       onChat: () => actions.onChat(van),
-      onCall: phone == null ? null : () => callDriver(context, phone),
+      onCall: phone == null
+          ? null
+          : () => callPhoneOrShowNumber(
+              context,
+              phone,
+              title: l10n.clientVanDriverPhoneTitle,
+            ),
     );
   }
 }

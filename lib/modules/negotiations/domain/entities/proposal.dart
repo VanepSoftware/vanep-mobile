@@ -1,10 +1,11 @@
 import 'package:vanep_mobile/core/domain/postal_address.dart';
 import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/pending_credential.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_policy.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_cancellation_policy.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_adjustment.dart';
 
 export 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
 
@@ -41,11 +42,15 @@ abstract class Proposal {
 
   ProposalCancellationPolicy get cancellationPolicy;
 
+  // Only the driver receives the van; the family sees it in the signed
+  // contract.
   ProposalVehicle? get vehicle;
 
   String? get message;
 
-  String? get declineReason;
+  ProposalDeclineReason? get declineReason;
+
+  String? get declineNote;
 
   DateTime? get acceptedAt;
 
@@ -106,17 +111,4 @@ abstract class ProposalVehicle {
   String get color;
 
   int get capacity;
-}
-
-abstract class ProposalAdjustment {
-  ProposalAdjustmentField get field;
-
-  String? get suggestedValue;
-
-  String? get note;
-
-  DateTime get createdAt;
-
-  /// When the driver kept the version as it is.
-  DateTime? get answeredAt;
 }

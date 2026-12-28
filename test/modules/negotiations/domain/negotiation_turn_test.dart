@@ -19,7 +19,11 @@ TestDriverServiceRequest requestWith(
     withdrawalReason: withdrawalReason,
     currentProposal: hasPendingAdjustment == null
         ? null
-        : TestProposalSummary(hasPendingAdjustment: hasPendingAdjustment),
+        : TestProposalSummary(
+            pendingAdjustments: [
+              if (hasPendingAdjustment) pendingPriceAdjustment,
+            ],
+          ),
   );
 }
 

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110">
+  <ellipse cx="80" cy="101" rx="52" ry="4" fill="#022856" opacity=".12"/>
+  <rect x="26" y="24" width="96" height="66" rx="10" fill="#C6DCF5"/>
+  <path d="M26 42V34a10 10 0 0 1 10-10h76a10 10 0 0 1 10 10v8Z" fill="#8FBBEE"/>
+  <circle cx="48" cy="60" r="8" fill="#FFF"/>
+  <path d="M35 80a13 13 0 0 1 26 0Z" fill="#FFF"/>
+  <rect x="70" y="54" width="36" height="5" rx="2.5" fill="#FFF"/>
+  <rect x="70" y="66" width="22" height="5" rx="2.5" fill="#FFF"/>
+  <g transform="translate(120 76) scale(1.1)">
+    <path id="card-outline" d="M0-19L18 11a3.5 3.5 0 0 1-3 5.2H-15a3.5 3.5 0 0 1-3-5.2Z" fill="#FFF" stroke="#FFF" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M0-19L18 11a3.5 3.5 0 0 1-3 5.2H-15a3.5 3.5 0 0 1-3-5.2Z" fill="#FFC94D"/>
+    <rect x="-2.2" y="-8" width="4.4" height="12" rx="2.2" fill="#0E3F7E"/>
+    <circle cx="0" cy="9.5" r="2.6" fill="#0E3F7E"/>
+  </g>
+</svg>

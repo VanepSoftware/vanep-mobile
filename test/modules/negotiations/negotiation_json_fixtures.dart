@@ -12,7 +12,7 @@ Map<String, Object?> requestDayJson({
 }
 
 Map<String, Object?> proposalSummaryJson({
-  bool hasPendingAdjustment = false,
+  List<Map<String, Object?>> pendingAdjustments = const [],
   bool awaitingCredentials = false,
   List<Map<String, Object?>>? pendingCredentials,
   Map<String, Object?>? contract,
@@ -27,7 +27,7 @@ Map<String, Object?> proposalSummaryJson({
     'lastInstallmentAmount': 300.00,
     'validUntil': '2026-10-09T12:00:00Z',
     'startsOn': '2027-02-15',
-    'hasPendingAdjustment': hasPendingAdjustment,
+    'pendingAdjustments': pendingAdjustments,
     'awaitingCredentials': awaitingCredentials,
     'pendingCredentials': pendingCredentials,
     'contract': contract,
@@ -39,6 +39,8 @@ Map<String, Object?> clientServiceRequestJson({
   Object? withdrawalReason,
   Map<String, Object?>? currentProposal,
   Object? driverRating = 4.8,
+  Object? declineReason,
+  String? declineNote,
 }) {
   return {
     'token': 'request-1',
@@ -50,7 +52,8 @@ Map<String, Object?> clientServiceRequestJson({
     'status': status,
     'desiredStartDate': '2027-02-01',
     'notes': 'Theo sai às 12h.',
-    'declineReason': null,
+    'declineReason': declineReason,
+    'declineNote': declineNote,
     'withdrawalReason': ?withdrawalReason,
     'expiresAt': '2026-10-04T12:00:00Z',
     'currentProposal': currentProposal,
@@ -76,17 +79,22 @@ Map<String, Object?> clientServiceRequestJson({
 
 Map<String, Object?> driverServiceRequestJson({
   String status = 'OPEN',
+  String? openedAt,
   Object? withdrawalReason,
+  Object? declineReason,
+  String? declineNote,
 }) {
   return {
     'token': 'request-1',
     'clientDriverToken': 'link-1',
     'conversationToken': 'conversation-1',
     'clientFirstName': 'Maria',
+    'openedAt': openedAt,
     'status': status,
     'desiredStartDate': '2027-02-01',
     'notes': null,
-    'declineReason': null,
+    'declineReason': declineReason,
+    'declineNote': declineNote,
     'withdrawalReason': ?withdrawalReason,
     'expiresAt': '2026-10-04T12:00:00Z',
     'currentProposal': null,
@@ -107,11 +115,23 @@ Map<String, Object?> driverServiceRequestJson({
   };
 }
 
+const vanMasterJson = {
+  'token': 'van-master',
+  'plate': 'JKL1A23',
+  'brand': 'Renault',
+  'model': 'Master',
+  'manufactureYear': 2019,
+  'color': 'Branca',
+  'capacity': 15,
+};
+
 Map<String, Object?> proposalJson({
   String? dependentName = 'Theo Souza',
-  String? vehicleToken = 'van-master',
+  Map<String, Object?>? vehicle = vanMasterJson,
   Object? enrollmentFee = 150.00,
   String? contractToken,
+  Object? declineReason,
+  String? declineNote,
   bool awaitingCredentials = false,
   List<Map<String, Object?>>? pendingCredentials,
 }) {
@@ -132,17 +152,10 @@ Map<String, Object?> proposalJson({
     'enrollmentFee': enrollmentFee,
     'adjustmentPolicy': 'IPCA_AT_RENEWAL',
     'cancellationPolicy': 'NOTICE_30_DAYS_WITH_FEE',
-    'vehicle': {
-      'token': vehicleToken,
-      'plate': 'JKL1A23',
-      'brand': 'Renault',
-      'model': 'Master',
-      'manufactureYear': 2019,
-      'color': 'Branca',
-      'capacity': 15,
-    },
+    'vehicle': vehicle,
     'message': 'Posso buscar 10 min antes.',
-    'declineReason': null,
+    'declineReason': declineReason,
+    'declineNote': declineNote,
     'acceptedAt': null,
     'contractToken': contractToken,
     'awaitingCredentials': awaitingCredentials,
@@ -168,19 +181,42 @@ Map<String, Object?> proposalJson({
         ],
       },
     ],
-    'adjustments': [
-      {
-        'field': 'PRICE',
-        'suggestedValue': 'R\$ 290',
-        'note': null,
-        'createdAt': '2026-10-02T15:00:00Z',
-        'answeredAt': '2026-10-02T18:30:00Z',
-      },
-    ],
+    'adjustments': [adjustmentJson(answeredAt: '2026-10-02T18:30:00Z')],
     'createdAt': '2026-10-03T10:00:00Z',
     'updatedAt': '2026-10-03T10:00:00Z',
   };
 }
+
+Map<String, Object?> adjustmentJson({
+  Object? field = 'PRICE',
+  Object? suggestion = const {'installmentAmount': 290.00},
+  String? note,
+  String? answeredAt,
+}) {
+  return {
+    'field': field,
+    'suggestion': suggestion,
+    'note': note,
+    'createdAt': '2026-10-02T15:00:00Z',
+    'answeredAt': answeredAt,
+  };
+}
+
+const newWeekOfTheoJson = {
+  'students': [
+    {
+      'dependentToken': 'dep-theo',
+      'slots': [
+        {
+          'weekday': 'MONDAY',
+          'leg': 'OUTBOUND',
+          'shift': 'AFTERNOON',
+          'pickupTime': '12:05',
+        },
+      ],
+    },
+  ],
+};
 
 List<Map<String, Object?>> driverPendingCredentialsJson() {
   return [

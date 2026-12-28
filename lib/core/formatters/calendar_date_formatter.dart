@@ -1,7 +1,5 @@
 import 'package:intl/intl.dart';
 
-import 'package:vanep_mobile/core/domain/weekday.dart';
-import 'package:vanep_mobile/core/formatters/weekday_label.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 
 String withoutAbbreviationDot(String text) => text.replaceAll('.', '');
@@ -14,28 +12,9 @@ String formatDayMonthAndTime(AppLocalizations l10n, DateTime date) {
   return DateFormat('dd/MM HH:mm', l10n.localeName).format(date.toLocal());
 }
 
+// "1º fev 2027" / "Feb 1 2027".
 String formatCalendarDate(AppLocalizations l10n, DateTime date) {
-  return withoutAbbreviationDot(
-    DateFormat('d MMM yyyy', l10n.localeName).format(date),
-  );
-}
-
-// "1º de fevereiro de 2027" / "February 1, 2027".
-String formatLongCalendarDate(AppLocalizations l10n, DateTime date) {
-  return l10n.calendarLongDate(
-    dayOfMonthLabel(l10n, date),
-    DateFormat.MMMM(l10n.localeName).format(date),
-    '${date.year}',
-  );
-}
-
-// "Segunda, 1º de fevereiro" / "Monday, February 1".
-String formatWeekdayDayAndMonth(AppLocalizations l10n, DateTime date) {
-  return l10n.calendarWeekdayDayAndMonth(
-    weekdayLabel(l10n, Weekday.values[date.weekday - 1]),
-    dayOfMonthLabel(l10n, date),
-    DateFormat.MMMM(l10n.localeName).format(date),
-  );
+  return '${formatDayAndShortMonth(l10n, date)} ${date.year}';
 }
 
 // "1º de fevereiro" / "February 1".
@@ -73,9 +52,20 @@ String formatCalendarRange(
   DateTime end,
 ) {
   final startLabel = start.year == end.year
-      ? withoutAbbreviationDot(
-          DateFormat('d MMM', l10n.localeName).format(start),
-        )
+      ? formatDayAndShortMonth(l10n, start)
       : formatCalendarDate(l10n, start);
   return l10n.calendarDateRange(startLabel, formatCalendarDate(l10n, end));
+}
+
+// "1º fev a 17 dez": the year appears only when it changes on the way.
+String formatCalendarDayRange(
+  AppLocalizations l10n,
+  DateTime start,
+  DateTime end,
+) {
+  if (start.year != end.year) return formatCalendarRange(l10n, start, end);
+  return l10n.calendarDateRange(
+    formatDayAndShortMonth(l10n, start),
+    formatDayAndShortMonth(l10n, end),
+  );
 }

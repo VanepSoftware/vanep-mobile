@@ -11,6 +11,8 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_dat
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_draft.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 class MockDio extends Mock implements Dio {}
 
@@ -64,4 +66,6 @@ void registerNegotiationFallbackValues() {
   registerFallbackValue(const ProposalDraft(serviceRequestToken: 'request'));
   registerFallbackValue(const ProposalAdjustmentDraft());
   registerFallbackValue(const ChildDataConsent.granted());
+  registerFallbackValue(ProposalDeclineReason.other);
+  registerFallbackValue(RequestDeclineReason.other);
 }

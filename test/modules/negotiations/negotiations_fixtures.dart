@@ -11,13 +11,16 @@ import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_summa
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
 import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_policy.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_cancellation_policy.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_adjustment.dart';
 
 final requestCreatedAt = DateTime.utc(2026, 10, 1, 12);
 
@@ -115,7 +118,7 @@ class TestProposalSummary implements ProposalSummary {
     this.lastInstallmentCents,
     DateTime? validUntil,
     DateTime? startsOn,
-    this.hasPendingAdjustment = false,
+    this.pendingAdjustments = const [],
     this.keptAt,
     this.awaitingCredentials = false,
     this.pendingCredentials,
@@ -154,7 +157,7 @@ class TestProposalSummary implements ProposalSummary {
   final DateTime startsOn;
 
   @override
-  final bool hasPendingAdjustment;
+  final List<ProposalAdjustment> pendingAdjustments;
 
   @override
   final DateTime? keptAt;
@@ -178,10 +181,12 @@ class TestDriverServiceRequest implements DriverServiceRequest {
     DateTime? desiredStartDate,
     this.notes,
     this.declineReason,
+    this.declineNote,
     this.withdrawalReason,
     DateTime? expiresAt,
     this.currentProposal,
     this.clientFirstName = 'Maria',
+    this.openedAt,
     List<DriverRequestItem>? items,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -210,7 +215,10 @@ class TestDriverServiceRequest implements DriverServiceRequest {
   final String? notes;
 
   @override
-  final String? declineReason;
+  final RequestDeclineReason? declineReason;
+
+  @override
+  final String? declineNote;
 
   @override
   final ServiceRequestWithdrawalReason? withdrawalReason;
@@ -223,6 +231,9 @@ class TestDriverServiceRequest implements DriverServiceRequest {
 
   @override
   final String clientFirstName;
+
+  @override
+  final DateTime? openedAt;
 
   @override
   final List<DriverRequestItem> items;
@@ -280,6 +291,7 @@ class TestClientServiceRequest implements ClientServiceRequest {
     DateTime? desiredStartDate,
     this.notes,
     this.declineReason,
+    this.declineNote,
     this.withdrawalReason,
     DateTime? expiresAt,
     this.currentProposal,
@@ -314,7 +326,10 @@ class TestClientServiceRequest implements ClientServiceRequest {
   final String? notes;
 
   @override
-  final String? declineReason;
+  final RequestDeclineReason? declineReason;
+
+  @override
+  final String? declineNote;
 
   @override
   final ServiceRequestWithdrawalReason? withdrawalReason;
@@ -461,8 +476,7 @@ class TestProposalVehicle implements ProposalVehicle {
 class TestProposalAdjustment implements ProposalAdjustment {
   const TestProposalAdjustment({
     required this.createdAt,
-    this.field = ProposalAdjustmentField.price,
-    this.suggestedValue = 'R\$ 290',
+    this.suggestion = const PriceSuggestion(installmentAmountCents: 29000),
     this.note,
     this.answeredAt,
   });
@@ -471,10 +485,7 @@ class TestProposalAdjustment implements ProposalAdjustment {
   final DateTime? answeredAt;
 
   @override
-  final ProposalAdjustmentField field;
-
-  @override
-  final String? suggestedValue;
+  final ProposalAdjustmentSuggestion? suggestion;
 
   @override
   final String? note;
@@ -482,6 +493,10 @@ class TestProposalAdjustment implements ProposalAdjustment {
   @override
   final DateTime createdAt;
 }
+
+final pendingPriceAdjustment = TestProposalAdjustment(
+  createdAt: DateTime.utc(2026, 10, 2, 15),
+);
 
 class TestProposal implements Proposal {
   TestProposal({
@@ -504,6 +519,7 @@ class TestProposal implements Proposal {
     this.vehicle = const TestProposalVehicle(),
     this.message,
     this.declineReason,
+    this.declineNote,
     this.acceptedAt,
     this.contractToken,
     this.awaitingCredentials = false,
@@ -578,7 +594,10 @@ class TestProposal implements Proposal {
   final String? message;
 
   @override
-  final String? declineReason;
+  final ProposalDeclineReason? declineReason;
+
+  @override
+  final String? declineNote;
 
   @override
   final DateTime? acceptedAt;

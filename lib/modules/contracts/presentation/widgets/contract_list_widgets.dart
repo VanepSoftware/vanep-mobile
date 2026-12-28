@@ -8,6 +8,7 @@ import 'package:vanep_mobile/core/ui/vanep_skeleton.dart';
 import 'package:vanep_mobile/core/ui/vanep_status_text.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_list_row_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_page_body.dart';
 
 class ContractListCard extends StatelessWidget {
   const ContractListCard({
@@ -38,55 +39,29 @@ VanepMenuItem contractListMenuItem(
   ContractListRowView row, {
   required VoidCallback onTap,
 }) {
-  final badge = row.badge;
+  final label = row.label;
   return VanepMenuItem(
     label: row.title,
     subtitle: row.subtitle,
     leading: VanepInitialAvatar(
       name: row.title,
       seed: row.token,
-      muted: row.isClosed,
+      muted: row.isMuted,
     ),
-    trailing: badge == null
+    trailing: label == null
         ? null
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               VanepStatusText(
-                text:
-                    row.badgeText ??
-                    contractListBadgeLabel(
-                      AppLocalizations.of(context)!,
-                      badge,
-                    ),
-                color: contractListBadgeColor(context, badge),
+                text: label,
+                color: contractToneColor(context.palette, row.tone),
               ),
               Icon(Icons.chevron_right, color: context.palette.textMuted),
             ],
           ),
     onTap: onTap,
   );
-}
-
-String contractListBadgeLabel(AppLocalizations l10n, ContractListBadge badge) {
-  return switch (badge) {
-    ContractListBadge.sign => l10n.contractListSign,
-    ContractListBadge.waiting => l10n.contractListWaiting,
-    ContractListBadge.upcoming ||
-    ContractListBadge.active => l10n.contractListActive,
-    ContractListBadge.suspended => l10n.contractListSuspended,
-  };
-}
-
-Color contractListBadgeColor(BuildContext context, ContractListBadge badge) {
-  final palette = context.palette;
-  return switch (badge) {
-    ContractListBadge.sign => palette.warning,
-    ContractListBadge.active => palette.success,
-    ContractListBadge.upcoming => palette.textSecondary,
-    ContractListBadge.waiting ||
-    ContractListBadge.suspended => palette.textSecondary,
-  };
 }
 
 class ContractListSkeleton extends StatelessWidget {
@@ -118,8 +93,13 @@ class ContractListSkeleton extends StatelessWidget {
 }
 
 class ContractClosedCard extends StatelessWidget {
-  const ContractClosedCard({required this.onTap, super.key});
+  const ContractClosedCard({
+    required this.count,
+    required this.onTap,
+    super.key,
+  });
 
+  final int count;
   final VoidCallback onTap;
 
   @override
@@ -127,8 +107,13 @@ class ContractClosedCard extends StatelessWidget {
     return VanepMenuCard(
       items: [
         VanepMenuItem(
-          icon: Icons.inventory_2_outlined,
+          leading: Icon(
+            Icons.inventory_2_outlined,
+            size: 22,
+            color: context.palette.textPrimary,
+          ),
           label: AppLocalizations.of(context)!.contractListClosedTitle,
+          detail: Text('$count', style: context.typography.ratingLabel),
           onTap: onTap,
         ),
       ],

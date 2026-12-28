@@ -9,12 +9,14 @@ void main() {
       'token': 'conversation-1',
       'driverToken': 'driver-1',
       'driverName': 'Carlos',
+      'clientToken': 'client-1',
       'clientName': 'Maria',
       'lastMessageAt': null,
     });
 
     expect(conversation.token, 'conversation-1');
     expect(conversation.driverName, 'Carlos');
+    expect(conversation.clientToken, 'client-1');
     expect(conversation.clientName, 'Maria');
     expect(conversation.lastMessageAt, isNull);
   });
