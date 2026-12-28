@@ -51,9 +51,27 @@ void main() {
       expect(vehicle.plate, 'SDF4E21');
       expect(vehicle.brand, 'Mercedes-Benz');
       expect(vehicle.model, 'Sprinter 415');
+      expect(vehicle.manufactureYear, 2019);
       expect(vehicle.color, 'Branca');
       expect(vehicle.photoFrontUrl, '/api/vehicles/photos/front.jpg');
       expect(vehicle.photoSideUrl, isNull);
+    });
+
+    test('a van without its year still reads', () {
+      final json = contractJson(
+        vehicle: {...contractVehicleJson}..remove('manufactureYear'),
+      );
+
+      expect(ContractDto.fromJson(json).vehicle!.manufactureYear, isNull);
+    });
+
+    test('reads the phone of the client only when the back sends it', () {
+      expect(ContractDto.fromJson(contractJson()).clientPhone, isNull);
+      expect(
+        ContractDto.fromJson(contractJson(clientPhone: '61998765432'))
+            .clientPhone,
+        '61998765432',
+      );
     });
 
     test('has no van while the driver did not pick one', () {
@@ -392,12 +410,10 @@ void main() {
   });
 
   group('a summary', () {
-    test('reads the van, the items with their weekdays and the amounts', () {
+    test('reads the items with their weekdays and the amounts', () {
       final summary = ContractSummaryDto.fromJson(contractSummaryJson());
 
       expect(summary.driverName, 'Helena Costa');
-      expect(summary.vehicle!.plate, 'VAN3C45');
-      expect(summary.vehicle!.model, 'Ducato Minibus');
       expect(summary.items.single.dependentName, 'Pedro Dias');
       expect(summary.items.single.weekdays, weekdaysMondayToFriday);
       expect(summary.totalAmountCents, 420000);
@@ -435,14 +451,6 @@ void main() {
       expect(
         ContractSummaryDto.fromJson(contractSummaryJson(enrollmentFee: null))
             .enrollmentFeeCents,
-        isNull,
-      );
-    });
-
-    test('a summary without a van reads it as absent', () {
-      expect(
-        ContractSummaryDto.fromJson({...contractSummaryJson(), 'vehicle': null})
-            .vehicle,
         isNull,
       );
     });

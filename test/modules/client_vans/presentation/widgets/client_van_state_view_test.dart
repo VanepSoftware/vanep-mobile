@@ -143,7 +143,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Envio para assinatura pausado'), findsOneWidget);
+    expect(find.text('Assinatura pausada'), findsOneWidget);
     await tapSteps(tester, ['Ver contrato']);
     expect(recorded.calls, ['contract contract-of-link-1']);
   });

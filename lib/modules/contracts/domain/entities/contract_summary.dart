@@ -4,8 +4,6 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cla
 abstract class ContractSummary {
   String get driverName;
 
-  ContractSummaryVehicle? get vehicle;
-
   List<ContractSummaryItem> get items;
 
   DateTime get startsOn;
@@ -25,12 +23,6 @@ abstract class ContractSummary {
   int? get enrollmentFeeCents;
 
   List<ContractClause> get clauses;
-}
-
-abstract class ContractSummaryVehicle {
-  String get plate;
-
-  String get model;
 }
 
 abstract class ContractSummaryItem {

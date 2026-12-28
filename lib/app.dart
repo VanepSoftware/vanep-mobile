@@ -17,6 +17,7 @@ import 'package:vanep_mobile/core/formatters/document_type_label.dart';
 import 'package:vanep_mobile/core/media/file_saver.dart';
 import 'package:vanep_mobile/core/network/api_image_loader.dart';
 import 'package:vanep_mobile/core/network/api_image_provider.dart';
+import 'package:vanep_mobile/core/phone/phone_call_launcher.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
 import 'package:vanep_mobile/core/share/file_sharer.dart';
 import 'package:vanep_mobile/core/share/text_sharer.dart';
@@ -68,16 +69,18 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_over
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_document_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_labels.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_page_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signing_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/client_contracts_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_group_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_pdf_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_read_only_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_review_page.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_widgets.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_lifecycle.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_refusal_sheet.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation_message.dart';
@@ -366,7 +369,7 @@ class AuthGate extends StatelessWidget {
                     openPersonalDataPage(context, const PersonalDataPage()),
                 openVanepSupport: (context) => openVanepSupport(
                   context,
-                  title: AppLocalizations.of(context)!.contractBlockedSupport,
+                  title: AppLocalizations.of(context)!.contractTalkToSupport,
                 ),
                 openPushChat: (context, target) => openPushChatTarget(
                   context,
@@ -783,45 +786,90 @@ Route<void> contractDetailRoute(
       child: Builder(
         builder: (pageContext) => ContractDetailPage(
           viewer: viewer,
-          actions: contractDetailActions(pageContext, viewer: viewer),
+          onExit: (action, contract, summary) => runContractAction(
+            pageContext,
+            action,
+            contract: contract,
+            summary: summary,
+            viewer: viewer,
+          ),
+          onRefuse: (contract) =>
+              openContractRefusal(pageContext, contract, viewer: viewer),
         ),
       ),
     ),
   );
 }
 
-ContractDetailActions contractDetailActions(
-  BuildContext context, {
-  ContractViewer viewer = ContractViewer.client,
-}) {
-  return ContractDetailActions(
-    onOpenClauses: (summary) => openContractClauses(context, summary),
-    onOpenPdf: (contract, signedVersion) =>
-        openContractPdf(context, contract, signedVersion: signedVersion),
-    onReview: (contract, summary) => openContractReview(
-      context,
-      contract: contract,
-      summary: summary,
-      viewer: viewer,
-    ),
-    onTalkToDriver: (contract) => openContractDriverChat(context, contract),
-    onSeeVanStudents: (contract) => openContractVanStudents(context, contract),
-    onRefuse: (contract) =>
-        openContractRefusal(context, contract, viewer: viewer),
-    onCancelledAction: (contract, action) =>
-        openContractCancelledAction(context, contract, action),
-    onOpenReadOnlyContract: () => openContractReadOnly(context, viewer: viewer),
-    onOpenPersonalData: () =>
-        openPersonalDataPage(context, const PersonalDataPage()),
-    onTalkToVanep: () => openVanepSupport(
-      context,
-      title: AppLocalizations.of(context)!.contractBlockedSupport,
-    ),
-    onOpenTodayRoute: () =>
-        context.read<PushNavigationCubit>().openTarget(const HomePushTarget()),
-    onRequestQuote: (contract) =>
-        openQuoteRequest(context, contract.driverToken),
-  );
+Future<void> runContractAction(
+  BuildContext context,
+  ContractAction action, {
+  required Contract contract,
+  required ContractSummary? summary,
+  required ContractViewer viewer,
+}) async {
+  final l10n = AppLocalizations.of(context)!;
+  switch (action) {
+    case ContractAction.review when summary != null:
+      await openContractReview(
+        context,
+        contract: contract,
+        summary: summary,
+        viewer: viewer,
+      );
+    case ContractAction.openClauses when summary != null:
+      await openContractClauses(context, summary);
+    case ContractAction.openPdf:
+      await openContractPdf(context, contract);
+    case ContractAction.seeContract:
+      await openContractReadOnly(context, viewer: viewer);
+    case ContractAction.openPersonalData:
+      await openPersonalDataPage(context, const PersonalDataPage());
+    case ContractAction.talk:
+      await openContractChat(context, contract, viewer: viewer);
+    case ContractAction.call:
+      final phone = callablePhoneOf(contract.clientPhone);
+      if (phone == null) return;
+      await callPhoneOrShowNumber(
+        context,
+        phone,
+        title: l10n.contractClientPhoneTitle,
+      );
+    case ContractAction.seeOtherParty:
+      await openDriverProfile(context, contract.driverToken);
+    case ContractAction.seeVanStudents:
+      await openContractVanStudents(context, contract);
+    case ContractAction.searchDriver:
+      await openDriverSearch(context);
+    case ContractAction.requestQuote:
+      await openQuoteRequest(context, contract.driverToken);
+    // Where a contract push leads: the client's Vans tab and the driver's
+    // Propostas tab, from any screen.
+    case ContractAction.seeVan ||
+        ContractAction.seeVans ||
+        ContractAction.seeNegotiations:
+      context.read<PushNavigationCubit>().openTarget(
+        const ContractPushTarget(),
+      );
+    case ContractAction.seeTodayRoute:
+      context.read<PushNavigationCubit>().openTarget(const HomePushTarget());
+    case ContractAction.talkToSupport ||
+        ContractAction.requestChange ||
+        ContractAction.seeInstallments ||
+        ContractAction.cancel:
+      await openComingSoonPage(
+        context,
+        title: contractActionLabel(l10n, action),
+        message: l10n.comingSoon,
+      );
+    // The page itself signs, refreshes and refuses.
+    case ContractAction.review ||
+        ContractAction.openClauses ||
+        ContractAction.reopenSigning ||
+        ContractAction.refresh ||
+        ContractAction.refuse:
+      return;
+  }
 }
 
 Future<void> openContractReadOnly(
@@ -838,12 +886,12 @@ Future<void> openContractReadOnly(
         child: Builder(
           builder: (pageContext) => ContractReadOnlyPage(
             viewer: viewer,
-            onOpenClauses: (summary) =>
-                openContractClauses(pageContext, summary),
-            onOpenPdf: (contract, signedVersion) => openContractPdf(
+            onExit: (action, contract, summary) => runContractAction(
               pageContext,
-              contract,
-              signedVersion: signedVersion,
+              action,
+              contract: contract,
+              summary: summary,
+              viewer: viewer,
             ),
           ),
         ),
@@ -860,34 +908,6 @@ Future<void> openVanepSupport(BuildContext context, {required String title}) {
   );
 }
 
-void openContractCancelledAction(
-  BuildContext context,
-  Contract contract,
-  ContractCancelledAction action,
-) {
-  switch (action) {
-    case ContractCancelledAction.searchDriver ||
-        ContractCancelledAction.searchDrivers:
-      openDriverSearch(context);
-    case ContractCancelledAction.requestQuote:
-      openQuoteRequest(context, contract.driverToken);
-    // Where a contract push leads: the client's Vans tab and the driver's
-    // Propostas tab, from any screen.
-    case ContractCancelledAction.seeVans ||
-        ContractCancelledAction.seeNegotiations:
-      context.read<PushNavigationCubit>().openTarget(
-        const ContractPushTarget(),
-      );
-    case ContractCancelledAction.seeContracts:
-      openClientContracts(context);
-    case ContractCancelledAction.talkToVanep:
-      openVanepSupport(
-        context,
-        title: AppLocalizations.of(context)!.contractCancelledTalkToVanep,
-      );
-  }
-}
-
 // No drag to close: a drag would close the sheet while the refusal is on its
 // way, and its answer would be lost.
 Future<ContractRefusalOutcome?> openContractRefusal(
@@ -900,12 +920,7 @@ Future<ContractRefusalOutcome?> openContractRefusal(
     enableDrag: false,
     builder: (_) => BlocProvider<ContractRefusalCubit>(
       create: (_) => getIt<ContractRefusalCubit>(param1: contract.token),
-      child: ContractRefusalSheet(
-        viewer: viewer,
-        otherPartyName: viewer == ContractViewer.client
-            ? contract.driverName
-            : contract.clientName,
-      ),
+      child: ContractRefusalSheet(viewer: viewer),
     ),
   );
 }
@@ -925,11 +940,8 @@ Future<void> openContractClauses(
 
 // With both signatures the PDF is the signed one, read from its own address
 // and kept by its own version (D10).
-Future<void> openContractPdf(
-  BuildContext context,
-  Contract contract, {
-  String? signedVersion,
-}) async {
+Future<void> openContractPdf(BuildContext context, Contract contract) async {
+  final signedVersion = contract.signature?.signedPdfSha256;
   final version = signedVersion ?? contract.document?.readyVersion;
   if (version == null) return;
   final exit = await Navigator.of(context).push(
@@ -1036,9 +1048,13 @@ Future<void> runSingleContractRoute(
   }
 }
 
-// The family's chat with the driver is the one of the negotiation; without
-// it, the screen says so (D13).
-Future<void> openContractDriverChat(BuildContext context, Contract contract) {
+// The chat of the two parties is the one of the negotiation; without it, the
+// screen says so (D13).
+Future<void> openContractChat(
+  BuildContext context,
+  Contract contract, {
+  required ContractViewer viewer,
+}) {
   return runSingleContractRoute(context, () async {
     final result = await getIt<ListMyConversations>()();
     if (!context.mounted) return;
@@ -1048,17 +1064,31 @@ Future<void> openContractDriverChat(BuildContext context, Contract contract) {
       VanepFeedback.showError(context, l10n.conversationFailureNetwork);
       return;
     }
-    final conversation = conversations
-        .where((item) => item.driverToken == contract.driverToken)
-        .firstOrNull;
-    if (conversation == null) {
-      VanepFeedback.showError(context, l10n.contractDriverChatNotFound);
+    final isClient = viewer == ContractViewer.client;
+    // A conversation brings no token of the client, so two clients with the
+    // same name leave the driver without knowing which chat to open.
+    final found = conversations
+        .where(
+          (item) => isClient
+              ? item.driverToken == contract.driverToken
+              : item.clientName == contract.clientName,
+        )
+        .toList();
+    if (found.isEmpty || (!isClient && found.length > 1)) {
+      VanepFeedback.showError(
+        context,
+        isClient
+            ? l10n.contractDriverChatNotFound
+            : l10n.contractClientChatNotFound,
+      );
       return;
     }
     await openInboxConversation(
       context,
-      conversation,
-      viewerSide: ConversationParticipant.client,
+      found.first,
+      viewerSide: isClient
+          ? ConversationParticipant.client
+          : ConversationParticipant.driver,
     );
   });
 }

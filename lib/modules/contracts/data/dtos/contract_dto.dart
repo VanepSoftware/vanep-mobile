@@ -46,6 +46,7 @@ abstract class ContractVehicleDto
     @JsonKey(fromJson: readText) required String plate,
     @JsonKey(fromJson: readText) required String brand,
     @JsonKey(fromJson: readText) required String model,
+    int? manufactureYear,
     @JsonKey(fromJson: readText) required String color,
     @JsonKey(name: 'photoFront') String? photoFrontUrl,
     @JsonKey(name: 'photoSide') String? photoSideUrl,
@@ -102,6 +103,7 @@ abstract class ContractDto with _$ContractDto implements Contract {
     @JsonKey(fromJson: readToken) required String token,
     @JsonKey(fromJson: readContractStatus) ContractStatus? status,
     @JsonKey(fromJson: readText) required String clientName,
+    String? clientPhone,
     @JsonKey(fromJson: readText) required String driverName,
     @JsonKey(readValue: readDriverDisplayName, fromJson: readText)
     required String driverDisplayName,

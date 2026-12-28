@@ -9,6 +9,7 @@ import 'package:vanep_mobile/app.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_datasource.dart';
+import 'package:vanep_mobile/core/phone/phone_caller.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/core/share/text_sharer.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
@@ -35,11 +36,12 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_revie
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_state.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_page_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/client_contracts_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_pdf_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_read_only_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_review_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_refusal_sheet.dart';
 import 'package:vanep_mobile/modules/conversations/domain/failures/conversation_failure.dart';
@@ -69,6 +71,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
 import 'package:vanep_mobile/modules/push_notifications/presentation/cubit/push_navigation_cubit.dart';
 
+import 'core/phone/phone_mocks.dart';
 import 'app_negotiation_routes_test.dart' show negotiationRouteHarness;
 import 'modules/client_proposals/client_proposals_fixtures.dart';
 import 'modules/client_proposals/client_proposals_mocks.dart';
@@ -182,6 +185,26 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> pumpDriverPage(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(430, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      negotiationRouteHarness(
+        UserType.driver,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () =>
+                openContract(context, 'c1', viewer: ContractViewer.driver),
+            child: const Text('Abrir'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('opens the contract of the token for the client', (tester) async {
     await pumpClientContract(tester);
 
@@ -230,10 +253,7 @@ void main() {
 
     expect(find.byType(ContractRefusalSheet), findsOneWidget);
     expect(find.text('Encontrei outro transporte'), findsOneWidget);
-    expect(
-      find.textContaining('Carlos Alberto Silva recebe o aviso'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('o motorista recebe o aviso'), findsOneWidget);
 
     await tester.drag(
       find.text('Encontrei outro transporte'),
@@ -290,7 +310,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Não tenho mais vaga'), findsOneWidget);
-    expect(find.textContaining('Fernanda Dias recebe o aviso'), findsOneWidget);
+    expect(find.textContaining('o responsável recebe o aviso'), findsOneWidget);
   });
 
   group('"Proposta aceita" follows the contract PDF', () {
@@ -387,7 +407,7 @@ void main() {
 
       expect(openedTokens, ['c1']);
       expect(find.text('Pronto'), findsOneWidget);
-      expect(find.text('Gerando'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(
         find.text('Seu contrato está pronto para revisar e assinar.'),
         findsOneWidget,
@@ -399,7 +419,8 @@ void main() {
 
       await pumpAccepted(tester);
 
-      expect(find.text('Gerando'), findsOneWidget);
+      expect(find.text('Pronto'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
     });
 
     testWidgets('the contract takes the place of the acceptance', (
@@ -538,7 +559,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ContractDetailPage), findsOneWidget);
-    expect(find.text('Motorista · você'), findsOneWidget);
+    expect(find.text('Esperando o responsável'), findsOneWidget);
     expect(find.text('Revisar e assinar'), findsNothing);
   });
 
@@ -589,17 +610,39 @@ void main() {
       }, instanceName: signedContractDocumentName);
       await pumpClientContract(tester);
 
-      await tester.tap(find.text('Contrato assinado (PDF)'));
+      await tester.tap(find.text('Ver contrato'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Contrato assinado em PDF'));
       await tester.pumpAndSettle();
 
       expect(find.byType(ContractPdfPage), findsOneWidget);
       expect(signed, ['c1 sha-signed']);
       expect(original, isEmpty);
     });
+  });
 
-    testWidgets('"Falar com o motorista" opens the chat with the driver', (
-      tester,
-    ) async {
+  group('the chat of a contract in force', () {
+    void showInForce({String? clientPhone}) => whenListen(
+      cubit,
+      const Stream<ContractDetailState>.empty(),
+      initialState: ContractDetailState(
+        status: ContractDetailStatus.ready,
+        contract: TestContract(
+          token: 'c1',
+          startsOn: DateTime(2020),
+          endsOn: DateTime(2100),
+          driverToken: 'driver-1',
+          clientName: 'Maria Oliveira',
+          clientPhone: clientPhone,
+          items: const [TestContractItem()],
+        ),
+        summary: TestContractSummary(),
+      ),
+    );
+
+    setUp(showInForce);
+
+    testWidgets('"Conversar" opens the chat with the driver', (tester) async {
       final conversations = MockListMyConversations();
       when(conversations.call).thenAnswer(
         (_) async => const Ok([
@@ -637,7 +680,7 @@ void main() {
         >((_, _) => timeline);
       await pumpClientContract(tester);
 
-      await tester.tap(find.text('Falar com o motorista'));
+      await tester.tap(find.text('Conversar'));
       await tester.pumpAndSettle();
 
       expect(find.byType(ChatPage<ClientServiceRequest>), findsOneWidget);
@@ -651,7 +694,7 @@ void main() {
       getIt.registerFactory<ListMyConversations>(() => conversations);
       await pumpClientContract(tester);
 
-      await tester.tap(find.text('Falar com o motorista'));
+      await tester.tap(find.text('Conversar'));
       await tester.pumpAndSettle();
 
       expect(
@@ -670,7 +713,7 @@ void main() {
       getIt.registerFactory<ListMyConversations>(() => conversations);
       await pumpClientContract(tester);
 
-      await tester.tap(find.text('Falar com o motorista'));
+      await tester.tap(find.text('Conversar'));
       await tester.pumpAndSettle();
 
       expect(find.byType(ContractDetailPage), findsOneWidget);
@@ -690,13 +733,50 @@ void main() {
       getIt.registerFactory<ListMyConversations>(() => conversations);
       await pumpClientContract(tester);
 
-      await tester.tap(find.text('Falar com o motorista'));
-      await tester.tap(find.text('Falar com o motorista'));
+      await tester.tap(find.text('Conversar'));
+      await tester.tap(find.text('Conversar'));
       await tester.pump();
       pending.complete(const Err(ConversationNetworkFailure()));
       await tester.pumpAndSettle();
 
       verify(conversations.call).called(1);
+    });
+
+    for (final (name, clients) in [
+      ('no chat with the client', ['Outra Pessoa']),
+      ('two clients of the same name', ['Maria Oliveira', 'Maria Oliveira']),
+    ]) {
+      testWidgets('the driver is told when there is $name', (tester) async {
+        final conversations = MockListMyConversations();
+        when(conversations.call).thenAnswer(
+          (_) async => Ok([
+            for (final client in clients) TestConversation(clientName: client),
+          ]),
+        );
+        getIt.registerFactory<ListMyConversations>(() => conversations);
+        await pumpDriverPage(tester);
+
+        await tester.tap(find.text('Conversar'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Não encontramos a conversa com o responsável.'),
+          findsOneWidget,
+        );
+      });
+    }
+
+    testWidgets('the driver calls the client', (tester) async {
+      final caller = MockPhoneCaller();
+      when(() => caller.callPhone(any())).thenAnswer((_) async => true);
+      getIt.registerFactory<PhoneCaller>(() => caller);
+      showInForce(clientPhone: '61999990000');
+      await pumpDriverPage(tester);
+
+      await tester.tap(find.text('Ligar'));
+      await tester.pumpAndSettle();
+
+      verify(() => caller.callPhone('61999990000')).called(1);
     });
   });
 
@@ -825,26 +905,6 @@ void main() {
 
     tearDown(() => signingChanges.close());
 
-    Future<void> pumpDriverContract(WidgetTester tester) async {
-      tester.view.physicalSize = const Size(430, 3000);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        negotiationRouteHarness(
-          UserType.driver,
-          Builder(
-            builder: (context) => TextButton(
-              onPressed: () =>
-                  openContract(context, 'c1', viewer: ContractViewer.driver),
-              child: const Text('Abrir'),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('Abrir'));
-      await tester.pumpAndSettle();
-    }
-
     testWidgets('signs in the same review, and already signed is said', (
       tester,
     ) async {
@@ -867,7 +927,7 @@ void main() {
         ),
       );
       registerDocument([]);
-      await pumpDriverContract(tester);
+      await pumpDriverPage(tester);
 
       await tester.tap(find.text('Revisar e assinar'));
       await tester.pumpAndSettle();
@@ -901,11 +961,11 @@ void main() {
         const Stream<ContractDetailState>.empty(),
         initialState: signedFor(),
       );
-      await pumpDriverContract(tester);
+      await pumpDriverPage(tester);
 
       expect(find.text('Contrato assinado!'), findsOneWidget);
 
-      await tester.tap(find.text('Ver contrato completo'));
+      await tester.tap(find.text('Ver contrato'));
       await tester.pumpAndSettle();
       expect(find.byType(ContractReadOnlyPage), findsOneWidget);
       expect(find.text('Resumo do contrato'), findsOneWidget);
@@ -945,7 +1005,7 @@ void main() {
           opened.add(token);
           return students;
         });
-      await pumpDriverContract(tester);
+      await pumpDriverPage(tester);
 
       await tester.tap(find.text('Ver alunos da van'));
       await tester.pump();
@@ -989,7 +1049,7 @@ void main() {
             findUnlinkedPassenger: findUnlinkedPassenger,
           ),
         );
-      await pumpDriverContract(tester);
+      await pumpDriverPage(tester);
       await tester.tap(find.text('Ver alunos da van'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
@@ -1041,7 +1101,7 @@ void main() {
             students.add(token);
             return MockVanStudentsCubit();
           });
-        await pumpDriverContract(tester);
+        await pumpDriverPage(tester);
 
         await tester.tap(find.text('Ver alunos da van'));
         await tester.pump();
@@ -1053,12 +1113,12 @@ void main() {
     }
   });
 
-  group('a cancelled contract', () {
+  group('the actions of a contract', () {
     final contract = TestContract(token: 'c1', driverToken: 'driver-1');
 
     Future<PushNavigationCubit> act(
       WidgetTester tester,
-      ContractCancelledAction action, {
+      ContractAction action, {
       UserType role = UserType.client,
     }) async {
       final push = PushNavigationCubit();
@@ -1070,8 +1130,13 @@ void main() {
             role,
             Builder(
               builder: (context) => TextButton(
-                onPressed: () =>
-                    openContractCancelledAction(context, contract, action),
+                onPressed: () => runContractAction(
+                  context,
+                  action,
+                  contract: contract,
+                  summary: null,
+                  viewer: ContractViewer.client,
+                ),
                 child: const Text('Agir'),
               ),
             ),
@@ -1084,31 +1149,26 @@ void main() {
       return push;
     }
 
-    for (final action in [
-      ContractCancelledAction.searchDriver,
-      ContractCancelledAction.searchDrivers,
-    ]) {
-      testWidgets('${action.name} opens the driver search', (tester) async {
-        final search = MockDriverSearchCubit();
-        whenListen(
-          search,
-          const Stream<DriverSearchState>.empty(),
-          initialState: const DriverSearchState(),
+    testWidgets('searching opens the driver search', (tester) async {
+      final search = MockDriverSearchCubit();
+      whenListen(
+        search,
+        const Stream<DriverSearchState>.empty(),
+        initialState: const DriverSearchState(),
+      );
+      when(search.loadRecommended).thenAnswer((_) async {});
+      getIt
+        ..registerFactory<DriverSearchCubit>(() => search)
+        ..registerFactory<PlaceAutocompleteController>(
+          () => PlaceAutocompleteController(
+            datasource: MockPlaceAutocompleteDataSource(),
+          ),
         );
-        when(search.loadRecommended).thenAnswer((_) async {});
-        getIt
-          ..registerFactory<DriverSearchCubit>(() => search)
-          ..registerFactory<PlaceAutocompleteController>(
-            () => PlaceAutocompleteController(
-              datasource: MockPlaceAutocompleteDataSource(),
-            ),
-          );
 
-        await act(tester, action);
+      await act(tester, ContractAction.searchDriver);
 
-        expect(find.byType(DriverSearchPage), findsOneWidget);
-      });
-    }
+      expect(find.byType(DriverSearchPage), findsOneWidget);
+    });
 
     testWidgets('a new quote goes to the driver of the contract', (
       tester,
@@ -1128,13 +1188,47 @@ void main() {
         return quote;
       });
 
-      await act(tester, ContractCancelledAction.requestQuote);
+      await act(tester, ContractAction.requestQuote);
 
       expect(find.byType(QuoteRequestPage), findsOneWidget);
       expect(drivers, ['driver-1']);
     });
 
-    testWidgets('"Ver contratos" opens the client contracts list', (
+    for (final action in [
+      ContractAction.seeVan,
+      ContractAction.seeVans,
+      ContractAction.seeNegotiations,
+    ]) {
+      testWidgets('${action.name} goes where a contract push goes', (
+        tester,
+      ) async {
+        final push = await act(tester, action);
+
+        expect(push.state, isA<ContractPushTarget>());
+      });
+    }
+
+    testWidgets('the route of today goes to the home', (tester) async {
+      final push = await act(tester, ContractAction.seeTodayRoute);
+
+      expect(push.state, isA<HomePushTarget>());
+    });
+
+    for (final (action, title) in [
+      (ContractAction.talkToSupport, 'Falar com o suporte'),
+      (ContractAction.requestChange, 'Pedir alteração'),
+      (ContractAction.seeInstallments, 'Ver parcelas'),
+      (ContractAction.cancel, 'Cancelar contrato'),
+    ]) {
+      testWidgets('"$title" is coming soon', (tester) async {
+        await act(tester, action);
+
+        expect(find.byType(VanepComingSoonPage), findsOneWidget);
+        expect(find.text(title), findsOneWidget);
+      });
+    }
+
+    testWidgets('the empty list of contracts opens the proposals', (
       tester,
     ) async {
       final overview = MockContractsOverviewCubit();
@@ -1147,37 +1241,22 @@ void main() {
       );
       when(overview.load).thenAnswer((_) async {});
       getIt.registerFactory<ContractsOverviewCubit>(() => overview);
-
-      await act(tester, ContractCancelledAction.seeContracts);
+      await tester.pumpWidget(
+        negotiationRouteHarness(
+          UserType.client,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => openClientContracts(context),
+              child: const Text('Abrir'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
 
       expect(find.byType(ClientContractsPage), findsOneWidget);
-    });
-
-    testWidgets('"Ver minhas vans" goes where a contract push goes', (
-      tester,
-    ) async {
-      final push = await act(tester, ContractCancelledAction.seeVans);
-
-      expect(push.state, isA<ContractPushTarget>());
-    });
-
-    testWidgets('"Ver negociações" goes where a contract push goes', (
-      tester,
-    ) async {
-      final push = await act(
-        tester,
-        ContractCancelledAction.seeNegotiations,
-        role: UserType.driver,
-      );
-
-      expect(push.state, isA<ContractPushTarget>());
-    });
-
-    testWidgets('"Falar com a equipe Vanep" is coming soon', (tester) async {
-      await act(tester, ContractCancelledAction.talkToVanep);
-
-      expect(find.byType(VanepComingSoonPage), findsOneWidget);
-      expect(find.text('Falar com a equipe Vanep'), findsOneWidget);
+      expect(find.text('Ver propostas'), findsOneWidget);
     });
 
     testWidgets('the detail hands its buttons to these actions', (
@@ -1203,7 +1282,7 @@ void main() {
       await pumpClientContract(tester);
 
       expect(find.text('Contrato cancelado'), findsOneWidget);
-      await tester.tap(find.text('Falar com a equipe Vanep'));
+      await tester.tap(find.text('Falar com o suporte'));
       await tester.pumpAndSettle();
 
       expect(find.byType(VanepComingSoonPage), findsOneWidget);
@@ -1211,9 +1290,7 @@ void main() {
   });
 
   group('blocked contract routes', () {
-    testWidgets('opens read-only contract, Suporte Vanep and PersonalDataPage', (
-      tester,
-    ) async {
+    testWidgets('opens the support and the personal data', (tester) async {
       final personalData = MockPersonalDataCubit();
       whenListen(
         personalData,
@@ -1246,46 +1323,16 @@ void main() {
       );
       await pumpClientContract(tester);
 
-      expect(
-        find.text('Não foi possível enviar para assinatura'),
-        findsOneWidget,
-      );
-      expect(
-        find.text(
-          'O e-mail usado no envio deste contrato não é aceito para assinar '
-          'contratos na Vanep. Confira ou atualize em Dados pessoais e fale '
-          'com o suporte para reenviar.',
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('Ver dados pessoais'), findsOneWidget);
+      expect(find.text('Seu e-mail não foi aceito'), findsOneWidget);
 
-      await tester.tap(find.text('Ver contrato'));
-      await tester.pumpAndSettle();
-      expect(find.byType(ContractReadOnlyPage), findsOneWidget);
-      expect(find.text('Resumo do contrato'), findsOneWidget);
-      expect(find.text('Cláusulas em destaque'), findsOneWidget);
-      expect(find.text('Revisar e assinar'), findsNothing);
-      expect(
-        find.text(
-          'Alterações de escola, endereço ou dias exigem aditivo aceito pelas '
-          'duas partes.',
-        ),
-        findsNothing,
-      );
-
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Suporte Vanep'));
+      await tester.tap(find.text('Falar com o suporte'));
       await tester.pumpAndSettle();
       expect(find.byType(VanepComingSoonPage), findsOneWidget);
-      expect(find.text('Suporte Vanep'), findsOneWidget);
 
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Ver dados pessoais'));
+      await tester.tap(find.text('Trocar e-mail'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(PersonalDataPage), findsOneWidget);

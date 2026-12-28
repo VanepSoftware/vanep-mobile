@@ -8,8 +8,8 @@ import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 
-class ContractStudentRow extends Equatable {
-  const ContractStudentRow({
+class ContractStudentView extends Equatable {
+  const ContractStudentView({
     required this.dependentToken,
     required this.name,
     required this.detailTitle,
@@ -43,7 +43,7 @@ class ContractStudentRow extends Equatable {
 
 // The age goes to both parties, but only the driver, who does not know the
 // student, sees it.
-List<ContractStudentRow> contractStudentRows(
+List<ContractStudentView> contractStudentsViewOf(
   AppLocalizations l10n,
   Contract contract,
   ContractViewer viewer,
@@ -54,7 +54,7 @@ List<ContractStudentRow> contractStudentRows(
       : contract.driverDisplayName;
   return [
     for (final item in contract.items)
-      ContractStudentRow(
+      ContractStudentView(
         dependentToken: item.dependentToken,
         name: item.dependentName,
         ageLabel: isDriver ? studentAgeLabel(l10n, item.dependentAge) : null,

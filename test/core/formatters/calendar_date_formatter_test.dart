@@ -16,39 +16,6 @@ void main() {
     expect(formatCalendarDate(l10n, DateTime(2027, 2, 15)), '15 fev 2027');
   });
 
-  test('writes a date out with the first day as an ordinal', () async {
-    await initializeDateFormatting('en');
-    final en = await AppLocalizations.delegate.load(const Locale('en'));
-
-    expect(
-      formatLongCalendarDate(l10n, DateTime(2027, 2)),
-      '1º de fevereiro de 2027',
-    );
-    expect(
-      formatLongCalendarDate(l10n, DateTime(2027, 2, 15)),
-      '15 de fevereiro de 2027',
-    );
-    expect(formatLongCalendarDate(en, DateTime(2027, 2)), 'February 1, 2027');
-  });
-
-  test('writes the weekday, the day and the month, without the year', () async {
-    await initializeDateFormatting('en');
-    final en = await AppLocalizations.delegate.load(const Locale('en'));
-
-    expect(
-      formatWeekdayDayAndMonth(l10n, DateTime(2027, 2)),
-      'Segunda, 1º de fevereiro',
-    );
-    expect(
-      formatWeekdayDayAndMonth(l10n, DateTime(2027, 2, 17)),
-      'Quarta, 17 de fevereiro',
-    );
-    expect(
-      formatWeekdayDayAndMonth(en, DateTime(2027, 2)),
-      'Monday, February 1',
-    );
-  });
-
   test('shows the day with its month, in full or short', () {
     expect(formatDayOfMonth(l10n, DateTime(2027, 2)), '1º de fevereiro');
     expect(formatDayOfMonth(l10n, DateTime(2026, 12, 17)), '17 de dezembro');

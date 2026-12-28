@@ -1,7 +1,7 @@
-import 'package:equatable/equatable.dart';
-
-import 'package:vanep_mobile/core/formatters/deadline_formatter.dart';
-import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
+import 'package:vanep_mobile/core/ui/vanep_illustration.dart';
+import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
+import 'package:vanep_mobile/core/ui/vanep_timeline.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/signature_rules.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
@@ -9,7 +9,8 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_sta
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_outcome_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_labels.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_page_view.dart';
 
 enum ContractBlockedCase {
   yourEmailInvalid,
@@ -17,68 +18,6 @@ enum ContractBlockedCase {
   sendFailedTechnical,
   documentFailed,
   signingUnavailable,
-}
-
-enum ContractBlockedBannerTone { attention, info }
-
-enum ContractBlockedAction { openPersonalData, talkToVanep, refresh }
-
-class ContractBlockedBannerView extends Equatable {
-  const ContractBlockedBannerView({
-    required this.tone,
-    required this.title,
-    required this.message,
-  });
-
-  final ContractBlockedBannerTone tone;
-
-  final String title;
-
-  final String message;
-
-  @override
-  List<Object?> get props => [tone, title, message];
-}
-
-class ContractBlockedView extends Equatable {
-  const ContractBlockedView({
-    required this.blockedCase,
-    required this.title,
-    required this.subtitle,
-    required this.timelineTitle,
-    required this.lines,
-    required this.showsRefuse,
-    required this.actions,
-    this.banner,
-  });
-
-  final ContractBlockedCase blockedCase;
-
-  final String title;
-
-  final String subtitle;
-
-  final ContractBlockedBannerView? banner;
-
-  final String timelineTitle;
-
-  final List<ContractTimelineLineView> lines;
-
-  final bool showsRefuse;
-
-  final List<ContractBlockedAction> actions;
-
-  @override
-  List<Object?> get props => [
-    blockedCase,
-    title,
-    subtitle,
-    banner,
-    timelineTitle,
-    lines,
-    showsRefuse,
-    actions,
-  ];
 }
 
 ContractBlockedCase? contractBlockedCaseOf({
@@ -119,213 +58,147 @@ ContractBlockedCase? contractBlockedCaseOf({
   return null;
 }
 
-ContractBlockedView? contractBlockedViewOf(
-  AppLocalizations l10n, {
-  required Contract contract,
-  required ContractViewer viewer,
-  required ContractSigningPhase signingPhase,
-}) {
+ContractPageView blockedPageViewOf(
+  ContractPageInput input,
+  ContractBlockedCase blockedCase,
+) {
+  final contract = input.contract;
   final signature = contract.signature;
-  final blockedCase = contractBlockedCaseOf(
-    contract: contract,
-    viewer: viewer,
-    signingPhase: signingPhase,
+  final canRefuse = switch (blockedCase) {
+    ContractBlockedCase.documentFailed ||
+    ContractBlockedCase.signingUnavailable => false,
+    _ => signature != null && canViewerRefuse(signature, input.viewer),
+  };
+  final (hero, banner) = blockedTextsOf(input, blockedCase);
+  return ContractPageView(
+    isClosable: true,
+    hero: hero,
+    banner: banner,
+    timeline: blockedTimelineOf(input, blockedCase),
+    rows: [?pdfRowOf(input.l10n, contract)],
+    closing: canRefuse ? ContractAction.refuse : null,
+    footer: ContractFooterView(
+      primary: blockedCase == ContractBlockedCase.yourEmailInvalid
+          ? ContractAction.openPersonalData
+          : ContractAction.refresh,
+      secondary: ContractAction.talkToSupport,
+    ),
   );
-  if (blockedCase == null || signature == null) return null;
-  final acceptedDetail = formatDayAndTime(l10n, contract.createdAt);
-  final document = contract.document;
-  final preparedDetail = document == null
-      ? null
-      : formatDayAndTime(l10n, document.generatedAt);
-  final clientSignedAt = signature.clientSignedAt;
-  final showsRefuse =
-      blockedCase != ContractBlockedCase.documentFailed &&
-      blockedCase != ContractBlockedCase.signingUnavailable &&
-      canViewerRefuse(signature, viewer);
+}
 
+(ContractHeroView, ContractBannerView) blockedTextsOf(
+  ContractPageInput input,
+  ContractBlockedCase blockedCase,
+) {
+  final l10n = input.l10n;
   return switch (blockedCase) {
-    ContractBlockedCase.yourEmailInvalid => ContractBlockedView(
-      blockedCase: blockedCase,
-      title: l10n.contractBlockedSendFailedTitle,
-      subtitle: l10n.contractBlockedYourEmailSubtitle,
-      banner: ContractBlockedBannerView(
-        tone: ContractBlockedBannerTone.attention,
+    ContractBlockedCase.yourEmailInvalid => (
+      ContractHeroView(
+        illustration: VanepIllustrationAsset.emailProblem,
+        title: l10n.contractBlockedYourEmailTitle,
+      ),
+      ContractBannerView(
+        tone: VanepNoticeTone.attention,
         title: l10n.contractBlockedYourEmailBannerTitle,
         message: l10n.contractBlockedYourEmailBannerMessage,
       ),
-      timelineTitle: l10n.contractBlockedHowToResolveTitle,
-      lines: [
-        ContractTimelineLineView(
-          label: l10n.contractTimelineStepAccepted,
-          state: ContractTimelineStepState.done,
-          detail: acceptedDetail,
-        ),
-        ContractTimelineLineView(
-          label: l10n.contractBlockedStepUpdateEmail,
-          state: ContractTimelineStepState.current,
-          isEmphasized: true,
-        ),
-        ContractTimelineLineView(
-          label: l10n.contractBlockedStepContactSupport,
-          state: ContractTimelineStepState.upcoming,
-        ),
-        ContractTimelineLineView(
-          label: l10n.contractBlockedStepSignContract,
-          state: ContractTimelineStepState.upcoming,
-        ),
-      ],
-      showsRefuse: showsRefuse,
-      actions: const [
-        ContractBlockedAction.openPersonalData,
-        ContractBlockedAction.talkToVanep,
-      ],
     ),
-    ContractBlockedCase.otherPartyPending => ContractBlockedView(
-      blockedCase: blockedCase,
-      title: l10n.contractBlockedOtherPartyTitle,
-      subtitle: l10n.contractBlockedOtherPartySubtitle,
-      banner: ContractBlockedBannerView(
-        tone: ContractBlockedBannerTone.info,
-        title: l10n.contractBlockedOtherPartyBannerTitle,
-        message: l10n.contractBlockedOtherPartyBannerMessage,
+    ContractBlockedCase.otherPartyPending => (
+      ContractHeroView(
+        illustration: VanepIllustrationAsset.driverUnderReview,
+        title: l10n.contractBlockedOtherPartyTitle,
       ),
-      timelineTitle: l10n.contractBlockedProgressTitle,
-      lines: [
-        ContractTimelineLineView(
-          label: l10n.contractTimelineStepAccepted,
-          state: ContractTimelineStepState.done,
-          detail: acceptedDetail,
-        ),
-        ContractTimelineLineView(
-          label: l10n.contractBlockedStepOtherPartyFix,
-          state: ContractTimelineStepState.current,
-          isEmphasized: true,
-        ),
-        ContractTimelineLineView(
-          label: l10n.contractBlockedStepSignContract,
-          state: ContractTimelineStepState.upcoming,
-        ),
-      ],
-      showsRefuse: showsRefuse,
-      actions: const [
-        ContractBlockedAction.refresh,
-        ContractBlockedAction.talkToVanep,
-      ],
-    ),
-    ContractBlockedCase.sendFailedTechnical => ContractBlockedView(
-      blockedCase: blockedCase,
-      title: l10n.contractBlockedSendFailedTitle,
-      subtitle: l10n.contractBlockedTechnicalSubtitle,
-      banner: ContractBlockedBannerView(
-        tone: ContractBlockedBannerTone.info,
-        title: l10n.contractBlockedTechnicalBannerTitle,
-        message: l10n.contractBlockedTechnicalBannerMessage,
+      ContractBannerView(
+        tone: VanepNoticeTone.info,
+        title: input.isClient
+            ? l10n.contractBlockedDriverPendingTitle
+            : l10n.contractBlockedClientPendingTitle,
+        message: input.isClient
+            ? l10n.contractBlockedDriverPendingMessage
+            : l10n.contractBlockedClientPendingMessage,
       ),
-      timelineTitle: l10n.contractBlockedProgressTitle,
-      lines: [
-        ContractTimelineLineView(
-          label: l10n.contractTimelineStepAccepted,
-          state: ContractTimelineStepState.done,
-          detail: acceptedDetail,
-        ),
-        ContractTimelineLineView(
-          label: l10n.contractBlockedStepReleaseSigning,
-          state: ContractTimelineStepState.current,
-          isEmphasized: true,
-        ),
-        ContractTimelineLineView(
-          label: timelineSignatureStepLabelOf(
-            l10n,
-            party: ContractViewer.client,
-            viewer: viewer,
-          ),
-          state: ContractTimelineStepState.upcoming,
-        ),
-        ContractTimelineLineView(
-          label: timelineSignatureStepLabelOf(
-            l10n,
-            party: ContractViewer.driver,
-            viewer: viewer,
-          ),
-          state: ContractTimelineStepState.upcoming,
-        ),
-      ],
-      showsRefuse: showsRefuse,
-      actions: const [
-        ContractBlockedAction.refresh,
-        ContractBlockedAction.talkToVanep,
-      ],
     ),
-    ContractBlockedCase.documentFailed => ContractBlockedView(
-      blockedCase: blockedCase,
-      title: l10n.contractBlockedDocumentFailedTitle,
-      subtitle: l10n.contractBlockedDocumentFailedSubtitle,
-      banner: ContractBlockedBannerView(
-        tone: ContractBlockedBannerTone.attention,
-        title: l10n.contractBlockedDocumentFailedBannerTitle,
-        message: l10n.contractBlockedDocumentFailedBannerMessage,
+    ContractBlockedCase.sendFailedTechnical => (
+      ContractHeroView(
+        illustration: VanepIllustrationAsset.contractProblem,
+        title: l10n.contractBlockedNotSentTitle,
       ),
-      timelineTitle: l10n.contractBlockedProgressTitle,
-      lines: [
-        ContractTimelineLineView(
-          label: l10n.contractTimelineStepAccepted,
-          state: ContractTimelineStepState.done,
-          detail: acceptedDetail,
-        ),
-        ContractTimelineLineView(
-          label: l10n.contractBlockedStepPrepareContract,
-          state: ContractTimelineStepState.failed,
-          isEmphasized: true,
-        ),
-        ContractTimelineLineView(
-          label: l10n.contractBlockedStepSignContract,
-          state: ContractTimelineStepState.upcoming,
-        ),
-      ],
-      showsRefuse: false,
-      actions: const [
-        ContractBlockedAction.refresh,
-        ContractBlockedAction.talkToVanep,
-      ],
+      ContractBannerView(
+        tone: VanepNoticeTone.info,
+        title: l10n.contractBlockedTeamSolvingTitle,
+        message: l10n.contractBlockedNotSentMessage,
+      ),
     ),
-    ContractBlockedCase.signingUnavailable => ContractBlockedView(
-      blockedCase: blockedCase,
-      title: l10n.contractBlockedUnavailableTitle,
-      subtitle: l10n.contractBlockedUnavailableSubtitle,
-      timelineTitle: l10n.contractBlockedProgressTitle,
-      lines: [
-        ContractTimelineLineView(
-          label: l10n.contractTimelineStepAccepted,
-          state: ContractTimelineStepState.done,
-          detail: acceptedDetail,
-        ),
-        if (clientSignedAt != null)
-          ContractTimelineLineView(
-            label: timelineSignatureStepLabelOf(
-              l10n,
-              party: ContractViewer.client,
-              viewer: viewer,
-            ),
-            state: ContractTimelineStepState.done,
-            detail: formatDayAndTime(l10n, clientSignedAt),
-          )
-        else
-          ContractTimelineLineView(
-            label: l10n.contractBlockedStepContractPrepared,
-            state: ContractTimelineStepState.done,
-            detail: preparedDetail,
-          ),
-        ContractTimelineLineView(
-          label: l10n.contractBlockedStepAwaitingRelease,
-          state: ContractTimelineStepState.current,
-          isEmphasized: true,
-        ),
-      ],
-      showsRefuse: false,
-      actions: const [
-        ContractBlockedAction.refresh,
-        ContractBlockedAction.talkToVanep,
-      ],
+    ContractBlockedCase.documentFailed => (
+      ContractHeroView(
+        illustration: VanepIllustrationAsset.contractProblem,
+        title: l10n.contractBlockedNotGeneratedTitle,
+      ),
+      ContractBannerView(
+        tone: VanepNoticeTone.attention,
+        title: l10n.contractBlockedTeamSolvingTitle,
+        message: l10n.contractBlockedNotGeneratedMessage,
+      ),
+    ),
+    ContractBlockedCase.signingUnavailable => (
+      ContractHeroView(
+        illustration: VanepIllustrationAsset.signatureUnavailable,
+        title: l10n.contractBlockedUnavailableTitle,
+      ),
+      ContractBannerView(
+        tone: VanepNoticeTone.attention,
+        title: l10n.contractBlockedUnavailableBannerTitle,
+        message: l10n.contractBlockedUnavailableBannerMessage,
+      ),
     ),
   };
+}
+
+// What already happened, what is holding the contract, and who still signs.
+List<VanepTimelineEntry> blockedTimelineOf(
+  ContractPageInput input,
+  ContractBlockedCase blockedCase,
+) {
+  final l10n = input.l10n;
+  final contract = input.contract;
+  final generatedAt = contract.document?.generatedAt;
+  return [
+    acceptedStepOf(l10n, contract),
+    if (blockedCase == ContractBlockedCase.signingUnavailable &&
+        contract.signature?.clientSignedAt == null &&
+        generatedAt != null)
+      VanepTimelineEntry(
+        label: l10n.contractStepReady,
+        date: formatDayAndMonth(l10n, generatedAt),
+        state: VanepTimelineState.done,
+      ),
+    for (final party in ContractViewer.values)
+      if (signedAtOf(contract, party) case final signedAt?)
+        signedStepOf(
+          l10n,
+          party: party,
+          viewer: input.viewer,
+          signedAt: signedAt,
+        ),
+    VanepTimelineEntry(
+      label: switch (blockedCase) {
+        ContractBlockedCase.yourEmailInvalid => l10n.contractStepChangeEmail,
+        ContractBlockedCase.otherPartyPending =>
+          input.isClient
+              ? l10n.contractStepDriverFixes
+              : l10n.contractStepClientFixes,
+        ContractBlockedCase.sendFailedTechnical => l10n.contractStepSending,
+        ContractBlockedCase.documentFailed => l10n.contractStepNotGenerated,
+        ContractBlockedCase.signingUnavailable => l10n.contractStepReleased,
+      },
+      state: blockedCase == ContractBlockedCase.documentFailed
+          ? VanepTimelineState.failed
+          : VanepTimelineState.current,
+    ),
+    for (final party in ContractViewer.values)
+      if (signedAtOf(contract, party) == null)
+        VanepTimelineEntry(
+          label: signsStepLabelOf(l10n, party: party, viewer: input.viewer),
+        ),
+  ];
 }

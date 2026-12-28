@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/core/ui/vanep_load_failed_view.dart';
 import 'package:vanep_mobile/core/media/file_saver.dart';
 import 'package:vanep_mobile/core/ui/vanep_pdf_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
@@ -143,7 +144,7 @@ void main() {
 
       expect(find.byType(ContractPdfPage), findsNothing);
       expect(exit, ContractDocumentExit.notReady);
-      expect(find.text('Não foi possível abrir o contrato'), findsNothing);
+      expect(find.byType(VanepLoadFailedView), findsNothing);
     });
 
     testWidgets('says it is opening while it downloads', (tester) async {
@@ -165,11 +166,10 @@ void main() {
         const ContractDocumentState(status: ContractDocumentStatus.failed),
       );
 
-      expect(find.text('Não foi possível abrir o contrato'), findsOneWidget);
-      expect(find.text('Confira sua conexão e tente de novo.'), findsOneWidget);
+      expect(find.byType(VanepLoadFailedView), findsOneWidget);
       expect(find.text('Compartilhar'), findsNothing);
       expect(find.text('Baixar'), findsNothing);
-      await tester.tap(find.text('Tentar de novo'));
+      await tester.tap(find.text('Tentar novamente'));
 
       verify(document.load).called(1);
     });
