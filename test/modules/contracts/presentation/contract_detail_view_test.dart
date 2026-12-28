@@ -106,7 +106,7 @@ void main() {
     expect(student.name, 'Pedro Oliveira');
     expect(student.ageLabel, isNull);
     expect(student.detailTitle, 'Pedro');
-    expect(student.detailCaption, 'Contrato com João Pedro Lima');
+    expect(student.detailCaption, 'Contrato com Trans Vans');
   });
 
   test('the detail has the school, the full pickup and the days', () {
@@ -287,7 +287,7 @@ void main() {
       expect(client.statusHint, 'Terminou em 17 de dezembro de 2027.');
       expect(
         client.endedNotice,
-        'Pedro saiu da rota de João Pedro Lima. '
+        'Pedro saiu da rota de Trans Vans. '
         'Horários disponíveis para um novo contrato.',
       );
       expect(client.termActions, [

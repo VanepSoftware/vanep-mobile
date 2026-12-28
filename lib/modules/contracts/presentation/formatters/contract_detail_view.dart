@@ -543,7 +543,7 @@ String contractEndedNoticeOf(
     ContractViewer.client => l10n.contractEndedClientNotice(
       count,
       students,
-      contract.driverName,
+      contract.driverDisplayName,
     ),
     ContractViewer.driver => l10n.contractEndedDriverNotice(count, students),
   };

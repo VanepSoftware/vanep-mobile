@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
-import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
@@ -25,7 +24,7 @@ Future<void> showDriverRatingSheet(
     context: context,
     builder: (_) => BlocProvider<DriverRatingCubit>(
       create: (_) => getIt<DriverRatingCubit>(param1: driver.token)..load(),
-      child: DriverRatingSheet(driverName: firstNameOf(driver.name)),
+      child: DriverRatingSheet(driverName: driver.name),
     ),
   );
   if (sent != true || !context.mounted) return;

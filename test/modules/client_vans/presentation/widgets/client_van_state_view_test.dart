@@ -43,7 +43,7 @@ void main() {
     await pumpVan(tester, testNegotiatingVan());
 
     expect(find.text('Orçamento em andamento'), findsOneWidget);
-    await tapSteps(tester, ['Conversar com Rita']);
+    await tapSteps(tester, ['Conversar com Rita Moraes']);
     expect(recorded.calls, ['chat link-negotiation']);
   });
 
@@ -53,7 +53,7 @@ void main() {
     await pumpVan(tester, testVan(status: ContractStatus.awaitingSignatures));
 
     expect(find.text('Preparando o contrato...'), findsOneWidget);
-    expect(find.text('Conversar com Carlos'), findsOneWidget);
+    expect(find.text('Conversar com Carlos Souza'), findsOneWidget);
     expect(find.text('Revisar e assinar'), findsNothing);
   });
 
@@ -68,7 +68,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Ligar'), findsNothing);
-    await tapSteps(tester, ['Revisar e assinar', 'Conversar com Rita']);
+    await tapSteps(tester, ['Revisar e assinar', 'Conversar com Rita Moraes']);
     expect(recorded.calls, ['contract contract-of-link-2', 'chat link-2']);
   });
 
@@ -97,12 +97,12 @@ void main() {
       ),
     );
 
-    expect(find.text('Aguardando Rita assinar'), findsOneWidget);
+    expect(find.text('Aguardando Rita Moraes assinar'), findsOneWidget);
     expect(
       find.text('Você já assinou. O prazo é hoje às 15:10.'),
       findsOneWidget,
     );
-    expect(find.text('Conversar com Rita'), findsOneWidget);
+    expect(find.text('Conversar com Rita Moraes'), findsOneWidget);
   });
 
   testWidgets('both signatures given, the contract is being finished', (
@@ -152,7 +152,9 @@ void main() {
     await pumpVan(tester, testVan(status: ContractStatus.suspended));
     expect(find.text('Transporte suspenso'), findsOneWidget);
     expect(
-      find.text('Ana e Pedro estão fora da rota. Combine a volta com Carlos.'),
+      find.text(
+        'Ana e Pedro estão fora da rota. Combine a volta com Carlos Souza.',
+      ),
       findsOneWidget,
     );
     expect(find.text('Ligar'), findsOneWidget);
@@ -166,7 +168,7 @@ void main() {
       ),
     );
     expect(
-      find.text('Ana está fora da rota. Combine a volta com Carlos.'),
+      find.text('Ana está fora da rota. Combine a volta com Carlos Souza.'),
       findsOneWidget,
     );
     expect(find.text('Ligar'), findsNothing);
@@ -210,7 +212,7 @@ void main() {
       'Horários',
       'Ajustar parada',
       'Histórico',
-      'Avaliar Carlos',
+      'Avaliar Carlos Souza',
     ]) {
       expect(find.text(absent), findsNothing);
     }

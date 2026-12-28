@@ -199,7 +199,7 @@ class ProfessionalHeaderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final palette = context.palette;
-    final name = summary.user?.name ?? '';
+    final name = summary.displayName ?? summary.user?.name ?? '';
     final line = professionalHeaderLine(l10n, summary);
     final verified = summary.approvalStatus == DriverApprovalStatus.approved;
     return VanepCard(

@@ -57,6 +57,7 @@ Map<String, Object?> contractJson({
     'clientName': 'Fernanda Dias',
     'driverToken': '31f71888947b488a8b6e1bfc8',
     'driverName': 'Helena Costa',
+    'driverDisplayName': 'Trans Vans',
     'vehicleToken': vehicleToken,
     'vehicle': vehicle,
     'status': status,

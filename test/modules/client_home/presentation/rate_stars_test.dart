@@ -40,7 +40,7 @@ void main() {
     await tester.tap(find.byTooltip('4 estrelas'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Avaliar Carlos?'), findsOneWidget);
+    expect(find.text('Avaliar Carlos Souza?'), findsOneWidget);
     verifyNever(() => cubit.rate(any(), any()));
 
     await tester.tap(find.text('Enviar'));

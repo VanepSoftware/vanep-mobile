@@ -107,10 +107,10 @@ void main() {
 
     await tester.tap(find.byType(ClientVanSelector));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Van de Rita'));
+    await tester.tap(find.text('Rita Moraes'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Van de Rita'), findsOneWidget);
+    expect(find.text('Rita Moraes'), findsOneWidget);
     expect(find.text('Falta você assinar'), findsOneWidget);
     expect(switchIcon().showsPending, isFalse);
   });
@@ -122,7 +122,7 @@ void main() {
     await pumpPage(tester);
 
     expect(
-      find.bySemanticsLabel('Van de Rita. Escolher outra van.'),
+      find.bySemanticsLabel('Rita Moraes. Escolher outra van.'),
       findsOneWidget,
     );
     expect(
@@ -256,7 +256,7 @@ void main() {
     pending.complete(Ok([testClientVan]));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Van de Carlos'), findsOneWidget);
+    expect(find.text('Carlos Souza'), findsWidgets);
   });
 
   testWidgets('a failure can be tried again', (tester) async {
@@ -268,7 +268,7 @@ void main() {
     vansAre([testClientVan]);
     await tester.tap(find.text('Tentar novamente'));
     await tester.pumpAndSettle();
-    expect(find.text('Van de Carlos'), findsOneWidget);
+    expect(find.text('Carlos Souza'), findsWidgets);
   });
 
   testWidgets('a refresh that fails keeps the van and says so', (tester) async {
@@ -279,7 +279,7 @@ void main() {
     await tester.fling(find.byType(ListView), const Offset(0, 400), 1200);
     await tester.pumpAndSettle();
 
-    expect(find.text('Van de Carlos'), findsOneWidget);
+    expect(find.text('Carlos Souza'), findsWidgets);
     expect(
       find.descendant(
         of: find.byType(SnackBar),

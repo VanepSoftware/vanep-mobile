@@ -58,7 +58,7 @@ void main() {
       testVanAwaitingYou(deadlineAt: DateTime(2100)),
     ]);
 
-    expect(find.text('Van de Rita'), findsOneWidget);
+    expect(find.text('Rita Moraes'), findsOneWidget);
     expect(find.text('Júlia'), findsOneWidget);
     expect(find.byIcon(Icons.unfold_more_rounded), findsNothing);
     await tester.tap(find.text('Revisar e assinar'));

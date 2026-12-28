@@ -99,7 +99,7 @@ void main() {
       await pumpVehicle(tester, null);
 
       expect(find.text('Van a definir'), findsOneWidget);
-      expect(find.text('Carlos ainda não informou'), findsOneWidget);
+      expect(find.text('Carlos Souza ainda não informou'), findsOneWidget);
     });
   });
 

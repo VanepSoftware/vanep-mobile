@@ -68,6 +68,11 @@ class SignupCubit extends Cubit<SignupState> {
     AccountField.acceptTerms,
   );
 
+  void updateDisplayName(String value) => updateForm(
+    state.form.copyWith(displayName: value),
+    AccountField.displayName,
+  );
+
   void updateCnpj(String value) =>
       updateForm(state.form.copyWith(cnpj: value), AccountField.cnpj);
 

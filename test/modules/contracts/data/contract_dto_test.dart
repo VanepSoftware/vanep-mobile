@@ -19,6 +19,14 @@ import '../../../core/data/postal_address_json_fixture.dart';
 import '../contracts_json_fixtures.dart';
 
 void main() {
+  test('without a display name the contract shows the driver name', () {
+    final json = contractJson()..remove('driverDisplayName');
+
+    final contract = ContractDto.fromJson(json);
+
+    expect(contract.driverDisplayName, contract.driverName);
+  });
+
   group('a contract', () {
     test('reads the parties, the period and the amounts in cents', () {
       final contract = ContractDto.fromJson(contractJson());

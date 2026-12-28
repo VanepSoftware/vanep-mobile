@@ -63,7 +63,7 @@ void main() {
         .thenAnswer((_) async => const Ok(null));
     await openSheet(tester);
 
-    expect(find.text('Avaliar Carlos'), findsOneWidget);
+    expect(find.text('Avaliar Carlos Souza'), findsOneWidget);
     VanepPrimaryButton button() =>
         tester.widget(find.widgetWithText(VanepPrimaryButton, 'Enviar'));
     expect(button().onPressed, isNull);
@@ -97,7 +97,7 @@ void main() {
   testWidgets('a driver already rated or too new has no stars', (tester) async {
     availabilityIs(DriverRatingAvailability.alreadyRated);
     await openSheet(tester);
-    expect(find.text('Você já avaliou Carlos.'), findsOneWidget);
+    expect(find.text('Você já avaliou Carlos Souza.'), findsOneWidget);
     expect(find.text('Enviar'), findsNothing);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();

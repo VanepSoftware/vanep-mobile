@@ -6,6 +6,7 @@ import 'package:equatable/equatable.dart';
 class DriverProfessionalData extends Equatable {
   const DriverProfessionalData({
     required this.token,
+    required this.displayName,
     required this.available,
     this.bio,
     this.cnpj,
@@ -17,6 +18,7 @@ class DriverProfessionalData extends Equatable {
   });
 
   final String token;
+  final String displayName;
   final String? bio;
   final String? cnpj;
   final int? experienceYears;
@@ -33,6 +35,7 @@ class DriverProfessionalData extends Equatable {
   @override
   List<Object?> get props => [
     token,
+    displayName,
     bio,
     cnpj,
     experienceYears,

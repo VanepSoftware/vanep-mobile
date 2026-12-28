@@ -64,7 +64,7 @@ class AssistantStudentsBody extends StatelessWidget {
         if (roster != null)
           Text(
             l10n.assistantStudentsSubtitle(
-              firstNameOf(roster.van.driverName),
+              roster.van.driverName,
               assistantVansShiftLabel(l10n, roster.van.shift),
               roster.students.length,
             ),

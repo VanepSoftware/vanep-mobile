@@ -51,6 +51,7 @@ void main() {
         AccountField.password: AccountFieldIssue.required,
         AccountField.passwordConfirmation: AccountFieldIssue.required,
         AccountField.document: AccountFieldIssue.required,
+        AccountField.displayName: AccountFieldIssue.required,
         AccountField.acceptTerms: AccountFieldIssue.notAccepted,
       });
     });
@@ -73,9 +74,7 @@ void main() {
     });
 
     test('rejects signup email containing plus sign', () {
-      final form = validClientSignupForm.copyWith(
-        email: 'ana+vanep@gmail.com',
-      );
+      final form = validClientSignupForm.copyWith(email: 'ana+vanep@gmail.com');
 
       expect(form.validate(), {
         AccountField.email: AccountFieldIssue.emailPlusNotAllowed,
@@ -86,6 +85,14 @@ void main() {
       final form = validClientSignupForm.copyWith(experienceYears: 'abc');
 
       expect(form.validate(), isEmpty);
+    });
+
+    test('a driver needs a display name even when coming from Google', () {
+      final form = validDriverSignupForm.copyWith(displayName: '   ');
+
+      expect(form.validate(includeCredentials: false), {
+        AccountField.displayName: AccountFieldIssue.required,
+      });
     });
 
     test('credentials are skipped when the account comes from Google', () {

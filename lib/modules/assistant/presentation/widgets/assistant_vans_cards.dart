@@ -138,7 +138,7 @@ class AssistantVanCard extends StatelessWidget {
     final van = summary.van;
     final tones = vanIconTonesOf(context.palette);
     final (surface, accent) = tones[toneIndex % tones.length];
-    final title = l10n.assistantVansVanTitle(firstNameOf(van.driverName));
+    final title = van.driverName;
     final subtitle = assistantVanSubtitle(l10n, van);
     final departureMinutes = summary.departureMinutes;
     final departure = departureMinutes == null

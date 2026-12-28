@@ -11,7 +11,10 @@ abstract class Contract {
 
   String get clientName;
 
+  // The legal name, as in the signed document.
   String get driverName;
+
+  String get driverDisplayName;
 
   String get driverToken;
 

@@ -31,8 +31,7 @@ void main() {
   }
 
   group('names', () {
-    test('a van is called by the first name of the driver', () {
-      expect(clientVanTitle(l10n, testClientVan), 'Van de Carlos');
+    test('passengers are joined by their first names', () {
       expect(clientVanPassengerNames(l10n, testClientVan), 'Ana e Pedro');
     });
 

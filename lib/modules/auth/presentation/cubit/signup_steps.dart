@@ -14,6 +14,7 @@ enum SignupStep {
     AccountField.gender,
   }),
   professional({
+    AccountField.displayName,
     AccountField.experienceYears,
     AccountField.cnpj,
   }),

@@ -52,7 +52,7 @@ void main() {
 
     final section = overview.today! as VanDaySection;
     final van = section.vans.single;
-    expect(van.driverName, 'Carlos');
+    expect(van.driverName, 'Carlos Souza');
     expect(van.vehicleModel, 'Sprinter');
     expect(van.plate, 'SDF4E21');
     expect(van.shift, SchoolShift.morning);
@@ -192,7 +192,7 @@ void main() {
     expect(overview.today, isNull);
     expect(overview.needsYou, [
       VehicleInspectionExpiredItem(
-        driverName: 'Carlos',
+        driverName: 'Carlos Souza',
         expiredOn: DateTime(2027, 2, 20),
       ),
     ]);

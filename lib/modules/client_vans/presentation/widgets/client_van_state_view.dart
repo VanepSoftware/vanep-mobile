@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/deadline_formatter.dart';
-import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_illustration.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
@@ -50,7 +49,7 @@ ClientVanStep chatStepOf(
   ClientVanActions actions,
 ) {
   return ClientVanStep(
-    label: l10n.clientVanChatWith(firstNameOf(van.driver.name)),
+    label: l10n.clientVanChatWith(van.driver.name),
     icon: Icons.chat_bubble_outline_rounded,
     onTap: () => actions.onChat(van),
   );
@@ -77,7 +76,7 @@ class ClientVanContractStateView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final driverName = firstNameOf(van.driver.name);
+    final driverName = van.driver.name;
     final passengers = clientVanPassengerNames(l10n, van);
     final chat = chatStepOf(l10n, van, actions);
     final seeContract = ClientVanStep(
