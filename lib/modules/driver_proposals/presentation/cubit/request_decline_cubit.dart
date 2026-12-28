@@ -32,8 +32,8 @@ class RequestDeclineCubit extends Cubit<RequestDeclineState> {
     if (isClosed) return;
     emit(
       result.fold(
-        (failure) => state.copyWith(failure: failure),
-        (request) => state.copyWith(declinedRequest: request),
+        (failure) => state.copyWith(failure: failure, isSending: false),
+        (request) => state.copyWith(declinedRequest: request, isSending: false),
       ),
     );
   }
