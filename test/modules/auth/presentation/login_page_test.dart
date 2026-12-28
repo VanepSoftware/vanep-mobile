@@ -107,31 +107,45 @@ void main() {
     verify(() => cubit.submitPassword()).called(1);
   });
 
-  final messages = <AuthFailure, String>{
+  final inlineMessages = <AuthFailure, String>{
     const InvalidCredentialsAuthFailure(): 'E-mail ou senha incorretos.',
     const AccountLockedAuthFailure():
         'Muitas tentativas sem sucesso. Tente de novo em alguns minutos.',
     const TooManyRequestsAuthFailure():
         'Muitas requisições. Aguarde um instante e tente de novo.',
-    const NetworkAuthFailure(): 'Não foi possível entrar. Tente novamente.',
   };
 
-  for (final entry in messages.entries) {
-    testWidgets('shows the message for ${entry.key.runtimeType}', (
+  for (final entry in inlineMessages.entries) {
+    testWidgets('shows inline message for ${entry.key.runtimeType}', (
       tester,
     ) async {
-      givenState(
-        filled,
-        changes: Stream.value(filled.copyWith(failure: entry.key)),
-      );
+      givenState(filled.copyWith(failure: entry.key));
 
       await tester.pumpWidget(loginHarness(cubit));
       await tester.pump();
 
       expect(find.text(entry.value), findsOneWidget);
-      verify(() => cubit.clearFailure()).called(1);
+      verifyNever(() => cubit.clearFailure());
     });
   }
+
+  testWidgets('shows feedback message for NetworkAuthFailure', (tester) async {
+    givenState(
+      filled,
+      changes: Stream.value(
+        filled.copyWith(failure: const NetworkAuthFailure()),
+      ),
+    );
+
+    await tester.pumpWidget(loginHarness(cubit));
+    await tester.pump();
+
+    expect(
+      find.text('Não foi possível entrar. Tente novamente.'),
+      findsOneWidget,
+    );
+    verify(() => cubit.clearFailure()).called(1);
+  });
 
   testWidgets('Criar conta opens the account type choice', (tester) async {
     givenState(const LoginState());

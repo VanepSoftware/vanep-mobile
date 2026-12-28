@@ -76,14 +76,16 @@ void main() {
     expect(find.textContaining('Enviamos um código'), findsNothing);
   });
 
-  testWidgets('Confirmar verifies once six digits are typed', (tester) async {
-    givenState(initial.copyWith(code: '123456'));
-    when(() => cubit.verify()).thenAnswer((_) async {});
+  testWidgets('shows each entered digit inside the six OTP boxes', (
+    tester,
+  ) async {
+    givenState(initial.copyWith(code: '482'));
 
     await tester.pumpWidget(authTestApp(page()));
-    await tester.tap(find.widgetWithText(FilledButton, 'Confirmar'));
 
-    verify(() => cubit.verify()).called(1);
+    expect(find.text('4'), findsOneWidget);
+    expect(find.text('8'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
   });
 
   testWidgets('resend shows the countdown while cooling down', (tester) async {
@@ -107,14 +109,14 @@ void main() {
     verify(() => cubit.resend()).called(1);
   });
 
-  testWidgets('an invalid code is reported', (tester) async {
+  testWidgets('an invalid code is shown inline below the OTP boxes', (
+    tester,
+  ) async {
     givenState(
-      initial,
-      changes: Stream.value(
-        initial.copyWith(
-          feedback: const AccountFailureCodeFeedback(
-            InvalidCodeAccountFailure(),
-          ),
+      initial.copyWith(
+        code: '482910',
+        feedback: const AccountFailureCodeFeedback(
+          InvalidCodeAccountFailure(),
         ),
       ),
     );
@@ -123,7 +125,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Código inválido ou expirado.'), findsOneWidget);
-    verify(() => cubit.clearFeedback()).called(1);
+    verifyNever(() => cubit.clearFeedback());
   });
 
   testWidgets('a verified e-mail without session returns to login', (

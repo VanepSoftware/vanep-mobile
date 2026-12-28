@@ -11,10 +11,27 @@ class AuthLocalDataSource {
   final FlutterSecureStorage _storage;
 
   static const String sessionKey = 'auth_session';
+  static const String lastEmailKey = 'auth_last_email';
   static const String legacyHiveBoxName = 'auth';
 
   Future<void> saveSession(AuthSessionDto session) {
     return _storage.write(key: sessionKey, value: jsonEncode(session.toJson()));
+  }
+
+  Future<void> saveLastEmail(String email) {
+    final trimmed = email.trim();
+    if (trimmed.isEmpty) return Future.value();
+    return _storage.write(key: lastEmailKey, value: trimmed);
+  }
+
+  Future<String?> readLastEmail() async {
+    try {
+      final value = await _storage.read(key: lastEmailKey);
+      if (value == null || value.trim().isEmpty) return null;
+      return value.trim();
+    } on PlatformException {
+      return null;
+    }
   }
 
   Future<AuthSessionDto?> readSession() async {

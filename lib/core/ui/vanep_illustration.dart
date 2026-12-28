@@ -10,6 +10,7 @@ enum VanepIllustrationAsset {
   contractWaiting('contract_waiting', aspectRatio: 160 / 110),
   contractClosed('contract_closed', aspectRatio: 160 / 110),
   emailProblem('email_problem', aspectRatio: 160 / 110),
+  emailVerificationCode('email_verification_code', aspectRatio: 176 / 140),
   transportSuspended('transport_suspended', aspectRatio: 166 / 110),
   vanWhite('van_white', aspectRatio: 150 / 82),
   vanWhiteBlueStripe('van_white_blue_stripe', aspectRatio: 150 / 82),

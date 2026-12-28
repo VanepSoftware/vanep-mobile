@@ -211,7 +211,9 @@ void main() {
     verify(() => cubit.updateName('Ana')).called(1);
   });
 
-  testWidgets('the last step shows the summary and the terms', (tester) async {
+  testWidgets('the last step shows the review sections and the terms', (
+    tester,
+  ) async {
     givenState(SignupState(form: validClientSignupForm, stepIndex: 2));
     when(() => cubit.updateAcceptTerms(any())).thenReturn(null);
     useTallScreen(tester);
@@ -220,8 +222,10 @@ void main() {
     await tester.tap(find.byType(Checkbox));
 
     expect(find.text('Revise e confirme'), findsOneWidget);
+    expect(find.text('Dados de acesso'), findsOneWidget);
+    expect(find.text('Dados pessoais'), findsOneWidget);
     expect(find.text('Ana Cliente'), findsOneWidget);
-    expect(find.text('Sou pai/responsável'), findsOneWidget);
+    expect(find.text('Alterar'), findsNWidgets(2));
     verify(() => cubit.updateAcceptTerms(false)).called(1);
   });
 

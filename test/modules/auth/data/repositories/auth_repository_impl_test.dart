@@ -42,6 +42,8 @@ void main() {
     profileRemote = MockUserProfileRemoteDataSource();
     local = MockAuthLocalDataSource();
     googleIdTokens = MockGoogleIdTokenSource();
+    when(() => local.saveLastEmail(any()))
+        .thenAnswer((_) => Future<void>.value());
     repository = AuthRepositoryImpl(
       remote: remote,
       profileRemote: profileRemote,
