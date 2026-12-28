@@ -153,6 +153,17 @@ class ProposalDraftItem extends Equatable {
     );
   }
 
+  // The week replaces the current one; a leg not requested is left out.
+  ProposalDraftItem withWeek(Iterable<ScheduleSlot> slots) {
+    return copyWith(
+      timesBySlot: {
+        for (final slot in slots)
+          if (isRequested(slot.weekday, slot.leg))
+            (slot.weekday, slot.leg): slot.pickupTime,
+      },
+    );
+  }
+
   ProposalDraftItem copyWith({Map<WeekdayLeg, ClockTime?>? timesBySlot}) {
     return ProposalDraftItem(
       dependentToken: dependentToken,
@@ -393,14 +404,7 @@ ProposalDraftItem fillItemFromProposal(
   final proposalItem = proposal.items
       .where((candidate) => candidate.dependentToken == item.dependentToken)
       .firstOrNull;
-  if (proposalItem == null) return item;
-  return item.copyWith(
-    timesBySlot: {
-      for (final slot in proposalItem.slots)
-        if (item.isRequested(slot.weekday, slot.leg))
-          (slot.weekday, slot.leg): slot.pickupTime,
-    },
-  );
+  return proposalItem == null ? item : item.withWeek(proposalItem.slots);
 }
 
 DateTime addCalendarMonths(DateTime date, int months) {
