@@ -249,6 +249,7 @@ class ContractPageView {
     this.banner,
     this.closure,
     this.actions = const [],
+    this.offersOtherProposals = false,
     this.party,
     this.partyRows = const [],
     this.firstTrip,
@@ -272,6 +273,7 @@ class ContractPageView {
   final ContractBannerView? banner;
   final ContractClosureView? closure;
   final List<ContractAction> actions;
+  final bool offersOtherProposals;
   final ContractPartyView? party;
   final List<ContractRowView> partyRows;
   final ContractFirstTripView? firstTrip;

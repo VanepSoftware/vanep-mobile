@@ -132,6 +132,8 @@ class ClientShellState extends State<ClientShell> {
               onProposalsTapped: () => widget.openClientProposals(context),
               onContractsTapped: () => widget.openClientContracts(context),
               onDriverInviteTapped: () => widget.openFamilyInvite(context),
+              onContractTapped: (contractToken) =>
+                  widget.openContract(context, contractToken),
               onProposalTapped: (request) =>
                   widget.openProposalDetail(context, request),
               onNegotiationChatTapped: (request) =>

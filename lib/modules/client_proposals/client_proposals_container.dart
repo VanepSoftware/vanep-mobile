@@ -9,6 +9,7 @@ import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposa
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_cubit.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/student_proposals_cubit.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/usecases/find_contract_readiness.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/find_my_dependents.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/find_school_days.dart';
@@ -84,6 +85,12 @@ void registerClientProposalsDependencies(GetIt getIt) {
       (proposalToken, _) => ProposalDeclineCubit(
         proposalToken: proposalToken,
         declineProposal: getIt<DeclineProposal>(),
+      ),
+    )
+    ..registerFactoryParam<StudentProposalsCubit, Set<String>, void>(
+      (dependentTokens, _) => StudentProposalsCubit(
+        dependentTokens: dependentTokens,
+        listServiceRequests: getIt<ListClientServiceRequests>(),
       ),
     )
     ..registerFactoryParam<QuoteRequestCubit, String, void>(

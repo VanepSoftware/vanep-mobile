@@ -1,3 +1,4 @@
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_negotiation_detail.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/proposal_composer_arguments.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiation_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/other_negotiations_cubit.dart';
@@ -48,6 +49,7 @@ import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposa
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_cubit.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/student_proposals_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/client_proposals_page.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_accepted_page.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_adjustment_page.dart';
@@ -55,6 +57,7 @@ import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposa
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/quote_request_page.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/detail_actions.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_decline_sheet.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/student_proposals_section.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
 import 'package:vanep_mobile/modules/contracts/contracts_container.dart';
@@ -121,6 +124,7 @@ import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request_decline_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_proposals_tab.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/proposal_composer_page.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_adjustment_view.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_negotiation_actions.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/keep_proposal_sheet.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/request_decline_sheet.dart';
@@ -859,7 +863,24 @@ Route<void> contractDetailRoute(
             ),
             onRefuse: (contract) =>
                 openContractRefusal(pageContext, contract, viewer: viewer),
+            buildOtherProposals: buildStudentProposals,
           ),
+        ),
+      ),
+    ),
+  );
+}
+
+Widget buildStudentProposals(Contract contract) {
+  return BlocProvider<StudentProposalsCubit>(
+    create: (_) => getIt<StudentProposalsCubit>(
+      param1: {for (final item in contract.items) item.dependentToken},
+    )..load(),
+    child: withAutoRefresh(
+      onRefresh: (context) => context.read<StudentProposalsCubit>().load(),
+      child: Builder(
+        builder: (context) => StudentProposalsSection(
+          onOpen: (request) => openProposalDetail(context, request),
         ),
       ),
     ),
@@ -1485,6 +1506,33 @@ NegotiationChatActions<DriverServiceRequest> driverNegotiationChatActions(
 ) {
   return NegotiationChatActions(
     onSeeProposal: (request) => openDriverNegotiation(context, request.token),
+    onKeep: (request, proposal) => showKeepProposal(
+      context,
+      request,
+      proposal,
+      keepLabel: adjustmentWordingOf(context, request, proposal).keep,
+    ),
+    onNewVersion: (request, proposal) => openProposalComposer(
+      context,
+      ProposalComposerArguments(
+        requestToken: request.token,
+        previousProposalToken: proposal.token,
+        firstStep: adjustmentWordingOf(context, request, proposal).firstStep,
+      ),
+    ),
+  );
+}
+
+AdjustmentWording adjustmentWordingOf(
+  BuildContext context,
+  DriverServiceRequest request,
+  Proposal proposal,
+) {
+  return AdjustmentWording.of(
+    AppLocalizations.of(context)!,
+    findPendingChanges(
+      DriverNegotiationDetail(request: request, versions: [proposal]),
+    ),
   );
 }
 

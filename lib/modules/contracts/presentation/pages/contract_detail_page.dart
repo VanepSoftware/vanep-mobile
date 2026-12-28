@@ -18,6 +18,7 @@ import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signi
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_labels.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_page_builder.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_page_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_detail_skeleton.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_lifecycle.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_page_body.dart';
 
@@ -33,6 +34,7 @@ class ContractDetailPage extends StatelessWidget {
     required this.viewer,
     required this.onExit,
     required this.onRefuse,
+    this.buildOtherProposals,
     this.clock = DateTime.now,
     super.key,
   });
@@ -40,6 +42,8 @@ class ContractDetailPage extends StatelessWidget {
   final ContractViewer viewer;
   final ContractExitCallback onExit;
   final Future<ContractRefusalOutcome?> Function(Contract contract) onRefuse;
+  // What the students of a refused contract still have, for the client.
+  final Widget Function(Contract contract)? buildOtherProposals;
   // Where the contract is in its term depends on today.
   final DateTime Function() clock;
 
@@ -190,6 +194,9 @@ class ContractDetailPage extends StatelessWidget {
           ? ContractAction.refresh
           : null,
       onRefresh: context.read<ContractDetailCubit>().refresh,
+      otherProposals: view.offersOtherProposals
+          ? buildOtherProposals?.call(contract)
+          : null,
     );
   }
 }
@@ -200,6 +207,7 @@ class ContractPageScaffold extends StatelessWidget {
     required this.onAction,
     this.busyAction,
     this.onRefresh,
+    this.otherProposals,
     super.key,
   });
 
@@ -207,10 +215,15 @@ class ContractPageScaffold extends StatelessWidget {
   final ContractActionCallback onAction;
   final ContractAction? busyAction;
   final RefreshCallback? onRefresh;
+  final Widget? otherProposals;
 
   @override
   Widget build(BuildContext context) {
-    final body = ContractPageBody(view: view, onAction: onAction);
+    final body = ContractPageBody(
+      view: view,
+      onAction: onAction,
+      otherProposals: otherProposals,
+    );
     final onRefresh = this.onRefresh;
     return Scaffold(
       backgroundColor: context.palette.surface,
@@ -275,9 +288,7 @@ class ContractStatusScaffold extends StatelessWidget {
           ? VanepLoadFailedView(
               onRetry: context.read<ContractDetailCubit>().load,
             )
-          : Center(
-              child: CircularProgressIndicator(color: context.palette.action),
-            ),
+          : const ContractDetailSkeleton(),
     );
   }
 }

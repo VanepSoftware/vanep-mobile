@@ -16,9 +16,11 @@ DateTime atWednesday(int hour, [int minute = 0]) =>
     DateTime(2026, 11, 4, hour, minute);
 
 final testContractToSign = ContractToSignItem(
-  childName: 'Pedro',
+  contractToken: 'contract-pedro',
+  childNames: const ['Pedro Souza'],
   driverName: 'João Pedro Lima',
-  monthlyFeeCents: 30000,
+  installments: 12,
+  installmentAmountCents: 30000,
   signBy: DateTime(2026, 11, 6, 23, 59),
 );
 

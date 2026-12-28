@@ -30,28 +30,47 @@ class OtherProposalsSection extends StatelessWidget {
         ProposalsSectionTitle(
           title: l10n.detailOtherProposals(requests.length),
         ),
-        VanepMenuCard(
-          items: [
-            for (final request in requests)
-              if (request.currentProposal case final proposal?)
-                VanepMenuItem(
-                  leading: VanepPersonAvatar(name: request.driverName),
-                  label: request.driverName,
-                  subtitle: formatInstallments(
-                    l10n,
-                    proposal.installments,
-                    proposal.installmentAmountCents,
-                  ),
-                  detail: Text(
-                    formatDaysLeft(l10n, proposal.validUntil, now),
-                    style: context.typography.cardSubtitle.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  onTap: () => onOpen(request),
+        OtherProposalsCard(requests: requests, now: now, onOpen: onOpen),
+      ],
+    );
+  }
+}
+
+class OtherProposalsCard extends StatelessWidget {
+  const OtherProposalsCard({
+    required this.requests,
+    required this.now,
+    required this.onOpen,
+    super.key,
+  });
+
+  final List<ClientServiceRequest> requests;
+  final DateTime now;
+  final ValueChanged<ClientServiceRequest> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return VanepMenuCard(
+      items: [
+        for (final request in requests)
+          if (request.currentProposal case final proposal?)
+            VanepMenuItem(
+              leading: VanepPersonAvatar(name: request.driverName),
+              label: request.driverName,
+              subtitle: formatInstallments(
+                l10n,
+                proposal.installments,
+                proposal.installmentAmountCents,
+              ),
+              detail: Text(
+                formatDaysLeft(l10n, proposal.validUntil, now),
+                style: context.typography.cardSubtitle.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
-          ],
-        ),
+              ),
+              onTap: () => onOpen(request),
+            ),
       ],
     );
   }
