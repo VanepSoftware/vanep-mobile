@@ -229,7 +229,7 @@ void main() {
     expect(find.text('Dados de acesso'), findsOneWidget);
     expect(find.text('Dados pessoais'), findsOneWidget);
     expect(find.text('Sexo'), findsOneWidget);
-    expect(find.text('Prefiro não informar'), findsOneWidget);
+    expect(find.text('Feminino'), findsOneWidget);
     expect(find.text('Ana Cliente'), findsOneWidget);
     expect(find.text('Alterar'), findsNWidgets(2));
     verify(() => cubit.updateAcceptTerms(false)).called(1);

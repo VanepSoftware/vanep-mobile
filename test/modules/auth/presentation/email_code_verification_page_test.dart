@@ -165,15 +165,17 @@ void main() {
     givenState(verifying, changes: Stream.value(failed));
 
     final handle = tester.ensureSemantics();
-    addTearDown(handle.dispose);
+    try {
+      await tester.pumpWidget(authTestApp(page()));
+      await tester.pump();
+      await tester.pump();
 
-    await tester.pumpWidget(authTestApp(page()));
-    await tester.pump();
-    await tester.pump();
-
-    expect(find.bySemanticsLabel('Código'), findsOneWidget);
-    final textField = tester.widget<TextField>(find.byType(TextField));
-    expect(textField.focusNode?.hasFocus, isTrue);
+      expect(find.bySemanticsLabel('Código'), findsOneWidget);
+      final textField = tester.widget<TextField>(find.byType(TextField));
+      expect(textField.focusNode?.hasFocus, isTrue);
+    } finally {
+      handle.dispose();
+    }
   });
 
   testWidgets('a verified e-mail without session returns to login', (
