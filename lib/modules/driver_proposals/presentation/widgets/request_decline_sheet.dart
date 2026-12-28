@@ -2,17 +2,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
-import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
-import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
+import 'package:vanep_mobile/core/ui/vanep_inline_note.dart';
+import 'package:vanep_mobile/core/ui/vanep_sheet.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_section.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request_decline_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request_decline_state.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/decline_note.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
-import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
+import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_choice_card.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
@@ -45,21 +46,13 @@ class RequestDeclineSheetState extends State<RequestDeclineSheet> {
     final l10n = AppLocalizations.of(context)!;
     final failure = state.failure;
     if (state.declinedRequest != null) {
-      VanepFeedback.showInfo(
-        context,
-        widget.endsNegotiation
-            ? l10n.driverNegotiationEnded
-            : l10n.driverRequestDeclined,
-      );
       Navigator.of(context).pop(RequestDeclineOutcome.declined);
-    } else if (failure != null) {
+    } else if (failure != null && isNegotiationOutdated(failure)) {
       VanepFeedback.showError(
         context,
         negotiationFailureMessage(l10n, failure),
       );
-      if (isNegotiationOutdated(failure)) {
-        Navigator.of(context).pop(RequestDeclineOutcome.outdated);
-      }
+      Navigator.of(context).pop(RequestDeclineOutcome.outdated);
     }
   }
 
@@ -74,78 +67,61 @@ class RequestDeclineSheetState extends State<RequestDeclineSheet> {
           current.failure != previous.failure,
       listener: onStateChanged,
       builder: (context, state) {
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              16,
-              20,
-              16 + MediaQuery.viewInsetsOf(context).bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  widget.endsNegotiation
-                      ? l10n.driverNegotiationEndTitle
-                      : l10n.driverRequestDeclineTitle,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: context.palette.textPrimary,
+        return PopScope(
+          canPop: !state.isSending,
+          child: VanepSheetLayout(
+            title: widget.endsNegotiation
+                ? l10n.driverNegotiationEndTitle
+                : l10n.driverRequestDeclineTitle,
+            secondaryLabel: l10n.clientProposalsCancelKeep,
+            onSecondary: () => Navigator.of(context).maybePop(),
+            primaryLabel: widget.endsNegotiation
+                ? l10n.driverNegotiationEndSend
+                : l10n.driverRequestDeclineSend,
+            isPrimaryDestructive: true,
+            isPrimaryLoading: state.isSending,
+            onPrimary: state.canSend ? cubit.send : null,
+            children: [
+              DriverSection(
+                title: l10n.proposalDeclineReasonTitle,
+                child: ProposalChoiceCard(
+                  options: widget.reasons,
+                  labelOf: (reason) => requestDeclineReasonLabel(
+                    l10n,
+                    reason,
+                    endsNegotiation: widget.endsNegotiation,
                   ),
+                  selected: state.reason,
+                  onSelected: cubit.selectReason,
                 ),
-                const SizedBox(height: 12),
-                DetailNotice(
-                  text: widget.endsNegotiation
-                      ? l10n.driverNegotiationEndMessage(
-                          widget.request.clientFirstName,
-                        )
-                      : l10n.driverRequestDeclineMessage(
-                          widget.request.clientFirstName,
-                        ),
+              ),
+              const SizedBox(height: detailSectionSpacing),
+              VanepTextField(
+                label: l10n.proposalAdjustmentMessage,
+                labelTrailing: Text(
+                  l10n.driverFieldOptional,
+                  style: context.typography.cardSubtitle,
                 ),
-                const SizedBox(height: detailSectionSpacing),
+                controller: note,
+                maxLength: declineNoteMaxLength,
+                minLines: 2,
+                maxLines: 4,
+                onChanged: cubit.changeNote,
+              ),
+              const SizedBox(height: 14),
+              VanepInlineNote(text: l10n.driverDeclineFamilySees),
+              // Inline: a snack bar would be drawn behind the open sheet.
+              if (state.failure case final failure?
+                  when !isNegotiationOutdated(failure)) ...[
+                const SizedBox(height: 10),
                 Text(
-                  l10n.proposalDeclineReasonTitle,
-                  style: context.typography.sectionTitle,
-                ),
-                for (final option in widget.reasons)
-                  ProposalChoiceOption(
-                    label: requestDeclineReasonLabel(
-                      l10n,
-                      option,
-                      endsNegotiation: widget.endsNegotiation,
-                    ),
-                    isSelected: state.reason == option,
-                    onTap: () => cubit.selectReason(option),
+                  negotiationFailureMessage(l10n, failure),
+                  style: context.typography.cardSubtitle.copyWith(
+                    color: context.palette.dangerText,
                   ),
-                const SizedBox(height: 8),
-                VanepTextField(
-                  label: l10n.proposalAdjustmentMessage,
-                  controller: note,
-                  hintText: l10n.proposalAdjustmentOptional,
-                  maxLength: declineNoteMaxLength,
-                  minLines: 2,
-                  maxLines: 4,
-                  onChanged: cubit.changeNote,
-                ),
-                const SizedBox(height: detailSectionSpacing),
-                VanepPrimaryButton(
-                  label: widget.endsNegotiation
-                      ? l10n.driverNegotiationEndConfirm
-                      : l10n.driverRequestDeclineConfirm,
-                  isLoading: state.isSending,
-                  onPressed: state.canSend ? cubit.send : null,
-                ),
-                const SizedBox(height: 8),
-                VanepSecondaryButton(
-                  label: l10n.clientProposalsCancelKeep,
-                  onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
-            ),
+            ],
           ),
         );
       },

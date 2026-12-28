@@ -1,3 +1,8 @@
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/proposal_composer_arguments.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiation_cubit.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/other_negotiations_cubit.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_negotiation_page.dart';
+
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -6,7 +11,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
-import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/core/formatters/document_type_label.dart';
@@ -110,16 +114,12 @@ import 'package:vanep_mobile/modules/driver_professional_data/presentation/cubit
 import 'package:vanep_mobile/modules/driver_professional_data/presentation/pages/professional_data_edit_page.dart';
 import 'package:vanep_mobile/modules/driver_professional_data/presentation/pages/professional_data_page.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_cubit.dart';
-import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_proposal_cubit.dart';
-import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_service_request_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/keep_proposal_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request_decline_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request_decline_state.dart';
-import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_proposal_page.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_proposals_tab.dart';
-import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_service_request_page.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/proposal_composer_page.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_negotiation_actions.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/keep_proposal_sheet.dart';
@@ -321,10 +321,8 @@ class AuthGate extends StatelessWidget {
                         viewerSide: ConversationParticipant.driver,
                       ),
                   proposalsActions: DriverProposalsTabActions(
-                    onOpenRequest: (request) =>
-                        openDriverServiceRequest(context, request),
-                    onOpenProposal: (request) =>
-                        openDriverProposal(context, request),
+                    onOpenNegotiation: (requestToken) =>
+                        openDriverNegotiation(context, requestToken),
                     onOpenContract: (token) => openContract(
                       context,
                       token,
@@ -1368,31 +1366,43 @@ Future<void> openClientNegotiationChat(
       .push(clientNegotiationChatRoute(context, request));
 }
 
+DriverRequirementActions driverRequirementActions(BuildContext context) {
+  return DriverRequirementActions(
+    onRegisterVan: () => openDriverVanRegistration(context),
+    onOpenPersonalAddress: () => openPersonalAddressForm(context),
+    onOpenDocuments: () => openDriverDocuments(context),
+    onOpenPersonalDocuments: () => openDriverPersonalDocuments(context),
+    onOpenVanDocuments: (van) => openDriverVanDocuments(context, van: van),
+  );
+}
+
 DriverNegotiationActions driverNegotiationActions(BuildContext context) {
   return DriverNegotiationActions(
     onChat: (request) => openDriverNegotiationChat(context, request),
     onDecline: (request) => showRequestDecline(context, request),
-    onComposeProposal: (request, previousVersion) => openProposalComposer(
-      context,
-      request,
-      previousVersion: previousVersion,
-    ),
+    onComposeProposal: (arguments) => openProposalComposer(context, arguments),
+    onKeep: (request, proposal, keepLabel) =>
+        showKeepProposal(context, request, proposal, keepLabel: keepLabel),
     onOpenContract: (contractToken) =>
         openContract(context, contractToken, viewer: ContractViewer.driver),
-    onKeepCurrent: (request, proposal) =>
-        showKeepProposal(context, request, proposal),
-    onOpenNegotiations: () => context.read<PushNavigationCubit>().openTarget(
-      const ProposalPushTarget(),
-    ),
+    onOpenNegotiation: (requestToken) =>
+        openDriverNegotiation(context, requestToken),
+    onOpenNegotiations: () => openDriverNegotiations(context),
+    requirements: driverRequirementActions(context),
   );
+}
+
+void openDriverNegotiations(BuildContext context) {
+  context.read<PushNavigationCubit>().openTarget(const ProposalPushTarget());
 }
 
 // No drag to close: it would close the sheet while the keep is on its way.
 Future<Proposal?> showKeepProposal(
   BuildContext context,
   DriverServiceRequest request,
-  Proposal proposal,
-) {
+  Proposal proposal, {
+  required String keepLabel,
+}) {
   return showVanepSheet<Proposal>(
     context: context,
     enableDrag: false,
@@ -1401,23 +1411,28 @@ Future<Proposal?> showKeepProposal(
         param1: proposal.token,
         param2: request.conversationToken,
       ),
-      child: KeepProposalSheet(proposal: proposal),
+      child: KeepProposalSheet(proposal: proposal, keepLabel: keepLabel),
     ),
   );
 }
 
-Future<void> openDriverServiceRequest(
-  BuildContext context,
-  DriverServiceRequest request,
-) {
+Future<void> openDriverNegotiation(BuildContext context, String requestToken) {
   return Navigator.of(context).push(
     rolePageRoute<void>(
       context: context,
-      settings: const RouteSettings(name: '/driver/requests'),
-      builder: (_) => BlocProvider<DriverServiceRequestCubit>(
-        create: (_) =>
-            getIt<DriverServiceRequestCubit>(param1: request.token)..load(),
-        child: DriverServiceRequestPage(
+      settings: const RouteSettings(name: '/driver/negotiation'),
+      builder: (_) => MultiBlocProvider(
+        providers: [
+          BlocProvider<DriverNegotiationCubit>(
+            create: (_) =>
+                getIt<DriverNegotiationCubit>(param1: requestToken)..load(),
+          ),
+          BlocProvider<OtherNegotiationsCubit>(
+            create: (_) =>
+                getIt<OtherNegotiationsCubit>(param1: requestToken)..load(),
+          ),
+        ],
+        child: DriverNegotiationPage(
           actions: driverNegotiationActions(context),
         ),
       ),
@@ -1425,38 +1440,14 @@ Future<void> openDriverServiceRequest(
   );
 }
 
-Future<void> openDriverProposal(
-  BuildContext context,
-  DriverServiceRequest request,
-) {
-  final proposalToken = request.currentProposal?.token;
-  if (proposalToken == null) return openDriverServiceRequest(context, request);
-  return Navigator.of(context).push(
-    rolePageRoute<void>(
-      context: context,
-      settings: const RouteSettings(name: '/driver/proposals'),
-      builder: (_) => BlocProvider<DriverProposalCubit>(
-        create: (_) => getIt<DriverProposalCubit>(
-          param1: request.token,
-          param2: proposalToken,
-        )..load(),
-        child: DriverProposalPage(actions: driverNegotiationActions(context)),
-      ),
-    ),
-  );
-}
-
+// No drag to close: it would close the sheet while the answer is on its way.
 Future<RequestDeclineOutcome?> showRequestDecline(
   BuildContext context,
   DriverServiceRequest request,
 ) {
-  return showModalBottomSheet<RequestDeclineOutcome>(
+  return showVanepSheet<RequestDeclineOutcome>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: context.palette.card,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
+    enableDrag: false,
     builder: (_) => BlocProvider<RequestDeclineCubit>(
       create: (_) => getIt<RequestDeclineCubit>(param1: request.token),
       child: RequestDeclineSheet(request: request),
@@ -1466,26 +1457,17 @@ Future<RequestDeclineOutcome?> showRequestDecline(
 
 Future<ProposalComposerOutcome?> openProposalComposer(
   BuildContext context,
-  DriverServiceRequest request, {
-  Proposal? previousVersion,
-}) {
+  ProposalComposerArguments arguments,
+) {
   return Navigator.of(context).push<ProposalComposerOutcome>(
     rolePageRoute<ProposalComposerOutcome>(
       context: context,
       settings: const RouteSettings(name: '/driver/proposals/compose'),
       builder: (_) => BlocProvider<ProposalComposerCubit>(
-        create: (_) => getIt<ProposalComposerCubit>(
-          param1: request.token,
-          param2: previousVersion?.token,
-        )..load(),
+        create: (_) => getIt<ProposalComposerCubit>(param1: arguments)..load(),
         child: ProposalComposerPage(
-          actions: ProposalComposerActions(
-            onRegisterVan: () => openDriverVans(context),
-            onOpenPersonalAddress: () => openPersonalAddressForm(context),
-            onOpenPersonalDocuments: () => openDriverPersonalDocuments(context),
-            onOpenVanDocuments: (van) =>
-                openDriverVanDocuments(context, van: van),
-          ),
+          requirements: driverRequirementActions(context),
+          onOpenNegotiations: () => openDriverNegotiations(context),
         ),
       ),
     ),
@@ -1496,13 +1478,7 @@ NegotiationChatActions<DriverServiceRequest> driverNegotiationChatActions(
   BuildContext context,
 ) {
   return NegotiationChatActions(
-    onSeeProposal: (request) => openDriverProposal(context, request),
-    onNewVersion: (request, proposal) async {
-      await openProposalComposer(context, request, previousVersion: proposal);
-    },
-    onKeep: (request, proposal) async {
-      await showKeepProposal(context, request, proposal);
-    },
+    onSeeProposal: (request) => openDriverNegotiation(context, request.token),
   );
 }
 

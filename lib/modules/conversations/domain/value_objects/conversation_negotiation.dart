@@ -39,6 +39,19 @@ class ConversationNegotiation<R extends ServiceRequest> extends Equatable {
     return null;
   }
 
+  // The version the family wanted to change.
+  Proposal? versionAdjustedBy(AdjustmentRequestedEvent event) {
+    for (final proposal in versions) {
+      final isAdjusted = proposal.adjustments.any(
+        (adjustment) =>
+            adjustment.createdAt == event.at &&
+            adjustment.suggestion == event.suggestion,
+      );
+      if (isAdjusted) return proposal;
+    }
+    return null;
+  }
+
   @override
   List<Object?> get props => [request, versions];
 }

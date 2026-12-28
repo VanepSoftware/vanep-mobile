@@ -1,1010 +1,537 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/domain/document_situation.dart';
 import 'package:vanep_mobile/core/domain/document_type.dart';
-import 'package:vanep_mobile/core/domain/weekday.dart';
-import 'package:vanep_mobile/core/ui/vanep_week_legs_grid.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/entities/driver_compliance.dart';
+import 'package:vanep_mobile/core/ui/vanep_load_failed_view.dart';
+import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/compliance_state.dart';
-import 'package:vanep_mobile/modules/driver_documents/domain/value_objects/submission_status.dart';
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/proposal_composer_arguments.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/proposal_composer_setup.dart';
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/send_obstacle.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/proposal_composer_page.dart';
-import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
-import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
-import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_occupancy.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/composer_conditions_step.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_negotiation_actions.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
-import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
-import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
-import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_policy.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 
 import '../../../core/ui/localized_harness.dart';
 import '../../driver_documents/driver_documents_fixture.dart';
 import '../../negotiations/negotiations_fixtures.dart';
-import '../../driver_van_central/driver_van_central_fixtures.dart';
 import '../driver_proposals_fixtures.dart';
 import '../driver_proposals_mocks.dart';
 
-const nbsp = ' ';
-
-final today = DateTime(2026, 10, 2);
-
-final requestWithWednesdayOutbound = TestDriverServiceRequest(
-  token: 'request-new',
-  items: [TestDriverRequestItem(days: wednesdayOutboundOnly)],
-);
-
-ProposalComposerState readyState({
-  List<DriverVan> vans = const [masterVan],
-  int? totalAmountCents,
-  int? installments,
-  DriverCompliance? compliance,
-  PersonalAddressStatus personalAddress = PersonalAddressStatus.present,
-  Proposal? previousVersion,
-  DriverServiceRequest? request,
-  Map<String, DriverOccupancy> occupancies = const {},
-  String? vehicleToken,
-}) {
-  final setup = ProposalComposerSetup.from(
-    request: request ?? requestWithWednesdayOutbound,
-    vans: vans,
-    compliance: compliance,
-    personalAddress: personalAddress,
-    previousVersion: previousVersion,
-    occupancies: occupancies,
-  );
-  return ProposalComposerState(
-    today: today,
-    status: ProposalComposerStatus.ready,
-    setup: setup.withDraft(
-      setup.draft
-          .withTotalAmount(totalAmountCents)
-          .withInstallments(installments)
-          .withVehicle(vehicleToken ?? setup.draft.vehicleToken),
-    ),
-  );
-}
+const nbsp = '\u00a0';
 
 void main() {
   late MockProposalComposerCubit cubit;
-  late int registeredVans;
-  late List<String> calls;
+  late List<String> called;
+  late List<Object?> results;
+  final today = DateTime(2026, 10, 2);
+  final untouched = ProposalDraft.fromRequest(newRequestForSiblings);
+
+  setUpAll(() => registerFallbackValue(ProposalAdjustmentPolicy.none));
 
   setUp(() {
     cubit = MockProposalComposerCubit();
-    registeredVans = 0;
-    calls = [];
+    called = [];
+    results = [];
+    when(() => cubit.isClosed).thenReturn(false);
+    when(
+      () => cubit.arguments,
+    ).thenReturn(const ProposalComposerArguments(requestToken: 'request-new'));
     when(() => cubit.load()).thenAnswer((_) async {});
+    when(() => cubit.send()).thenAnswer((_) async {});
     when(() => cubit.refreshVans()).thenAnswer((_) async {});
     when(() => cubit.refreshCompliance()).thenAnswer((_) async {});
     when(() => cubit.refreshPersonalAddress()).thenAnswer((_) async {});
+    when(() => cubit.goBack()).thenReturn(true);
   });
 
-  Future<void> pumpComposer(
+  Future<void> record(String name) async => called.add(name);
+
+  Future<void> pumpState(
     WidgetTester tester,
     ProposalComposerState state, {
-    Stream<ProposalComposerState>? changes,
+    Stream<ProposalComposerState> stream = const Stream.empty(),
   }) async {
-    tester.view.physicalSize = const Size(360, 4200);
+    tester.view.physicalSize = const Size(390, 2600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    whenListen(
-      cubit,
-      changes ?? const Stream<ProposalComposerState>.empty(),
-      initialState: state,
-    );
+    whenListen(cubit, stream, initialState: state);
     await tester.pumpWidget(
       localizedHarness(
-        BlocProvider<ProposalComposerCubit>.value(
-          value: cubit,
-          child: ProposalComposerPage(
-            actions: ProposalComposerActions(
-              onRegisterVan: () async => registeredVans++,
-              onOpenPersonalAddress: () async => calls.add('address'),
-              onOpenPersonalDocuments: () async => calls.add('personal docs'),
-              onOpenVanDocuments: (van) async =>
-                  calls.add('van docs ${van.token}'),
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => results.add(
+                await Navigator.of(context).push(
+                  MaterialPageRoute<ProposalComposerOutcome>(
+                    builder: (_) => BlocProvider<ProposalComposerCubit>.value(
+                      value: cubit,
+                      child: ProposalComposerPage(
+                        requirements: DriverRequirementActions(
+                          onRegisterVan: () => record('register van'),
+                          onOpenPersonalAddress: () => record('address'),
+                          onOpenDocuments: () => record('documents'),
+                          onOpenPersonalDocuments: () =>
+                              record('personal documents'),
+                          onOpenVanDocuments: (van) =>
+                              record('documents of ${van.model}'),
+                        ),
+                        onOpenNegotiations: () => called.add('negotiations'),
+                        clock: () => driverNow,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              child: const Text('abrir'),
             ),
           ),
         ),
       ),
     );
-    await tester.pump();
-  }
-
-  testWidgets('titles the proposal with the parent and the children', (
-    tester,
-  ) async {
-    await pumpComposer(tester, readyState());
-
-    expect(find.text('Nova proposta'), findsOneWidget);
-    expect(find.text('Maria · Theo'), findsOneWidget);
-  });
-
-  testWidgets('too many installments asks for the range in short', (
-    tester,
-  ) async {
-    await pumpComposer(tester, readyState(installments: 13));
-
-    expect(find.text('De 1 a 12'), findsOneWidget);
-  });
-
-  testWidgets('a total below one cent per installment says so', (tester) async {
-    await pumpComposer(
-      tester,
-      readyState(totalAmountCents: 11, installments: 12),
-    );
-
-    expect(find.text('Pelo menos 1 centavo por parcela'), findsOneWidget);
-  });
-
-  testWidgets('asks the amounts, the installments and the due day', (
-    tester,
-  ) async {
-    await pumpComposer(tester, readyState());
-
-    expect(find.textContaining('Mensalidade'), findsNothing);
-    expect(find.text('Total do contrato'), findsOneWidget);
-    expect(find.text('Parcelas'), findsOneWidget);
-    expect(find.text('Dia de vencimento'), findsOneWidget);
-    expect(find.text('Início'), findsOneWidget);
-    expect(find.text('Fim'), findsOneWidget);
-  });
-
-  testWidgets('a leg the family did not ask for cannot be turned on', (
-    tester,
-  ) async {
-    await pumpComposer(tester, readyState());
-
-    final wednesdayReturn = tester.widget<WeekLegCellButton>(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is WeekLegCellButton && widget.label == 'Quarta, Volta',
-      ),
-    );
-
-    expect(find.text('Conforme o pedido'), findsOneWidget);
-    expect(wednesdayReturn.cell.isEnabled, isFalse);
-  });
-
-  testWidgets('toggling a requested leg reaches the cubit', (tester) async {
-    when(() => cubit.toggleLeg('dep-theo', RouteLeg.homebound, Weekday.monday))
-        .thenReturn(null);
-    await pumpComposer(tester, readyState());
-
-    await tester.tap(find.bySemanticsLabel('Segunda, Volta'));
-
-    verify(
-      () => cubit.toggleLeg('dep-theo', RouteLeg.homebound, Weekday.monday),
-    ).called(1);
-  });
-
-  testWidgets('each requested leg asks one time per day', (tester) async {
-    await pumpComposer(tester, readyState());
-
-    expect(find.text('Embarque em casa'), findsNothing);
-    expect(find.text('Saída da escola'), findsNothing);
-    expect(find.bySemanticsLabel('Horário da Ida, Quarta'), findsOneWidget);
-    expect(find.bySemanticsLabel('Horário da Volta, Segunda'), findsOneWidget);
-    expect(find.bySemanticsLabel('Horário da Volta, Quarta'), findsNothing);
-    expect(find.text('—'), findsOneWidget);
-    expect(find.textContaining('até'), findsNothing);
-  });
-
-  testWidgets('applying to every day copies the first time of each leg', (
-    tester,
-  ) async {
-    const pickup = ClockTime(hour: 12, minute: 5);
-    const leaveSchool = ClockTime(hour: 18, minute: 0);
-    final state = readyState();
-    final setup = state.setup!;
-    when(() => cubit.applyTimeToEveryDay('dep-theo', RouteLeg.outbound, pickup))
-        .thenReturn(null);
-    when(
-      () => cubit.applyTimeToEveryDay(
-        'dep-theo',
-        RouteLeg.homebound,
-        leaveSchool,
-      ),
-    ).thenReturn(null);
-    await pumpComposer(
-      tester,
-      state.copyWith(
-        setup: setup.withDraft(
-          setup.draft
-              .withTime('dep-theo', Weekday.monday, RouteLeg.outbound, pickup)
-              .withTime(
-                'dep-theo',
-                Weekday.monday,
-                RouteLeg.homebound,
-                leaveSchool,
-              ),
-        ),
-      ),
-    );
-
-    await tester.ensureVisible(find.text('Aplicar a todos os dias'));
-    await tester.tap(find.text('Aplicar a todos os dias'));
-
-    verify(
-      () => cubit.applyTimeToEveryDay('dep-theo', RouteLeg.outbound, pickup),
-    ).called(1);
-    verify(
-      () => cubit.applyTimeToEveryDay(
-        'dep-theo',
-        RouteLeg.homebound,
-        leaveSchool,
-      ),
-    ).called(1);
-  });
-
-  testWidgets('a picked time reaches the cubit', (tester) async {
-    when(
-      () => cubit.changeTime(
-        'dep-theo',
-        Weekday.monday,
-        RouteLeg.outbound,
-        const ClockTime(hour: 7, minute: 0),
-      ),
-    ).thenReturn(null);
-    await pumpComposer(tester, readyState());
-
-    await tester.tap(find.bySemanticsLabel('Horário da Ida, Segunda'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
-
-    verify(
-      () => cubit.changeTime(
-        'dep-theo',
-        Weekday.monday,
-        RouteLeg.outbound,
-        const ClockTime(hour: 7, minute: 0),
-      ),
-    ).called(1);
-  });
-
-  testWidgets('the conditions offer both options of each menu', (tester) async {
-    await pumpComposer(tester, readyState());
-
-    expect(find.text('Taxa de reserva'), findsOneWidget);
-    expect(find.text('Sem reajuste'), findsOneWidget);
-    expect(find.text('IPCA na renovação'), findsOneWidget);
-    expect(find.text('Aviso de 30 dias'), findsOneWidget);
-    expect(find.text('Aviso de 30 dias + 10% do saldo'), findsOneWidget);
-    expect(find.text('Mensagem'), findsOneWidget);
-  });
-
-  testWidgets('the validity is its own section, after the conditions', (
-    tester,
-  ) async {
-    await pumpComposer(tester, readyState());
-
-    expect(find.text('Validade da proposta'), findsOneWidget);
-    expect(find.text('Dias para a família responder'), findsOneWidget);
-    expect(
-      find.text(
-        'Prazo para a família aceitar. Depois dele, a proposta vence. '
-        'Até 7 dias.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Validade em dias'), findsNothing);
-    expect(
-      tester.getTopLeft(find.text('Validade da proposta')).dy,
-      greaterThan(
-        tester.getTopLeft(find.text('Aviso de 30 dias + 10% do saldo')).dy,
-      ),
-    );
-  });
-
-  Future<void> openVans(WidgetTester tester) async {
-    await tester.tap(find.byType(ComposerVanSelect));
+    await tester.tap(find.text('abrir'));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the van comes before the values', (tester) async {
-    await pumpComposer(tester, readyState());
-
-    expect(
-      tester.getTopLeft(find.text('Van')).dy,
-      lessThan(tester.getTopLeft(find.text('Valores')).dy),
+  ProposalComposerState stateAt(
+    ProposalComposerStep step, {
+    ProposalComposerSetup? setup,
+  }) {
+    return ProposalComposerState(
+      today: today,
+      status: ProposalComposerStatus.ready,
+      setup: setup ?? composerSetupOf(),
+      visitedSteps: [step],
     );
-  });
+  }
 
-  testWidgets('one van is shown without asking', (tester) async {
-    await pumpComposer(tester, readyState());
-
-    expect(find.text('Master · JKL1A23'), findsOneWidget);
-    expect(find.text('15 lugares'), findsOneWidget);
-    expect(find.text('Escolha a van'), findsNothing);
-    expect(find.byType(ComposerVanOption), findsNothing);
-
-    await openVans(tester);
-
-    expect(
-      find.descendant(
-        of: find.byType(ComposerVanOption),
-        matching: find.byIcon(Icons.check),
-      ),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('one van shows the vacancies of each requested shift', (
-    tester,
-  ) async {
-    await pumpComposer(
-      tester,
-      readyState(
-        request: TestDriverServiceRequest(items: afternoonSiblings),
-        occupancies: {'van-master': afternoonOccupancy},
-      ),
-    );
-
-    expect(find.text('15 lugares  ·  Tarde: 3 vagas'), findsOneWidget);
-  });
-
-  testWidgets('with several vans the vacancies follow the chosen van', (
-    tester,
-  ) async {
-    await pumpComposer(
-      tester,
-      readyState(
-        vans: const [masterVan, sprinterVan],
-        vehicleToken: 'van-sprinter',
-        request: TestDriverServiceRequest(items: afternoonSiblings),
-        occupancies: {
-          'van-master': afternoonOccupancy,
-          'van-sprinter': const TestDriverOccupancy(
-            shifts: [TestShiftOccupancy(OperationShift.afternoon, 5)],
-            students: 5,
-            studentsWithFamily: 0,
-          ),
-        },
-      ),
-    );
-
-    expect(find.textContaining('Tarde: 13 vagas'), findsOneWidget);
-    expect(find.textContaining('Tarde: 3 vagas'), findsNothing);
-  });
-
-  testWidgets('a full shift says lotada in the composer', (tester) async {
-    await pumpComposer(
-      tester,
-      readyState(
-        request: TestDriverServiceRequest(items: afternoonSiblings),
-        occupancies: {
-          'van-master': const TestDriverOccupancy(
-            shifts: [TestShiftOccupancy(OperationShift.afternoon, 15)],
-            students: 15,
-            studentsWithFamily: 0,
-          ),
-        },
-      ),
-    );
-
-    expect(find.text('15 lugares  ·  Tarde: lotada'), findsOneWidget);
-  });
-
-  testWidgets('without the occupancy no vacancies show', (tester) async {
-    await pumpComposer(
-      tester,
-      readyState(request: TestDriverServiceRequest(items: afternoonSiblings)),
-    );
-
-    expect(find.textContaining('vagas'), findsNothing);
-  });
-
-  testWidgets('two vans ask to choose one', (tester) async {
-    when(() => cubit.chooseVehicle('van-sprinter')).thenReturn(null);
-    await pumpComposer(
-      tester,
-      readyState(vans: const [masterVan, sprinterVan]),
-    );
-
-    expect(find.text('Escolha a van'), findsOneWidget);
-
-    await openVans(tester);
-    await tester.tap(find.text('Sprinter · ABC1D23'));
+  Future<void> tapText(WidgetTester tester, String text) async {
+    await tester.tap(find.text(text));
     await tester.pumpAndSettle();
+  }
 
-    verify(() => cubit.chooseVehicle('van-sprinter')).called(1);
-    expect(find.byType(ComposerVanOption), findsNothing);
-  });
+  VoidCallback? primaryActionOf(WidgetTester tester, String label) => tester
+      .widget<VanepPrimaryButton>(
+        find.widgetWithText(VanepPrimaryButton, label),
+      )
+      .onPressed;
 
-  testWidgets('without a van it leads to the van registration', (tester) async {
-    await pumpComposer(tester, readyState(vans: const []));
-
-    await tester.tap(find.text('Cadastrar Van'));
-    await tester.pumpAndSettle();
-
-    expect(registeredVans, 1);
-    verify(() => cubit.refreshVans()).called(1);
-    verify(() => cubit.refreshCompliance()).called(1);
-  });
-
-  testWidgets('the footer previews the installment and has no commission', (
-    tester,
-  ) async {
-    await pumpComposer(
-      tester,
-      readyState(totalAmountCents: 744000, installments: 12),
-    );
-
-    expect(
-      find.text('R\$${nbsp}620/mês · 12x', findRichText: true),
-      findsOneWidget,
-    );
-    expect(
-      find.text(
-        'Proposta válida por 7 dias. Em caso de aceite, o contrato é gerado.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.textContaining('comissão'), findsNothing);
-    expect(find.textContaining('você recebe'), findsNothing);
-  });
-
-  testWidgets('an incomplete proposal cannot be sent', (tester) async {
-    await pumpComposer(tester, readyState());
-
-    await tester.tap(find.text('Enviar proposta'));
-
-    verifyNever(() => cubit.send());
-  });
-
-  testWidgets('a period too long shows its error', (tester) async {
-    final state = readyState();
-    await pumpComposer(
-      tester,
-      ProposalComposerState(
-        today: today,
-        status: ProposalComposerStatus.ready,
-        setup: state.setup!.withDraft(
-          state.draft!.withEndsOn(DateTime(2028, 3, 1)),
-        ),
-      ),
-    );
-
-    expect(find.text('O período pode ter até 12 meses.'), findsOneWidget);
-  });
-
-  testWidgets('a 422 shows the message and keeps the screen', (tester) async {
-    final ready = readyState();
-    await pumpComposer(
-      tester,
-      ready,
-      changes: Stream.value(
-        ready.copyWith(
-          failure: const NegotiationRejectedFailure(
-            detail: 'Horário inválido.',
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-
-    expect(find.text('Horário inválido.'), findsOneWidget);
-    expect(find.text('Nova proposta'), findsOneWidget);
-  });
-
-  testWidgets('a student without a leg is the only one who shows that error', (
-    tester,
-  ) async {
-    final setup = ProposalComposerSetup.from(
-      request: newRequestForSiblings,
-      vans: const [masterVan],
-    );
-    final withLeg = setup.draft.items.first;
-    final withoutLeg = setup.draft.items.last.copyWith(timesBySlot: const {});
-    await pumpComposer(
-      tester,
-      ProposalComposerState(
-        today: today,
-        status: ProposalComposerStatus.ready,
-        setup: setup.withDraft(
-          setup.draft.copyWith(items: [withLeg, withoutLeg]),
-        ),
-      ),
-    );
-
-    expect(find.text('Dias e trechos'), findsNothing);
-    expect(find.text('Horários'), findsNothing);
-    expect(find.text('Theo'), findsOneWidget);
-    expect(find.text('Alice'), findsOneWidget);
-    expect(
-      find.text('Deixe pelo menos um trecho para cada aluno.'),
-      findsOneWidget,
-    );
-    expect(
-      tester
-          .widget<DetailSection>(
-            find.ancestor(
-              of: find.text('Deixe pelo menos um trecho para cada aluno.'),
-              matching: find.byType(DetailSection),
-            ),
-          )
-          .title,
-      'Alice',
-    );
-  });
-
-  group('the credentials and the address', () {
-    TestCompliance vanWith(String token, TestRequirement requirement) =>
-        TestCompliance(
-          vehicles: [
-            for (final van in const [masterVan, sprinterVan])
-              TestVehicle(
-                token: van.token,
-                plate: van.plate,
-                model: van.model,
-                requirements: van.token == token ? [requirement] : const [],
-              ),
-          ],
-        );
-
-    final expiredSprinter = vanWith(
-      'van-sprinter',
-      TestRequirement(
-        type: DocumentType.vehicleInspection,
-        state: ComplianceState.expired,
-      ),
-    );
-
-    testWidgets('a blocked van is disabled with the reason and a fix', (
+  group('values', () {
+    testWidgets('one price for all, with the total of the contract', (
       tester,
     ) async {
-      when(() => cubit.chooseVehicle(any())).thenReturn(null);
-      await pumpComposer(
-        tester,
-        readyState(
-          vans: const [masterVan, sprinterVan],
-          compliance: expiredSprinter,
-        ),
-      );
+      await pumpState(tester, stateAt(ProposalComposerStep.price));
 
-      expect(find.byType(ComposerBlockedCard), findsNothing);
-      await openVans(tester);
-      expect(find.text('Vistoria vencida'), findsOneWidget);
-      expect(find.text('Resolver'), findsNothing);
-      expect(
-        find.descendant(
-          of: find.byType(ComposerVanOption),
-          matching: find.byIcon(Icons.chevron_right),
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Quanto você cobra?'), findsOneWidget);
+      expect(find.text('Por mês, para os 2 alunos juntos.'), findsOneWidget);
+      expect(find.text('Total do contrato'), findsOneWidget);
+      expect(find.text('R\$${nbsp}4.080'), findsOneWidget);
+      expect(find.textContaining('Você recebe'), findsNothing);
 
-      await tester.tap(find.text('Sprinter · ABC1D23'));
-      await tester.pumpAndSettle();
-
-      verifyNever(() => cubit.chooseVehicle('van-sprinter'));
-      expect(calls, ['van docs van-sprinter']);
-      verify(() => cubit.refreshCompliance()).called(1);
+      await tester.enterText(find.byType(TextField), '360');
+      verify(() => cubit.changeMonthlyAmount(any())).called(1);
+      await tapText(tester, 'Continuar');
+      verify(() => cubit.goForward()).called(1);
     });
 
-    testWidgets('a blocked van lists every document of its own', (
+    testWidgets('without a price it cannot go on', (tester) async {
+      await pumpState(
+        tester,
+        stateAt(
+          ProposalComposerStep.price,
+          setup: composerSetupOf(draft: untouched),
+        ),
+      );
+
+      expect(
+        find.text('Preencha o valor para ver o total do contrato.'),
+        findsOneWidget,
+      );
+      expect(primaryActionOf(tester, 'Continuar'), isNull);
+    });
+
+    testWidgets('a new version reminds what the family asked', (tester) async {
+      when(() => cubit.arguments).thenReturn(
+        const ProposalComposerArguments(
+          requestToken: 'request-new',
+          previousProposalToken: 'proposal-v1',
+        ),
+      );
+      await pumpState(
+        tester,
+        stateAt(
+          ProposalComposerStep.price,
+          setup: composerSetupOf(
+            request: adjustmentRequest,
+            previousVersion: TestProposal(
+              serviceRequestToken: 'request-adjust',
+              adjustments: [
+                TestProposalAdjustment(
+                  createdAt: driverNow,
+                  suggestion: const PriceSuggestion(
+                    installmentAmountCents: 30000,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Nova versão'), findsOneWidget);
+      expect(find.text('A família pediu R\$${nbsp}300'), findsOneWidget);
+      expect(find.text('Sua proposta é de R\$${nbsp}340.'), findsOneWidget);
+      expect(find.text('Revisar nova versão'), findsOneWidget);
+    });
+  });
+
+  testWidgets('the schedule tells whose time is missing', (tester) async {
+    await pumpState(
+      tester,
+      stateAt(
+        ProposalComposerStep.schedule,
+        setup: composerSetupOf(draft: untouched),
+      ),
+    );
+
+    expect(find.text('Já vêm do pedido.'), findsOneWidget);
+    expect(find.text('Falta o horário de Theo e Alice.'), findsOneWidget);
+    expect(primaryActionOf(tester, 'Continuar'), isNull);
+  });
+
+  group('conditions', () {
+    testWidgets('each one opens its sheet and is saved', (tester) async {
+      await pumpState(tester, stateAt(ProposalComposerStep.conditions));
+
+      await tapText(tester, 'Vencimento');
+      expect(find.text('Dia do mês em que a família paga.'), findsOneWidget);
+      await tapText(tester, '15');
+      await tapText(tester, 'Salvar');
+      verify(() => cubit.changeDueDay(15)).called(1);
+
+      await tapText(tester, 'Taxa de reserva');
+      await tester.enterText(find.byType(TextField), '150');
+      await tapText(tester, 'Salvar');
+      verify(() => cubit.changeEnrollmentFee(any())).called(1);
+
+      await tapText(tester, 'Reajuste');
+      await tapText(tester, 'Voltar');
+      verifyNever(() => cubit.changeAdjustmentPolicy(any()));
+    });
+
+    testWidgets('says where they came from', (tester) async {
+      await pumpState(
+        tester,
+        stateAt(
+          ProposalComposerStep.conditions,
+          setup: composerSetupOf(hasDefaultConditions: true),
+        ),
+      );
+
+      expect(find.text('Iguais às da sua última proposta.'), findsOneWidget);
+    });
+
+    testWidgets('keeping them is offered only in a first proposal', (
       tester,
     ) async {
-      await pumpComposer(
+      await pumpState(tester, stateAt(ProposalComposerStep.conditions));
+      await tapText(tester, 'Usar sempre estas condições');
+      verify(() => cubit.changeKeepsConditions(false)).called(1);
+
+      await tester.pumpWidget(const SizedBox());
+      await pumpState(
         tester,
-        readyState(
-          vans: const [masterVan, sprinterVan],
-          compliance: TestCompliance(
-            vehicles: [
-              TestVehicle(
-                token: 'van-master',
-                plate: 'JKL1A23',
-                model: 'Master',
-                requirements: const [],
-              ),
-              TestVehicle(
-                token: 'van-sprinter',
-                plate: 'ABC1D23',
-                model: 'Sprinter',
-                requirements: [
+        stateAt(
+          ProposalComposerStep.conditions,
+          setup: composerSetupOf(
+            request: adjustmentRequest,
+            previousVersion: TestProposal(
+              serviceRequestToken: 'request-adjust',
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(KeepConditionsCard), findsNothing);
+    });
+  });
+
+  group('review', () {
+    testWidgets('each part goes back to its step', (tester) async {
+      await pumpState(tester, stateAt(ProposalComposerStep.review));
+
+      expect(find.text('Revisar proposta'), findsOneWidget);
+      expect(find.text('Total de R\$${nbsp}4.080'), findsOneWidget);
+
+      final edits = find.text('Alterar');
+      expect(edits, findsNWidgets(3));
+      for (var index = 0; index < 3; index++) {
+        await tester.tap(edits.at(index));
+      }
+      verifyInOrder([
+        () => cubit.openStep(ProposalComposerStep.price),
+        () => cubit.openStep(ProposalComposerStep.schedule),
+        () => cubit.openStep(ProposalComposerStep.conditions),
+      ]);
+
+      await tapText(tester, 'Enviar proposta');
+      verify(() => cubit.send()).called(1);
+    });
+
+    testWidgets('a new version says what the price was', (tester) async {
+      final setup = composerSetupOf(
+        request: adjustmentRequest,
+        previousVersion: TestProposal(serviceRequestToken: 'request-adjust'),
+      );
+      await pumpState(
+        tester,
+        stateAt(
+          ProposalComposerStep.review,
+          setup: setup.withDraft(setup.draft.withTotalAmount(360000)),
+        ),
+      );
+
+      expect(find.text('Era R\$${nbsp}340/mês'), findsOneWidget);
+      expect(find.text('Enviar nova versão'), findsOneWidget);
+    });
+
+    testWidgets('a step to finish is told and leads there', (tester) async {
+      await pumpState(
+        tester,
+        stateAt(
+          ProposalComposerStep.review,
+          setup: composerSetupOf(draft: untouched),
+        ),
+      );
+
+      expect(find.textContaining('falta completar'), findsOneWidget);
+      expect(primaryActionOf(tester, 'Enviar proposta'), isNull);
+      await tapText(tester, 'Completar');
+      verify(() => cubit.openStep(ProposalComposerStep.price)).called(1);
+    });
+
+    testWidgets('a van blocked since the last version is told', (tester) async {
+      await pumpState(
+        tester,
+        stateAt(
+          ProposalComposerStep.review,
+          setup: composerSetupOf(
+            request: adjustmentRequest,
+            previousVersion: TestProposal(
+              serviceRequestToken: 'request-adjust',
+              vehicle: const TestProposalVehicle(token: 'van-sprinter'),
+            ),
+            vans: const [masterVan, sprinterVan],
+            compliance: TestCompliance(
+              vehicles: [
+                approvedVehicle(masterVan),
+                vehicleWith(sprinterVan, [
                   TestRequirement(
                     type: DocumentType.vehicleInspection,
                     state: ComplianceState.expired,
                   ),
-                  TestRequirement(
-                    type: DocumentType.vehicleRegistration,
-                    state: ComplianceState.rejected,
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      );
-
-      await openVans(tester);
-      expect(find.text('Vistoria vencida'), findsOneWidget);
-      expect(find.text('CRLV recusado'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(ComposerVanOption),
-          matching: find.byIcon(Icons.chevron_right),
-        ),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('with no van to offer, its documents count in the card', (
-      tester,
-    ) async {
-      await pumpComposer(
-        tester,
-        readyState(
-          vans: const [masterVan],
-          compliance: TestCompliance(
-            driverRequirements: [
-              TestRequirement(
-                type: DocumentType.criminalRecord,
-                state: ComplianceState.expired,
-              ),
-            ],
-            vehicles: [
-              TestVehicle(
-                token: 'van-master',
-                plate: 'JKL1A23',
-                model: 'Master',
-                requirements: [
-                  TestRequirement(
-                    type: DocumentType.vehicleRegistration,
-                    state: ComplianceState.expired,
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      );
-
-      expect(find.text('2 documentos vencidos'), findsOneWidget);
-      expect(
-        find.text('Envio de propostas bloqueado até a regularização'),
-        findsOneWidget,
-      );
-
-      await tester.tap(find.text('2 documentos vencidos'));
-      await tester.pumpAndSettle();
-
-      expect(calls, ['personal docs']);
-      verify(() => cubit.refreshCompliance()).called(1);
-    });
-
-    testWidgets('only van documents lead to that van', (tester) async {
-      await pumpComposer(
-        tester,
-        readyState(
-          vans: const [masterVan],
-          compliance: TestCompliance(
-            vehicles: [
-              TestVehicle(
-                token: 'van-master',
-                plate: 'JKL1A23',
-                model: 'Master',
-                requirements: [
-                  TestRequirement(
-                    type: DocumentType.vehicleRegistration,
-                    state: ComplianceState.expired,
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      );
-
-      await tester.tap(find.text('1 documento vencido'));
-      await tester.pumpAndSettle();
-
-      expect(calls, ['van docs van-master']);
-    });
-
-    testWidgets('the driver documents are counted once, above the vans', (
-      tester,
-    ) async {
-      when(() => cubit.chooseVehicle(any())).thenReturn(null);
-      await pumpComposer(
-        tester,
-        readyState(
-          vans: const [masterVan, sprinterVan],
-          compliance: TestCompliance(
-            driverRequirements: [
-              TestRequirement(
-                type: DocumentType.driverLicense,
-                state: ComplianceState.expired,
-              ),
-              TestRequirement(
-                type: DocumentType.criminalRecord,
-                state: ComplianceState.rejected,
-              ),
-            ],
-            vehicles: [
-              TestVehicle(
-                token: 'van-master',
-                plate: 'JKL1A23',
-                model: 'Master',
-                requirements: const [],
-              ),
-              TestVehicle(
-                token: 'van-sprinter',
-                plate: 'ABC1D23',
-                model: 'Sprinter',
-                requirements: const [],
-              ),
-            ],
-          ),
-        ),
-      );
-
-      expect(find.text('2 documentos com pendência'), findsOneWidget);
-      await openVans(tester);
-      expect(find.text('CNH vencida'), findsNothing);
-
-      await tester.tap(find.text('Sprinter · ABC1D23'));
-      await tester.pumpAndSettle();
-      verify(() => cubit.chooseVehicle('van-sprinter')).called(1);
-
-      await tester.tap(find.text('2 documentos com pendência'));
-      await tester.pumpAndSettle();
-
-      expect(calls, ['personal docs']);
-      verify(() => cubit.refreshCompliance()).called(1);
-    });
-
-    testWidgets('a van swapped from the previous version is announced', (
-      tester,
-    ) async {
-      await pumpComposer(
-        tester,
-        readyState(
-          vans: const [masterVan, sprinterVan],
-          compliance: expiredSprinter,
-          previousVersion: TestProposal(
-            serviceRequestToken: 'request-new',
-            vehicle: const TestProposalVehicle(token: 'van-sprinter'),
-          ),
-        ),
-      );
-
-      expect(
-        find.text(
-          'A Sprinter 2021 · 18 lugares · ABC1D23 ficou indisponível '
-          '(vistoria vencida). A proposta vai com a Master 2019 · 15 '
-          'lugares · JKL1A23.',
-        ),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('a new proposal with the van chosen has no swap notice', (
-      tester,
-    ) async {
-      await pumpComposer(
-        tester,
-        readyState(
-          vans: const [masterVan, sprinterVan],
-          compliance: expiredSprinter,
-        ),
-      );
-
-      expect(find.textContaining('ficou indisponível'), findsNothing);
-    });
-
-    testWidgets('a single blocked van also shows the reason', (tester) async {
-      await pumpComposer(
-        tester,
-        readyState(vans: const [sprinterVan], compliance: expiredSprinter),
-      );
-
-      expect(find.text('Escolha a van'), findsOneWidget);
-      await openVans(tester);
-      expect(find.text('Vistoria vencida'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(ComposerVanOption),
-          matching: find.byIcon(Icons.chevron_right),
-        ),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('a document in review is announced and the send stays', (
-      tester,
-    ) async {
-      await pumpComposer(
-        tester,
-        readyState(
-          compliance: vanWith(
-            'van-master',
-            TestRequirement(
-              type: DocumentType.vehicleInspection,
-              state: ComplianceState.pending,
-              current: TestSubmission(status: SubmissionStatus.pending),
+                ]),
+              ],
             ),
           ),
-          totalAmountCents: 744000,
-          installments: 12,
         ),
       );
 
-      expect(find.text('Vistoria em análise'), findsOneWidget);
+      expect(find.text('A van mudou'), findsOneWidget);
       expect(
-        find.text('Você pode enviar. O aceite depende da aprovação da Vanep.'),
+        find.text(
+          'Vistoria vencida na Sprinter. Esta versão vai com a Master.',
+        ),
         findsOneWidget,
       );
-      expect(find.text('Vistoria vencida'), findsNothing);
+    });
+  });
+
+  group('what keeps it from being sent', () {
+    Future<void> pumpObstacle(WidgetTester tester, SendObstacle obstacle) =>
+        pumpState(
+          tester,
+          stateAt(ProposalComposerStep.review)
+              .copyWith(obstacle: () => obstacle),
+        );
+
+    testWidgets('no van', (tester) async {
+      await pumpObstacle(tester, const MissingVan());
+
+      expect(find.text('Sua proposta está salva'), findsOneWidget);
+      expect(find.text('Enviar proposta'), findsNothing);
+      await tapText(tester, 'Cadastrar van');
+      expect(called, ['register van']);
+      verify(() => cubit.refreshVans()).called(1);
     });
 
-    testWidgets('two documents in review get one title', (tester) async {
-      await pumpComposer(
-        tester,
-        readyState(
-          compliance: TestCompliance(
-            driverRequirements: [
-              TestRequirement(
-                type: DocumentType.criminalRecord,
-                state: ComplianceState.pending,
-                current: TestSubmission(status: SubmissionStatus.pending),
-              ),
-              TestRequirement(
-                type: DocumentType.driverLicense,
-                state: ComplianceState.pending,
-                current: TestSubmission(status: SubmissionStatus.pending),
-              ),
-            ],
-          ),
-        ),
-      );
+    testWidgets('no address', (tester) async {
+      await pumpObstacle(tester, const MissingPersonalAddress());
 
-      expect(find.text('Documentos em análise'), findsOneWidget);
-    });
-
-    testWidgets('without an address it asks for one and cannot send', (
-      tester,
-    ) async {
-      await pumpComposer(
-        tester,
-        readyState(personalAddress: PersonalAddressStatus.missing),
-      );
-
-      expect(find.text('Cadastre seu endereço'), findsOneWidget);
-      expect(find.text('Necessário para enviar a proposta.'), findsOneWidget);
-      await tester.tap(find.text('Cadastre seu endereço'));
-      await tester.pumpAndSettle();
-
-      expect(calls, ['address']);
+      expect(find.text('Falta o seu endereço'), findsOneWidget);
+      await tapText(tester, 'Cadastrar endereço');
+      expect(called, ['address']);
       verify(() => cubit.refreshPersonalAddress()).called(1);
     });
 
-    testWidgets('with an address there is no address banner', (tester) async {
-      await pumpComposer(tester, readyState());
-
-      expect(find.text('Cadastre seu endereço'), findsNothing);
-    });
-
-    testWidgets('the reservation fee says it holds the seat', (tester) async {
-      await pumpComposer(tester, readyState());
-
-      expect(find.text('Taxa de reserva'), findsOneWidget);
-      expect(find.text('Garante a vaga.'), findsOneWidget);
-      expect(find.textContaining('abatida'), findsNothing);
-    });
-
-    Future<void> pumpBlocked(
-      WidgetTester tester,
-      List<BlockedCredential> blocked,
-    ) async {
-      final ready = readyState();
-      await pumpComposer(
+    testWidgets('documents, each with its situation', (tester) async {
+      await pumpObstacle(
         tester,
-        ready,
-        changes: Stream.value(ready.copyWith(blockedCredentials: blocked)),
+        const BlockedDocuments([
+          BlockedDocument(
+            type: DocumentType.criminalRecord,
+            situation: DocumentSituation.rejected,
+          ),
+          BlockedDocument(
+            type: DocumentType.vehicleInspection,
+            situation: DocumentSituation.expired,
+            van: sprinterVan,
+          ),
+        ]),
       );
-      await tester.pumpAndSettle();
-    }
 
-    testWidgets('credentials refused by the back are listed in a sheet', (
+      expect(find.text('Documentos pendentes'), findsOneWidget);
+      expect(find.text('Recusada pela Vanep'), findsOneWidget);
+      await tapText(tester, 'Certidão criminal');
+      await tapText(tester, 'Vistoria semestral da Sprinter');
+      await tapText(tester, 'Atualizar documentos');
+      expect(called, [
+        'personal documents',
+        'documents of Sprinter',
+        'documents',
+      ]);
+      verify(() => cubit.refreshCompliance()).called(3);
+    });
+
+    testWidgets('only expired documents say so', (tester) async {
+      await pumpObstacle(
+        tester,
+        BlockedDocuments([
+          BlockedDocument(
+            type: DocumentType.driverLicense,
+            situation: DocumentSituation.expired,
+            expiredOn: DateTime(2026, 9, 28),
+          ),
+        ]),
+      );
+
+      expect(find.text('Documentos vencidos'), findsOneWidget);
+      expect(find.text('Venceu em 28/09'), findsOneWidget);
+    });
+  });
+
+  group('sending', () {
+    testWidgets('without internet it stays saved and can be tried again', (
       tester,
     ) async {
-      await pumpBlocked(tester, const [
-        BlockedCredential(
-          type: DocumentType.criminalRecord,
-          situation: DocumentSituation.rejected,
+      final state = stateAt(ProposalComposerStep.review)
+          .copyWith(isSending: true);
+      await pumpState(
+        tester,
+        state,
+        stream: Stream.value(
+          state.copyWith(
+            isSending: false,
+            failure: const NegotiationNetworkFailure(),
+          ),
         ),
-        BlockedCredential(
-          type: DocumentType.vehicleInspection,
-          situation: DocumentSituation.expired,
-          van: sprinterVan,
-        ),
-        BlockedCredential(type: DocumentType.vehicleRegistration),
-      ]);
+      );
 
       expect(find.text('Proposta não enviada'), findsOneWidget);
       expect(
-        find.text(
-          'Estes documentos dependem de você. Envie a versão nova para poder '
-          'mandar a proposta:',
-        ),
+        find.text('Ela está salva. Confira sua internet e tente de novo.'),
         findsOneWidget,
       );
-      expect(find.text('Certidão criminal recusada'), findsOneWidget);
-      expect(find.text('Documento pessoal'), findsOneWidget);
-      expect(find.text('Vistoria vencida'), findsOneWidget);
-      expect(find.text('Sprinter · ABC1D23'), findsOneWidget);
-      expect(find.text('CRLV'), findsOneWidget);
+      await tapText(tester, 'Tentar de novo');
+      verify(() => cubit.send()).called(1);
     });
 
-    testWidgets('see documents opens the personal ones when one is refused', (
-      tester,
-    ) async {
-      await pumpBlocked(tester, const [
-        BlockedCredential(type: DocumentType.criminalRecord),
-      ]);
-
-      await tester.tap(find.text('Ver documentos'));
-      await tester.pumpAndSettle();
-
-      expect(calls, ['personal docs']);
-      verify(() => cubit.refreshCompliance()).called(1);
-    });
-
-    testWidgets('see documents opens the van ones for a van document', (
-      tester,
-    ) async {
-      await pumpBlocked(tester, const [
-        BlockedCredential(
-          type: DocumentType.vehicleInspection,
-          van: sprinterVan,
+    testWidgets('a request that is over leaves the composer', (tester) async {
+      final state = stateAt(ProposalComposerStep.review)
+          .copyWith(isSending: true);
+      await pumpState(
+        tester,
+        state,
+        stream: Stream.value(
+          state.copyWith(
+            isSending: false,
+            failure: const NegotiationConflictFailure(detail: 'Já encerrou.'),
+          ),
         ),
-      ]);
-
-      await tester.tap(find.text('Ver documentos'));
-      await tester.pumpAndSettle();
-
-      expect(calls, ['van docs van-sprinter']);
-    });
-
-    testWidgets('refused documents the app does not know get a generic text', (
-      tester,
-    ) async {
-      await pumpBlocked(tester, const []);
-
-      expect(find.text('Proposta não enviada'), findsOneWidget);
-      expect(
-        find.text(
-          'Alguns documentos dependem de você. Confira seus documentos e '
-          'envie a versão nova para poder mandar a proposta.',
-        ),
-        findsOneWidget,
       );
-      await tester.tap(find.text('Ver documentos'));
-      await tester.pumpAndSettle();
 
-      expect(calls, ['personal docs']);
+      expect(results, [ProposalComposerOutcome.outdated]);
+      expect(find.text('Já encerrou.'), findsOneWidget);
     });
 
-    testWidgets('closing the sheet keeps the proposal', (tester) async {
-      await pumpBlocked(tester, const [
-        BlockedCredential(type: DocumentType.criminalRecord),
-      ]);
+    testWidgets('once sent it shows what comes next and closes as sent', (
+      tester,
+    ) async {
+      final Proposal sent = TestProposal(
+        createdAt: driverNow,
+        validUntil: DateTime(2026, 10, 9, 12),
+      );
+      await pumpState(
+        tester,
+        stateAt(ProposalComposerStep.review).copyWith(sentProposal: sent),
+      );
 
-      await tester.tap(find.text('Fechar'));
-      await tester.pumpAndSettle();
+      expect(find.text('Proposta enviada!'), findsOneWidget);
+      expect(find.text('até 09/10'), findsOneWidget);
+      expect(find.text('R\$${nbsp}340/mês · 12x'), findsOneWidget);
+      await tapText(tester, 'Ver negociações');
+      expect(called, ['negotiations']);
 
-      expect(find.text('Proposta não enviada'), findsNothing);
-      expect(find.text('Nova proposta'), findsOneWidget);
-      expect(calls, isEmpty);
+      await tapText(tester, 'Theo e Alice');
+      expect(results, [ProposalComposerOutcome.sent]);
     });
+  });
+
+  testWidgets('the back button goes to the previous step first', (
+    tester,
+  ) async {
+    await pumpState(
+      tester,
+      stateAt(ProposalComposerStep.price).copyWith(
+        visitedSteps: const [
+          ProposalComposerStep.price,
+          ProposalComposerStep.schedule,
+        ],
+      ),
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    verify(() => cubit.goBack()).called(1);
+    expect(results, isEmpty);
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpState(tester, stateAt(ProposalComposerStep.price));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(results, [null]);
+  });
+
+  testWidgets('a failure to load offers to try again', (tester) async {
+    await pumpState(
+      tester,
+      ProposalComposerState(
+        today: today,
+        status: ProposalComposerStatus.loadFailed,
+      ),
+    );
+
+    expect(find.byType(VanepLoadFailedView), findsOneWidget);
+    await tapText(tester, 'Tentar novamente');
+    verify(() => cubit.load()).called(1);
   });
 }

@@ -170,8 +170,8 @@ void main() {
     build: build,
     act: (cubit) async {
       await cubit.load();
-      await cubit.loadMore();
-      await cubit.loadMore();
+      await cubit.loadMoreClosed();
+      await cubit.loadMoreClosed();
     },
     verify: (cubit) {
       expect(cubit.state.negotiations!.closed, [

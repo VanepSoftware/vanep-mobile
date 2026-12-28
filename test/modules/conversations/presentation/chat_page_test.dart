@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/core/ui/vanep_load_failed_view.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation_message.dart';
 import 'package:vanep_mobile/modules/conversations/domain/failures/conversation_failure.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/chat_cubit.dart';
@@ -125,9 +126,7 @@ void main() {
     expect(find.text('Nenhuma mensagem ainda. Diga olá!'), findsOneWidget);
   });
 
-  testWidgets('a failure to open is explained and can be retried', (
-    tester,
-  ) async {
+  testWidgets('a failure to open can be retried', (tester) async {
     seed(
       const ChatState(
         status: ChatStatus.loadFailed,
@@ -139,10 +138,7 @@ void main() {
     await tester.pumpWidget(harness(cubit, ConversationParticipant.client));
     await tester.tap(find.text('Tentar novamente'));
 
-    expect(
-      find.text('Esta conversa não está mais disponível.'),
-      findsOneWidget,
-    );
+    expect(find.byType(VanepLoadFailedView), findsOneWidget);
     verify(() => cubit.start()).called(1);
   });
 

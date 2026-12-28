@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_negotiations.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_state.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/list_driver_service_requests.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 
 class DriverNegotiationsCubit extends Cubit<DriverNegotiationsState> {
@@ -55,34 +57,48 @@ class DriverNegotiationsCubit extends Cubit<DriverNegotiationsState> {
     }
   }
 
-  // The open requests come first, so the closed ones page in after them.
   Future<void> loadMore() async {
     final negotiations = state.negotiations;
-    if (negotiations == null ||
-        state.isLoadingMore ||
-        !(negotiations.hasMore || negotiations.hasMoreClosed)) {
-      return;
-    }
-    emit(state.copyWith(isLoadingMore: true));
-    final isOpenPage = negotiations.hasMore;
-    final nextPage = isOpenPage
-        ? negotiations.page + 1
-        : negotiations.closedPage + 1;
-    final result = await listServiceRequests(
-      statuses: isOpenPage
-          ? openServiceRequestStatuses
-          : driverClosedServiceRequestStatuses,
-      page: nextPage,
+    if (negotiations == null || !negotiations.hasMore) return;
+    await loadNextPage(
+      negotiations,
+      statuses: openServiceRequestStatuses,
+      page: negotiations.page + 1,
+      append: negotiations.withNextPage,
     );
+  }
+
+  Future<void> loadMoreClosed() async {
+    final negotiations = state.negotiations;
+    if (negotiations == null || !negotiations.hasMoreClosed) return;
+    await loadNextPage(
+      negotiations,
+      statuses: driverClosedServiceRequestStatuses,
+      page: negotiations.closedPage + 1,
+      append: negotiations.withNextClosedPage,
+    );
+  }
+
+  Future<void> loadNextPage(
+    DriverNegotiations negotiations, {
+    required Set<ServiceRequestStatus> statuses,
+    required int page,
+    required DriverNegotiations Function(
+      NegotiationPage<DriverServiceRequest> nextPage, {
+      required int page,
+    })
+    append,
+  }) async {
+    if (state.isLoadingMore) return;
+    emit(state.copyWith(isLoadingMore: true));
+    final result = await listServiceRequests(statuses: statuses, page: page);
     if (isClosed || !identical(state.negotiations, negotiations)) return;
     emit(
       result.fold(
         (failure) =>
             state.copyWith(isLoadingMore: false, actionFailure: failure),
-        (page) => state.copyWith(
-          negotiations: isOpenPage
-              ? negotiations.withNextPage(page, page: nextPage)
-              : negotiations.withNextClosedPage(page, page: nextPage),
+        (nextPage) => state.copyWith(
+          negotiations: append(nextPage, page: page),
           isLoadingMore: false,
         ),
       ),
