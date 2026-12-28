@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+
 class VanepChip extends StatelessWidget {
   const VanepChip({
     required this.label,
@@ -18,8 +20,8 @@ class VanepChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final icon = this.icon;
     return Container(
-      height: 24,
-      padding: const EdgeInsets.symmetric(horizontal: 9),
+      constraints: const BoxConstraints(minHeight: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(999),
@@ -34,7 +36,7 @@ class VanepChip extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              maxLines: 1,
+              maxLines: context.usesLargeText ? 2 : 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 12,

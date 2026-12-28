@@ -32,12 +32,15 @@ class VanepSecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: compact ? 40 : 52,
-      width: compact ? null : double.infinity,
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: compact ? 40 : 52,
+        minWidth: compact ? 0 : double.infinity,
+      ),
       child: OutlinedButton(
         onPressed: isLoading ? null : onPressed,
         style: OutlinedButton.styleFrom(
+          tapTargetSize: compact ? MaterialTapTargetSize.shrinkWrap : null,
           foregroundColor: onBrand
               ? VanepColors.onBrand
               : (isDestructive
