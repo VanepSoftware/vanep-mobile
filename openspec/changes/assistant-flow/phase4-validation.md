@@ -43,7 +43,7 @@ Run `fvm flutter devices`, then `fvm flutter run -d <device-id>` from the develo
 | Theme and tabs | Active van and selector readable in light/dark themes; route tab and page title agree. |
 | Existing roles | Client and driver can still open negotiation chats. |
 
-Capture screenshots and a video of the real app covering delivered states. Keep account secrets out of recordings. R13a requires attaching them to the description of PR #103. The existing PR screenshots predate these review fixes.
+Screenshots and a video are optional, at the author's discretion (R13a). Keep account secrets out of recordings. The existing PR screenshots predate these review fixes.
 
 ## Publication gate
 

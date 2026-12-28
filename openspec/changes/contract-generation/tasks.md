@@ -37,7 +37,7 @@ Notas sobre as regras:
 - **R20** — contratos antes: a fase 4 entrega o contrato `ContractRepository` e a fase 5 a implementação dele.
 - **R19** — exceção aprovada pelo dono em 2026-11-28: a fase 1 muda a entidade `Proposal` junto com o `ProposalDto` que a implementa (o build quebra de outro jeito), e a fase 2 leva o corpo do consentimento (datasource) junto com a folha (apresentação), para nenhuma versão do app mandar um consentimento que a pessoa não deu. A fase 1 também leva o `DocumentType` para o `core`, e a fase 5 a consolidação do `client_vans`, ambas refatorações sem mudança de comportamento.
 - **R25/R26** — cada fase leva os próprios testes, escritos antes.
-- **R27a** — toda fase termina com `make lint` e `make test` verdes e **para** para o desenvolvedor testar no aparelho ou emulador contra a pilha local do back `VAN-31/*`, esperando aprovação explícita antes de qualquer commit ou push. Todo PR leva prints e vídeo (R13a) na descrição.
+- **R27a** — toda fase termina com `make lint` e `make test` verdes e **para** para o desenvolvedor testar no aparelho ou emulador contra a pilha local do back `VAN-31/*`, esperando aprovação explícita antes de qualquer commit ou push. Prints e vídeo ficam a critério do autor (R13a).
 
 ## Preparação — branch da spec (`feat/VAN-31-spec-contract-generation`)
 

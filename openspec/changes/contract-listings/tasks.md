@@ -30,7 +30,7 @@ Notas sobre as regras:
 - **R23:** uma fase que passe de 600 linhas ou de 10 arquivos novos continua sendo uma fase só, com um PR só; o PR avisa o tamanho.
 - **R25/R26:** cada fase leva os próprios testes, escritos antes.
 - **R27a:** toda fase termina com `make lint` e `make test` verdes e **para**. O desenvolvedor testa no aparelho ou no emulador contra a stack local `VAN-125/*` do back, com contratos nos três grupos para o responsável e para o motorista. Só depois da aprovação explícita vem o commit ou o push.
-- **R13a:** todo PR leva prints e vídeo na descrição.
+- **R13a:** prints e vídeo ficam a critério do autor do PR.
 
 ## Preparação — branch da spec (`feat/VAN-63-spec-contract-listings`)
 

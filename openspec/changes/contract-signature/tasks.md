@@ -35,7 +35,7 @@ Notas sobre as regras:
 - **R23:** as fases 4 e 5 são as que mais podem passar das 600 linhas produtivas e dos 10 arquivos novos. Acima disso, a fase é dividida antes de implementar e ganha uma fase a mais no mesmo lugar da fila.
 - **R25/R26:** cada fase leva os próprios testes, escritos antes.
 - **R27a:** toda fase termina com `make lint` e `make test` verdes e **para**. O desenvolvedor testa no aparelho ou no emulador contra a pilha local `VAN-32/*` do back, com `VANEP_SIGNATURE_ENABLED=true`, a chave de sandbox da Autentique e, sem túnel para o webhook, `VANEP_SIGNATURE_RECONCILE_AFTER=PT1M`. Só depois da aprovação explícita vem o commit ou o push.
-- **R13a:** todo PR leva prints e vídeo na descrição.
+- **R13a:** prints e vídeo ficam a critério do autor do PR.
 
 ## Preparação — branch da spec (`feat/VAN-32-spec-contract-signature`)
 
