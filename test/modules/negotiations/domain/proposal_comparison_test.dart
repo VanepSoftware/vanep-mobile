@@ -117,17 +117,6 @@ void main() {
     expect(changes, [ProposalComparisonField.schedule]);
   });
 
-  test('another van changes the vehicle', () {
-    final changes = compareProposalVersions(
-      TestProposal(),
-      TestProposal(
-        vehicle: const TestProposalVehicle(plate: 'XYZ9B87', model: 'Sprinter'),
-      ),
-    );
-
-    expect(changes, [ProposalComparisonField.vehicle]);
-  });
-
   group('the schedule changes', () {
     const outboundAt640 = ClockTime(hour: 6, minute: 40);
     const homeboundAt18 = ClockTime(hour: 18, minute: 0);

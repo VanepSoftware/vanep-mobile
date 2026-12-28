@@ -100,13 +100,15 @@ void main() {
   }
 
   group('an open proposal', () {
-    testWidgets('shows the header, the driver and the price', (tester) async {
+    testWidgets('shows the header, the driver without the van and the price', (
+      tester,
+    ) async {
       await pumpDetail(tester, proposalState(testVersion2));
 
       expect(find.text('Proposta'), findsOneWidget);
       expect(find.text('Para Ana e Pedro'), findsOneWidget);
       expect(find.text('Carlos Souza'), findsOneWidget);
-      expect(find.text('4,8 · Master 2019 · 15 lugares'), findsOneWidget);
+      expect(find.text('4,8'), findsOneWidget);
       expect(find.text('VERSÃO 2'), findsOneWidget);
       expect(
         find.descendant(

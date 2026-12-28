@@ -1855,7 +1855,6 @@
   },
   "proposalComparisonNoChanges": "Nothing changed between the two versions.",
   "proposalComparisonNoFee": "No fee",
-  "proposalComparisonNoVehicle": "No van given",
   "proposalComparisonAmount": "Price",
   "proposalComparisonInstallments": "Installments",
   "proposalComparisonInstallmentsValue": "{count, plural, =1{1 installment} other{{count} installments}}",
@@ -1866,7 +1865,6 @@
       }
     }
   },
-  "proposalComparisonVehicle": "Vehicle",
   "proposalAdjustmentCurrentVersion": "Version {version} · {installments}",
   "@proposalAdjustmentCurrentVersion": {
     "placeholders": {

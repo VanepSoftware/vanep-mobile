@@ -16,7 +16,6 @@ enum ProposalComparisonField {
   cancellationPolicy,
   daysAndLegs,
   schedule,
-  vehicle,
 }
 
 typedef DependentSlot = (String dependentToken, WeekdayLeg slot);
@@ -55,8 +54,6 @@ bool hasFieldChanged(
       findTimesByDependentSlot(current),
     ),
     ProposalComparisonField.schedule => hasScheduleChanged(previous, current),
-    ProposalComparisonField.vehicle =>
-      previous.vehicle?.plate != current.vehicle?.plate,
   };
 }
 

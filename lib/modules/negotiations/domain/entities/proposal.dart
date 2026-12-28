@@ -42,6 +42,8 @@ abstract class Proposal {
 
   ProposalCancellationPolicy get cancellationPolicy;
 
+  // Only the driver receives the van; the family sees it in the signed
+  // contract.
   ProposalVehicle? get vehicle;
 
   String? get message;

@@ -304,21 +304,14 @@ void main() {
       );
     });
 
-    test(
-      'the driver view has no full name, and the client view no van token',
-      () {
-        final forDriver = ProposalDto.fromJson(
-          proposalJson(dependentName: null),
-        );
-        final forClient = ProposalDto.fromJson(
-          proposalJson(vehicleToken: null),
-        );
+    test('the driver view has no full name, and the client view no van', () {
+      final forDriver = ProposalDto.fromJson(proposalJson(dependentName: null));
+      final forClient = ProposalDto.fromJson(proposalJson(vehicle: null));
 
-        expect(forDriver.items.single.dependentName, isNull);
-        expect(forDriver.items.single.dependentFirstName, 'Theo');
-        expect(forClient.vehicle?.token, isNull);
-      },
-    );
+      expect(forDriver.items.single.dependentName, isNull);
+      expect(forDriver.items.single.dependentFirstName, 'Theo');
+      expect(forClient.vehicle, isNull);
+    });
 
     test('reads why the family declined', () {
       final proposal = ProposalDto.fromJson(
@@ -471,7 +464,7 @@ void main() {
       final request = ClientServiceRequestDto.fromJson(
         withoutField(clientServiceRequestJson(), 'conversationToken'),
       );
-      final proposal = ProposalDto.fromJson(proposalJson(vehicleToken: null));
+      final proposal = ProposalDto.fromJson(proposalJson(vehicle: null));
 
       expect(request.conversationToken, isNull);
       expect(proposal.vehicle?.token, isNull);

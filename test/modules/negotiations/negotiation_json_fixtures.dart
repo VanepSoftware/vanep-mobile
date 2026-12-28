@@ -115,9 +115,19 @@ Map<String, Object?> driverServiceRequestJson({
   };
 }
 
+const vanMasterJson = {
+  'token': 'van-master',
+  'plate': 'JKL1A23',
+  'brand': 'Renault',
+  'model': 'Master',
+  'manufactureYear': 2019,
+  'color': 'Branca',
+  'capacity': 15,
+};
+
 Map<String, Object?> proposalJson({
   String? dependentName = 'Theo Souza',
-  String? vehicleToken = 'van-master',
+  Map<String, Object?>? vehicle = vanMasterJson,
   Object? enrollmentFee = 150.00,
   String? contractToken,
   Object? declineReason,
@@ -142,15 +152,7 @@ Map<String, Object?> proposalJson({
     'enrollmentFee': enrollmentFee,
     'adjustmentPolicy': 'IPCA_AT_RENEWAL',
     'cancellationPolicy': 'NOTICE_30_DAYS_WITH_FEE',
-    'vehicle': {
-      'token': vehicleToken,
-      'plate': 'JKL1A23',
-      'brand': 'Renault',
-      'model': 'Master',
-      'manufactureYear': 2019,
-      'color': 'Branca',
-      'capacity': 15,
-    },
+    'vehicle': vehicle,
     'message': 'Posso buscar 10 min antes.',
     'declineReason': declineReason,
     'declineNote': declineNote,

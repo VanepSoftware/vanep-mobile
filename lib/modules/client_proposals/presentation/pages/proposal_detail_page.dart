@@ -302,7 +302,7 @@ class ProposalDetailBody extends StatelessWidget {
           const SizedBox(height: detailSectionSpacing),
         ] else if (proposal != null)
           ProposalVersionBanner(state: state, proposal: proposal),
-        DetailDriverCard(request: request, proposal: proposal),
+        DetailDriverCard(request: request),
         const SizedBox(height: detailSectionSpacing),
         if (proposal != null) ...[
           ProposalValueCard(

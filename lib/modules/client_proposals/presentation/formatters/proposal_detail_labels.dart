@@ -24,7 +24,6 @@ String comparisonFieldLabel(
       l10n.proposalDetailCancellation,
     ProposalComparisonField.daysAndLegs => l10n.proposalDetailDaysTitle,
     ProposalComparisonField.schedule => l10n.proposalDetailScheduleTitle,
-    ProposalComparisonField.vehicle => l10n.proposalComparisonVehicle,
   };
 }
 
@@ -116,9 +115,5 @@ String formatComparisonValue(
       l10n,
       proposal,
     ).join(', '),
-    ProposalComparisonField.vehicle => switch (proposal.vehicle) {
-      final vehicle? => formatProposalVehicle(l10n, vehicle),
-      null => l10n.proposalComparisonNoVehicle,
-    },
   };
 }
