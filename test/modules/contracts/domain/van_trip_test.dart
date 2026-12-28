@@ -3,10 +3,9 @@ import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
 import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
-import 'package:vanep_mobile/modules/client_vans/domain/value_objects/van_trip.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/van_trip.dart';
 
-import '../../contracts/contracts_fixtures.dart';
-import '../fixtures/client_vans_fixture.dart';
+import '../contracts_fixtures.dart';
 
 void main() {
   TestContract contractOf(

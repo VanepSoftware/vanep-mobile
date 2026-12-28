@@ -20,6 +20,8 @@ import 'package:vanep_mobile/modules/client_vans/presentation/widgets/client_van
 import 'package:vanep_mobile/modules/client_vans/presentation/widgets/client_vans_skeleton.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 
+import '../../../../core/phone/phone_mocks.dart';
+import '../../../contracts/contracts_fixtures.dart';
 import '../../fixtures/client_vans_fixture.dart';
 import '../../mocks/client_vans_mocks.dart';
 import '../../support/client_vans_harness.dart';

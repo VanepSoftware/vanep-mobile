@@ -10,10 +10,10 @@ import 'package:vanep_mobile/core/formatters/schedule_labels.dart';
 import 'package:vanep_mobile/core/ui/vanep_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_illustration.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
-import 'package:vanep_mobile/modules/client_vans/domain/value_objects/van_trip.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/van_trip.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/formatters/client_vans_labels.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/widgets/client_van_card_frame.dart';
-import 'package:vanep_mobile/modules/client_vans/presentation/widgets/client_van_trip_line.dart';
+import 'package:vanep_mobile/core/ui/vanep_trip_line.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 
 class ClientVanTripCard extends StatelessWidget {
@@ -86,7 +86,7 @@ class NextVanTripCard extends StatelessWidget {
             ],
           ),
           const Spacer(),
-          ClientVanTripLine(
+          VanepTripLine(
             leg: trip.leg,
             marks: tripLineMarksOf(l10n, trip, showsSchool: showsSchool),
             tone: TripLineTone.onBrand,
@@ -300,7 +300,7 @@ class FirstVanTripCard extends StatelessWidget {
           if (trip != null) ...[
             ClientVanCardCaption(text: firstTripDescription(l10n, trip)),
             const Spacer(),
-            ClientVanTripLine(
+            VanepTripLine(
               leg: trip.leg,
               marks: tripLineMarksOf(
                 l10n,

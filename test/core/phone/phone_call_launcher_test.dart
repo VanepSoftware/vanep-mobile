@@ -4,11 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/phone/phone_caller.dart';
-import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
-import 'package:vanep_mobile/modules/client_vans/presentation/helpers/client_van_call_launcher.dart';
+import 'package:vanep_mobile/core/phone/phone_call_launcher.dart';
 
-import '../../mocks/client_vans_mocks.dart';
-import '../../support/client_vans_harness.dart';
+import '../ui/localized_harness.dart';
+import 'phone_mocks.dart';
 
 void main() {
   const phone = '11987654321';
@@ -24,11 +23,15 @@ void main() {
   Future<void> call(WidgetTester tester, {required bool called}) async {
     when(() => caller.callPhone(any())).thenAnswer((_) async => called);
     await tester.pumpWidget(
-      clientVansApp(
+      localizedHarness(
         Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () => callDriver(context, phone),
+              onPressed: () => callPhoneOrShowNumber(
+                context,
+                phone,
+                title: 'Telefone do motorista',
+              ),
               child: const Text('call'),
             ),
           ),
@@ -40,13 +43,9 @@ void main() {
   }
 
   test('a blank phone is not callable', () {
-    String? phoneOf(String? phone) => callablePhoneOf(
-      ClientVanDriver(token: 'driver', name: 'Carlos', phone: phone),
-    );
-
-    expect(phoneOf(null), isNull);
-    expect(phoneOf('  '), isNull);
-    expect(phoneOf(' $phone '), phone);
+    expect(callablePhoneOf(null), isNull);
+    expect(callablePhoneOf('  '), isNull);
+    expect(callablePhoneOf(' $phone '), phone);
   });
 
   testWidgets('goes straight to the call', (tester) async {

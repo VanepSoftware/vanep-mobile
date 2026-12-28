@@ -2,10 +2,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
-import 'package:vanep_mobile/modules/client_vans/presentation/formatters/client_vans_labels.dart';
-import 'package:vanep_mobile/modules/client_vans/presentation/widgets/client_van_trip_line.dart';
+import 'package:vanep_mobile/core/ui/vanep_trip_line.dart';
 
-import '../../support/client_vans_harness.dart';
+import 'localized_harness.dart';
 
 void main() {
   Future<void> pumpLine(
@@ -16,11 +15,11 @@ void main() {
     double edgeRoom = 1,
   }) {
     return tester.pumpWidget(
-      clientVansApp(
+      localizedHarness(
         Scaffold(
           body: SizedBox(
             width: 280,
-            child: ClientVanTripLine(
+            child: VanepTripLine(
               leg: leg,
               marks: (stops: stops, labels: labels, edgeRoom: edgeRoom),
               tone: TripLineTone.onBrand,
@@ -71,6 +70,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  const labelRoom = 0.45;
+
   testWidgets('a long school name is cut and a short one is not', (
     tester,
   ) async {
@@ -78,14 +79,11 @@ void main() {
       await pumpLine(
         tester,
         labels: [(at: 1, text: school)],
-        edgeRoom: schoolNameRoom,
+        edgeRoom: labelRoom,
       );
       final label = find.text(school);
       expect(tester.getRect(label).right, 280);
-      expect(
-        tester.getSize(label).width,
-        moreOrLessEquals(280 * schoolNameRoom),
-      );
+      expect(tester.getSize(label).width, moreOrLessEquals(280 * labelRoom));
       return tester
           .renderObject<RenderParagraph>(
             find.descendant(of: label, matching: find.byType(RichText)),

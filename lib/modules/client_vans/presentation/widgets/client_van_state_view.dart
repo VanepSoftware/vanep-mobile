@@ -9,7 +9,7 @@ import 'package:vanep_mobile/modules/client_vans/domain/value_objects/client_van
 import 'package:vanep_mobile/modules/client_vans/domain/value_objects/van_contract.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/client_van_actions.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/formatters/client_vans_labels.dart';
-import 'package:vanep_mobile/modules/client_vans/presentation/helpers/client_van_call_launcher.dart';
+import 'package:vanep_mobile/core/phone/phone_call_launcher.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/widgets/client_van_state_card.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 
@@ -164,12 +164,16 @@ class ClientVanContractStateView extends StatelessWidget {
           driverName,
         ),
         mainStep: chat,
-        otherStep: switch (callablePhoneOf(van.driver)) {
+        otherStep: switch (callablePhoneOf(van.driver.phone)) {
           null => null,
           final phone => ClientVanStep(
             label: l10n.clientVanCall,
             icon: Icons.phone_outlined,
-            onTap: () => callDriver(context, phone),
+            onTap: () => callPhoneOrShowNumber(
+              context,
+              phone,
+              title: l10n.clientVanDriverPhoneTitle,
+            ),
           ),
         },
       ),

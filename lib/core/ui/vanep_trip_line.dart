@@ -7,7 +7,6 @@ import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/core/ui/vanep_illustration.dart';
-import 'package:vanep_mobile/modules/client_vans/presentation/formatters/client_vans_labels.dart';
 
 const tripLineHeight = 38.0;
 
@@ -23,6 +22,15 @@ const tripLabelMargin = 0.01;
 
 const tripLineAxis = tripLineHeight - 6;
 
+typedef TripLineLabel = ({double at, String text});
+
+// The room is how much of the line the label at its end may take.
+typedef TripLineMarks = ({
+  List<double> stops,
+  List<TripLineLabel> labels,
+  double edgeRoom,
+});
+
 class TripLineTone {
   const TripLineTone({
     required this.background,
@@ -33,13 +41,13 @@ class TripLineTone {
     required this.van,
   });
 
-  TripLineTone.plain(VanepPalette palette)
+  TripLineTone.plain(VanepPalette palette, {Color? label})
     : this(
         background: palette.card,
         track: palette.actionBorder,
         start: palette.action,
         end: palette.textMuted,
-        label: palette.textSecondary,
+        label: label ?? palette.textSecondary,
         van: VanepIllustrationAsset.vanBlue,
       );
 
@@ -75,8 +83,8 @@ IconData tripOriginIcon(RouteLeg leg) {
 }
 
 // The way of a trip, with the van waiting at its start.
-class ClientVanTripLine extends StatelessWidget {
-  const ClientVanTripLine({
+class VanepTripLine extends StatelessWidget {
+  const VanepTripLine({
     required this.leg,
     required this.marks,
     required this.tone,

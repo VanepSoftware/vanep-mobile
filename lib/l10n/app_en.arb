@@ -5052,5 +5052,7 @@
   "timelineStepFailed": "Not completed",
   "loadFailedTitle": "We could not load this",
   "loadFailedMessage": "Check your connection and try again.",
-  "loadFailedRetry": "Try again"
+  "loadFailedRetry": "Try again",
+  "phoneCopy": "Copy number",
+  "phoneCopied": "Number copied."
 }

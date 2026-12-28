@@ -9,31 +9,32 @@ import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_sheet.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
-import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
 
-String? callablePhoneOf(ClientVanDriver driver) {
-  final phone = driver.phone?.trim() ?? '';
-  return phone.isEmpty ? null : phone;
+String? callablePhoneOf(String? phone) {
+  final trimmed = phone?.trim() ?? '';
+  return trimmed.isEmpty ? null : trimmed;
 }
 
 // A device that cannot call, such as a tablet, shows the number to copy.
-Future<void> callDriver(BuildContext context, String phone) async {
+Future<void> callPhoneOrShowNumber(
+  BuildContext context,
+  String phone, {
+  required String title,
+}) async {
   final called = await getIt<PhoneCaller>().callPhone(phone);
   if (called || !context.mounted) return;
   final copied = await showVanepSheet<bool>(
     context: context,
-    builder: (_) => DriverPhoneSheet(phone: phone),
+    builder: (_) => PhoneNumberSheet(title: title, phone: phone),
   );
   if (copied != true || !context.mounted) return;
-  VanepFeedback.showInfo(
-    context,
-    AppLocalizations.of(context)!.clientVanPhoneCopied,
-  );
+  VanepFeedback.showInfo(context, AppLocalizations.of(context)!.phoneCopied);
 }
 
-class DriverPhoneSheet extends StatelessWidget {
-  const DriverPhoneSheet({required this.phone, super.key});
+class PhoneNumberSheet extends StatelessWidget {
+  const PhoneNumberSheet({required this.title, required this.phone, super.key});
 
+  final String title;
   final String phone;
 
   Future<void> copyPhone(BuildContext context) async {
@@ -53,7 +54,7 @@ class DriverPhoneSheet extends StatelessWidget {
           children: [
             const VanepSheetHandle(),
             const SizedBox(height: 8),
-            VanepSheetHeader(title: l10n.clientVanDriverPhoneTitle),
+            VanepSheetHeader(title: title),
             const SizedBox(height: 8),
             Text(
               formatProfilePhone(phone, ''),
@@ -61,7 +62,7 @@ class DriverPhoneSheet extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             VanepPrimaryButton(
-              label: l10n.clientVanCopyPhone,
+              label: l10n.phoneCopy,
               leadingIcon: Icons.copy_rounded,
               onPressed: () => copyPhone(context),
             ),

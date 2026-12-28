@@ -2453,5 +2453,7 @@
   "timelineStepFailed": "Não concluído",
   "loadFailedTitle": "Não foi possível carregar",
   "loadFailedMessage": "Confira sua internet e tente de novo.",
-  "loadFailedRetry": "Tentar novamente"
+  "loadFailedRetry": "Tentar novamente",
+  "phoneCopy": "Copiar número",
+  "phoneCopied": "Número copiado."
 }
