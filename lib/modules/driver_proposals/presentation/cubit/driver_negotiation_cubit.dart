@@ -53,6 +53,19 @@ class DriverNegotiationCubit extends Cubit<DriverNegotiationState> {
     }
   }
 
+  // Reads in place without the driver asking, so it stays silent when it fails
+  // and leaves alone an acceptance under way.
+  Future<void> refresh() async {
+    if (!canRefresh) return;
+    final result = await loadDriverNegotiation(requestToken);
+    if (isClosed || !canRefresh) return;
+    final detail = result.valueOrNull;
+    if (detail != null) await showNegotiation(detail);
+  }
+
+  bool get canRefresh =>
+      state.detail != null && !state.isAccepting && state.sentProposal == null;
+
   Future<void> showNegotiation(DriverNegotiationDetail detail) async {
     markAsOpened(detail.request);
     final vans = detail.stage == DriverNegotiationStage.open

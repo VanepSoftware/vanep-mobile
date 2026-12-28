@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/domain/document_situation.dart';
@@ -11,6 +13,7 @@ import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/van_o
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiation_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiation_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/other_negotiations_cubit.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
@@ -117,6 +120,46 @@ void main() {
 
       expect(cubit.state.vans, isNull);
       verifyNever(() => loadVans(any()));
+    });
+  });
+
+  group('refreshing by itself', () {
+    test('shows what changed', () async {
+      await cubit.load();
+      when(() => loadNegotiation('request-1'))
+          .thenAnswer((_) async => Ok(adjusted));
+
+      await cubit.refresh();
+
+      expect(cubit.state.detail, adjusted);
+    });
+
+    test('a failure keeps the page as it is, without a warning', () async {
+      await cubit.load();
+      final before = cubit.state;
+      when(() => loadNegotiation('request-1'))
+          .thenAnswer((_) async => const Err(NegotiationNetworkFailure()));
+
+      await cubit.refresh();
+
+      expect(cubit.state, before);
+    });
+
+    test('leaves alone an acceptance under way', () async {
+      when(() => loadNegotiation('request-1'))
+          .thenAnswer((_) async => Ok(adjusted));
+      await cubit.load();
+      final answer = Completer<Result<NegotiationFailure, Proposal>>();
+      when(() => sendProposal(any())).thenAnswer((_) => answer.future);
+      clearInteractions(loadNegotiation);
+
+      final accepting = cubit.acceptAdjustments();
+      await cubit.refresh();
+
+      verifyNever(() => loadNegotiation(any()));
+      answer.complete(Ok(sent));
+      await accepting;
+      expect(cubit.state.sentProposal, sent);
     });
   });
 

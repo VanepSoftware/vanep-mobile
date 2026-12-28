@@ -39,18 +39,6 @@ class DriverProposalsTabActions {
   final OpenContractGroupCallback onOpenContractGroup;
 }
 
-// What the driver did there, or only having opened a new request, changes the
-// list.
-Future<void> openAndReloadNegotiations(
-  BuildContext context,
-  OpenNegotiationCallback open,
-  DriverServiceRequest request,
-) async {
-  final cubit = context.read<DriverNegotiationsCubit>();
-  await open(request.token);
-  await cubit.load();
-}
-
 class DriverProposalsTab extends StatelessWidget {
   const DriverProposalsTab({required this.actions, super.key});
 
@@ -163,8 +151,7 @@ class DriverNegotiationsList extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final now = negotiations.loadedAt;
-    void open(DriverServiceRequest request) =>
-        openAndReloadNegotiations(context, onOpenNegotiation, request);
+    void open(DriverServiceRequest request) => onOpenNegotiation(request.token);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

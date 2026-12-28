@@ -201,7 +201,6 @@ void main() {
       await tapText(tester, 'Sprinter · ABC1D23');
 
       expect(called, ['documents of Sprinter']);
-      verify(() => cubit.load()).called(1);
       verifyNever(() => cubit.chooseVan(any()));
     });
 
@@ -216,7 +215,6 @@ void main() {
           suggestedVehicleToken: 'van-master',
         ),
       ]);
-      verify(() => cubit.load()).called(1);
     });
 
     testWidgets('composes with the van the driver chose', (tester) async {
@@ -254,8 +252,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(called, ['decline', 'chat']);
-      // Both can change the negotiation, so each one reads it again.
-      verify(() => cubit.load()).called(2);
+      // The sheet is not another page, so its answer is read here.
+      verify(() => cubit.load()).called(1);
     });
 
     testWidgets('without a van it asks for one and still shows the request', (

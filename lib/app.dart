@@ -1432,8 +1432,12 @@ Future<void> openDriverNegotiation(BuildContext context, String requestToken) {
                 getIt<OtherNegotiationsCubit>(param1: requestToken)..load(),
           ),
         ],
-        child: DriverNegotiationPage(
-          actions: driverNegotiationActions(context),
+        child: withAutoRefresh(
+          onRefresh: (context) =>
+              context.read<DriverNegotiationCubit>().refresh(),
+          child: DriverNegotiationPage(
+            actions: driverNegotiationActions(context),
+          ),
         ),
       ),
     ),

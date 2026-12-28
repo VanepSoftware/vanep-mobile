@@ -223,9 +223,7 @@ void main() {
     expect(find.text('Aguardando resposta'), findsOneWidget);
   });
 
-  testWidgets('any negotiation opens by its request and reloads after', (
-    tester,
-  ) async {
+  testWidgets('any negotiation opens by its request', (tester) async {
     await pumpTab(tester, readyWith([newRequestForSiblings, awaitingRequest]));
 
     await tester.tap(find.text('Theo e Alice'));
@@ -234,7 +232,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(opened, ['request-new', 'request-awaiting']);
-    verify(() => cubit.load()).called(2);
   });
 
   testWidgets('without negotiations it explains where requests come from', (

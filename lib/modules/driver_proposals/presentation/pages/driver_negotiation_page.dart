@@ -63,7 +63,6 @@ class DriverNegotiationPage extends StatelessWidget {
     }
   }
 
-  // The page reloads whatever happened there: the next stage is another view.
   Future<void> compose(
     BuildContext context,
     DriverNegotiationDetail detail, {
@@ -87,26 +86,14 @@ class DriverNegotiationPage extends StatelessWidget {
         appliesAdjustments: appliesAdjustments,
       ),
     );
-    await reload(cubit);
   }
 
   Future<void> endNegotiation(
     DriverNegotiationCubit cubit,
     DriverServiceRequest request,
   ) async {
-    if (await actions.onDecline(request) != null) await reload(cubit);
-  }
-
-  Future<void> resolve(
-    DriverNegotiationCubit cubit,
-    Future<void> Function() open,
-  ) async {
-    await open();
-    await reload(cubit);
-  }
-
-  Future<void> reload(DriverNegotiationCubit cubit) async {
-    if (!cubit.isClosed) await cubit.load();
+    final outcome = await actions.onDecline(request);
+    if (outcome != null && !cubit.isClosed) await cubit.load();
   }
 
   Future<void> keep(
@@ -200,7 +187,6 @@ class DriverNegotiationPage extends StatelessWidget {
     final isRequest =
         detail.versions.isEmpty || detail.stage == DriverNegotiationStage.open;
     final onChat = isAdjustment ? null : actions.chatWith(detail.request);
-    final cubit = context.read<DriverNegotiationCubit>();
     return VanepAppBar(
       title: isAdjustment
           ? l10n.driverProposalsAdjustmentRequested
@@ -213,7 +199,7 @@ class DriverNegotiationPage extends StatelessWidget {
           IconButton(
             tooltip: l10n.clientProposalsChat,
             icon: const Icon(Icons.chat_bubble_outline),
-            onPressed: () => resolve(cubit, onChat),
+            onPressed: onChat,
           ),
       ],
     );
@@ -233,8 +219,7 @@ class DriverNegotiationPage extends StatelessWidget {
         DriverRequestWithoutVanView(
           request: request,
           now: clock(),
-          onRegisterVan: () =>
-              resolve(cubit, actions.requirements.onRegisterVan),
+          onRegisterVan: actions.requirements.onRegisterVan,
           onDecline: end,
         ),
       DriverNegotiationStage.open => DriverRequestView(
@@ -242,8 +227,7 @@ class DriverNegotiationPage extends StatelessWidget {
         vans: state.vans,
         chosenVan: state.chosenVan,
         onChooseVan: (van) => cubit.chooseVan(van.token),
-        onResolveVan: (van) =>
-            resolve(cubit, () => actions.requirements.onOpenVanDocuments(van)),
+        onResolveVan: actions.requirements.onOpenVanDocuments,
         onDecline: end,
       ),
       DriverNegotiationStage.waitingForFamily when proposal != null =>
@@ -257,8 +241,7 @@ class DriverNegotiationPage extends StatelessWidget {
             firstStep: ProposalComposerStep.review,
           ),
           onEnd: end,
-          onOpenDocuments: () =>
-              resolve(cubit, actions.requirements.onOpenDocuments),
+          onOpenDocuments: actions.requirements.onOpenDocuments,
         ),
       DriverNegotiationStage.adjustmentRequested when proposal != null =>
         buildAdjustment(context, detail, proposal),
@@ -324,7 +307,7 @@ class DriverNegotiationPage extends StatelessWidget {
           VanepShortcut(
             icon: Icons.chat_bubble_outline,
             label: l10n.clientProposalsChat,
-            onTap: () => resolve(cubit, onChat),
+            onTap: onChat,
           ),
       ],
     );
