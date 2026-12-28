@@ -12,12 +12,10 @@ String formatDayMonthAndTime(AppLocalizations l10n, DateTime date) {
   return DateFormat('dd/MM HH:mm', l10n.localeName).format(date.toLocal());
 }
 
-// "17 dez 2027" and "1º fev 2027" / "17 Dec 2027" and "1 Feb 2027".
-String formatCalendarDate(AppLocalizations l10n, DateTime date) =>
-    '${formatCalendarDayAndMonth(l10n, date)} ${date.year}';
-
-String formatCalendarDayAndMonth(AppLocalizations l10n, DateTime date) =>
-    '${dayOfMonthLabel(l10n, date)} ${formatShortMonth(l10n, date)}';
+// "1º fev 2027" / "Feb 1 2027".
+String formatCalendarDate(AppLocalizations l10n, DateTime date) {
+  return '${formatDayAndShortMonth(l10n, date)} ${date.year}';
+}
 
 // "1º de fevereiro" / "February 1".
 String formatDayOfMonth(AppLocalizations l10n, DateTime date) {
@@ -54,7 +52,7 @@ String formatCalendarRange(
   DateTime end,
 ) {
   final startLabel = start.year == end.year
-      ? formatCalendarDayAndMonth(l10n, start)
+      ? formatDayAndShortMonth(l10n, start)
       : formatCalendarDate(l10n, start);
   return l10n.calendarDateRange(startLabel, formatCalendarDate(l10n, end));
 }
