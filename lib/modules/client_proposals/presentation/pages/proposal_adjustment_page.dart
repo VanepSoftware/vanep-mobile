@@ -73,80 +73,83 @@ class ProposalAdjustmentPageState extends State<ProposalAdjustmentPage> {
         final form = state.form;
         final field = form.field;
         final proposal = form.proposal;
-        return Scaffold(
-          backgroundColor: context.palette.surface,
-          appBar: VanepAppBar(
-            title: l10n.proposalDetailAskAdjustment,
-            caption: l10n.clientProposalsForChild(
-              formatRequestChildren(l10n, widget.request),
+        return PopScope(
+          canPop: !state.isSending,
+          child: Scaffold(
+            backgroundColor: context.palette.surface,
+            appBar: VanepAppBar(
+              title: l10n.proposalDetailAskAdjustment,
+              caption: l10n.clientProposalsForChild(
+                formatRequestChildren(l10n, widget.request),
+              ),
             ),
-          ),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                VanepCard(
-                  child: ProposalDriverHeader(
-                    request: widget.request,
-                    showVerified: true,
-                    subtitle: l10n.proposalAdjustmentCurrentVersion(
-                      proposal.version,
-                      formatInstallments(
-                        l10n,
-                        proposal.installments,
-                        proposal.installmentAmountCents,
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  VanepCard(
+                    child: ProposalDriverHeader(
+                      request: widget.request,
+                      showVerified: true,
+                      subtitle: l10n.proposalAdjustmentCurrentVersion(
+                        proposal.version,
+                        formatInstallments(
+                          l10n,
+                          proposal.installments,
+                          proposal.installmentAmountCents,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: detailSectionSpacing),
-                ProposalsSectionTitle(
-                  title: l10n.proposalAdjustmentChangesTitle,
-                ),
-                ProposalChoiceCard(
-                  options: ProposalAdjustmentField.values,
-                  labelOf: (option) => adjustmentFieldLabel(l10n, option),
-                  selected: field,
-                  onSelected: (option) =>
-                      cubit.changeForm(form.copyWith(field: option)),
-                ),
-                const SizedBox(height: detailSectionSpacing),
-                if (field != null) ...[
-                  if (field != ProposalAdjustmentField.other) ...[
-                    AdjustmentFieldEditor(
-                      form: form,
-                      field: field,
-                      today: state.today,
-                      price: price,
-                      onChanged: cubit.changeForm,
+                  const SizedBox(height: detailSectionSpacing),
+                  ProposalsSectionTitle(
+                    title: l10n.proposalAdjustmentChangesTitle,
+                  ),
+                  ProposalChoiceCard(
+                    options: ProposalAdjustmentField.values,
+                    labelOf: (option) => adjustmentFieldLabel(l10n, option),
+                    selected: field,
+                    onSelected: (option) =>
+                        cubit.changeForm(form.copyWith(field: option)),
+                  ),
+                  const SizedBox(height: detailSectionSpacing),
+                  if (field != null) ...[
+                    if (field != ProposalAdjustmentField.other) ...[
+                      AdjustmentFieldEditor(
+                        form: form,
+                        field: field,
+                        today: state.today,
+                        price: price,
+                        onChanged: cubit.changeForm,
+                      ),
+                      const SizedBox(height: detailSectionSpacing),
+                    ],
+                    AdjustmentNoteField(
+                      controller: note,
+                      isOnlyField: field == ProposalAdjustmentField.other,
+                      length: form.note.length,
+                      onChanged: (value) =>
+                          cubit.changeForm(form.copyWith(note: value)),
                     ),
                     const SizedBox(height: detailSectionSpacing),
                   ],
-                  AdjustmentNoteField(
-                    controller: note,
-                    isOnlyField: field == ProposalAdjustmentField.other,
-                    length: form.note.length,
-                    onChanged: (value) =>
-                        cubit.changeForm(form.copyWith(note: value)),
+                  VanepInlineNote(
+                    text: l10n.proposalAdjustmentValidUntil(
+                      proposal.version,
+                      formatDayAndMonth(l10n, proposal.validUntil),
+                    ),
                   ),
-                  const SizedBox(height: detailSectionSpacing),
                 ],
-                VanepInlineNote(
-                  text: l10n.proposalAdjustmentValidUntil(
-                    proposal.version,
-                    formatDayAndMonth(l10n, proposal.validUntil),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-          bottomNavigationBar: VanepBottomBar(
-            child: VanepPrimaryButton(
-              label: l10n.proposalAdjustmentSend,
-              leadingIcon: Icons.send_outlined,
-              isLoading: state.isSending,
-              onPressed: state.canSend ? cubit.send : null,
+            bottomNavigationBar: VanepBottomBar(
+              child: VanepPrimaryButton(
+                label: l10n.proposalAdjustmentSend,
+                leadingIcon: Icons.send_outlined,
+                isLoading: state.isSending,
+                onPressed: state.canSend ? cubit.send : null,
+              ),
             ),
           ),
         );

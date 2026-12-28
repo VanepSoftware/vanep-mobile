@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -104,6 +106,21 @@ void main() {
     expect(find.text('Mensagem'), findsNothing);
     expect(find.text('A versão 2 segue válida até 31/10.'), findsOneWidget);
     expect(canSend(tester), isFalse);
+  });
+
+  testWidgets('the page cannot be left while sending', (tester) async {
+    final answer = Completer<Result<NegotiationFailure, Proposal>>();
+    when(() => requestAdjustment(any(), any()))
+        .thenAnswer((_) => answer.future);
+    await pumpAdjustment(tester);
+    await choose(tester, 'Parcelas');
+    await tester.tap(find.byIcon(Icons.remove));
+    await tester.pump();
+    await tester.tap(find.text('Enviar pedido de ajuste'));
+    await tester.pump();
+
+    final page = tester.element(find.byType(ProposalAdjustmentPage));
+    expect(ModalRoute.of(page)!.popDisposition, RoutePopDisposition.doNotPop);
   });
 
   testWidgets('the price asks for another amount', (tester) async {

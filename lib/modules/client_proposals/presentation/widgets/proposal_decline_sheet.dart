@@ -53,41 +53,44 @@ class ProposalDeclineSheetState extends State<ProposalDeclineSheet> {
           current.failure != previous.failure,
       listener: onStateChanged,
       builder: (context, state) {
-        return VanepSheetLayout(
-          title: l10n.proposalDeclineTitle,
-          secondaryLabel: l10n.proposalConfirmBack,
-          onSecondary: Navigator.of(context).pop,
-          primaryLabel: l10n.proposalDetailDecline,
-          isPrimaryDestructive: true,
-          isPrimaryLoading: state.isSending,
-          onPrimary: state.canSend ? cubit.send : null,
-          children: [
-            Text(
-              l10n.proposalDeclineReasonTitle,
-              style: context.typography.sectionTitle,
-            ),
-            const SizedBox(height: 8),
-            ProposalChoiceCard(
-              options: ProposalDeclineReason.values,
-              labelOf: (reason) => proposalDeclineReasonLabel(l10n, reason),
-              selected: state.reason,
-              onSelected: cubit.selectReason,
-            ),
-            if (state.reason != null) ...[
-              const SizedBox(height: 20),
-              VanepTextField(
-                label: l10n.proposalAdjustmentMessage,
-                controller: note,
-                hintText: l10n.proposalMessageHint,
-                maxLength: declineNoteMaxLength,
-                minLines: 2,
-                maxLines: 4,
-                onChanged: cubit.changeNote,
+        return PopScope(
+          canPop: !state.isSending,
+          child: VanepSheetLayout(
+            title: l10n.proposalDeclineTitle,
+            secondaryLabel: l10n.proposalConfirmBack,
+            onSecondary: () => Navigator.of(context).maybePop(),
+            primaryLabel: l10n.proposalDetailDecline,
+            isPrimaryDestructive: true,
+            isPrimaryLoading: state.isSending,
+            onPrimary: state.canSend ? cubit.send : null,
+            children: [
+              Text(
+                l10n.proposalDeclineReasonTitle,
+                style: context.typography.sectionTitle,
               ),
+              const SizedBox(height: 8),
+              ProposalChoiceCard(
+                options: ProposalDeclineReason.values,
+                labelOf: (reason) => proposalDeclineReasonLabel(l10n, reason),
+                selected: state.reason,
+                onSelected: cubit.selectReason,
+              ),
+              if (state.reason != null) ...[
+                const SizedBox(height: 20),
+                VanepTextField(
+                  label: l10n.proposalAdjustmentMessage,
+                  controller: note,
+                  hintText: l10n.proposalMessageHint,
+                  maxLength: declineNoteMaxLength,
+                  minLines: 2,
+                  maxLines: 4,
+                  onChanged: cubit.changeNote,
+                ),
+              ],
+              const SizedBox(height: 16),
+              VanepInlineNote(text: l10n.proposalDeclineClosesNegotiation),
             ],
-            const SizedBox(height: 16),
-            VanepInlineNote(text: l10n.proposalDeclineClosesNegotiation),
-          ],
+          ),
         );
       },
     );

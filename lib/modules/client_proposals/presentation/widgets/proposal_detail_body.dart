@@ -163,7 +163,7 @@ class ProposalDetailBody extends StatelessWidget {
         VanepSecondaryButton(
           label: l10n.proposalDeclineTitle,
           isDestructive: true,
-          onPressed: onDecline,
+          onPressed: state.isAcceptBusy ? null : onDecline,
         ),
     ];
   }

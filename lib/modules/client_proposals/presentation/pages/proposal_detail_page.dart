@@ -279,7 +279,7 @@ class ProposalAnswerButtons extends StatelessWidget {
           child: VanepSecondaryButton(
             label: l10n.proposalDetailAskAdjustment,
             icon: Icons.tune,
-            onPressed: () => askAdjustment(context),
+            onPressed: state.isAcceptBusy ? null : () => askAdjustment(context),
           ),
         ),
         const SizedBox(width: 8),

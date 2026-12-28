@@ -1,3 +1,7 @@
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
+
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -82,6 +86,28 @@ void main() {
     skip: 1,
     expect: () => [chosen.copyWith(failure: const NegotiationNetworkFailure())],
   );
+
+  test('a change made while sending does not allow a second send', () async {
+    final answer = Completer<Result<NegotiationFailure, Proposal>>();
+    when(() => declineProposal(any(), any(), note: any(named: 'note')))
+        .thenAnswer((_) => answer.future);
+    final cubit = buildCubit()
+      ..selectReason(ProposalDeclineReason.priceTooHigh);
+
+    final sending = cubit.send();
+    cubit
+      ..selectReason(ProposalDeclineReason.other)
+      ..changeNote('Obrigada.');
+
+    expect(cubit.state.isSending, isTrue);
+    await cubit.send();
+    verify(() => declineProposal(any(), any(), note: any(named: 'note')))
+        .called(1);
+
+    answer.complete(Ok(testVersion2));
+    await sending;
+    expect(cubit.state.isSending, isFalse);
+  });
 
   blocTest<ProposalDeclineCubit, ProposalDeclineState>(
     'without a reason nothing is sent',

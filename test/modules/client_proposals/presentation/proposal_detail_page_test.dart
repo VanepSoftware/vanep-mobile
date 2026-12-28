@@ -240,6 +240,22 @@ void main() {
       verifyNever(() => cubit.accept(any()));
     });
 
+    testWidgets('nothing else is offered while the accept is on its way', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        proposalState(testVersion2).copyWith(isAccepting: true),
+      );
+
+      await tester.tap(find.text('Recusar proposta'));
+      await tester.pump();
+      await tester.tap(find.text('Pedir ajuste'));
+      await tester.pump();
+
+      expect(calls, isEmpty);
+    });
+
     Future<StreamController<ProposalDetailState>> pumpWithChanges(
       WidgetTester tester,
     ) async {

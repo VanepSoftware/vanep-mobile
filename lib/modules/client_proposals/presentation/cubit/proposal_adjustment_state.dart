@@ -34,7 +34,7 @@ class ProposalAdjustmentState extends Equatable {
     return ProposalAdjustmentState(
       form: form ?? this.form,
       today: today,
-      isSending: isSending ?? false,
+      isSending: isSending ?? this.isSending,
       failure: failure,
       sentProposal: sentProposal,
     );

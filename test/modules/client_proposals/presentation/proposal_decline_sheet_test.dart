@@ -113,10 +113,11 @@ void main() {
 
   Future<List<bool?>> openSheet(
     WidgetTester tester,
-    Stream<ProposalDeclineState> changes,
-  ) async {
+    Stream<ProposalDeclineState> changes, {
+    ProposalDeclineState initialState = const ProposalDeclineState(),
+  }) async {
     final outcomes = <bool?>[];
-    whenListen(cubit, changes, initialState: const ProposalDeclineState());
+    whenListen(cubit, changes, initialState: initialState);
     await tester.pumpWidget(
       localizedHarness(
         Scaffold(
@@ -139,9 +140,30 @@ void main() {
       ),
     );
     await tester.tap(find.text('abrir'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     return outcomes;
   }
+
+  testWidgets('the sheet cannot be left while declining', (tester) async {
+    await openSheet(
+      tester,
+      const Stream.empty(),
+      initialState: const ProposalDeclineState(
+        reason: ProposalDeclineReason.other,
+        isSending: true,
+      ),
+    );
+
+    await tester.tap(find.text('Voltar'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tapAt(const Offset(20, 5));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(ProposalDeclineSheet), findsOneWidget);
+  });
 
   testWidgets('a declined proposal closes the sheet to be read again', (
     tester,

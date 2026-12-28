@@ -121,14 +121,19 @@ class QuoteRequestCubit extends Cubit<QuoteRequestState> {
     final draft = state.draft;
     final students = result.valueOrNull;
     if (isClosed || setup == null || draft == null) return;
+    // A reload with a failure is the answer to a send, which ends here.
+    final isSending = failure == null ? null : false;
     if (students == null) {
-      if (failure != null) emit(state.copyWith(failure: failure));
+      if (failure != null) {
+        emit(state.copyWith(isSending: isSending, failure: failure));
+      }
       return;
     }
     emit(
       state.copyWith(
         setup: setup.copyWith(students: students),
         draft: students.fitDraft(draft),
+        isSending: isSending,
         failure: failure,
       ),
     );
@@ -142,14 +147,14 @@ class QuoteRequestCubit extends Cubit<QuoteRequestState> {
     if (isClosed) return;
     switch (result) {
       case Ok(:final value):
-        emit(state.copyWith(sentRequest: value));
+        emit(state.copyWith(isSending: false, sentRequest: value));
       case Err(error: final NegotiationConflictFailure failure):
         await showExistingNegotiation(failure);
       case Err(error: final NegotiationRejectedFailure failure)
           when failure.code == ApiErrorCodes.serviceRequestItemSlotTaken:
         await reloadStudents(failure: failure);
       case Err(:final error):
-        emit(state.copyWith(failure: error));
+        emit(state.copyWith(isSending: false, failure: error));
     }
   }
 
@@ -163,6 +168,7 @@ class QuoteRequestCubit extends Cubit<QuoteRequestState> {
     emit(
       state.copyWith(
         setup: setup.copyWith(openRequests: openRequests),
+        isSending: false,
         failure: failure,
         existingNegotiation: findOpenRequestWithDriver(
           openRequests,

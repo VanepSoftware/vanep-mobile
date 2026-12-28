@@ -628,6 +628,7 @@ Future<bool> showProposalDecline(
 ) async {
   final hasChanged = await showVanepSheet<bool>(
     context: context,
+    enableDrag: false,
     builder: (_) => BlocProvider<ProposalDeclineCubit>(
       create: (_) => getIt<ProposalDeclineCubit>(param1: proposal.token),
       child: const ProposalDeclineSheet(),

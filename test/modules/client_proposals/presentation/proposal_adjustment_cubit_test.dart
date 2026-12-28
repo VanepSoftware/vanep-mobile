@@ -1,3 +1,7 @@
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
+
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -86,6 +90,25 @@ void main() {
       ),
     ],
   );
+
+  test('a change made while sending does not allow a second send', () async {
+    final answer = Completer<Result<NegotiationFailure, Proposal>>();
+    when(() => requestAdjustment(any(), any()))
+        .thenAnswer((_) => answer.future);
+    final cubit = buildCubit()..changeForm(priceForm);
+
+    final sending = cubit.send();
+    cubit.changeForm(priceForm.copyWith(note: 'Obrigada.'));
+
+    expect(cubit.state.isSending, isTrue);
+    await cubit.send();
+    verify(() => requestAdjustment(any(), any())).called(1);
+
+    answer.complete(Ok(testVersion2));
+    await sending;
+    expect(cubit.state.isSending, isFalse);
+    expect(cubit.state.sentProposal, testVersion2);
+  });
 
   blocTest<ProposalAdjustmentCubit, ProposalAdjustmentState>(
     'does not send twice',

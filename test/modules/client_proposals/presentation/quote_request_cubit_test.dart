@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -322,6 +324,25 @@ void main() {
       await cubit.send();
 
       expect(cubit.state.sentRequest, sent);
+      expect(cubit.state.isSending, isFalse);
+    });
+
+    test('a change made while sending does not allow a second send', () async {
+      final cubit = await loadedCubit();
+      cubit.toggleStudent(testBia.token);
+      final answer =
+          Completer<Result<NegotiationFailure, ClientServiceRequest>>();
+      when(() => sendServiceRequest(any())).thenAnswer((_) => answer.future);
+
+      final sending = cubit.send();
+      cubit.changeNotes('Portão azul.');
+
+      expect(cubit.state.isSending, isTrue);
+      await cubit.send();
+      verify(() => sendServiceRequest(any())).called(1);
+
+      answer.complete(Ok(TestClientServiceRequest(token: 'request-new')));
+      await sending;
       expect(cubit.state.isSending, isFalse);
     });
 

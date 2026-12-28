@@ -38,7 +38,7 @@ class ProposalDeclineState extends Equatable {
     return ProposalDeclineState(
       reason: reason ?? this.reason,
       note: note ?? this.note,
-      isSending: isSending ?? false,
+      isSending: isSending ?? this.isSending,
       failure: failure,
       declinedProposal: declinedProposal,
     );

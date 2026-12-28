@@ -34,8 +34,9 @@ class ProposalDeclineCubit extends Cubit<ProposalDeclineState> {
     if (isClosed) return;
     emit(
       result.fold(
-        (failure) => state.copyWith(failure: failure),
-        (proposal) => state.copyWith(declinedProposal: proposal),
+        (failure) => state.copyWith(isSending: false, failure: failure),
+        (proposal) =>
+            state.copyWith(isSending: false, declinedProposal: proposal),
       ),
     );
   }

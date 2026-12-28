@@ -25,8 +25,8 @@ class ProposalAdjustmentCubit extends Cubit<ProposalAdjustmentState> {
     if (isClosed) return;
     emit(
       result.fold(
-        (failure) => state.copyWith(failure: failure),
-        (proposal) => state.copyWith(sentProposal: proposal),
+        (failure) => state.copyWith(isSending: false, failure: failure),
+        (proposal) => state.copyWith(isSending: false, sentProposal: proposal),
       ),
     );
   }

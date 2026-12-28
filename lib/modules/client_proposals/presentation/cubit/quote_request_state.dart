@@ -84,7 +84,7 @@ class QuoteRequestState extends Equatable {
       setup: setup ?? this.setup,
       draft: draft ?? this.draft,
       today: today,
-      isSending: isSending ?? false,
+      isSending: isSending ?? this.isSending,
       failure: failure,
       sentRequest: sentRequest,
       existingNegotiation: existingNegotiation,
