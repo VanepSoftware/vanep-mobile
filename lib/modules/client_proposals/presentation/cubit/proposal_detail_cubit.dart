@@ -52,7 +52,7 @@ class ProposalDetailCubit extends Cubit<ProposalDetailState> {
       (detail) => emit(
         ProposalDetailState(
           status: ProposalDetailStatus.ready,
-          proposalToken: proposalToken,
+          proposalToken: proposalToken ?? detail.proposal?.token,
           request: detail.request,
           proposal: detail.proposal,
           versions: detail.versions,

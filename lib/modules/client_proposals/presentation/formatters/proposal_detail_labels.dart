@@ -10,8 +10,10 @@ import 'package:vanep_mobile/core/formatters/weekday_label.dart';
 import 'package:vanep_mobile/core/ui/vanep_illustration.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_comparison.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
 
 // One line of what a new version changed.
@@ -223,6 +225,25 @@ String formatScheduleChangeTitle(
     routeLegLabel(l10n, change.leg),
     formatWeekdayList(l10n, change.weekdays),
   ].join(' · ');
+}
+
+// A closed request takes a new one; an open one waits for the same driver.
+String proposalExpiredText(
+  AppLocalizations l10n,
+  ClientServiceRequest request,
+  Proposal proposal,
+) {
+  final validUntil = formatDayAndMonth(l10n, proposal.validUntil);
+  return switch (request.status) {
+    ServiceRequestStatus.open => l10n.proposalExpiredReopened(
+      validUntil,
+      formatDayAndMonth(l10n, request.expiresAt),
+    ),
+    ServiceRequestStatus.answered => l10n.proposalExpiredDriverCanSend(
+      validUntil,
+    ),
+    _ => l10n.proposalExpiredMessage(validUntil),
+  };
 }
 
 // The reason the driver chose, told to the family.

@@ -70,7 +70,7 @@ void main() {
       'Contratado',
       'Cancelado',
       'Recusada pelo motorista',
-      'Cancelado',
+      'Encerrado por você',
       'Encerrado',
       'Expirada',
     ]);
@@ -92,7 +92,10 @@ void main() {
       adjustmentPolicyLabel(english, ProposalAdjustmentPolicy.none),
       'No adjustment',
     );
-    expect(clientTurnLabel(english, ClientTurn.closedByClient), 'Cancelled');
+    expect(
+      clientTurnLabel(english, ClientTurn.closedByClient),
+      'Closed by you',
+    );
     expect(
       legsSummaryLabel(english, LegsSummary.outboundOnly),
       'outbound only',

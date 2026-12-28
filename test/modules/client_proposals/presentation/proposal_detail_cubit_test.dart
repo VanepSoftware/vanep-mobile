@@ -13,6 +13,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart'
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/accept_rejection.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_data_consent.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 
@@ -118,6 +119,38 @@ void main() {
         verifyNever(() => findProposal(any()));
         verifyNever(() => listVersions(any()));
       },
+    );
+
+    final declined = TestProposal(
+      token: 'proposal-declined',
+      status: ProposalStatus.declined,
+      declineReason: ProposalDeclineReason.priceTooHigh,
+    );
+    final closed = TestClientServiceRequest(
+      token: requestToken,
+      status: ServiceRequestStatus.withdrawn,
+    );
+
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'a closed request opens as the last proposal it had',
+      setUp: () {
+        when(() => findServiceRequest(requestToken))
+            .thenAnswer((_) async => Ok(closed));
+        when(() => listVersions(requestToken))
+            .thenAnswer((_) async => Ok([declined]));
+      },
+      build: buildCubit,
+      act: (cubit) => cubit.load(),
+      skip: 1,
+      expect: () => [
+        ProposalDetailState(
+          status: ProposalDetailStatus.ready,
+          proposalToken: declined.token,
+          request: closed,
+          proposal: declined,
+          versions: [declined],
+        ),
+      ],
     );
 
     blocTest<ProposalDetailCubit, ProposalDetailState>(

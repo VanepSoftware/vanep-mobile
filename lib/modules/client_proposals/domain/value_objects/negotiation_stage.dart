@@ -26,24 +26,39 @@ enum NegotiationStage {
 
 NegotiationStage negotiationStageOf(
   ServiceRequest request,
-  Proposal? proposal,
-) {
-  return switch (proposal?.status) {
-    null => stageOfRequest(request),
+  Proposal? proposal, {
+  required DateTime now,
+}) {
+  if (proposal == null) return stageOfRequest(request);
+  return switch (proposal.status) {
     ProposalStatus.superseded => NegotiationStage.oldVersion,
     ProposalStatus.accepted => NegotiationStage.accepted,
-    ProposalStatus.declined => NegotiationStage.declinedByFamily,
-    ProposalStatus.expired => NegotiationStage.proposalExpired,
-    ProposalStatus.sent => switch (request.status) {
+    ProposalStatus.declined =>
+      isDeclinedByFamily(proposal)
+          ? NegotiationStage.declinedByFamily
+          : stageOfRequest(request),
+    ProposalStatus.sent || ProposalStatus.expired => switch (request.status) {
       ServiceRequestStatus.withdrawn ||
       ServiceRequestStatus.declined => stageOfRequest(request),
+      _ when hasNewerProposal(request, proposal) => NegotiationStage.oldVersion,
+      // The API takes some time to expire a proposal past its validity.
+      _
+          when proposal.status == ProposalStatus.expired ||
+              !proposal.validUntil.isAfter(now) =>
+        NegotiationStage.proposalExpired,
       _ => NegotiationStage.proposalOpen,
     },
-    ProposalStatus.withdrawn =>
-      request.status == ServiceRequestStatus.withdrawn
-          ? stageOfRequest(request)
-          : NegotiationStage.endedByDriver,
+    ProposalStatus.withdrawn => switch (request.status) {
+      ServiceRequestStatus.withdrawn ||
+      ServiceRequestStatus.expired => stageOfRequest(request),
+      _ => NegotiationStage.endedByDriver,
+    },
   };
+}
+
+bool hasNewerProposal(ServiceRequest request, Proposal proposal) {
+  final current = request.currentProposal;
+  return current != null && current.version > proposal.version;
 }
 
 NegotiationStage stageOfRequest(ServiceRequest request) {

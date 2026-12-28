@@ -145,6 +145,7 @@ void main() {
       final proposal = TestProposal(
         token: testVersion2.token,
         version: 2,
+        validUntil: testVersion2.validUntil,
         driverWaitToleranceMinutes: 5,
         items: [
           TestProposalItem(
@@ -182,6 +183,7 @@ void main() {
       final proposal = TestProposal(
         token: testVersion2.token,
         version: 2,
+        validUntil: testVersion2.validUntil,
         enrollmentFeeCents: 15000,
       );
 
@@ -309,7 +311,7 @@ void main() {
     for (final (rejection, actionLabel, call) in [
       (AcceptRejection.slotTaken, 'Pedir ajuste', 'adjust 2'),
       (AcceptRejection.stale, 'Pedir nova versão', 'adjust 2'),
-      (AcceptRejection.expired, 'Pedir nova proposta', 'ask driver-carlos'),
+      (AcceptRejection.expired, 'Buscar outro motorista', 'search'),
       (AcceptRejection.clientAddressRequired, 'Completar endereço', 'address'),
       (AcceptRejection.driverPending, 'Conversar', 'chat'),
     ]) {
@@ -334,7 +336,7 @@ void main() {
       await prompt(
         tester,
         changes,
-        const AcceptRejectionPrompt(AcceptRejection.expired),
+        const AcceptRejectionPrompt(AcceptRejection.stale),
       );
 
       await tester.tap(find.text('Agora não'));
@@ -449,31 +451,133 @@ void main() {
     verify(() => cubit.showVersion(testVersion2.token)).called(1);
   });
 
-  testWidgets('an expired proposal asks the same driver for another', (
-    tester,
-  ) async {
-    final expired = TestProposal(
-      status: ProposalStatus.expired,
+  group('an expired proposal', () {
+    Proposal expiredWith(ProposalStatus status) => TestProposal(
+      status: status,
       installmentAmountCents: 30000,
       totalAmountCents: 360000,
       validUntil: DateTime(2026, 10, 21, 12),
     );
-    await pumpDetail(tester, proposalState(expired, versions: [expired]));
 
-    expect(find.text('A proposta venceu'), findsOneWidget);
-    expect(
-      find.text('Ela valia até 21/10. Peça outra com os mesmos dados.'),
-      findsOneWidget,
+    Future<void> pumpExpired(
+      WidgetTester tester, {
+      required ServiceRequestStatus requestStatus,
+      ProposalStatus status = ProposalStatus.expired,
+      String? conversationToken = 'conversation-carlos',
+    }) {
+      final proposal = expiredWith(status);
+      return pumpDetail(
+        tester,
+        proposalState(
+          proposal,
+          versions: [proposal],
+          request: TestClientServiceRequest(
+            status: requestStatus,
+            conversationToken: conversationToken,
+            expiresAt: DateTime(2026, 10, 28, 12),
+          ),
+        ),
+      );
+    }
+
+    Future<void> expectNoNewRequest(WidgetTester tester) async {
+      expect(find.text('A proposta venceu'), findsOneWidget);
+      expect(find.text('Resumo da proposta'), findsOneWidget);
+      expect(find.text('Pedir nova proposta'), findsNothing);
+      expect(find.text('Aceitar'), findsNothing);
+      expect(find.text('Recusar proposta'), findsNothing);
+      expect(
+        find.widgetWithText(VanepPrimaryButton, 'Buscar outro motorista'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Buscar outro motorista'));
+      await tester.tap(find.text('Conversar'));
+
+      expect(calls, ['search', 'chat']);
+    }
+
+    testWidgets('that reopened the request waits for the same driver', (
+      tester,
+    ) async {
+      await pumpExpired(tester, requestStatus: ServiceRequestStatus.open);
+
+      expect(
+        find.text(
+          'Ela valia até 21/10. O motorista já pode mandar outra, até 28/10.',
+        ),
+        findsOneWidget,
+      );
+      await expectNoNewRequest(tester);
+    });
+
+    testWidgets('the API has not closed yet has no new deadline', (
+      tester,
+    ) async {
+      await pumpExpired(
+        tester,
+        requestStatus: ServiceRequestStatus.answered,
+        status: ProposalStatus.sent,
+      );
+
+      expect(
+        find.text('Ela valia até 21/10. O motorista já pode mandar outra.'),
+        findsOneWidget,
+      );
+      await expectNoNewRequest(tester);
+    });
+
+    testWidgets('without a conversation only looks for another driver', (
+      tester,
+    ) async {
+      await pumpExpired(
+        tester,
+        requestStatus: ServiceRequestStatus.open,
+        conversationToken: null,
+      );
+
+      expect(find.text('Buscar outro motorista'), findsOneWidget);
+      expect(find.text('Conversar'), findsNothing);
+    });
+
+    testWidgets('of a closed request asks the same driver for another', (
+      tester,
+    ) async {
+      await pumpExpired(tester, requestStatus: ServiceRequestStatus.expired);
+
+      expect(
+        find.text('Ela valia até 21/10. Peça outra com os mesmos dados.'),
+        findsOneWidget,
+      );
+      expect(find.text('R\$${nbsp}3.600'), findsOneWidget);
+      expect(find.text('1º fev a 17 dez 2027'), findsOneWidget);
+      expect(find.text('Todo dia 10'), findsOneWidget);
+
+      await tester.tap(find.text('Pedir nova proposta'));
+      await tester.tap(find.text('Buscar outro motorista'));
+
+      expect(calls, ['ask driver-carlos', 'search']);
+    });
+  });
+
+  testWidgets('a request that ended unanswered keeps the proposal it had', (
+    tester,
+  ) async {
+    final withdrawn = TestProposal(status: ProposalStatus.withdrawn);
+    await pumpDetail(
+      tester,
+      proposalState(
+        withdrawn,
+        versions: [withdrawn],
+        request: TestClientServiceRequest(status: ServiceRequestStatus.expired),
+      ),
     );
+
+    expect(find.text('Pedido expirado'), findsOneWidget);
     expect(find.text('Resumo da proposta'), findsOneWidget);
-    expect(find.text('R\$${nbsp}3.600'), findsOneWidget);
-    expect(find.text('1º fev a 17 dez 2027'), findsOneWidget);
-    expect(find.text('Todo dia 10'), findsOneWidget);
+    await tester.tap(find.text('Pedir de novo'));
 
-    await tester.tap(find.text('Pedir nova proposta'));
-    await tester.tap(find.text('Buscar outro motorista'));
-
-    expect(calls, ['ask driver-carlos', 'search']);
+    expect(calls, ['ask driver-carlos']);
   });
 
   testWidgets('a declined proposal shows the reason and message given', (
@@ -562,12 +666,14 @@ void main() {
       expect(calls, ['contracts']);
     });
 
+    // The API closes the open proposal as declined, without a reason.
     testWidgets('by the family says it was cancelled', (tester) async {
+      final closed = TestProposal(status: ProposalStatus.declined);
       await pumpDetail(
         tester,
         proposalState(
-          withdrawn,
-          versions: [withdrawn],
+          closed,
+          versions: [closed],
           request: TestClientServiceRequest(
             status: ServiceRequestStatus.withdrawn,
           ),
@@ -575,6 +681,7 @@ void main() {
       );
 
       expect(find.text('Pedido cancelado'), findsOneWidget);
+      expect(find.text('Proposta recusada'), findsNothing);
       expect(find.text('Resumo da proposta'), findsOneWidget);
     });
 

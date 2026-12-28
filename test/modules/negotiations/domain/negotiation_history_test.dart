@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_history.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_turn.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
@@ -139,10 +140,40 @@ void main() {
 
     final history = buildNegotiationHistory(
       TestDriverServiceRequest(status: ServiceRequestStatus.withdrawn),
-      [versionTwo(status: ProposalStatus.declined, updatedAt: declinedAt)],
+      [
+        TestProposal(
+          version: 2,
+          status: ProposalStatus.declined,
+          declineReason: ProposalDeclineReason.priceTooHigh,
+          updatedAt: declinedAt,
+        ),
+      ],
     );
 
     expect(history.last, ProposalDeclinedEvent(at: declinedAt, version: 2));
+  });
+
+  // The API closes the open proposal as declined, without a reason.
+  test('ends with the family cancelling while it had a proposal', () {
+    final closedAt = DateTime.utc(2026, 10, 4, 8);
+
+    final history = buildNegotiationHistory(
+      TestDriverServiceRequest(
+        status: ServiceRequestStatus.withdrawn,
+        updatedAt: closedAt,
+      ),
+      [versionTwo(status: ProposalStatus.declined, updatedAt: closedAt)],
+    );
+
+    expect(history.whereType<ProposalDeclinedEvent>(), isEmpty);
+    expect(
+      history.last,
+      NegotiationClosedEvent(
+        at: closedAt,
+        closure: RequestClosure.cancelledByFamily,
+        hadProposal: true,
+      ),
+    );
   });
 
   test('ends with the driver declining the request', () {

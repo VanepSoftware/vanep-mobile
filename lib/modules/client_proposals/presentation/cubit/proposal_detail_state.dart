@@ -77,8 +77,8 @@ class ProposalDetailState extends Equatable {
 
   bool get isReady => status == ProposalDetailStatus.ready && request != null;
 
-  NegotiationStage? get stage => switch (request) {
-    final request? => negotiationStageOf(request, proposal),
+  NegotiationStage? stageAt(DateTime now) => switch (request) {
+    final request? => negotiationStageOf(request, proposal, now: now),
     null => null,
   };
 

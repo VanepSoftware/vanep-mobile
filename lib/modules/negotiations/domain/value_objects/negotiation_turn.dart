@@ -1,7 +1,9 @@
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_contract.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 
@@ -45,6 +47,13 @@ RequestClosure? requestClosureOf(ServiceRequest request) {
           ServiceRequestWithdrawalReason.contractedElsewhere
       ? RequestClosure.contractedElsewhere
       : RequestClosure.cancelledByFamily;
+}
+
+// Cancelling the request also closes its proposal as declined, but only a
+// decline has a reason.
+bool isDeclinedByFamily(Proposal proposal) {
+  return proposal.status == ProposalStatus.declined &&
+      proposal.declineReason != null;
 }
 
 bool isAdjustmentPending(ServiceRequest request) {

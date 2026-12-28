@@ -9,6 +9,7 @@ import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/negotiation_stage.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_state.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/formatters/proposal_detail_labels.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/decline_reason_card.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/detail_actions.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/other_proposals_section.dart';
@@ -17,6 +18,7 @@ import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/propo
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/request_detail_body.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_students_section.dart';
@@ -42,10 +44,11 @@ class ProposalDetailBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final stage = state.stageAt(now);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: detailSectionSpacing,
-      children: switch (state.stage) {
+      children: switch (stage) {
         NegotiationStage.accepted => [
           DetailHero(
             illustration: VanepIllustrationAsset.proposalAccepted,
@@ -66,15 +69,30 @@ class ProposalDetailBody extends StatelessWidget {
           DetailHero(
             illustration: VanepIllustrationAsset.proposalExpired,
             title: l10n.proposalExpiredTitle,
-            text: l10n.proposalExpiredMessage(
-              formatDayAndMonth(l10n, proposal.validUntil),
-            ),
+            text: proposalExpiredText(l10n, request, proposal),
           ),
-          NextNegotiationButtons(
-            onSearchDriver: actions.onSearchDriver,
-            askAgainLabel: l10n.proposalAskAgain,
-            onAskAgain: () => actions.onAskAgain(request),
-            asksAgainFirst: true,
+          if (closedServiceRequestStatuses.contains(request.status))
+            NextNegotiationButtons(
+              onSearchDriver: actions.onSearchDriver,
+              askAgainLabel: l10n.proposalAskAgain,
+              onAskAgain: () => actions.onAskAgain(request),
+              asksAgainFirst: true,
+            )
+          else
+            NextNegotiationButtons(
+              onSearchDriver: actions.onSearchDriver,
+              onChat: request.conversationToken == null
+                  ? null
+                  : () => actions.onChat(request),
+            ),
+          ProposalSummarySection(proposal: proposal),
+        ],
+        NegotiationStage.requestExpired => [
+          RequestExpiredSections(
+            request: request,
+            otherProposals: state.otherProposals,
+            actions: actions,
+            now: now,
           ),
           ProposalSummarySection(proposal: proposal),
         ],
@@ -128,18 +146,21 @@ class ProposalDetailBody extends StatelessWidget {
             ),
           ProposalSummarySection(proposal: proposal),
         ],
-        _ => readableSections(l10n),
+        _ => readableSections(l10n, stage),
       },
     );
   }
 
   // The whole proposal: open, replaced by a newer version or closed by a
   // contract with another driver.
-  List<Widget> readableSections(AppLocalizations l10n) {
-    final isOpen = state.stage == NegotiationStage.proposalOpen;
+  List<Widget> readableSections(
+    AppLocalizations l10n,
+    NegotiationStage? stage,
+  ) {
+    final isOpen = stage == NegotiationStage.proposalOpen;
     final message = proposal.message?.trim() ?? '';
     return [
-      ?proposalStageNotice(l10n, state.stage, request, proposal),
+      ?proposalStageNotice(l10n, stage, request, proposal),
       ProposalOfferCard(
         request: request,
         proposal: proposal,

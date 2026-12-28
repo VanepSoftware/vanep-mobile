@@ -50,6 +50,7 @@ Future<void> showAcceptPrompt(
         context,
         rejection: rejection,
         proposal: proposal,
+        canChat: request.conversationToken != null,
       );
       await runAcceptRejectionAction(
         action,
@@ -70,8 +71,8 @@ Future<void> runAcceptRejectionAction(
   switch (action) {
     case AcceptRejectionAction.askAdjustment:
       await actions.onAskAdjustment(request, proposal);
-    case AcceptRejectionAction.askNewProposal:
-      actions.onAskAgain(request);
+    case AcceptRejectionAction.searchDriver:
+      actions.onSearchDriver();
     case AcceptRejectionAction.openChat:
       actions.onChat(request);
     case AcceptRejectionAction.openPersonalAddress:
@@ -195,7 +196,12 @@ class ProposalDetailPage extends StatelessWidget {
           },
           bottomNavigationBar: request == null
               ? null
-              : DetailFooter(state: state, request: request, actions: actions),
+              : DetailFooter(
+                  state: state,
+                  request: request,
+                  actions: actions,
+                  now: clock(),
+                ),
         );
       },
     );
@@ -207,19 +213,21 @@ class DetailFooter extends StatelessWidget {
     required this.state,
     required this.request,
     required this.actions,
+    required this.now,
     super.key,
   });
 
   final ProposalDetailState state;
   final ClientServiceRequest request;
   final ProposalDetailActions actions;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final proposal = state.proposal;
     final currentProposal = request.currentProposal;
-    final content = switch (state.stage) {
+    final content = switch (state.stageAt(now)) {
       NegotiationStage.proposalOpen when proposal != null =>
         ProposalAnswerButtons(
           state: state,

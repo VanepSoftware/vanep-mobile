@@ -30,6 +30,7 @@ void main() {
       findServiceRequest: findServiceRequest,
       listVersions: listVersions,
       listServiceRequests: listServiceRequests,
+      clock: () => testProposalsNow,
     );
     when(() => findServiceRequest(requestToken))
         .thenAnswer((_) async => Ok(testProposalForSiblings));
@@ -76,6 +77,8 @@ void main() {
     setUp(() {
       when(() => findServiceRequest(declined.token))
           .thenAnswer((_) async => Ok(declined));
+      when(() => listVersions(declined.token))
+          .thenAnswer((_) async => const Ok([]));
     });
 
     test('brings the proposals still waiting for the family', () async {
@@ -108,6 +111,53 @@ void main() {
       final result = await loadProposalDetail(declined.token);
 
       expect(result.valueOrNull, ProposalDetail(request: declined));
+    });
+  });
+
+  group('a closed request opened without a proposal', () {
+    final closed = TestClientServiceRequest(
+      token: 'request-closed',
+      status: ServiceRequestStatus.withdrawn,
+    );
+
+    setUp(() {
+      when(() => findServiceRequest(closed.token))
+          .thenAnswer((_) async => Ok(closed));
+    });
+
+    test('shows the last proposal it had', () async {
+      when(() => listVersions(closed.token))
+          .thenAnswer((_) async => Ok([testVersion2, testVersion1]));
+
+      final result = await loadProposalDetail(closed.token);
+
+      expect(
+        result.valueOrNull,
+        ProposalDetail(
+          request: closed,
+          proposal: testVersion2,
+          versions: [testVersion1, testVersion2],
+        ),
+      );
+      verifyNever(() => findProposal(any()));
+    });
+
+    test('that never had one brings only the request', () async {
+      when(() => listVersions(closed.token))
+          .thenAnswer((_) async => const Ok([]));
+
+      final result = await loadProposalDetail(closed.token);
+
+      expect(result.valueOrNull, ProposalDetail(request: closed));
+    });
+
+    test('fails when the versions cannot be read', () async {
+      when(() => listVersions(closed.token))
+          .thenAnswer((_) async => const Err(NegotiationNetworkFailure()));
+
+      final result = await loadProposalDetail(closed.token);
+
+      expect(result.errorOrNull, const NegotiationNetworkFailure());
     });
   });
 

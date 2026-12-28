@@ -98,6 +98,7 @@ void main() {
       WidgetTester tester,
       AcceptRejection rejection, {
       Proposal? proposal,
+      bool canChat = true,
     }) async {
       final results = <Object?>[];
       await tester.pumpWidget(
@@ -109,6 +110,7 @@ void main() {
                   context,
                   rejection: rejection,
                   proposal: proposal ?? proposalForPedro,
+                  canChat: canChat,
                 ),
               ),
               child: const Text('Abrir'),
@@ -128,17 +130,13 @@ void main() {
       required String message,
       required String primary,
       required AcceptRejectionAction action,
-      Proposal? proposal,
+      String secondary = 'Agora não',
     }) async {
-      final results = await pumpRejection(
-        tester,
-        rejection,
-        proposal: proposal,
-      );
+      final results = await pumpRejection(tester, rejection);
 
       expect(find.text(title), findsOneWidget);
       expect(find.text(message), findsOneWidget);
-      expect(find.text('Agora não'), findsOneWidget);
+      expect(find.text(secondary), findsOneWidget);
       await tester.tap(find.text(primary));
       await tester.pumpAndSettle();
 
@@ -186,10 +184,21 @@ void main() {
         tester,
         AcceptRejection.expired,
         title: 'A proposta venceu',
-        message: 'Ela valia até 21/10. Peça outra com os mesmos dados.',
-        primary: 'Pedir nova proposta',
-        action: AcceptRejectionAction.askNewProposal,
+        message: 'Ela valia até 21/10. O motorista já pode mandar outra.',
+        primary: 'Buscar outro motorista',
+        secondary: 'Conversar',
+        action: AcceptRejectionAction.searchDriver,
       );
+    });
+
+    testWidgets('an expired proposal also offers to talk', (tester) async {
+      final results = await pumpRejection(tester, AcceptRejection.expired);
+
+      expect(find.text('Agora não'), findsNothing);
+      await tester.tap(find.text('Conversar'));
+      await tester.pumpAndSettle();
+
+      expect(results, [AcceptRejectionAction.openChat]);
     });
 
     testWidgets('a missing address offers to add it', (tester) async {
@@ -219,9 +228,25 @@ void main() {
     });
 
     testWidgets('closing returns no action', (tester) async {
+      for (final rejection in [
+        AcceptRejection.stale,
+        AcceptRejection.expired,
+      ]) {
+        final results = await pumpRejection(tester, rejection, canChat: false);
+
+        await tester.tap(find.text('Agora não'));
+        await tester.pumpAndSettle();
+
+        expect(results, [null]);
+      }
+    });
+
+    testWidgets('dismissing the expired one does not open the chat', (
+      tester,
+    ) async {
       final results = await pumpRejection(tester, AcceptRejection.expired);
 
-      await tester.tap(find.text('Agora não'));
+      await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
 
       expect(results, [null]);

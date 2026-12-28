@@ -42,7 +42,7 @@ class RequestDetailBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: detailSectionSpacing,
-      children: switch (state.stage) {
+      children: switch (state.stageAt(now)) {
         NegotiationStage.waitingForDriver => [
           VanepHeroCard(
             illustration: VanepIllustrationAsset.requestSent,
@@ -88,28 +88,12 @@ class RequestDetailBody extends StatelessWidget {
             ),
         ],
         NegotiationStage.requestExpired => [
-          DetailHero(
-            illustration: VanepIllustrationAsset.proposalUnanswered,
-            title: l10n.requestExpiredTitle,
+          RequestExpiredSections(
+            request: request,
+            otherProposals: state.otherProposals,
+            actions: actions,
+            now: now,
           ),
-          VanepNoticeBanner(
-            icon: Icons.timer_off_outlined,
-            title: l10n.requestExpiredReason,
-            message: l10n.requestExpiredMessage(
-              formatDateAndTime(l10n, request.expiresAt),
-            ),
-          ),
-          NextNegotiationButtons(
-            onSearchDriver: actions.onSearchDriver,
-            askAgainLabel: l10n.requestAskAgain,
-            onAskAgain: () => actions.onAskAgain(request),
-          ),
-          if (state.otherProposals.isNotEmpty)
-            OtherProposalsSection(
-              requests: state.otherProposals,
-              now: now,
-              onOpen: actions.onOpenNegotiation,
-            ),
         ],
         NegotiationStage.cancelledByFamily => [
           DetailHero(
@@ -132,6 +116,54 @@ class RequestDetailBody extends StatelessWidget {
           NegotiationHistorySection(events: state.history, isDriver: false),
         ],
       },
+    );
+  }
+}
+
+class RequestExpiredSections extends StatelessWidget {
+  const RequestExpiredSections({
+    required this.request,
+    required this.otherProposals,
+    required this.actions,
+    required this.now,
+    super.key,
+  });
+
+  final ClientServiceRequest request;
+  final List<ClientServiceRequest> otherProposals;
+  final ProposalDetailActions actions;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: detailSectionSpacing,
+      children: [
+        DetailHero(
+          illustration: VanepIllustrationAsset.proposalUnanswered,
+          title: l10n.requestExpiredTitle,
+        ),
+        VanepNoticeBanner(
+          icon: Icons.timer_off_outlined,
+          title: l10n.requestExpiredReason,
+          message: l10n.requestExpiredMessage(
+            formatDateAndTime(l10n, request.expiresAt),
+          ),
+        ),
+        NextNegotiationButtons(
+          onSearchDriver: actions.onSearchDriver,
+          askAgainLabel: l10n.requestAskAgain,
+          onAskAgain: () => actions.onAskAgain(request),
+        ),
+        if (otherProposals.isNotEmpty)
+          OtherProposalsSection(
+            requests: otherProposals,
+            now: now,
+            onOpen: actions.onOpenNegotiation,
+          ),
+      ],
     );
   }
 }

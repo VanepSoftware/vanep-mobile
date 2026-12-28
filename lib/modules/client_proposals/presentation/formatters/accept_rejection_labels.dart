@@ -9,7 +9,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/accept_re
 
 enum AcceptRejectionAction {
   askAdjustment,
-  askNewProposal,
+  searchDriver,
   openChat,
   openPersonalAddress,
 }
@@ -22,6 +22,7 @@ class AcceptRejectionCopy {
     required this.actionLabel,
     required this.actionIcon,
     required this.action,
+    this.offersChat = false,
   });
 
   final VanepIllustrationAsset illustration;
@@ -30,6 +31,9 @@ class AcceptRejectionCopy {
   final String actionLabel;
   final IconData actionIcon;
   final AcceptRejectionAction action;
+
+  // Offers the chat in the place of closing the notice.
+  final bool offersChat;
 }
 
 String proposalChildrenNames(AppLocalizations l10n, Proposal proposal) {
@@ -66,12 +70,13 @@ AcceptRejectionCopy? acceptRejectionCopyOf(
     AcceptRejection.expired => AcceptRejectionCopy(
       illustration: VanepIllustrationAsset.proposalExpired,
       title: l10n.proposalExpiredTitle,
-      message: l10n.proposalExpiredMessage(
+      message: l10n.proposalExpiredDriverCanSend(
         formatDayAndMonth(l10n, proposal.validUntil),
       ),
-      actionLabel: l10n.proposalAskAgain,
-      actionIcon: Icons.replay,
-      action: AcceptRejectionAction.askNewProposal,
+      actionLabel: l10n.detailSearchOtherDriver,
+      actionIcon: Icons.search,
+      action: AcceptRejectionAction.searchDriver,
+      offersChat: true,
     ),
     AcceptRejection.clientAddressRequired => AcceptRejectionCopy(
       illustration: VanepIllustrationAsset.addressMissing,

@@ -187,7 +187,7 @@ void main() {
       );
 
       expect(find.byType(ClosedProposalCard), findsNWidgets(2));
-      expect(find.text('Cancelado'), findsOneWidget);
+      expect(find.text('Encerrado por você'), findsOneWidget);
       expect(find.text('Contratado'), findsOneWidget);
       expect(find.text('Pendentes'), findsNothing);
 

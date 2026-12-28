@@ -217,7 +217,7 @@ void main() {
     final outcomes = {
       ServiceRequestStatus.converted: 'Contratado',
       ServiceRequestStatus.declined: 'Recusada pelo motorista',
-      ServiceRequestStatus.withdrawn: 'Cancelado',
+      ServiceRequestStatus.withdrawn: 'Encerrado por você',
       ServiceRequestStatus.expired: 'Expirada',
     };
 

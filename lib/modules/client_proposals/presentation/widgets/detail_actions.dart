@@ -66,6 +66,7 @@ class NextNegotiationButtons extends StatelessWidget {
     this.askAgainLabel,
     this.onAskAgain,
     this.asksAgainFirst = false,
+    this.onChat,
     super.key,
   }) : assert((askAgainLabel == null) == (onAskAgain == null));
 
@@ -76,9 +77,13 @@ class NextNegotiationButtons extends StatelessWidget {
   // The same driver is the likely next step, as when a proposal expired.
   final bool asksAgainFirst;
 
+  // While the same driver can still answer, a new request is refused.
+  final VoidCallback? onChat;
+
   @override
   Widget build(BuildContext context) {
-    final searchLabel = AppLocalizations.of(context)!.detailSearchOtherDriver;
+    final l10n = AppLocalizations.of(context)!;
+    final searchLabel = l10n.detailSearchOtherDriver;
     final askAgainLabel = this.askAgainLabel;
     return Column(
       spacing: 10,
@@ -106,6 +111,12 @@ class NextNegotiationButtons extends StatelessWidget {
             label: askAgainLabel,
             icon: Icons.replay,
             onPressed: onAskAgain,
+          ),
+        if (onChat != null)
+          VanepSecondaryButton(
+            label: l10n.clientProposalsChat,
+            icon: Icons.chat_bubble_outline,
+            onPressed: onChat,
           ),
       ],
     );

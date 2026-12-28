@@ -134,9 +134,7 @@ List<NegotiationEvent> buildNegotiationHistory(
       RequestDeclinedEvent(at: request.updatedAt),
     // Declining the proposal also withdraws the request.
     if (requestClosureOf(request) case final closure?
-        when !versions.any(
-          (proposal) => proposal.status == ProposalStatus.declined,
-        ))
+        when !versions.any(isDeclinedByFamily))
       NegotiationClosedEvent(
         at: request.updatedAt,
         closure: closure,
@@ -179,7 +177,7 @@ List<NegotiationEvent> eventsOfVersion(Proposal proposal) {
         at: proposal.acceptedAt ?? proposal.updatedAt,
         version: proposal.version,
       ),
-    if (proposal.status == ProposalStatus.declined)
+    if (isDeclinedByFamily(proposal))
       ProposalDeclinedEvent(at: proposal.updatedAt, version: proposal.version),
   ];
 }
