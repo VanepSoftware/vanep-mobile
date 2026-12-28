@@ -9,8 +9,8 @@ import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/proposal_composer_setup.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/van_option.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_cubit.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/draft_error_texts.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_state.dart';
-import 'package:vanep_mobile/modules/driver_proposals/presentation/formatters/proposal_composer_labels.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/composer_condition_sheets.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_van_selector.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
@@ -93,7 +93,6 @@ class ComposerConditionsStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -113,16 +112,7 @@ class ComposerConditionsStep extends StatelessWidget {
           onAdjustmentPolicy: () => editAdjustmentPolicy(context),
           onCancellationPolicy: () => editCancellationPolicy(context),
         ),
-        for (final error in proposalDraftErrorLabels(l10n, state.stepErrors))
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Text(
-              error,
-              style: context.typography.cardSubtitle.copyWith(
-                color: context.palette.dangerText,
-              ),
-            ),
-          ),
+        DraftErrorTexts(errors: state.stepErrors),
         // A new version answers one family: it does not change what the
         // driver always uses.
         if (!setup.isNewVersion) ...[

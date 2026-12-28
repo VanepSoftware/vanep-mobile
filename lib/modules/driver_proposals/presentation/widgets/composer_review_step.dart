@@ -81,12 +81,19 @@ class ComposerReviewStep extends StatelessWidget {
           ),
           const SizedBox(height: detailSectionSpacing),
         ],
-        if ((state.monthlyAmountCents, draft.installments) case (
-          final monthlyCents?,
-          final installments?,
-        )) ...[
+        if ((
+              state.monthlyAmountCents,
+              draft.installments,
+              draft.totalAmountCents,
+            )
+            case (
+              final monthlyCents?,
+              final installments?,
+              final totalCents?,
+            )) ...[
           ReviewPriceCard(
             monthlyCents: monthlyCents,
+            totalCents: totalCents,
             installments: installments,
             previous: setup.previousVersion,
             onEdit: () => cubit.openStep(ProposalComposerStep.price),
@@ -157,6 +164,7 @@ class ComposerReviewStep extends StatelessWidget {
 class ReviewPriceCard extends StatelessWidget {
   const ReviewPriceCard({
     required this.monthlyCents,
+    required this.totalCents,
     required this.installments,
     required this.previous,
     required this.onEdit,
@@ -164,6 +172,7 @@ class ReviewPriceCard extends StatelessWidget {
   });
 
   final int monthlyCents;
+  final int totalCents;
   final int installments;
   final Proposal? previous;
   final VoidCallback onEdit;
@@ -206,9 +215,7 @@ class ReviewPriceCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  l10n.driverReviewTotal(
-                    formatMoney(l10n, monthlyCents * installments),
-                  ),
+                  l10n.driverReviewTotal(formatMoney(l10n, totalCents)),
                   style: context.typography.ratingLabel.copyWith(fontSize: 14),
                 ),
               ),

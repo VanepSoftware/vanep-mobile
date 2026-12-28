@@ -209,6 +209,32 @@ void main() {
     expect(primaryActionOf(tester, 'Continuar'), isNull);
   });
 
+  testWidgets('the schedule tells a student left without days', (tester) async {
+    final draft = filledDraftOf(newRequestForSiblings);
+    await pumpState(
+      tester,
+      stateAt(
+        ProposalComposerStep.schedule,
+        setup: composerSetupOf(
+          draft: draft.copyWith(
+            items: [
+              draft.items.first,
+              ProposalDraftItem(
+                dependentToken: draft.items.last.dependentToken,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.text('Deixe pelo menos um trecho para cada aluno.'),
+      findsOneWidget,
+    );
+    expect(primaryActionOf(tester, 'Continuar'), isNull);
+  });
+
   group('conditions', () {
     testWidgets('each one opens its sheet and is saved', (tester) async {
       await pumpState(tester, stateAt(ProposalComposerStep.conditions));
@@ -285,6 +311,20 @@ void main() {
 
       await tapText(tester, 'Enviar proposta');
       verify(() => cubit.send()).called(1);
+    });
+
+    testWidgets('shows the total that will be sent', (tester) async {
+      final setup = composerSetupOf();
+      await pumpState(
+        tester,
+        stateAt(
+          ProposalComposerStep.review,
+          // 1.000 in 12 times is 83,33 a month, which adds up to 999,96.
+          setup: setup.withDraft(setup.draft.withTotalAmount(100000)),
+        ),
+      );
+
+      expect(find.text('Total de R\$${nbsp}1.000'), findsOneWidget);
     });
 
     testWidgets('a new version says what the price was', (tester) async {

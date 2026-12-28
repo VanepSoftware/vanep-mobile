@@ -5,6 +5,7 @@ import 'package:vanep_mobile/core/ui/vanep_segmented_control.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/proposal_composer_setup.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_cubit.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/draft_error_texts.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_week.dart';
@@ -14,11 +15,13 @@ import 'package:vanep_mobile/modules/negotiations/presentation/widgets/week_sche
 class ComposerScheduleStep extends StatefulWidget {
   const ComposerScheduleStep({
     required this.setup,
+    required this.errors,
     required this.cubit,
     super.key,
   });
 
   final ProposalComposerSetup setup;
+  final Set<ProposalDraftError> errors;
   final ProposalComposerCubit cubit;
 
   @override
@@ -60,6 +63,7 @@ class ComposerScheduleStepState extends State<ComposerScheduleStep> {
           studentName: nameOf(selected),
           onChanged: widget.cubit.changeStudentWeek,
         ),
+        DraftErrorTexts(errors: widget.errors),
         // The button waits for every student, also the ones not on screen.
         if (items.length > 1 && namesWithoutTime.isNotEmpty) ...[
           const SizedBox(height: detailSectionSpacing),

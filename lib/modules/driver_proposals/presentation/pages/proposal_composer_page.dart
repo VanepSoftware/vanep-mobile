@@ -257,6 +257,7 @@ class ComposerStepView extends StatelessWidget {
           ),
           ProposalComposerStep.schedule => ComposerScheduleStep(
             setup: setup,
+            errors: state.stepErrors,
             cubit: cubit,
           ),
           ProposalComposerStep.conditions => ComposerConditionsStep(
