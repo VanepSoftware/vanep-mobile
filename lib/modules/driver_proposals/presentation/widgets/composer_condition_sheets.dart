@@ -16,6 +16,8 @@ typedef ProposalPeriod = ({DateTime startsOn, DateTime endsOn});
 typedef EnrollmentFee = ({int? cents});
 
 const dueDaysPerRow = 7;
+const dueDayRowHeight = 44.0;
+const dueDayCircleSize = 36.0;
 
 // The buttons of every sheet of the conditions.
 class ComposerSheetLayout extends StatelessWidget {
@@ -117,6 +119,7 @@ class PeriodSheetState extends State<PeriodSheet> {
                     ? l10n.proposalComposerChoose
                     : formatCalendarDate(l10n, date),
                 semanticsLabel: label,
+                isHighlighted: date == null,
                 onTap: onTap,
               ),
             ),
@@ -203,23 +206,26 @@ class DueDayOption extends StatelessWidget {
       label: l10n.proposalComposerDueDayOption(day),
       onTap: onTap,
       excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.all(2),
-        child: Material(
-          color: isSelected ? palette.action : palette.surface,
-          borderRadius: BorderRadius.circular(8),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: SizedBox(
-              height: 44,
-              child: Center(
-                child: Text(
-                  '$day',
-                  style: context.typography.ratingLabel.copyWith(
-                    fontSize: 15,
-                    color: isSelected ? palette.onAction : palette.textPrimary,
-                  ),
+      child: InkResponse(
+        onTap: onTap,
+        radius: dueDayCircleSize / 2,
+        child: SizedBox(
+          height: dueDayRowHeight,
+          child: Center(
+            child: Container(
+              width: dueDayCircleSize,
+              height: dueDayCircleSize,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isSelected ? palette.action : null,
+              ),
+              child: Text(
+                '$day',
+                style: context.typography.fieldLabel.copyWith(
+                  fontSize: 14,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected ? palette.onAction : palette.textPrimary,
                 ),
               ),
             ),
