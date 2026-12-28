@@ -198,6 +198,23 @@ void main() {
     expect(find.text('Nenhum contrato ainda'), findsOneWidget);
   });
 
+  testWidgets('without contracts it leads to the negotiations', (tester) async {
+    when(() => cubit.selectSegment(DriverProposalsSegment.negotiations))
+        .thenReturn(null);
+    await pumpTab(
+      tester,
+      const DriverNegotiationsState(
+        status: DriverNegotiationsStatus.ready,
+        segment: DriverProposalsSegment.contracts,
+      ),
+    );
+
+    await tester.tap(find.text('Ver negociações'));
+
+    verify(() => cubit.selectSegment(DriverProposalsSegment.negotiations))
+        .called(1);
+  });
+
   testWidgets('choosing contracts selects it and loads the contracts once', (
     tester,
   ) async {

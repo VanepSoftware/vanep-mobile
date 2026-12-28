@@ -125,6 +125,9 @@ class DriverProposalsTab extends StatelessWidget {
                       viewer: ContractViewer.driver,
                       onOpenContract: actions.onOpenContract,
                       onOpenGroup: actions.onOpenContractGroup,
+                      onSeeProposals: () => cubit.selectSegment(
+                        DriverProposalsSegment.negotiations,
+                      ),
                     )
                   else if (negotiations != null)
                     DriverNegotiationsList(
