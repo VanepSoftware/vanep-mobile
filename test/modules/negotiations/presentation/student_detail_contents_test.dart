@@ -68,10 +68,7 @@ void main() {
   test('two entries of the same weekday make one day with both legs', () {
     final days = studentDaysOfRequest(l10n, [
       const TestRequestedDay(weekday: Weekday.wednesday, needsReturn: false),
-      const TestRequestedDay(
-        weekday: Weekday.wednesday,
-        needsOutbound: false,
-      ),
+      const TestRequestedDay(weekday: Weekday.wednesday, needsOutbound: false),
     ]);
 
     expect(days, const [

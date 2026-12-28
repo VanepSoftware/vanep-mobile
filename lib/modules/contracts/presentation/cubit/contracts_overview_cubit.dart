@@ -28,7 +28,8 @@ class ContractsOverviewCubit extends Cubit<ContractsOverviewState> {
     if (state.status == ContractsOverviewStatus.idle) await load();
   }
 
-  Future<void> load() async {
+  // A silent load is one nobody asked for, so its failure is not told.
+  Future<void> load({bool isSilent = false}) async {
     // A reload awaited after a screen closes may land on a disposed cubit.
     if (isClosed) return;
     final generation = ++requestGeneration;
@@ -42,7 +43,6 @@ class ContractsOverviewCubit extends Cubit<ContractsOverviewState> {
               counts: state.counts,
               pending: state.pending,
               active: state.active,
-              hasEveryActive: state.hasEveryActive,
             )
           : const ContractsOverviewState(
               status: ContractsOverviewStatus.loading,
@@ -60,8 +60,7 @@ class ContractsOverviewCubit extends Cubit<ContractsOverviewState> {
             counts: state.counts,
             pending: state.pending,
             active: state.active,
-            hasEveryActive: state.hasEveryActive,
-            actionFailure: failure,
+            actionFailure: isSilent ? null : failure,
           ),
         );
       case Err():
@@ -91,8 +90,7 @@ class ContractsOverviewCubit extends Cubit<ContractsOverviewState> {
           status: ContractsOverviewStatus.ready,
           counts: counts,
           pending: pendingPage.items.take(contractPreviewSize).toList(),
-          active: activePage.items,
-          hasEveryActive: activePage.isLast,
+          active: activePage.items.take(contractPreviewSize).toList(),
         ),
       ),
       (Err(:final error), _) || (_, Err(:final error)) => Err(error),

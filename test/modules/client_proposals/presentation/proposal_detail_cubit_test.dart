@@ -13,6 +13,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart'
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/accept_rejection.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_data_consent.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 
@@ -81,6 +82,7 @@ void main() {
         findProposal: findProposal,
         findServiceRequest: findServiceRequest,
         listVersions: listVersions,
+        listServiceRequests: MockListClientServiceRequests(),
       ),
       acceptProposal: acceptProposal,
       withdrawServiceRequest: withdrawServiceRequest,
@@ -104,19 +106,54 @@ void main() {
 
     blocTest<ProposalDetailCubit, ProposalDetailState>(
       'a request without a proposal reads only the request',
+      setUp: () =>
+          when(() => findServiceRequest(requestToken))
+              .thenAnswer((_) async => Ok(testRequestForLucas)),
       build: buildCubit,
       act: (cubit) => cubit.load(),
       expect: () => [
         const ProposalDetailState(status: ProposalDetailStatus.loading),
         ProposalDetailState(
           status: ProposalDetailStatus.ready,
-          request: testProposalForSiblings,
+          request: testRequestForLucas,
         ),
       ],
       verify: (_) {
         verifyNever(() => findProposal(any()));
         verifyNever(() => listVersions(any()));
       },
+    );
+
+    final declined = TestProposal(
+      token: 'proposal-declined',
+      status: ProposalStatus.declined,
+      declineReason: ProposalDeclineReason.priceTooHigh,
+    );
+    final closed = TestClientServiceRequest(
+      token: requestToken,
+      status: ServiceRequestStatus.withdrawn,
+    );
+
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'a closed request opens as the last proposal it had',
+      setUp: () {
+        when(() => findServiceRequest(requestToken))
+            .thenAnswer((_) async => Ok(closed));
+        when(() => listVersions(requestToken))
+            .thenAnswer((_) async => Ok([declined]));
+      },
+      build: buildCubit,
+      act: (cubit) => cubit.load(),
+      skip: 1,
+      expect: () => [
+        ProposalDetailState(
+          status: ProposalDetailStatus.ready,
+          proposalToken: declined.token,
+          request: closed,
+          proposal: declined,
+          versions: [declined],
+        ),
+      ],
     );
 
     blocTest<ProposalDetailCubit, ProposalDetailState>(
@@ -172,6 +209,76 @@ void main() {
             .copyWith(proposal: testVersion1),
       ],
     );
+  });
+
+  group('refreshing by itself', () {
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'the proposal that arrived takes the place of the wait',
+      build: buildCubit,
+      seed: () => ProposalDetailState(
+        status: ProposalDetailStatus.ready,
+        request: testRequestForLucas,
+      ),
+      act: (cubit) => cubit.refresh(),
+      expect: () => [readyState()],
+    );
+
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'a failure keeps the screen as it is, without a warning',
+      setUp: () =>
+          when(() => findProposal(testVersion2.token))
+              .thenAnswer((_) async => const Err(NegotiationNetworkFailure())),
+      build: () => buildCubit(proposalToken: testVersion2.token),
+      seed: readyState,
+      act: (cubit) => cubit.refresh(),
+      expect: () => const <ProposalDetailState>[],
+    );
+
+    blocTest<ProposalDetailCubit, ProposalDetailState>(
+      'does nothing while an acceptance is under way',
+      build: () => buildCubit(proposalToken: testVersion2.token),
+      seed: () => readyState().copyWith(isAccepting: true),
+      act: (cubit) => cubit.refresh(),
+      expect: () => const <ProposalDetailState>[],
+      verify: (_) => verifyNever(() => findProposal(any())),
+    );
+
+    test('a cancellation finished meanwhile is not undone', () async {
+      final answer = Completer<Result<NegotiationFailure, Proposal>>();
+      when(() => findProposal(testVersion2.token))
+          .thenAnswer((_) => answer.future);
+      final cubit = buildCubit(proposalToken: testVersion2.token)
+        ..emit(readyState());
+      addTearDown(cubit.close);
+      final closed = TestClientServiceRequest(
+        status: ServiceRequestStatus.withdrawn,
+      );
+      when(() => withdrawServiceRequest(any())).thenAnswer((_) async => Ok(closed));
+
+      final refreshing = cubit.refresh();
+      await cubit.cancelRequest();
+      answer.complete(Ok(testVersion2));
+      await refreshing;
+
+      expect(cubit.state.request, closed);
+    });
+
+    test('an acceptance started meanwhile is not undone', () async {
+      final answer = Completer<Result<NegotiationFailure, Proposal>>();
+      when(() => findProposal(testVersion2.token))
+          .thenAnswer((_) => answer.future);
+      final cubit = buildCubit(proposalToken: testVersion2.token)
+        ..emit(readyState());
+      addTearDown(cubit.close);
+
+      final refreshing = cubit.refresh();
+      final accepting = readyState().copyWith(isAccepting: true);
+      cubit.emit(accepting);
+      answer.complete(Ok(testVersion2));
+      await refreshing;
+
+      expect(cubit.state, accepting);
+    });
   });
 
   group('asking to accept', () {
@@ -464,7 +571,7 @@ void main() {
     );
 
     blocTest<ProposalDetailCubit, ProposalDetailState>(
-      'closes the request and says it was cancelled',
+      'shows the request as cancelled',
       setUp: () =>
           when(() => withdrawServiceRequest(requestToken))
               .thenAnswer((_) async => Ok(withdrawn)),
@@ -473,7 +580,7 @@ void main() {
       act: (cubit) => cubit.cancelRequest(),
       expect: () => [
         requestState.copyWith(isCancelling: true),
-        requestState.copyWith(request: withdrawn, cancelledRequest: withdrawn),
+        requestState.copyWith(request: withdrawn),
       ],
     );
 

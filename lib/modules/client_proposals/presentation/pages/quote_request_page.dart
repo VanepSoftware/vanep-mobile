@@ -6,8 +6,8 @@ import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_chip.dart';
-import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
+import 'package:vanep_mobile/core/ui/vanep_load_failed_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_person_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
@@ -22,6 +22,7 @@ import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/quote
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/formatters/client_proposals_labels.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/formatters/quote_student_content.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/detail_skeleton.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
 import 'package:vanep_mobile/modules/drivers/domain/entities/driver_profile.dart';
@@ -124,14 +125,10 @@ class QuoteRequestPage extends StatelessWidget {
                 draft: draft,
                 actions: actions,
               ),
-            QuoteRequestStatus.loadFailed => VanepErrorView(
-              message: l10n.quoteRequestLoadError,
-              retryLabel: l10n.clientProposalsRetry,
+            QuoteRequestStatus.loadFailed => VanepLoadFailedView(
               onRetry: cubit.load,
             ),
-            _ => Center(
-              child: CircularProgressIndicator(color: context.palette.action),
-            ),
+            _ => const DetailSkeleton(sectionHeights: [120, 52, 76]),
           },
           bottomNavigationBar: state.status == QuoteRequestStatus.ready
               ? QuoteRequestFooter(state: state, actions: actions)
@@ -161,7 +158,7 @@ class QuoteRequestBody extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       children: [
         QuoteDriverHeader(driver: driver),
         const SizedBox(height: detailSectionSpacing),
@@ -179,6 +176,10 @@ class QuoteRequestBody extends StatelessWidget {
                         student: student,
                         startDate: draft.desiredStartDate,
                         isSelected: draft.isSelected(student.dependent.token),
+                        showsCheckboxColumn: state.students.any(
+                          (student) =>
+                              student.isAvailable(draft.desiredStartDate),
+                        ),
                         onOpen: () => openQuoteStudent(
                           context,
                           student: student,
@@ -213,14 +214,15 @@ class QuoteDriverHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final rating = driver.rating;
-    final van = driver.vehicles.isEmpty ? null : driver.vehicles.first;
-    final ratingLabel = rating == null
-        ? null
-        : formatProposalRating(l10n, rating);
-    final vanLabel = van == null
-        ? null
-        : l10n.negotiationVehicle(van.model, van.manufactureYear, van.capacity);
-    final subtitle = [?ratingLabel, ?vanLabel].join(' · ');
+    // With large text the chip would squeeze the name.
+    final hasLargeText = MediaQuery.textScalerOf(context).scale(1) > 1.1;
+    final availability = driver.available
+        ? VanepChip(
+            label: l10n.findVanSpotsAvailable,
+            background: context.palette.successSurface,
+            foreground: context.palette.success,
+          )
+        : null;
 
     return VanepCard(
       child: Column(
@@ -232,7 +234,9 @@ class QuoteDriverHeader extends StatelessWidget {
             nameTrailing: driver.verified
                 ? Icon(Icons.verified, size: 16, color: context.palette.action)
                 : null,
-            subtitle: subtitle.isEmpty ? null : subtitle,
+            subtitle: rating == null
+                ? null
+                : formatProposalRating(l10n, rating),
             subtitleLeading: rating == null
                 ? null
                 : const Icon(
@@ -240,14 +244,12 @@ class QuoteDriverHeader extends StatelessWidget {
                     size: 15,
                     color: VanepColors.ratingStar,
                   ),
-            trailing: driver.available
-                ? VanepChip(
-                    label: l10n.findVanSpotsAvailable,
-                    background: context.palette.successSurface,
-                    foreground: context.palette.success,
-                  )
-                : null,
+            trailing: hasLargeText ? null : availability,
           ),
+          if (hasLargeText && availability != null) ...[
+            const SizedBox(height: 10),
+            Align(alignment: Alignment.centerLeft, child: availability),
+          ],
           if (!driver.available) ...[
             const SizedBox(height: 10),
             DetailNotice(text: l10n.quoteRequestDriverUnavailable),
@@ -263,6 +265,7 @@ class QuoteStudentOption extends StatelessWidget {
     required this.student,
     required this.startDate,
     required this.isSelected,
+    required this.showsCheckboxColumn,
     required this.onOpen,
     required this.onComplete,
     super.key,
@@ -271,6 +274,9 @@ class QuoteStudentOption extends StatelessWidget {
   final QuoteStudent student;
   final DateTime? startDate;
   final bool isSelected;
+
+  // Without any student to choose there is no checkbox to align with.
+  final bool showsCheckboxColumn;
   final VoidCallback onOpen;
   final VoidCallback onComplete;
 
@@ -300,7 +306,9 @@ class QuoteStudentOption extends StatelessWidget {
           children: [
             // An unavailable student keeps the column, so names stay aligned.
             if (onToggle == null)
-              const SizedBox(width: kMinInteractiveDimension)
+              SizedBox(
+                width: showsCheckboxColumn ? kMinInteractiveDimension : 0,
+              )
             else
               Semantics(
                 checked: isSelected,
@@ -511,47 +519,57 @@ class QuoteRequestFooter extends StatelessWidget {
   final QuoteRequestState state;
   final QuoteRequestActions actions;
 
+  String footerNote(AppLocalizations l10n) {
+    if (state.hasReachedLimit) {
+      return l10n.quoteRequestLimitReached(openRequestsLimit);
+    }
+    if (state.areAllStudentsContracted) {
+      return l10n.quoteRequestAllContracted(
+        joinFirstNames(l10n, [
+          for (final student in state.orderedStudents) student.dependent.name,
+        ]),
+      );
+    }
+    return l10n.quoteRequestOpenCountFooter(state.openCount, openRequestsLimit);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<QuoteRequestCubit>();
     final existing = state.existingNegotiation;
-    final failure = state.failure;
     final clientGaps = [
       for (final field in clientGapOrder)
         if (state.clientGaps.contains(field)) field,
     ];
 
-    return SafeArea(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-        decoration: BoxDecoration(
-          color: context.palette.card,
-          border: Border(top: BorderSide(color: context.palette.divider)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (existing != null && failure != null) ...[
-              DetailNotice(text: negotiationFailureMessage(l10n, failure)),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: ProposalLinkButton(
-                  label: l10n.quoteRequestSeeNegotiation,
-                  showsChevron: true,
-                  onPressed: () => actions.onOpenNegotiation(existing),
-                ),
+    return VanepBottomBar(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (existing != null) ...[
+            DetailNotice(text: l10n.quoteRequestAlreadyOpen),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ProposalLinkButton(
+                label: l10n.quoteRequestSeeNegotiation,
+                showsChevron: true,
+                onPressed: () => actions.onOpenNegotiation(existing),
               ),
-              const SizedBox(height: 8),
-            ],
-            if (clientGaps.isNotEmpty) ...[
-              DetailNotice(
-                icon: Icons.warning_amber_rounded,
-                text: l10n.quoteRequestClientGapsTitle,
-              ),
-              Wrap(
-                spacing: 12,
+            ),
+            const SizedBox(height: 4),
+          ],
+          if (clientGaps.isNotEmpty) ...[
+            DetailNotice(
+              icon: Icons.warning_amber_rounded,
+              text: l10n.quoteRequestClientGapsTitle,
+            ),
+            Padding(
+              padding: const EdgeInsets.only(left: 26),
+              child: Wrap(
+                spacing: 20,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   for (final field in clientGaps)
                     canCompleteClientField(field)
@@ -562,41 +580,34 @@ class QuoteRequestFooter extends StatelessWidget {
                               () => actions.onCompleteClientField(field),
                             ),
                           )
-                        : Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            child: Text(
-                              clientGapLabel(l10n, field),
-                              style: context.typography.cardSubtitle.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
+                        : Text(
+                            clientGapLabel(l10n, field),
+                            style: context.typography.cardSubtitle.copyWith(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                 ],
               ),
-              const SizedBox(height: 8),
-            ],
-            Text(
-              state.hasReachedLimit
-                  ? l10n.quoteRequestLimitReached(openRequestsLimit)
-                  : l10n.quoteRequestOpenCountFooter(
-                      state.openCount,
-                      openRequestsLimit,
-                    ),
-              textAlign: TextAlign.center,
-              style: context.typography.cardSubtitle.copyWith(
-                color: state.hasReachedLimit
-                    ? context.palette.warning
-                    : context.palette.textSecondary,
-              ),
             ),
-            const SizedBox(height: 8),
-            VanepPrimaryButton(
-              label: l10n.quoteRequestSend,
-              isLoading: state.isSending,
-              onPressed: state.canSend ? cubit.send : null,
-            ),
+            const SizedBox(height: 4),
           ],
-        ),
+          Text(
+            footerNote(l10n),
+            textAlign: TextAlign.center,
+            style: context.typography.cardSubtitle.copyWith(
+              color: state.hasReachedLimit
+                  ? context.palette.warning
+                  : context.palette.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          VanepPrimaryButton(
+            label: l10n.quoteRequestSend,
+            isLoading: state.isSending,
+            onPressed: state.canSend ? cubit.send : null,
+          ),
+        ],
       ),
     );
   }

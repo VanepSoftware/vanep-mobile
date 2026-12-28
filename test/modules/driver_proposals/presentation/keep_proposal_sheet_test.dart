@@ -15,18 +15,24 @@ import '../driver_proposals_mocks.dart';
 void main() {
   final keepProposal = MockKeepProposal();
 
-  Future<void> pumpSheet(WidgetTester tester, {required DateTime now}) {
+  Future<void> pumpSheet(
+    WidgetTester tester, {
+    required DateTime now,
+    String? conversationToken,
+  }) {
     return tester.pumpWidget(
       localizedHarness(
         Scaffold(
           body: BlocProvider<KeepProposalCubit>(
             create: (_) => KeepProposalCubit(
               proposalToken: 'proposal-v1',
+              conversationToken: conversationToken,
               keepProposal: keepProposal,
               sendMessage: MockSendConversationMessage(),
             ),
             child: KeepProposalSheet(
               proposal: TestProposal(validUntil: DateTime(2026, 10, 10, 12)),
+              keepLabel: 'Manter R\$ 340',
               clock: () => now,
             ),
           ),
@@ -35,14 +41,24 @@ void main() {
     );
   }
 
-  testWidgets('shows what is being kept', (tester) async {
+  testWidgets('asks with what is kept and until when', (tester) async {
+    await pumpSheet(
+      tester,
+      now: DateTime(2026, 10, 5),
+      conversationToken: 'conversation-1',
+    );
+
+    expect(find.text('Manter R\$ 340?'), findsOneWidget);
+    expect(find.text('A família tem até 10/10 para aceitar.'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+  });
+
+  testWidgets('without a conversation there is no message to write', (
+    tester,
+  ) async {
     await pumpSheet(tester, now: DateTime(2026, 10, 5));
 
-    expect(find.text('Manter a versão 1?'), findsOneWidget);
-    expect(find.text('até 10/10'), findsOneWidget);
-    expect(find.textContaining('+24h', findRichText: true), findsNothing);
-    expect(find.text('0/300'), findsOneWidget);
-    expect(find.text('Manter proposta'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
   });
 
   testWidgets('a failure shows inside the sheet', (tester) async {
@@ -50,7 +66,7 @@ void main() {
         .thenAnswer((_) async => const Err(NegotiationNetworkFailure()));
     await pumpSheet(tester, now: DateTime(2026, 10, 5));
 
-    await tester.tap(find.text('Manter proposta'));
+    await tester.tap(find.text('Manter'));
     await tester.pumpAndSettle();
 
     final message = find.descendant(
@@ -64,6 +80,9 @@ void main() {
   testWidgets('under a day left it announces the extra time', (tester) async {
     await pumpSheet(tester, now: DateTime(2026, 10, 10));
 
-    expect(find.textContaining('+24h', findRichText: true), findsOneWidget);
+    expect(
+      find.text('A família ganha mais 24 horas: até 11/10, às 00:00.'),
+      findsOneWidget,
+    );
   });
 }

@@ -133,8 +133,7 @@ Widget harness(
         openProfessionalData: openProfessionalData ?? (_) async {},
         openConversationChat: openConversationChat ?? (_, _) async {},
         proposalsActions: DriverProposalsTabActions(
-          onOpenRequest: (_) async {},
-          onOpenProposal: (_) async {},
+          onOpenNegotiation: (_) async {},
           onOpenContract: (_) async {},
           onOpenContractGroup: (_) async {},
         ),
@@ -264,7 +263,7 @@ void main() {
 
     expect(find.byType(DriverProposalsTab), findsOneWidget);
     expect(find.text('Negociações'), findsOneWidget);
-    expect(find.text('Maria · Theo e Alice'), findsOneWidget);
+    expect(find.text('Theo e Alice'), findsOneWidget);
     expect(find.text('Em breve'), findsNothing);
     verify(() => negotiationsCubit.load()).called(1);
   });

@@ -13,11 +13,13 @@ class ClientContractsPage extends StatelessWidget {
   const ClientContractsPage({
     required this.onOpenContract,
     required this.onOpenGroup,
+    required this.onSeeProposals,
     super.key,
   });
 
   final OpenContractCallback onOpenContract;
   final OpenContractGroupCallback onOpenGroup;
+  final VoidCallback onSeeProposals;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +37,7 @@ class ClientContractsPage extends StatelessWidget {
               viewer: ContractViewer.client,
               onOpenContract: onOpenContract,
               onOpenGroup: onOpenGroup,
+              onSeeProposals: onSeeProposals,
             ),
           ],
         ),

@@ -19,16 +19,19 @@ class ClientHomeCubit extends Cubit<ClientHomeState> {
     return true;
   }
 
+  // Bumped by each read, so the answer of an older one is dropped.
+  int requestGeneration = 0;
+
   Future<void> loadHome() async {
-    final currentHome = state.home;
-    if (currentHome == null) {
+    final generation = ++requestGeneration;
+    if (state.home == null) {
       emit(const ClientHomeState(status: ClientHomeStatus.loading));
     }
     final result = await loadClientHome();
-    if (isClosed) return;
+    if (isClosed || generation != requestGeneration) return;
     emit(
       result.fold(
-        (failure) => currentHome == null
+        (failure) => state.home == null
             ? ClientHomeState(
                 status: ClientHomeStatus.loadFailed,
                 failure: failure,

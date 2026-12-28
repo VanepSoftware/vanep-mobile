@@ -1,12 +1,12 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/negotiation_stage.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/accept_rejection.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_history.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_acceptance.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 
 enum ProposalDetailStatus { initial, loading, ready, loadFailed, notFound }
 
@@ -37,6 +37,7 @@ class ProposalDetailState extends Equatable {
     this.request,
     this.proposal,
     this.versions = const [],
+    this.otherProposals = const [],
     this.loadFailure,
     this.isCheckingAcceptance = false,
     this.isAccepting = false,
@@ -44,7 +45,6 @@ class ProposalDetailState extends Equatable {
     this.actionFailure,
     this.acceptedProposal,
     this.isCancelling = false,
-    this.cancelledRequest,
   });
 
   final ProposalDetailStatus status;
@@ -56,6 +56,8 @@ class ProposalDetailState extends Equatable {
   final Proposal? proposal;
 
   final List<Proposal> versions;
+
+  final List<ClientServiceRequest> otherProposals;
 
   final NegotiationFailure? loadFailure;
 
@@ -71,17 +73,20 @@ class ProposalDetailState extends Equatable {
 
   final bool isCancelling;
 
-  final ClientServiceRequest? cancelledRequest;
-
   bool get isRequestMode => proposalToken == null;
 
   bool get isReady => status == ProposalDetailStatus.ready && request != null;
 
-  bool get canAct => proposal?.status == ProposalStatus.sent;
+  NegotiationStage? stageAt(DateTime now) => switch (request) {
+    final request? => negotiationStageOf(request, proposal, now: now),
+    null => null,
+  };
 
   bool get canAccept => proposal?.canBeAccepted ?? false;
 
   bool get isAcceptBusy => isCheckingAcceptance || isAccepting;
+
+  bool get isActionBusy => isAcceptBusy || isCancelling;
 
   Proposal? get previousVersion {
     final version = proposal?.version;
@@ -90,15 +95,6 @@ class ProposalDetailState extends Equatable {
       if (candidate.version == version - 1) return candidate;
     }
     return null;
-  }
-
-  String? get currentVersionToken {
-    final currentToken = request?.currentProposal?.token;
-    final proposal = this.proposal;
-    if (proposal == null || proposal.status != ProposalStatus.superseded) {
-      return null;
-    }
-    return currentToken == proposal.token ? null : currentToken;
   }
 
   List<NegotiationEvent> get history {
@@ -119,7 +115,6 @@ class ProposalDetailState extends Equatable {
     NegotiationFailure? actionFailure,
     Proposal? acceptedProposal,
     bool? isCancelling,
-    ClientServiceRequest? cancelledRequest,
   }) {
     return ProposalDetailState(
       status: status ?? this.status,
@@ -127,6 +122,7 @@ class ProposalDetailState extends Equatable {
       request: request ?? this.request,
       proposal: proposal ?? this.proposal,
       versions: versions ?? this.versions,
+      otherProposals: otherProposals,
       loadFailure: loadFailure,
       isCheckingAcceptance: isCheckingAcceptance ?? false,
       isAccepting: isAccepting ?? false,
@@ -134,7 +130,6 @@ class ProposalDetailState extends Equatable {
       actionFailure: actionFailure,
       acceptedProposal: acceptedProposal,
       isCancelling: isCancelling ?? false,
-      cancelledRequest: cancelledRequest,
     );
   }
 
@@ -145,6 +140,7 @@ class ProposalDetailState extends Equatable {
     request,
     proposal,
     versions,
+    otherProposals,
     loadFailure,
     isCheckingAcceptance,
     isAccepting,
@@ -152,6 +148,5 @@ class ProposalDetailState extends Equatable {
     actionFailure,
     acceptedProposal,
     isCancelling,
-    cancelledRequest,
   ];
 }

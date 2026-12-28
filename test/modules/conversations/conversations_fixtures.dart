@@ -6,6 +6,7 @@ class TestConversation implements Conversation {
     this.token = 'conversation-1',
     this.driverToken = 'driver-1',
     this.driverName = 'Carlos Motorista',
+    this.clientToken = 'client-1',
     this.clientName = 'Ana Cliente',
     this.lastMessageAt,
   });
@@ -20,6 +21,9 @@ class TestConversation implements Conversation {
   final String driverName;
 
   @override
+  final String clientToken;
+
+  @override
   final String clientName;
 
   @override
@@ -30,6 +34,7 @@ class TestConversation implements Conversation {
     token: token,
     driverToken: driverToken,
     driverName: driverName,
+    clientToken: clientToken,
     clientName: clientName,
     lastMessageAt: lastMessageAt,
   );

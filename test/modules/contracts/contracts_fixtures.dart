@@ -1,5 +1,10 @@
+import 'package:vanep_mobile/core/data/schedule_slot_dto.dart';
 import 'package:vanep_mobile/core/domain/postal_address.dart';
+import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
+import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
+import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
+import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_list_item.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_signature.dart';
@@ -65,6 +70,7 @@ class TestContractVehicle implements ContractVehicle {
     this.plate = 'SDF4E21',
     this.brand = 'Mercedes-Benz',
     this.model = 'Sprinter 415',
+    this.manufactureYear = 2019,
     this.color = 'Branca',
     this.photoFrontUrl,
     this.photoSideUrl,
@@ -77,6 +83,8 @@ class TestContractVehicle implements ContractVehicle {
   @override
   final String model;
   @override
+  final int? manufactureYear;
+  @override
   final String color;
   @override
   final String? photoFrontUrl;
@@ -88,7 +96,9 @@ class TestContract implements Contract {
   TestContract({
     this.token = 'contract-test-01',
     this.status = ContractStatus.active,
+    this.clientToken = 'client-test-01',
     this.clientName = 'Fernanda Dias',
+    this.clientPhone,
     this.driverName = 'Carlos Alberto Silva',
     this.driverDisplayName = 'Trans Vans',
     this.driverToken = 'driver-test-01',
@@ -116,7 +126,11 @@ class TestContract implements Contract {
   @override
   final ContractStatus? status;
   @override
+  final String clientToken;
+  @override
   final String clientName;
+  @override
+  final String? clientPhone;
   @override
   final String driverName;
   @override
@@ -188,18 +202,6 @@ class TestContractSignature implements ContractSignature {
   final ContractRefusalReason? refusalReason;
 }
 
-class TestContractSummaryVehicle implements ContractSummaryVehicle {
-  const TestContractSummaryVehicle({
-    this.plate = 'QJK2D87',
-    this.model = 'Master',
-  });
-
-  @override
-  final String plate;
-  @override
-  final String model;
-}
-
 class TestContractClause implements ContractClause {
   const TestContractClause({
     this.key = ContractClauseKey.installments,
@@ -218,7 +220,6 @@ class TestContractClause implements ContractClause {
 class TestContractSummary implements ContractSummary {
   TestContractSummary({
     this.driverName = 'João Pedro Lima',
-    this.vehicle = const TestContractSummaryVehicle(),
     this.items = const [],
     DateTime? startsOn,
     DateTime? endsOn,
@@ -234,8 +235,6 @@ class TestContractSummary implements ContractSummary {
 
   @override
   final String driverName;
-  @override
-  final ContractSummaryVehicle? vehicle;
   @override
   final List<ContractSummaryItem> items;
   @override
@@ -322,4 +321,44 @@ class TestContractListItem implements ContractListItem {
   final ContractCancelReason? cancelReason;
   @override
   final DateTime? closedAt;
+}
+
+List<ScheduleSlotDto> testSlots({
+  List<Weekday> weekdays = weekdaysMondayToFriday,
+  ClockTime? outbound = const ClockTime(hour: 6, minute: 40),
+  ClockTime? homebound = const ClockTime(hour: 12, minute: 25),
+  OperationShift shift = OperationShift.morning,
+}) {
+  return [
+    for (final weekday in weekdays) ...[
+      if (outbound != null)
+        ScheduleSlotDto(
+          weekday: weekday,
+          leg: RouteLeg.outbound,
+          shift: shift,
+          pickupTime: outbound,
+        ),
+      if (homebound != null)
+        ScheduleSlotDto(
+          weekday: weekday,
+          leg: RouteLeg.homebound,
+          shift: shift,
+          pickupTime: homebound,
+        ),
+    ],
+  ];
+}
+
+TestContractItem testPassenger(
+  String name, {
+  String schoolName = 'Colégio Delta',
+  List<ScheduleSlotDto>? slots,
+}) {
+  return TestContractItem(
+    token: 'item-$name',
+    dependentToken: 'dep-$name',
+    dependentName: '$name Souza',
+    schoolName: schoolName,
+    slots: slots ?? testSlots(),
+  );
 }
