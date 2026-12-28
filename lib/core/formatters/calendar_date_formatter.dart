@@ -38,6 +38,22 @@ String formatWeekdayDayAndMonth(AppLocalizations l10n, DateTime date) {
   );
 }
 
+// "1º de fevereiro" / "February 1".
+String formatDayOfMonth(AppLocalizations l10n, DateTime date) {
+  return l10n.calendarDayAndMonth(
+    dayOfMonthLabel(l10n, date),
+    DateFormat.MMMM(l10n.localeName).format(date),
+  );
+}
+
+// "1º fev" / "Feb 1".
+String formatDayAndShortMonth(AppLocalizations l10n, DateTime date) {
+  return l10n.calendarDayAndShortMonth(
+    dayOfMonthLabel(l10n, date),
+    formatShortMonth(l10n, date),
+  );
+}
+
 // "fev" / "Feb".
 String formatShortMonth(AppLocalizations l10n, DateTime date) {
   return withoutAbbreviationDot(DateFormat.MMM(l10n.localeName).format(date));

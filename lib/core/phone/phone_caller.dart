@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 Uri phoneCallUri(String phone) {
@@ -6,6 +7,7 @@ Uri phoneCallUri(String phone) {
 }
 
 abstract class PhoneCaller {
+  // False when the device cannot call.
   Future<bool> callPhone(String phone);
 }
 
@@ -13,7 +15,11 @@ class UrlLauncherPhoneCaller implements PhoneCaller {
   const UrlLauncherPhoneCaller();
 
   @override
-  Future<bool> callPhone(String phone) {
-    return launchUrl(phoneCallUri(phone));
+  Future<bool> callPhone(String phone) async {
+    try {
+      return await launchUrl(phoneCallUri(phone));
+    } on PlatformException {
+      return false;
+    }
   }
 }

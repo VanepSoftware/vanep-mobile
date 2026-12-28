@@ -252,7 +252,7 @@ void main() {
       expect(find.text('Contrato encerrado'), findsOneWidget);
       expect(
         find.text(
-          'Pedro saiu da rota de João Pedro Lima. '
+          'Pedro saiu da rota de Trans Vans. '
           'Horários disponíveis para um novo contrato.',
         ),
         findsOneWidget,

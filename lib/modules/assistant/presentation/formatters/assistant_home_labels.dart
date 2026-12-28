@@ -85,11 +85,7 @@ String tripLegLabel(AppLocalizations l10n, TripLeg leg) {
 }
 
 String assistantHomeVanLabel(AppLocalizations l10n, AssistantVan van) {
-  return l10n.assistantHomeVanLabel(
-    firstNameOf(van.driverName),
-    van.model,
-    van.plate,
-  );
+  return l10n.assistantHomeVanLabel(van.driverName, van.model, van.plate);
 }
 
 String noShowReasonLabel(AppLocalizations l10n, NoShowReason reason) {

@@ -1,47 +1,16 @@
 import 'package:dio/dio.dart';
 
 import 'package:vanep_mobile/core/result/result.dart';
-import 'package:vanep_mobile/modules/assistant/domain/entities/assistant_invite.dart';
 import 'package:vanep_mobile/modules/assistant/domain/entities/assistant_van.dart';
 import 'package:vanep_mobile/modules/assistant/domain/failures/assistant_failure.dart';
 import 'package:vanep_mobile/modules/assistant/domain/repositories/assistant_repository.dart';
 import 'package:vanep_mobile/modules/assistant/data/datasources/assistant_remote_datasource.dart';
-import 'package:vanep_mobile/modules/assistant/data/dtos/assistant_lean_signup_request_dto.dart';
 import 'package:vanep_mobile/modules/assistant/data/mappers/assistant_failure_mapper.dart';
 
 class AssistantRepositoryImpl implements AssistantRepository {
   const AssistantRepositoryImpl({required this.remote});
 
   final AssistantRemoteDataSource remote;
-
-  @override
-  Future<Result<AssistantFailure, AssistantInvite>> validateInvite(
-    String codeOrToken,
-  ) {
-    return guardInviteCall(() => remote.validateInvite(codeOrToken));
-  }
-
-  @override
-  Future<Result<AssistantFailure, void>> registerWithInvite({
-    required String inviteToken,
-    required String name,
-    required String birthDate,
-    required String email,
-    required String cpf,
-    required String password,
-    bool acceptTerms = true,
-  }) {
-    final dto = AssistantLeanSignupRequestDto(
-      inviteToken: inviteToken,
-      name: name,
-      birthDate: birthDate,
-      email: email,
-      cpf: cpf,
-      password: password,
-      acceptTerms: acceptTerms,
-    );
-    return guardInviteCall(() => remote.registerWithInvite(dto));
-  }
 
   @override
   Future<Result<AssistantFailure, List<AssistantVan>>> getLinkedVans() {
@@ -62,7 +31,7 @@ class AssistantRepositoryImpl implements AssistantRepository {
 Future<Result<AssistantFailure, T>> guardInviteCall<T>(
   Future<T> Function() call,
 ) {
-  return guardAssistantCall(call, notFound: AssistantFailure.invalidInviteCode);
+  return guardAssistantCall(call, notFound: AssistantFailure.inviteNotFound);
 }
 
 Future<Result<AssistantFailure, T>> guardRouteCall<T>(

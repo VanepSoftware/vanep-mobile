@@ -6,6 +6,7 @@ class VanepChip extends StatelessWidget {
     required this.background,
     required this.foreground,
     this.icon,
+    this.dotColor,
     super.key,
   });
 
@@ -13,10 +14,12 @@ class VanepChip extends StatelessWidget {
   final Color background;
   final Color foreground;
   final IconData? icon;
+  final Color? dotColor;
 
   @override
   Widget build(BuildContext context) {
     final icon = this.icon;
+    final dotColor = this.dotColor;
     return Container(
       height: 24,
       padding: const EdgeInsets.symmetric(horizontal: 9),
@@ -27,6 +30,10 @@ class VanepChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (dotColor != null) ...[
+            Icon(Icons.circle, size: 7, color: dotColor),
+            const SizedBox(width: 6),
+          ],
           if (icon != null) ...[
             Icon(icon, size: 14, color: foreground),
             const SizedBox(width: 4),

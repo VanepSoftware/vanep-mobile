@@ -280,7 +280,7 @@ void main() {
     );
     await tester.pumpWidget(homeHarness(cubit));
 
-    expect(find.text('João pausou seu acesso'), findsOneWidget);
+    expect(find.text('João Motorista pausou seu acesso'), findsOneWidget);
     await tester.tap(find.text('Ver a rota desta van'));
 
     verify(() => cubit.selectVan(testAssistantVanSecondary.token)).called(1);

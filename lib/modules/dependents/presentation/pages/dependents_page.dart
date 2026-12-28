@@ -7,6 +7,7 @@ import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_skeleton.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/client_vans/presentation/client_van_actions.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependents_cubit.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependents_state.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/formatters/dependent_labels.dart';
@@ -16,9 +17,9 @@ import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependents_
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
 class DependentsPage extends StatelessWidget {
-  const DependentsPage({this.onOpenContract, super.key});
+  const DependentsPage({this.vanActions, super.key});
 
-  final ValueChanged<String>? onOpenContract;
+  final ClientVanActions? vanActions;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +40,7 @@ class DependentsPage extends StatelessWidget {
           backgroundColor: context.palette.surface,
           body: SafeArea(
             bottom: false,
-            child: DependentsBody(state: state, onOpenContract: onOpenContract),
+            child: DependentsBody(state: state, vanActions: vanActions),
           ),
         );
       },
@@ -48,16 +49,16 @@ class DependentsPage extends StatelessWidget {
 }
 
 class DependentsBody extends StatelessWidget {
-  const DependentsBody({required this.state, this.onOpenContract, super.key});
+  const DependentsBody({required this.state, this.vanActions, super.key});
 
   final DependentsState state;
-  final ValueChanged<String>? onOpenContract;
+  final ClientVanActions? vanActions;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<DependentsCubit>();
-    void add() => openDependentCreationWizard(context);
+    void add() => openDependentCreationWizard(context, vanActions: vanActions);
     final header = DependentsHeader(onAdd: add);
     const padding = EdgeInsets.fromLTRB(20, 24, 20, 32);
 
@@ -110,7 +111,7 @@ class DependentsBody extends StatelessWidget {
                     onTap: () => openDependentDetail(
                       context,
                       dependent.token,
-                      onOpenContract: onOpenContract,
+                      vanActions: vanActions,
                     ),
                   ),
               ],

@@ -60,14 +60,40 @@ class TestContractItem implements ContractItem {
   final List<ScheduleSlot> slots;
 }
 
+class TestContractVehicle implements ContractVehicle {
+  const TestContractVehicle({
+    this.plate = 'SDF4E21',
+    this.brand = 'Mercedes-Benz',
+    this.model = 'Sprinter 415',
+    this.color = 'Branca',
+    this.photoFrontUrl,
+    this.photoSideUrl,
+  });
+
+  @override
+  final String plate;
+  @override
+  final String brand;
+  @override
+  final String model;
+  @override
+  final String color;
+  @override
+  final String? photoFrontUrl;
+  @override
+  final String? photoSideUrl;
+}
+
 class TestContract implements Contract {
   TestContract({
     this.token = 'contract-test-01',
     this.status = ContractStatus.active,
     this.clientName = 'Fernanda Dias',
     this.driverName = 'Carlos Alberto Silva',
+    this.driverDisplayName = 'Trans Vans',
     this.driverToken = 'driver-test-01',
     this.vehicleToken,
+    this.vehicle,
     DateTime? startsOn,
     DateTime? endsOn,
     this.totalAmountCents = 420000,
@@ -79,6 +105,7 @@ class TestContract implements Contract {
     this.driverWaitToleranceMinutes,
     this.document = const TestContractDocumentInfo(),
     this.signature,
+    this.closedAt,
     DateTime? createdAt,
   }) : startsOn = startsOn ?? DateTime(2026, 2),
        endsOn = endsOn ?? DateTime(2026, 12, 20),
@@ -93,9 +120,13 @@ class TestContract implements Contract {
   @override
   final String driverName;
   @override
+  final String driverDisplayName;
+  @override
   final String driverToken;
   @override
   final String? vehicleToken;
+  @override
+  final ContractVehicle? vehicle;
   @override
   final DateTime startsOn;
   @override
@@ -118,6 +149,8 @@ class TestContract implements Contract {
   final ContractDocumentInfo? document;
   @override
   final ContractSignature? signature;
+  @override
+  final DateTime? closedAt;
   @override
   final DateTime createdAt;
 }

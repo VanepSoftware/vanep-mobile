@@ -13,7 +13,7 @@ typedef AccountTypeSelected = Future<void> Function(
 
 Future<void> openAccountTypeChoice(
   BuildContext context, {
-  AccountTypeSelected onTypeSelected = openPasswordSignup,
+  AccountTypeSelected onTypeSelected = openSignup,
 }) {
   return Navigator.of(context).push(
     MaterialPageRoute<void>(

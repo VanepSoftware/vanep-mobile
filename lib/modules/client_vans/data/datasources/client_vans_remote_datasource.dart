@@ -1,9 +1,6 @@
 import 'package:dio/dio.dart';
 
-import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
-import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/environment/environment.dart';
-import 'package:vanep_mobile/core/formatters/schedule_labels.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/client_vans/data/datasources/client_vans_datasource.dart';
 import 'package:vanep_mobile/modules/client_vans/data/datasources/contract_credentials_payload.dart';
@@ -22,99 +19,61 @@ class ContractsOfLinkUnavailable implements Exception {
   final ContractFailure failure;
 }
 
+typedef ClientDriverLink = ({
+  String token,
+  String driverToken,
+  String driverName,
+  bool isBlocked,
+});
+
 class ClientVansRemoteDataSource implements ClientVansDataSource {
   const ClientVansRemoteDataSource({
     required this.dio,
     required this.environment,
     required this.findContractsOfLink,
+    this.clock = DateTime.now,
   });
 
   final Dio dio;
   final Environment environment;
   final FindContractsOfLink findContractsOfLink;
+  final DateTime Function() clock;
 
   @override
   Future<List<ClientVan>> fetchMyVans() async {
-    final response = await dio.get<List<dynamic>>(
-      environment.clientDriversMeEndpoint,
-    );
-    final links = response.data ?? const [];
+    final links = await fetchLinks();
+    if (links.isEmpty) return const [];
 
-    if (links.isEmpty) {
-      return const [];
-    }
+    final today = clock();
+    final contracts = await Future.wait([
+      for (final link in links) fetchVanContract(link.token, today),
+    ]);
+    final mayHaveNegotiation = [
+      for (final (index, link) in links.indexed)
+        !link.isBlocked && !isInProgress(contracts[index]),
+    ];
+    final negotiationKeys = mayHaveNegotiation.contains(true)
+        ? await fetchOpenNegotiationKeys()
+        : const <String>{};
 
-    final needsOpenRequestCheck = links.any((raw) {
-      final link = raw as Map<String, dynamic>;
-      final status = (link['status'] as String? ?? '').toUpperCase();
-      return status == 'PENDING' || status == 'PENDENTE';
-    });
-    final openNegotiationKeys = needsOpenRequestCheck
-        ? await _fetchOpenNegotiationKeys()
-        : null;
-
-    final vans = <ClientVan>[];
-
-    for (final rawLink in links) {
-      final link = rawLink as Map<String, dynamic>;
-      final linkToken = link['token'] as String? ?? '';
-      final driverToken = link['driverToken'] as String? ?? '';
-      final driverName = link['driverName'] as String? ?? '';
-      final linkStatus = link['status'] as String? ?? '';
-      final normalizedLinkStatus = linkStatus.toUpperCase();
-
-      final contract = selectVanContract(await contractsOfLink(linkToken));
-      final dependents = [
-        for (final item in contract?.items ?? const <ContractItem>[])
-          clientVanDependentOf(item),
-      ];
-
-      if (!_shouldDisplayLink(
-        normalizedLinkStatus: normalizedLinkStatus,
-        linkToken: linkToken,
-        driverToken: driverToken,
-        contract: contract,
-        openNegotiationKeys: openNegotiationKeys,
-      )) {
-        continue;
-      }
-
-      // 2. Fetch driver profile for vehicle & contact info
-      final profileRes = await dio.get<Map<String, dynamic>>(
-        environment.driverProfileEndpoint(driverToken),
-      );
-      final profileData = profileRes.data ?? const {};
-      final driverPhone = profileData['phone'] as String?;
-      final driverPhoto = profileData['photo'] as String?;
-      final driverRating = (profileData['rating'] as num?)?.toDouble();
-
-      final rawVehicles =
-          (profileData['vehicles'] as List<dynamic>? ?? const [])
-              .whereType<Map<String, dynamic>>()
-              .toList();
-      final vehicle = _parsePrimaryVehicle(rawVehicles);
-
-      final driver = ClientVanDriver(
-        token: driverToken,
-        name: driverName.isNotEmpty ? driverName : 'Motorista',
-        phone: driverPhone,
-        photoUrl: driverPhoto,
-        rating: driverRating,
-      );
-
+    final vans = <Future<ClientVan>>[];
+    for (final (index, link) in links.indexed) {
+      final contract = contracts[index];
+      if (link.isBlocked && !isInProgress(contract)) continue;
+      final hasOpenNegotiation =
+          mayHaveNegotiation[index] &&
+          (negotiationKeys.contains(link.token) ||
+              negotiationKeys.contains(link.driverToken));
+      if (contract == null && !hasOpenNegotiation) continue;
       vans.add(
-        ClientVan(
-          token: linkToken,
-          status: linkStatus,
-          driver: driver,
-          vehicle: vehicle,
+        fetchVan(
+          link,
           contract: contract,
-          dependents: dependents,
+          hasOpenNegotiation: hasOpenNegotiation,
         ),
       );
     }
-
-    return vans;
+    return Future.wait(vans);
   }
 
   @override
@@ -127,37 +86,65 @@ class ClientVansRemoteDataSource implements ClientVansDataSource {
     return readContractCredentials(response.data ?? const {});
   }
 
-  Future<List<Contract>> contractsOfLink(String linkToken) async {
+  Future<List<ClientDriverLink>> fetchLinks() async {
+    final response = await dio.get<List<dynamic>>(
+      environment.clientDriversMeEndpoint,
+    );
+    return [
+      for (final link
+          in (response.data ?? const []).whereType<Map<String, dynamic>>())
+        (
+          token: link['token'] as String? ?? '',
+          driverToken: link['driverToken'] as String? ?? '',
+          driverName: link['driverName'] as String? ?? '',
+          isBlocked: link['status'] == 'BLOCKED',
+        ),
+    ];
+  }
+
+  Future<Contract?> fetchVanContract(String linkToken, DateTime today) async {
     return switch (await findContractsOfLink(linkToken)) {
-      Ok(:final value) => value,
+      Ok(:final value) => selectVanContract(value, today: today),
       Err(:final error) => throw ContractsOfLinkUnavailable(error),
     };
   }
 
-  ClientVanVehicle? _parsePrimaryVehicle(
-    List<Map<String, dynamic>> rawVehicles,
-  ) {
-    if (rawVehicles.isEmpty) return null;
-    final v = rawVehicles.first;
-    final brand = (v['brand'] as String? ?? '').trim();
-    final model = (v['model'] as String? ?? '').trim();
-    if (brand.isEmpty && model.isEmpty) return null;
-    return ClientVanVehicle(
-      token: v['token'] as String? ?? '',
-      brand: brand,
-      model: model,
-      manufactureYear: (v['manufactureYear'] as num?)?.toInt(),
-      color: (v['color'] as String?)?.trim().isEmpty == true
-          ? null
-          : v['color'] as String?,
-      capacity: (v['capacity'] as num?)?.toInt(),
-      plate: v['plate'] as String?,
-      photoFrontUrl: v['photoFront'] as String?,
-      photoSideUrl: v['photoSide'] as String?,
+  bool isInProgress(Contract? contract) =>
+      contract != null && isContractInProgress(contract);
+
+  Future<ClientVan> fetchVan(
+    ClientDriverLink link, {
+    required Contract? contract,
+    required bool hasOpenNegotiation,
+  }) async {
+    return ClientVan(
+      token: link.token,
+      driver: await fetchDriver(link),
+      contract: contract,
+      hasOpenNegotiation: hasOpenNegotiation,
     );
   }
 
-  Future<Set<String>> _fetchOpenNegotiationKeys() async {
+  // A driver who left Vanep has no profile anymore, and that cannot take the
+  // other vans of the family off the screen.
+  Future<ClientVanDriver> fetchDriver(ClientDriverLink link) async {
+    try {
+      final response = await dio.get<Map<String, dynamic>>(
+        environment.driverProfileEndpoint(link.driverToken),
+      );
+      return ClientVanDriver(
+        token: link.driverToken,
+        name: link.driverName,
+        phone: response.data?['phone'] as String?,
+        photoUrl: response.data?['photo'] as String?,
+      );
+    } on DioException catch (error) {
+      if (error.response?.statusCode != 404) rethrow;
+      return ClientVanDriver(token: link.driverToken, name: link.driverName);
+    }
+  }
+
+  Future<Set<String>> fetchOpenNegotiationKeys() async {
     final response = await dio.get<Map<String, dynamic>>(
       environment.clientServiceRequestsEndpoint,
       queryParameters: {
@@ -183,58 +170,4 @@ class ClientVansRemoteDataSource implements ClientVansDataSource {
     }
     return keys;
   }
-
-  bool _shouldDisplayLink({
-    required String normalizedLinkStatus,
-    required String linkToken,
-    required String driverToken,
-    required Contract? contract,
-    required Set<String>? openNegotiationKeys,
-  }) {
-    if (normalizedLinkStatus == 'ACTIVE' || normalizedLinkStatus == 'ATIVA') {
-      return true;
-    }
-    if (contract != null && isContractInProgress(contract)) {
-      return true;
-    }
-    if (normalizedLinkStatus != 'PENDING' &&
-        normalizedLinkStatus != 'PENDENTE') {
-      return false;
-    }
-    if (contract != null) {
-      // Has only a closed/cancelled contract and no active status.
-      return false;
-    }
-    if (openNegotiationKeys == null) return false;
-    return openNegotiationKeys.contains(linkToken) ||
-        openNegotiationKeys.contains(driverToken);
-  }
-}
-
-ClientVanDependent clientVanDependentOf(ContractItem item) {
-  String? pickupTime;
-  String? returnTime;
-  SchoolShift? shift;
-  for (final slot in item.slots) {
-    shift ??= SchoolShift.fromApi(slot.shift.apiName);
-    switch (slot.leg) {
-      case RouteLeg.outbound:
-        pickupTime = formatClockTime(slot.pickupTime);
-      case RouteLeg.homebound:
-        returnTime = formatClockTime(slot.pickupTime);
-    }
-  }
-  return ClientVanDependent(
-    token: item.dependentToken,
-    name: item.dependentName,
-    schoolName: item.schoolName,
-    pickupAddress: [
-      item.pickupStreet,
-      item.pickupNumber ?? '',
-      item.pickupNeighborhood ?? '',
-    ].where((part) => part.isNotEmpty).join(', '),
-    shift: shift,
-    pickupTime: pickupTime,
-    returnTime: returnTime,
-  );
 }

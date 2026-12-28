@@ -52,6 +52,9 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
     required this.scheduleFullTime,
     required this.skeletonBase,
     required this.skeletonHighlight,
+    required this.deckNear,
+    required this.deckFar,
+    required this.deckDot,
     required this.shadow,
   });
 
@@ -103,6 +106,10 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
   final Color scheduleFullTime;
   final Color skeletonBase;
   final Color skeletonHighlight;
+  // The cards behind the front one of a VanepCardDeck.
+  final Color deckNear;
+  final Color deckFar;
+  final Color deckDot;
   final Color shadow;
 
   static const VanepPalette light = VanepPalette(
@@ -154,6 +161,9 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
     scheduleFullTime: Color(0xFF022856),
     skeletonBase: Color(0xFFE6EAEF),
     skeletonHighlight: Color(0xFFF5F7F9),
+    deckNear: Color(0xFFC9DEF6),
+    deckFar: Color(0xFFE1EDFA),
+    deckDot: Color(0xFFBCC7D2),
     shadow: Color(0xFF0B2038),
   );
 
@@ -206,6 +216,9 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
     scheduleFullTime: Color(0xFF8EC5FF),
     skeletonBase: Color(0xFF1C2A3A),
     skeletonHighlight: Color(0xFF26364A),
+    deckNear: Color(0xFF24456D),
+    deckFar: Color(0xFF182F4B),
+    deckDot: Color(0xFF3A4D64),
     shadow: Color(0xFF000000),
   );
 
@@ -300,6 +313,9 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
         other.skeletonHighlight,
         t,
       )!,
+      deckNear: Color.lerp(deckNear, other.deckNear, t)!,
+      deckFar: Color.lerp(deckFar, other.deckFar, t)!,
+      deckDot: Color.lerp(deckDot, other.deckDot, t)!,
       shadow: Color.lerp(shadow, other.shadow, t)!,
     );
   }
@@ -354,6 +370,9 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
     scheduleFullTime,
     skeletonBase,
     skeletonHighlight,
+    deckNear,
+    deckFar,
+    deckDot,
     shadow,
   ];
 }

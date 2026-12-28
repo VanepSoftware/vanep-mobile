@@ -1,20 +1,18 @@
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const vanepAndroidPackageId = 'com.vanep.vanep_mobile';
+Uri vanepPlayMarketUri(String packageId) =>
+    Uri.parse('market://details?id=$packageId');
 
-final vanepPlayMarketUri = Uri.parse(
-  'market://details?id=$vanepAndroidPackageId',
-);
-
-final vanepPlayHttpUri = Uri.parse(
-  'https://play.google.com/store/apps/details?id=$vanepAndroidPackageId',
-);
+Uri vanepPlayHttpUri(String packageId) =>
+    Uri.parse('https://play.google.com/store/apps/details?id=$packageId');
 
 typedef CanLaunchUrlFn = Future<bool> Function(Uri url);
 typedef LaunchUrlFn = Future<bool> Function(Uri url, {LaunchMode mode});
 
-/// Opens the Vanep listing in the Play Store app, falling back to the HTTPS
-/// page when the `market://` intent is unavailable.
+/// Opens the Play Store listing of the running package (each flavor has its
+/// own), falling back to the HTTPS page when the `market://` intent is
+/// unavailable.
 Future<void> openVanepPlayStore({
   CanLaunchUrlFn? canLaunch,
   LaunchUrlFn? launch,
@@ -28,10 +26,12 @@ Future<void> openVanepPlayStore({
     return launchUrl(url, mode: mode);
   }
 
+  final packageId = (await PackageInfo.fromPlatform()).packageName;
+  final marketUri = vanepPlayMarketUri(packageId);
   try {
-    if (await canLaunchFn(vanepPlayMarketUri)) {
+    if (await canLaunchFn(marketUri)) {
       final launched = await launchFn(
-        vanepPlayMarketUri,
+        marketUri,
         mode: LaunchMode.externalNonBrowserApplication,
       );
       if (launched) return;
@@ -39,5 +39,8 @@ Future<void> openVanepPlayStore({
   } on Object {
     // Fall through to the public HTTPS listing.
   }
-  await launchFn(vanepPlayHttpUri, mode: LaunchMode.externalApplication);
+  await launchFn(
+    vanepPlayHttpUri(packageId),
+    mode: LaunchMode.externalApplication,
+  );
 }

@@ -2,17 +2,12 @@ import 'package:dio/dio.dart';
 
 import 'package:vanep_mobile/core/environment/environment.dart';
 import 'package:vanep_mobile/modules/assistant/data/dtos/assistant_invite_dto.dart';
-import 'package:vanep_mobile/modules/assistant/data/dtos/assistant_lean_signup_request_dto.dart';
 import 'package:vanep_mobile/modules/assistant/data/dtos/assistant_van_summary_dto.dart';
 import 'package:vanep_mobile/modules/assistant/domain/value_objects/assistant_students_overview.dart';
 import 'package:vanep_mobile/modules/assistant/domain/value_objects/assistant_vans_overview.dart';
 import 'package:vanep_mobile/modules/assistant/data/dtos/assistant_van_dto.dart';
 
 abstract class AssistantRemoteDataSource {
-  Future<AssistantInviteDto> validateInvite(String codeOrToken);
-
-  Future<void> registerWithInvite(AssistantLeanSignupRequestDto request);
-
   Future<List<AssistantVanDto>> fetchLinkedVans();
 
   /// The shifts the assistant works, with the numbers of today.
@@ -42,27 +37,6 @@ class AssistantRemoteDataSourceImpl implements AssistantRemoteDataSource {
   final Dio dio;
 
   final Environment environment;
-
-  @override
-  Future<AssistantInviteDto> validateInvite(String codeOrToken) async {
-    final response = await dio.get<Map<String, dynamic>>(
-      '${environment.assistantsMeEndpoint}/invite',
-      queryParameters: {'code': codeOrToken},
-    );
-    final data = response.data;
-    if (data == null) {
-      throw const FormatException('Empty invite response.');
-    }
-    return AssistantInviteDto.fromJson(Map<String, Object?>.from(data));
-  }
-
-  @override
-  Future<void> registerWithInvite(AssistantLeanSignupRequestDto request) async {
-    await dio.post<void>(
-      environment.signupAssistantEndpoint,
-      data: request.toJson(),
-    );
-  }
 
   @override
   Future<List<AssistantVanSummary>> fetchVanSummaries() async {

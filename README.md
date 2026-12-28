@@ -45,6 +45,8 @@ cp .env.example .env
 | `AUTH_URL` | Base URL of the Vanep backend (Spring Authorization Server), **without** `/api`. Android emulator: `http://10.0.2.2:8080` (host's `localhost`). Physical device: your machine's LAN IP (e.g. `http://192.168.0.10:8080`). |
 | `OAUTH_CLIENT_ID` | Public OAuth client id (no secret). Must match `VANEP_OAUTH_MOBILE_CLIENT_ID` in `vanep-api-java`. Default: `vanep-mobile`. |
 | `GOOGLE_SERVER_CLIENT_ID` | Google **Web** client ID used as `serverClientId` by native Google sign-in. Must be the same value as `GOOGLE_CLIENT_ID` in `vanep-api-java`; the Android OAuth client (package + SHA-1) must also exist in the same Google Cloud project. |
+| `DEEPLINK_HOST` | Host of the app's https links, no scheme or slash. Staging: `staging.vanep.com.br`; production: `www.vanep.com.br`. Read by Gradle at build time and by the app. |
+| `GOOGLE_PLACES_ANDROID_PACKAGE` | Package sent with the Places key: must be the package of the flavor you run. |
 | `GOOGLE_IOS_CLIENT_ID` | Google **iOS** client ID (bundle `com.vanep.vanepMobile`). Also set `GOOGLE_IOS_CLIENT_ID` and `GOOGLE_IOS_REVERSED_CLIENT_ID` in `ios/Flutter/GoogleSignIn.xcconfig`. |
 
 #### Where the OAuth values come from (backend)
@@ -66,6 +68,22 @@ the mobile `.env` in sync:
 | `VANEP_OAUTH_MOBILE_CLIENT_ID` | `OAUTH_CLIENT_ID` |
 | `GOOGLE_CLIENT_ID` (Web client) | `GOOGLE_SERVER_CLIENT_ID` |
 
+### Environments and Android flavors
+
+| | `staging` | `production` |
+| --- | --- | --- |
+| Package | `com.vanep.vanep_mobile.staging` | `com.vanep.vanep_mobile` |
+| Name on the device | Vanep Staging | Vanep |
+| `AUTH_URL` | `https://api-staging.vanep.com.br` | `https://api.vanep.com.br` (no server yet) |
+| `DEEPLINK_HOST` | `staging.vanep.com.br` | `www.vanep.com.br` |
+
+Both install side by side. The flavor picks the package and name; the URLs still
+come from `.env`, so keep the two consistent. There is only one `.env`: swap its
+values when you switch environments. The in-app legal pages stay on `www`.
+
+The `staging` app still needs its own Firebase Android app, Google OAuth Android
+client (package + SHA-1) and Places key restriction.
+
 ### Configure Firebase (`google-services.json`)
 
 Android builds apply the `com.google.gms.google-services` and
@@ -73,7 +91,9 @@ Android builds apply the `com.google.gms.google-services` and
 `android/app/google-services.json`. The file is **git-ignored**: download it
 from the Firebase console (Project settings → Your apps → Android app
 `com.vanep.vanep_mobile`) and save it at `android/app/google-services.json`.
-Without it, `flutter run` / `flutter build` on Android fails. CI writes it from
+Without it, `flutter run` / `flutter build` on Android fails. The file holds one
+entry per package: building `staging` also needs
+`com.vanep.vanep_mobile.staging` in it. CI writes it from
 the `GOOGLE_SERVICES_JSON` secret (see [Repository secrets](#repository-secrets)).
 
 Firebase is only initialized on Android; iOS has no `GoogleService-Info.plist`
@@ -81,9 +101,15 @@ or APNs key yet.
 
 ### Run the app
 
+Android always needs a flavor:
+
 ```bash
-fvm flutter run
+fvm flutter run --flavor production   # or: --flavor staging
+fvm flutter build apk --flavor staging
 ```
+
+iOS and desktop have no flavors: run them with `fvm flutter run`, without
+`--flavor`.
 
 ---
 
@@ -225,6 +251,10 @@ must never hold real secrets.
 | `TESTING_ENV_FILE` | Full `.env` contents for the internal testing build |
 | `PRODUCTION_ENV_FILE` | Full `.env` contents for the production build |
 | `GOOGLE_SERVICES_JSON` | Full contents of the Firebase `google-services.json` for `com.vanep.vanep_mobile` (FCM + Crashlytics) |
+
+Both CD workflows set `APP_FLAVOR: production`, so they keep publishing the
+official app. Fastlane accepts `APP_FLAVOR=staging` (package
+`com.vanep.vanep_mobile.staging`) for when that app exists in Play.
 
 `scripts/ci-prepare-play-deploy.sh` turns these into `android/app/upload.jks`,
 `android/key.properties`, `.env`, `android/app/google-services.json` and a

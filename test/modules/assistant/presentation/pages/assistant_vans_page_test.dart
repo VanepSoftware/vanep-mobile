@@ -91,11 +91,11 @@ void main() {
       'a route today', (tester) async {
     await pumpPage(tester, readyState(testAssistantVansOverview));
 
-    expect(find.text('Van de Carlos'), findsOneWidget);
+    expect(find.text('Carlos Mendes'), findsOneWidget);
     expect(find.text('Sprinter · SDF4E21 · manhã'), findsOneWidget);
     expect(find.text('Saída 6h20'), findsOneWidget);
     expect(find.text('16 alunos'), findsOneWidget);
-    expect(find.text('Van de Rita'), findsOneWidget);
+    expect(find.text('Rita Souza'), findsOneWidget);
     expect(find.text('Saída 11h40'), findsOneWidget);
     expect(find.text('1 aluno'), findsOneWidget);
     expect(find.text('Detalhes'), findsNWidgets(2));

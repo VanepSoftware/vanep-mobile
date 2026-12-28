@@ -362,6 +362,12 @@ class AuthGate extends StatelessWidget {
                 openProposalDetail: openProposalDetail,
                 openNegotiationChat: openClientNegotiationChat,
                 openContract: openContract,
+                openPersonalData: (context) =>
+                    openPersonalDataPage(context, const PersonalDataPage()),
+                openVanepSupport: (context) => openVanepSupport(
+                  context,
+                  title: AppLocalizations.of(context)!.contractBlockedSupport,
+                ),
                 openPushChat: (context, target) => openPushChatTarget(
                   context,
                   target,

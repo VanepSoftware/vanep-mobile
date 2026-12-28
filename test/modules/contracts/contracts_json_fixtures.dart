@@ -37,6 +37,8 @@ Map<String, Object?> contractJson({
   String token = '0e469d1279bb4276bfa3acbf9',
   String status = 'AWAITING_SIGNATURES',
   String? vehicleToken = '4ef93a4bf03846b6a3c4dd150',
+  Map<String, Object?>? vehicle = contractVehicleJson,
+  String? closedAt,
   List<Map<String, Object?>>? items,
   Map<String, Object?>? document = const {
     'status': 'READY',
@@ -55,7 +57,9 @@ Map<String, Object?> contractJson({
     'clientName': 'Fernanda Dias',
     'driverToken': '31f71888947b488a8b6e1bfc8',
     'driverName': 'Helena Costa',
+    'driverDisplayName': 'Trans Vans',
     'vehicleToken': vehicleToken,
+    'vehicle': vehicle,
     'status': status,
     'startsOn': '2026-12-01',
     'endsOn': '2027-09-30',
@@ -67,10 +71,21 @@ Map<String, Object?> contractJson({
     'items': items ?? [contractItemJson()],
     'document': document,
     'signature': signature,
+    'closedAt': closedAt,
     'createdAt': '2026-11-28T07:54:45.990618Z',
     'updatedAt': '2026-11-28T07:54:45.990618Z',
   };
 }
+
+// Shaped like ContractVehicleResponseDTO of the back (VAN-154).
+const contractVehicleJson = <String, Object?>{
+  'plate': 'SDF4E21',
+  'brand': 'Mercedes-Benz',
+  'model': 'Sprinter 415',
+  'color': 'Branca',
+  'photoFront': '/api/vehicles/photos/front.jpg',
+  'photoSide': null,
+};
 
 // Shaped like ContractSignatureResponseDTO of the back (VAN-32/7).
 const awaitingClientSignatureJson = <String, Object?>{

@@ -20,6 +20,6 @@ List<(Color, Color)> studentAvatarTonesOf(VanepPalette palette) => [
 
 String assistantRosterTabLabel(AppLocalizations l10n, AssistantVan van) {
   final shift = assistantVansShiftLabel(l10n, van.shift);
-  final name = firstNameOf(van.driverName);
+  final name = van.driverName;
   return shift.isEmpty ? name : '$name$vanSubtitleSeparator$shift';
 }

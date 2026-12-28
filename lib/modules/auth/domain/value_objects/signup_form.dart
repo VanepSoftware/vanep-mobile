@@ -18,6 +18,7 @@ class SignupForm extends Equatable {
     this.birthDate,
     this.gender,
     this.acceptTerms = false,
+    this.displayName = '',
     this.cnpj = '',
     this.experienceYears = '',
   });
@@ -32,6 +33,7 @@ class SignupForm extends Equatable {
   final DateTime? birthDate;
   final Gender? gender;
   final bool acceptTerms;
+  final String displayName;
   final String cnpj;
   final String experienceYears;
 
@@ -68,6 +70,7 @@ class SignupForm extends Equatable {
     Gender? gender,
     bool clearGender = false,
     bool? acceptTerms,
+    String? displayName,
     String? cnpj,
     String? experienceYears,
   }) {
@@ -82,6 +85,7 @@ class SignupForm extends Equatable {
       birthDate: clearBirthDate ? null : (birthDate ?? this.birthDate),
       gender: clearGender ? null : (gender ?? this.gender),
       acceptTerms: acceptTerms ?? this.acceptTerms,
+      displayName: displayName ?? this.displayName,
       cnpj: cnpj ?? this.cnpj,
       experienceYears: experienceYears ?? this.experienceYears,
     );
@@ -99,6 +103,7 @@ class SignupForm extends Equatable {
     birthDate,
     gender,
     acceptTerms,
+    displayName,
     cnpj,
     experienceYears,
   ];
@@ -136,6 +141,8 @@ Map<AccountField, AccountFieldIssue> profileIssuesOf(SignupForm form) {
 Map<AccountField, AccountFieldIssue> driverIssuesOf(SignupForm form) {
   final experienceYears = form.experienceYearsValue;
   return {
+    if (form.displayName.trim().isEmpty)
+      AccountField.displayName: AccountFieldIssue.required,
     if (form.experienceYears.trim().isNotEmpty &&
         (experienceYears == null || experienceYears < 0))
       AccountField.experienceYears: AccountFieldIssue.invalid,

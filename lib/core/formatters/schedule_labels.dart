@@ -37,6 +37,12 @@ String formatClockTime(ClockTime time) {
   return '$hour:$minute';
 }
 
+// "6:40", for a time that stands out on its own.
+String formatShortClockTime(ClockTime time) {
+  final minute = time.minute.toString().padLeft(2, '0');
+  return '${time.hour}:$minute';
+}
+
 String formatWeekdayTime(
   AppLocalizations l10n,
   Weekday weekday,

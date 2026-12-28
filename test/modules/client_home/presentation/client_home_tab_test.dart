@@ -267,7 +267,7 @@ void main() {
     );
     expect(card.highlighted, isFalse);
     expect(card.borderColor, VanepPalette.light.actionBorder);
-    expect(find.text('Pedido para Rita expirou'), findsOneWidget);
+    expect(find.text('Pedido para Rita Alves expirou'), findsOneWidget);
 
     await tester.tap(find.text('Ver propostas'));
     expect(callbacks.proposals, 1);
@@ -277,7 +277,7 @@ void main() {
     expect(callbacks.openedRequests, ['request-carlos']);
     expect(callbacks.chats, ['request-carlos']);
 
-    await tester.tap(find.text('Pedido para Rita expirou'));
+    await tester.tap(find.text('Pedido para Rita Alves expirou'));
     expect(callbacks.findVan, 1);
   });
 
@@ -355,12 +355,12 @@ void main() {
       ),
     );
 
-    expect(find.text('Van de Carlos · manhã'), findsOneWidget);
+    expect(find.text('Carlos · manhã'), findsOneWidget);
     expect(find.text('Sprinter SDF4E21 · sai às 6h20'), findsOneWidget);
     expect(find.text('Ana não vai hoje'), findsOneWidget);
     expect(find.text('Desfazer'), findsOneWidget);
     expect(find.text('Na volta, Pedro desce na casa da avó'), findsOneWidget);
-    expect(find.text('Van de Rita · tarde'), findsOneWidget);
+    expect(find.text('Rita · tarde'), findsOneWidget);
     expect(find.text('Lucas · embarque 11h40'), findsOneWidget);
     expect(find.text('Bia e Davi sem rota hoje'), findsOneWidget);
     expect(find.text('Bia vai com você · Davi ainda sem van'), findsOneWidget);
@@ -454,7 +454,10 @@ void main() {
     expect(find.text('Quarta: a volta é com você'), findsOneWidget);
     expect(find.text('Renovação para 2027'), findsOneWidget);
     expect(find.text('Vistoria da van venceu'), findsOneWidget);
-    expect(find.text('Como está a van de Carlos?'), findsOneWidget);
+    expect(
+      find.text('Como está o transporte com Carlos Souza?'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('no route today still lists the child without a van', (
@@ -524,7 +527,10 @@ void main() {
       );
 
       expect(find.text('Ver tudo'), findsOneWidget);
-      expect(find.text('Como está a van de Carlos?'), findsNothing);
+      expect(
+        find.text('Como está o transporte com Carlos Souza?'),
+        findsNothing,
+      );
     });
   });
 

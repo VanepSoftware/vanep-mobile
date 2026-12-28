@@ -394,7 +394,7 @@ class NeedsYouRow extends StatelessWidget {
       ),
       ExpiredRequestItem() => HomeRowTile(
         leading: VanepPersonAvatar(name: item.driverName),
-        title: l10n.clientHomeRequestExpired(firstNameOf(item.driverName)),
+        title: l10n.clientHomeRequestExpired(item.driverName),
         subtitle: l10n.clientHomeSearchVans,
         onTap: actions.onFindVanTapped,
       ),
@@ -422,7 +422,7 @@ class NeedsYouRow extends StatelessWidget {
       ),
       RateDriverItem() => HomeRowTile(
         leading: VanepPersonAvatar(name: item.driverName),
-        title: l10n.clientHomeRateVan(firstNameOf(item.driverName)),
+        title: l10n.clientHomeRateVan(item.driverName),
         subtitle: l10n.clientHomeRatingIsAnonymous,
         footer: RateStars(
           driverToken: item.driverToken,
@@ -521,10 +521,9 @@ Future<void> confirmRating(
   final l10n = AppLocalizations.of(context)!;
   final cubit = context.read<ClientHomeCubit>();
   final messengerContext = Navigator.of(context).context;
-  final name = firstNameOf(driverName);
   final confirmed = await showVanepConfirmDialog(
     context: context,
-    title: l10n.clientHomeRateConfirmTitle(name),
+    title: l10n.clientHomeRateConfirmTitle(driverName),
     message: l10n.clientHomeRateConfirmMessage(l10n.clientHomeRateStars(stars)),
     confirmLabel: l10n.clientHomeRateConfirmSend,
     cancelLabel: l10n.clientHomeRateConfirmCancel,

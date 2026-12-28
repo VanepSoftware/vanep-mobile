@@ -20,6 +20,7 @@ jobs:
       group: play-android-deploy
       cancel-in-progress: false
     env:
+      APP_FLAVOR: production
       # app em rascunho no Play rejeita release completed em produção; remover após a primeira publicação revisada
       PLAY_RELEASE_STATUS: draft
     steps:

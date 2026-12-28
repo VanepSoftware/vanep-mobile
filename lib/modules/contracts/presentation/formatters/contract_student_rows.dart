@@ -49,7 +49,9 @@ List<ContractStudentRow> contractStudentRows(
   ContractViewer viewer,
 ) {
   final isDriver = viewer == ContractViewer.driver;
-  final counterpart = isDriver ? contract.clientName : contract.driverName;
+  final counterpart = isDriver
+      ? contract.clientName
+      : contract.driverDisplayName;
   return [
     for (final item in contract.items)
       ContractStudentRow(

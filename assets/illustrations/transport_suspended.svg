@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 0 166 110">
+<ellipse cx="80" cy="105" rx="72" ry="4" fill="#022856" opacity=".12"/>
+  <g transform="translate(-7 34.7) scale(.9)">
+    <path d="M8 20Q8 10 18 10H98Q108 10 114 18L128 36Q142 39 143 50V62Q143 66 139 66H12Q8 66 8 62Z" fill="#C6DCF5"/>
+    <path d="M8 47H142.5V53H8Z" fill="#0B6BD3"/>
+    <rect x="17" y="18" width="24" height="19" rx="4" fill="#0E3F7E"/>
+    <rect x="46" y="18" width="24" height="19" rx="4" fill="#0E3F7E"/>
+    <path d="M75 22Q75 18 79 18H96Q101 18 104 22L114 37H79Q75 37 75 33Z" fill="#0E3F7E"/>
+    <rect x="137" y="54" width="6" height="7" rx="2" fill="#FFD45A"/>
+    <circle cx="36" cy="66" r="11" fill="#0B2038"/>
+    <circle cx="114" cy="66" r="11" fill="#0B2038"/>
+    <circle cx="36" cy="66" r="4.5" fill="#DCE6F5"/>
+    <circle cx="114" cy="66" r="4.5" fill="#DCE6F5"/>
+  </g>
+  <g transform="translate(146 104) scale(.86)">
+    <path id="card-outline" d="M-4 -42H4L14 -5H-14Z" fill="#FFF" stroke="#FFF" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-4 -42H4L14 -5H-14Z" fill="#F08A24"/>
+    <path d="M-6.7 -32H6.7L9.1 -23H-9.1Z" fill="#FFF"/>
+    <path d="M-10.5 -18H10.5L12.6 -10H-12.6Z" fill="#FFF"/>
+    <rect x="-18" y="-6" width="36" height="6" rx="3" fill="#022856"/>
+  </g>
+</svg>

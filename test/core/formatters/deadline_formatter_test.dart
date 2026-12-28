@@ -15,6 +15,32 @@ void main() {
     en = await AppLocalizations.delegate.load(const Locale('en'));
   });
 
+  group('formatRelativeDeadline', () {
+    final now = DateTime(2026, 10, 7, 23, 30);
+
+    test('today and tomorrow are said by name', () {
+      expect(
+        formatRelativeDeadline(pt, now, DateTime(2026, 10, 7, 23, 50)),
+        'hoje às 23:50',
+      );
+      expect(
+        formatRelativeDeadline(pt, now, DateTime(2026, 10, 8, 15, 10)),
+        'amanhã às 15:10',
+      );
+      expect(
+        formatRelativeDeadline(en, now, DateTime(2026, 10, 8, 15, 10)),
+        'tomorrow at 15:10',
+      );
+    });
+
+    test('a day further away shows its date', () {
+      expect(
+        formatRelativeDeadline(pt, now, DateTime(2026, 10, 9, 8)),
+        formatDayAndTime(pt, DateTime(2026, 10, 9, 8)),
+      );
+    });
+  });
+
   group('formatDayAndTime', () {
     test('shows the day and the time of the device in each locale format', () {
       final deadline = DateTime(2026, 12, 5, 15, 10);

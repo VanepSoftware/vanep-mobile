@@ -27,6 +27,7 @@ class MockProfessionalDataCubit extends MockCubit<ProfessionalDataState>
 
 const approvedDriver = DriverProfileSummaryDto(
   token: 'driver-1',
+  displayName: 'Trans Vans',
   rating: 4.9,
   ratingCount: 32,
   experienceYears: 8,
@@ -100,11 +101,20 @@ void main() {
       await pump(tester, ready(approvedDriver));
 
       expect(find.text('Dados profissionais'), findsOneWidget);
-      expect(find.text('Ana Motorista'), findsOneWidget);
+      expect(find.text('Trans Vans'), findsOneWidget);
       expect(find.byIcon(Icons.verified), findsOneWidget);
       expect(find.text('4,9 (32) · 8 anos de experiência'), findsOneWidget);
     },
   );
+
+  testWidgets('without a display name the header shows the legal name', (
+    tester,
+  ) async {
+    await pump(tester, ready(approvedDriver.copyWith(displayName: null)));
+
+    expect(find.text('Ana Motorista'), findsOneWidget);
+    expect(find.text('Trans Vans'), findsNothing);
+  });
 
   testWidgets('under review there is no seal', (tester) async {
     await pump(

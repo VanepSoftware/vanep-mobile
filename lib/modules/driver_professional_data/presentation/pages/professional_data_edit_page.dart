@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/core/domain/driver_display_name.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
@@ -74,6 +75,9 @@ class ProfessionalDataEditForm extends StatefulWidget {
 }
 
 class _ProfessionalDataEditFormState extends State<ProfessionalDataEditForm> {
+  late final _displayName = TextEditingController(
+    text: widget.data.displayName,
+  );
   late final _bio = TextEditingController(text: widget.data.bio ?? '');
   late final _experience = TextEditingController(
     text: widget.data.experienceYears?.toString() ?? '',
@@ -89,6 +93,7 @@ class _ProfessionalDataEditFormState extends State<ProfessionalDataEditForm> {
 
   @override
   void dispose() {
+    _displayName.dispose();
     _bio.dispose();
     _experience.dispose();
     _wait.dispose();
@@ -104,7 +109,8 @@ class _ProfessionalDataEditFormState extends State<ProfessionalDataEditForm> {
   String get _cnpjDigits => _cnpj.text.replaceAll(RegExp(r'\D'), '');
 
   bool get _valid {
-    return _validNumber(_experience.text) &&
+    return _displayName.text.trim().isNotEmpty &&
+        _validNumber(_experience.text) &&
         _validNumber(_wait.text) &&
         (_cnpjDigits.isEmpty || _cnpjDigits.length == 14);
   }
@@ -116,6 +122,7 @@ class _ProfessionalDataEditFormState extends State<ProfessionalDataEditForm> {
     widget.onSave(
       DriverProfessionalData(
         token: widget.data.token,
+        displayName: _displayName.text.trim(),
         bio: bio.isEmpty ? null : bio,
         cnpj: _cnpjDigits.isEmpty ? null : _cnpjDigits,
         experienceYears: int.tryParse(_experience.text.trim()),
@@ -170,6 +177,22 @@ class _ProfessionalDataEditFormState extends State<ProfessionalDataEditForm> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
             children: [
+              VanepTextField(
+                label: l10n.driverDisplayNameLabel,
+                controller: _displayName,
+                onChanged: (_) => setState(() {}),
+                enabled: enabled,
+                isRequired: true,
+                hintText: l10n.driverDisplayNameHint,
+                supportText: l10n.driverDisplayNameSupport,
+                inputFormatters: [
+                  LengthLimitingTextInputFormatter(driverDisplayNameMaxLength),
+                ],
+                errorText: _submitted && _displayName.text.trim().isEmpty
+                    ? l10n.driverDisplayNameRequired
+                    : null,
+              ),
+              const SizedBox(height: 16),
               VanepTextField(
                 label: l10n.professionalEditBio,
                 controller: _bio,

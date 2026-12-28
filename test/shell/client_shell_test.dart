@@ -41,6 +41,7 @@ import '../modules/auth/presentation/auth_presentation_mocks.dart';
 import '../modules/client_home/client_home_fixtures.dart';
 import '../modules/client_home/client_home_mocks.dart';
 import '../modules/client_vans/fixtures/client_vans_fixture.dart';
+import '../modules/client_vans/mocks/client_vans_mocks.dart';
 import '../modules/conversations/conversations_fixtures.dart';
 import '../modules/conversations/conversations_mocks.dart';
 import '../modules/dependents/dependents_mocks.dart';
@@ -64,9 +65,6 @@ PlaceAutocompleteController buildAutocomplete() {
   return PlaceAutocompleteController(datasource: datasource);
 }
 
-class MockClientVansCubit extends MockCubit<ClientVansState>
-    implements ClientVansCubit {}
-
 Widget _harness(
   DriversCubit driversCubit,
   AuthCubit authCubit,
@@ -83,6 +81,9 @@ Widget _harness(
   Future<void> Function(BuildContext)? openClientProposals,
   Future<void> Function(BuildContext)? openFamilyInvite,
   Future<void> Function(BuildContext)? openClientContracts,
+  Future<void> Function(BuildContext, String)? openContract,
+  Future<void> Function(BuildContext)? openPersonalData,
+  Future<void> Function(BuildContext)? openVanepSupport,
 }) {
   return MaterialApp(
     localizationsDelegates: const [
@@ -117,7 +118,9 @@ Widget _harness(
         openProposalDetail: (_, _) async {},
         openNegotiationChat: (_, _) async {},
         openPushChat: openPushChat ?? (_, _) async {},
-        openContract: (_, _) async {},
+        openContract: openContract ?? (_, _) async {},
+        openPersonalData: openPersonalData ?? (_) async {},
+        openVanepSupport: openVanepSupport ?? (_) async {},
         openPushProposal: openPushProposal ?? (_, _) async {},
       ),
     ),
@@ -146,6 +149,9 @@ void main() {
     Future<void> Function(BuildContext)? openClientProposals,
     Future<void> Function(BuildContext)? openFamilyInvite,
     Future<void> Function(BuildContext, String)? openPushProposal,
+    Future<void> Function(BuildContext, String)? openContract,
+    Future<void> Function(BuildContext)? openPersonalData,
+    Future<void> Function(BuildContext)? openVanepSupport,
   }) {
     return _harness(
       driversCubit,
@@ -162,6 +168,9 @@ void main() {
       openClientProposals: openClientProposals,
       openFamilyInvite: openFamilyInvite,
       openPushProposal: openPushProposal,
+      openContract: openContract,
+      openPersonalData: openPersonalData,
+      openVanepSupport: openVanepSupport,
     );
   }
 
@@ -187,6 +196,7 @@ void main() {
       ),
     );
     when(clientVansCubit.loadVans).thenAnswer((_) async {});
+    when(() => clientVansCubit.isClosed).thenReturn(false);
     whenListen(
       clientHomeCubit,
       const Stream<ClientHomeState>.empty(),
@@ -299,7 +309,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Vans'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Buscar vans escolares'));
+    await tester.tap(find.text('Buscar vans'));
     await tester.pumpAndSettle();
 
     expect(opened, isTrue);
@@ -311,8 +321,8 @@ void main() {
     conversationsCubit = readyConversationsCubit([
       const TestConversation(
         token: 'conv-driver-test-01',
-        driverToken: 'driver-test-01',
-        driverName: 'Carlos Alberto Silva',
+        driverToken: 'driver-of-link-van-test-01',
+        driverName: 'Carlos Souza',
       ),
     ]);
     whenListen(
@@ -335,7 +345,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Vans'));
     await tester.pumpAndSettle();
 
-    expect(find.text('ABC-4E21'), findsOneWidget);
+    expect(find.text('SDF4E21'), findsOneWidget);
 
     await tester.ensureVisible(find.byTooltip('Conversar com motorista'));
     await tester.pumpAndSettle();
@@ -344,7 +354,7 @@ void main() {
 
     expect(opened, isNotEmpty);
     expect(opened.first.token, 'conv-driver-test-01');
-    expect(opened.first.driverToken, 'driver-test-01');
+    expect(opened.first.driverToken, 'driver-of-link-van-test-01');
   });
 
   testWidgets(
@@ -354,7 +364,7 @@ void main() {
         const TestConversation(
           token: 'conv-other-driver',
           driverToken: 'other-driver-token',
-          driverName: 'Carlos Alberto Silva',
+          driverName: 'Carlos Souza',
         ),
       ]);
       whenListen(
@@ -389,6 +399,69 @@ void main() {
       );
     },
   );
+
+  testWidgets('coming back from the contract reads the vans again', (
+    tester,
+  ) async {
+    whenListen(
+      clientVansCubit,
+      const Stream<ClientVansState>.empty(),
+      initialState: ClientVansState(
+        status: ClientVansStatus.loaded,
+        vans: [testVanAwaitingYou(deadlineAt: DateTime(2100))],
+      ),
+    );
+    final contractClosed = Completer<void>();
+    final opened = <String>[];
+    await tester.pumpWidget(
+      harness(
+        openContract: (_, contractToken) {
+          opened.add(contractToken);
+          return contractClosed.future;
+        },
+      ),
+    );
+    await tester.tap(find.bySemanticsLabel('Vans'));
+    await tester.pumpAndSettle();
+    clearInteractions(clientVansCubit);
+
+    await tester.tap(find.text('Revisar e assinar'));
+    await tester.pumpAndSettle();
+    expect(opened, ['contract-of-link-2']);
+    verifyNever(clientVansCubit.loadVans);
+
+    contractClosed.complete();
+    await tester.pumpAndSettle();
+    verify(clientVansCubit.loadVans).called(1);
+  });
+
+  testWidgets('a refused email leads to the personal data and the support', (
+    tester,
+  ) async {
+    whenListen(
+      clientVansCubit,
+      const Stream<ClientVansState>.empty(),
+      initialState: ClientVansState(
+        status: ClientVansStatus.loaded,
+        vans: [testVanWithEmailProblem()],
+      ),
+    );
+    final opened = <String>[];
+    await tester.pumpWidget(
+      harness(
+        openPersonalData: (_) async => opened.add('personal data'),
+        openVanepSupport: (_) async => opened.add('support'),
+      ),
+    );
+    await tester.tap(find.bySemanticsLabel('Vans'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ver dados pessoais'));
+    await tester.tap(find.text('Falar com o suporte'));
+    await tester.pumpAndSettle();
+
+    expect(opened, ['personal data', 'support']);
+  });
 
   testWidgets('the menu button opens the account drawer and refreshes it', (
     tester,

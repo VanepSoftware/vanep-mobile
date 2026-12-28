@@ -18,6 +18,7 @@ class MockRepository extends Mock implements ProfessionalDataRepository {}
 
 const stored = DriverProfessionalData(
   token: 'driver-1',
+  displayName: 'Trans Vans',
   bio: 'Van escolar há anos',
   cnpj: '12345678000190',
   experienceYears: 8,
@@ -35,6 +36,7 @@ void main() {
     test('reads the API response, cutting the seconds off the times', () {
       final data = professionalDataFromJson({
         'token': 'driver-1',
+        'displayName': 'Trans Vans',
         'bio': 'Van escolar há anos',
         'cnpj': '12345678000190',
         'experienceYears': 8,
@@ -48,8 +50,18 @@ void main() {
       expect(data, stored);
     });
 
+    test('falls back to the legal name when the API has no display name', () {
+      final data = professionalDataFromJson({
+        'token': 'driver-1',
+        'name': 'Carlos Souza',
+      });
+
+      expect(data.displayName, 'Carlos Souza');
+    });
+
     test('the PUT carries every field, so none is erased', () {
       expect(professionalDataToJson(stored), {
+        'displayName': 'Trans Vans',
         'bio': 'Van escolar há anos',
         'cnpj': '12345678000190',
         'experienceYears': 8,
@@ -61,9 +73,13 @@ void main() {
       });
       expect(
         professionalDataToJson(
-          const DriverProfessionalData(token: 'd', available: false),
+          const DriverProfessionalData(
+            token: 'd',
+            displayName: 'Tio Carlos',
+            available: false,
+          ),
         ).keys,
-        hasLength(8),
+        hasLength(9),
       );
     });
   });
@@ -184,6 +200,7 @@ void main() {
           verify(() => repository.save(captureAny())).captured.single
               as DriverProfessionalData;
       expect(sent.experienceYears, 12);
+      expect(sent.displayName, 'Trans Vans');
       expect(sent.bio, stored.bio);
       expect(sent.cnpj, stored.cnpj);
       expect(sent.workStartTime, '06:30');
@@ -210,6 +227,38 @@ void main() {
 
       expect(find.textContaining('a partir de'), findsNothing);
       expect(find.text('Anos de experiência'), findsOneWidget);
+    });
+
+    testWidgets('sends the new display name without the spaces around it', (
+      tester,
+    ) async {
+      await pump(tester);
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Trans Vans'),
+        '  Tio Gustavo ',
+      );
+      await tester.tap(find.text('Salvar'));
+      await tester.pump();
+
+      final sent =
+          verify(() => repository.save(captureAny())).captured.single
+              as DriverProfessionalData;
+      expect(sent.displayName, 'Tio Gustavo');
+    });
+
+    testWidgets('does not save a blank display name', (tester) async {
+      await pump(tester);
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Trans Vans'),
+        '   ',
+      );
+      await tester.tap(find.text('Salvar'));
+      await tester.pump();
+
+      verifyNever(() => repository.save(any()));
+      expect(find.text('Informe o nome de exibição'), findsOneWidget);
     });
 
     testWidgets('does not send a CNPJ without 14 digits', (tester) async {
