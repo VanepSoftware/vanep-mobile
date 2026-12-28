@@ -44,12 +44,15 @@ class VanepPrimaryButton extends StatelessWidget {
         ? VanepColors.brandNavy
         : context.palette.onAction;
 
-    return SizedBox(
-      height: compact ? 44 : 52,
-      width: compact ? null : double.infinity,
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: compact ? 44 : 52,
+        minWidth: compact ? 0 : double.infinity,
+      ),
       child: FilledButton(
         onPressed: isLoading ? null : onPressed,
         style: FilledButton.styleFrom(
+          tapTargetSize: compact ? MaterialTapTargetSize.shrinkWrap : null,
           backgroundColor: background,
           foregroundColor: foreground,
           disabledBackgroundColor: neutralWhenDisabled
@@ -86,10 +89,13 @@ class VanepPrimaryButton extends StatelessWidget {
                     const SizedBox(width: 8),
                   ],
                   Flexible(
-                    child: Text(
-                      label,
-                      style: context.typography.button,
-                      textAlign: TextAlign.center,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Text(
+                        label,
+                        style: context.typography.button,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
                   if (trailingIcon != null) ...[

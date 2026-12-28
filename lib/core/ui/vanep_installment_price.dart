@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/formatters/money_formatter.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 
@@ -33,8 +34,8 @@ class VanepInstallmentPrice extends StatelessWidget {
           ),
         ],
       ),
-      maxLines: 1,
-      softWrap: false,
+      maxLines: context.usesLargeText ? null : 1,
+      softWrap: context.usesLargeText,
     );
   }
 }

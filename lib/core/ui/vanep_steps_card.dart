@@ -102,8 +102,8 @@ class VanepStepsCard extends StatelessWidget {
                     : step.state == VanepStepState.done,
               ),
             const SizedBox(height: 12),
-            SizedBox(
-              height: 48,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: VanepColors.onBrand,
@@ -118,12 +118,18 @@ class VanepStepsCard extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      actionLabel,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: VanepColors.brandNavy,
+                    Flexible(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Text(
+                          actionLabel,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: VanepColors.brandNavy,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -285,12 +291,17 @@ class VanepStepMarker extends StatelessWidget {
     ),
     child: done
         ? const Icon(Icons.check, size: 17, color: VanepColors.brandNavyDeep)
-        : Text(
-            number,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: current ? VanepColors.brandMeter : const Color(0xCCFFFFFF),
+        : MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: Text(
+              number,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: current
+                    ? VanepColors.brandMeter
+                    : const Color(0xCCFFFFFF),
+              ),
             ),
           ),
   );
