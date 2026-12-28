@@ -277,7 +277,8 @@ class AuthGate extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocConsumer<AuthCubit, AuthState>(
       listenWhen: (previous, current) =>
-          current is AuthAuthenticated && previous is! AuthAuthenticated,
+          (current is AuthAuthenticated && previous is! AuthAuthenticated) ||
+          (current is AuthUnauthenticated && previous is AuthAuthenticated),
       listener: (context, _) =>
           Navigator.of(context).popUntil((route) => route.isFirst),
       builder: (context, state) {

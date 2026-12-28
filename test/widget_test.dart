@@ -375,4 +375,58 @@ void main() {
     expect(find.text('código'), findsNothing);
     expect(find.byType(DriverShell), findsOneWidget);
   });
+
+  testWidgets('losing the session pops pushed routes and shows login', (
+    tester,
+  ) async {
+    final loginCubit = MockLoginCubit();
+    whenListen(
+      loginCubit,
+      const Stream<LoginState>.empty(),
+      initialState: const LoginState(),
+    );
+    final profileSummaryCubit = MockProfileSummaryCubit();
+    whenListen(
+      profileSummaryCubit,
+      const Stream<ProfileSummaryState>.empty(),
+      initialState: const ProfileSummaryState(),
+    );
+    getIt
+      ..registerFactoryParam<LoginCubit, StartSession, void>(
+        (_, _) => loginCubit,
+      )
+      ..registerFactory<DriverHomeCubit>(DriverHomeCubit.new)
+      ..registerFactory<ProfileSummaryCubit>(() => profileSummaryCubit)
+      ..registerFactory<ConversationsInboxCubit>(
+        () => readyConversationsCubit(),
+      )
+      ..registerFactory<DriverNegotiationsCubit>(readyNegotiationsCubit);
+    registerVanCentralCubit();
+
+    final authenticated = AuthAuthenticated(
+      FakeAuthSession(profile: const FakeUserProfile(type: UserType.driver)),
+    );
+    final states = StreamController<AuthState>();
+    addTearDown(states.close);
+    when(() => cubit.state).thenReturn(authenticated);
+    whenListen(cubit, states.stream, initialState: authenticated);
+
+    await tester.pumpWidget(_harness(cubit));
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('detalhes')),
+          ),
+        );
+    await tester.pumpAndSettle();
+    expect(find.text('detalhes'), findsOneWidget);
+
+    when(() => cubit.state).thenReturn(const AuthUnauthenticated());
+    states.add(const AuthUnauthenticated());
+    await tester.pumpAndSettle();
+
+    expect(find.text('detalhes'), findsNothing);
+    expect(find.byType(LoginPage), findsOneWidget);
+  });
 }

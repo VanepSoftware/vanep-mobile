@@ -28,6 +28,7 @@ enum VanepIllustrationAsset {
   contractClosed('contract_closed'),
   signatureUnavailable('signature_unavailable'),
   emailProblem('email_problem'),
+  emailVerificationCode('email_verification_code', aspectRatio: 176 / 140),
   loadFailed('load_failed', aspectRatio: 96 / 60),
   transportSuspended('transport_suspended', aspectRatio: 166 / 110),
   vanWhite('van_white', aspectRatio: 150 / 82),

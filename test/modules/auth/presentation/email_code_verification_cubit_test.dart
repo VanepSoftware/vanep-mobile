@@ -64,10 +64,24 @@ void main() {
   }
 
   blocTest<EmailCodeVerificationCubit, EmailCodeVerificationState>(
-    'updateCode keeps at most six digits',
+    'updateCode keeps at most six digits and auto-verifies at six',
+    setUp: () {
+      stubVerify(const Ok(null));
+      stubSignIn(Ok(session));
+    },
     build: buildCubit,
     act: (cubit) => cubit.updateCode('12a3-45678'),
-    expect: () => [initial.copyWith(code: '123456')],
+    expect: () => [
+      initial.copyWith(code: '123456'),
+      initial.copyWith(
+        code: '123456',
+        status: EmailCodeVerificationStatus.verifying,
+      ),
+      initial.copyWith(
+        code: '123456',
+        status: EmailCodeVerificationStatus.signedIn,
+      ),
+    ],
   );
 
   blocTest<EmailCodeVerificationCubit, EmailCodeVerificationState>(
@@ -201,11 +215,9 @@ void main() {
     test('a rejected code that arrives after leaving is ignored', () async {
       final cubit = typedCubit();
 
-      final pending = cubit.verify();
       await cubit.close();
       verifyAnswer.complete(const Err(InvalidCodeAccountFailure()));
-
-      await expectLater(pending, completes);
+      await Future<void>.delayed(Duration.zero);
     });
 
     test(
@@ -213,10 +225,9 @@ void main() {
       () async {
         final cubit = typedCubit();
 
-        final pending = cubit.verify();
         await cubit.close();
         verifyAnswer.complete(const Ok(null));
-        await pending;
+        await Future<void>.delayed(Duration.zero);
 
         verifyNever(
           () => signInWithPassword(
@@ -233,12 +244,11 @@ void main() {
       () async {
         final cubit = typedCubit();
 
-        final pending = cubit.verify();
         verifyAnswer.complete(const Ok(null));
         await Future<void>.delayed(Duration.zero);
         await cubit.close();
         signInAnswer.complete(Ok(session));
-        await pending;
+        await Future<void>.delayed(Duration.zero);
 
         expect(startedSessions, [session]);
       },
@@ -247,13 +257,12 @@ void main() {
     test('a failed sign-in that ends after leaving is ignored', () async {
       final cubit = typedCubit();
 
-      final pending = cubit.verify();
       verifyAnswer.complete(const Ok(null));
       await Future<void>.delayed(Duration.zero);
       await cubit.close();
       signInAnswer.complete(const Err(NetworkAuthFailure()));
+      await Future<void>.delayed(Duration.zero);
 
-      await expectLater(pending, completes);
       expect(startedSessions, isEmpty);
     });
 

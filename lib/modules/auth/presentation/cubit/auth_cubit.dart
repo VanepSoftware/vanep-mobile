@@ -17,12 +17,18 @@ class AuthCubit extends Cubit<AuthState> {
     required this._signOut,
     required this._refreshUserProfile,
     this._sessionObserver,
-  }) : super(const AuthUnknown());
+    Stream<void>? sessionExpired,
+  }) : super(const AuthUnknown()) {
+    _sessionExpiredSubscription = sessionExpired?.listen(
+      (_) => unawaited(handleSessionExpired()),
+    );
+  }
 
   final GetCurrentSession _getCurrentSession;
   final SignOut _signOut;
   final RefreshUserProfile _refreshUserProfile;
   final SessionLifecycleObserver? _sessionObserver;
+  StreamSubscription<void>? _sessionExpiredSubscription;
 
   Future<void> checkSession() async {
     emit(const AuthUnknown());
@@ -46,6 +52,12 @@ class AuthCubit extends Cubit<AuthState> {
     emit(const AuthUnauthenticated());
   }
 
+  Future<void> handleSessionExpired() async {
+    if (state is! AuthAuthenticated || isClosed) return;
+    await _sessionObserver?.onSessionEnding();
+    if (!isClosed) emit(const AuthUnauthenticated());
+  }
+
   void syncProfile(UserProfile profile) {
     final current = state;
     if (current is! AuthAuthenticated) return;
@@ -58,5 +70,11 @@ class AuthCubit extends Cubit<AuthState> {
     if (state is! AuthAuthenticated) return;
     final result = await _refreshUserProfile();
     result.fold((_) {}, syncProfile);
+  }
+
+  @override
+  Future<void> close() async {
+    await _sessionExpiredSubscription?.cancel();
+    return super.close();
   }
 }
