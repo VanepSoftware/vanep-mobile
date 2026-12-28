@@ -316,6 +316,24 @@ void main() {
       expect(view.footer?.secondary, ContractAction.refresh);
       expect(view.closing, ContractAction.refuse);
     });
+
+    test('the signature did not arrive and the time is over: no deadline', () {
+      final view = contractPageViewOf(
+        pageInput(
+          familyContract(
+            signature: awaitingClient(deadlineAt: DateTime(2026, 12, 3, 9)),
+          ),
+          phase: ContractSigningPhase.confirmMissing,
+          hasTriedSigning: true,
+        ),
+      );
+
+      expect(view.hero?.title, 'Sua assinatura não chegou');
+      expect(view.hero?.deadline, isNull);
+      expect(describeTimeline(view.timeline)[1], 'Você assina (current)');
+      expect(view.footer?.primary, ContractAction.reopenSigning);
+      expect(view.closing, isNull);
+    });
   });
 
   test('both signed: the PDF still has no signatures', () {

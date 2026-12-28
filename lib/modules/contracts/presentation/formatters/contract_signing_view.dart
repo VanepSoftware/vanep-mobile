@@ -104,7 +104,7 @@ ContractHeroView signingHeroOf(
   ContractSigningStep step,
 ) {
   final l10n = input.l10n;
-  final deadline = input.contract.signature?.deadlineAt;
+  final deadline = openDeadlineOf(input);
   final deadlineView = deadline == null
       ? null
       : contractDeadlineViewOf(l10n, now: input.now, deadline: deadline);
@@ -270,8 +270,8 @@ VanepTimelineEntry partyStepOf(
       ? ContractViewer.client
       : signatureTurnOf(signature) ?? ContractViewer.client;
   if (!hasDocument || turn != party) return VanepTimelineEntry(label: label);
-  final deadline = signature?.deadlineAt;
   if (step == ContractSigningStep.deadlinePassed) {
+    final deadline = signature?.deadlineAt;
     return VanepTimelineEntry(
       label: party == input.viewer
           ? l10n.contractStepYouDidNotSign
@@ -282,6 +282,7 @@ VanepTimelineEntry partyStepOf(
       state: VanepTimelineState.failed,
     );
   }
+  final deadline = openDeadlineOf(input);
   final isBusy =
       step == ContractSigningStep.confirming ||
       step == ContractSigningStep.preparing ||
@@ -298,6 +299,16 @@ VanepTimelineEntry partyStepOf(
                 : formatDayAndMonth(l10n, deadline),
           ),
   );
+}
+
+// Once it passes, the page stops saying until when one can sign: a signature
+// that did not arrive keeps its page past the deadline.
+DateTime? openDeadlineOf(ContractPageInput input) {
+  final signature = input.contract.signature;
+  if (signature == null || hasTurnDeadlinePassed(signature, input.now)) {
+    return null;
+  }
+  return signature.deadlineAt;
 }
 
 ContractPriceView signingPriceOf(ContractPageInput input) {
@@ -418,7 +429,10 @@ bool showsRefusalOf(ContractPageInput input, ContractSigningStep step) {
     ContractSigningStep.preparing ||
     ContractSigningStep.preparingSlow ||
     ContractSigningStep.waitingOther => !input.hasTriedSigning,
-    ContractSigningStep.confirmMissing => true,
+    ContractSigningStep.confirmMissing => !hasTurnDeadlinePassed(
+      signature,
+      input.now,
+    ),
     _ => false,
   };
   return isOfferedHere && canViewerRefuse(signature, input.viewer);
