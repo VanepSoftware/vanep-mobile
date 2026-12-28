@@ -32,5 +32,5 @@
 - [x] 3.5 Proposal page, adjustment by type and ending the negotiation
 - [x] 3.6 Conversation cards
 - [x] 3.7 Dark theme review of every new screen
-- [ ] 3.8 `make lint` and `make test`
-- [ ] 3.9 Manual test on the simulator, both sides
+- [x] 3.8 `make lint` and `make test`
+- [x] 3.9 Manual test on the simulator, both sides
