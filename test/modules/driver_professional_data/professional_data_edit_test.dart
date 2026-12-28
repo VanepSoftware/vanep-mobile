@@ -50,6 +50,15 @@ void main() {
       expect(data, stored);
     });
 
+    test('falls back to the legal name when the API has no display name', () {
+      final data = professionalDataFromJson({
+        'token': 'driver-1',
+        'name': 'Carlos Souza',
+      });
+
+      expect(data.displayName, 'Carlos Souza');
+    });
+
     test('the PUT carries every field, so none is erased', () {
       expect(professionalDataToJson(stored), {
         'displayName': 'Trans Vans',

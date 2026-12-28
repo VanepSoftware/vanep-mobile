@@ -107,6 +107,15 @@ void main() {
     },
   );
 
+  testWidgets('without a display name the header shows the legal name', (
+    tester,
+  ) async {
+    await pump(tester, ready(approvedDriver.copyWith(displayName: null)));
+
+    expect(find.text('Ana Motorista'), findsOneWidget);
+    expect(find.text('Trans Vans'), findsNothing);
+  });
+
   testWidgets('under review there is no seal', (tester) async {
     await pump(
       tester,

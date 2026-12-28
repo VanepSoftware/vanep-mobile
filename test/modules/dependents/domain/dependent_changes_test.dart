@@ -48,8 +48,9 @@ void main() {
 
   test('updating only the name touches only the name', () {
     final changes = buildDependentChangesForUpdate(
-      draft: DependentDraft.fromDependent(testHelenaDependent)
-          .withName('Helena Maria Souza'),
+      draft: DependentDraft.fromDependent(
+        testHelenaDependent,
+      ).withName('Helena Maria Souza'),
       snapshot: testHelenaDependent,
     );
 
@@ -69,8 +70,9 @@ void main() {
 
   test('clearing the birth date touches it', () {
     final changes = buildDependentChangesForUpdate(
-      draft: DependentDraft.fromDependent(testHelenaDependent)
-          .withBirthDate(null),
+      draft: DependentDraft.fromDependent(
+        testHelenaDependent,
+      ).withBirthDate(null),
       snapshot: testHelenaDependent,
     );
 
@@ -89,8 +91,9 @@ void main() {
 
   test('whitespace around an unchanged value is not a change', () {
     final changes = buildDependentChangesForUpdate(
-      draft: DependentDraft.fromDependent(testHelenaDependent)
-          .withName('  Helena Souza  '),
+      draft: DependentDraft.fromDependent(
+        testHelenaDependent,
+      ).withName('  Helena Souza  '),
       snapshot: testHelenaDependent,
     );
 
@@ -99,8 +102,9 @@ void main() {
 
   test('filling a field that was empty touches it', () {
     final changes = buildDependentChangesForUpdate(
-      draft: DependentDraft.fromDependent(testDependentWithoutBirthDate)
-          .withBirthDate('2020-01-10'),
+      draft: DependentDraft.fromDependent(
+        testDependentWithoutBirthDate,
+      ).withBirthDate('2020-01-10'),
       snapshot: testDependentWithoutBirthDate,
     );
 
@@ -164,8 +168,9 @@ void main() {
 
     test('blanking a saved address touches it', () {
       final changes = buildDependentChangesForUpdate(
-        draft: DependentDraft.fromDependent(helenaWithAddress)
-            .withAddress(const PostalAddressDraft()),
+        draft: DependentDraft.fromDependent(
+          helenaWithAddress,
+        ).withAddress(const PostalAddressDraft()),
         snapshot: helenaWithAddress,
       );
 
@@ -174,8 +179,9 @@ void main() {
 
     test('adding an address to a dependent without one touches it', () {
       final changes = buildDependentChangesForUpdate(
-        draft: DependentDraft.fromDependent(testHelenaDependent)
-            .withAddress(fakeCompleteDraft()),
+        draft: DependentDraft.fromDependent(
+          testHelenaDependent,
+        ).withAddress(fakeCompleteDraft()),
         snapshot: testHelenaDependent,
       );
 
@@ -217,8 +223,7 @@ void main() {
 
     test('the same CPF with a mask is not a change', () {
       final changes = buildDependentChangesForUpdate(
-        draft: DependentDraft.fromDependent(pedro)
-            .withDocument('529.982.247-25'),
+        draft: DependentDraft.fromDependent(pedro).withDocument('529.982.247-25'),
         snapshot: pedro,
       );
 
@@ -227,8 +232,7 @@ void main() {
 
     test('another CPF touches the document', () {
       final changes = buildDependentChangesForUpdate(
-        draft: DependentDraft.fromDependent(pedro)
-            .withDocument('390.533.447-05'),
+        draft: DependentDraft.fromDependent(pedro).withDocument('390.533.447-05'),
         snapshot: pedro,
       );
 
@@ -246,8 +250,9 @@ void main() {
 
     test('another school touches the school', () {
       final changes = buildDependentChangesForUpdate(
-        draft: DependentDraft.fromDependent(pedro)
-            .withSchoolToken('school-horizonte'),
+        draft: DependentDraft.fromDependent(
+          pedro,
+        ).withSchoolToken('school-horizonte'),
         snapshot: pedro,
       );
 
@@ -256,8 +261,9 @@ void main() {
 
     test('the same school is not a change', () {
       final changes = buildDependentChangesForUpdate(
-        draft: DependentDraft.fromDependent(pedro)
-            .withSchoolToken('school-delta'),
+        draft: DependentDraft.fromDependent(
+          pedro,
+        ).withSchoolToken('school-delta'),
         snapshot: pedro,
       );
 

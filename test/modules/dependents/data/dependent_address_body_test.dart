@@ -150,8 +150,9 @@ void main() {
   test('removing the address sends an explicit null', () {
     final body = dependentChangesToJson(
       buildDependentChangesForUpdate(
-        draft: DependentDraft.fromDependent(helenaWithAddress)
-            .withAddress(const PostalAddressDraft()),
+        draft: DependentDraft.fromDependent(
+          helenaWithAddress,
+        ).withAddress(const PostalAddressDraft()),
         snapshot: helenaWithAddress,
       ),
     );

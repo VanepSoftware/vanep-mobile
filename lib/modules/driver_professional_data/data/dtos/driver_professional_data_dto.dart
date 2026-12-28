@@ -4,7 +4,8 @@ DriverProfessionalData professionalDataFromJson(Map<String, dynamic> json) {
   final days = json['workDays'];
   return DriverProfessionalData(
     token: json['token'] as String? ?? '',
-    displayName: json['displayName'] as String? ?? '',
+    displayName:
+        json['displayName'] as String? ?? json['name'] as String? ?? '',
     bio: json['bio'] as String?,
     cnpj: json['cnpj'] as String?,
     experienceYears: (json['experienceYears'] as num?)?.toInt(),

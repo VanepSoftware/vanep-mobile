@@ -36,8 +36,9 @@ void main() {
   test('an untouched field is absent from the body', () {
     final body = dependentChangesToJson(
       buildDependentChangesForUpdate(
-        draft: DependentDraft.fromDependent(testHelenaDependent)
-            .withName('Lena'),
+        draft: DependentDraft.fromDependent(
+          testHelenaDependent,
+        ).withName('Lena'),
         snapshot: testHelenaDependent,
       ),
     );
@@ -50,8 +51,9 @@ void main() {
   test('a cleared field is sent as an explicit null', () {
     final body = dependentChangesToJson(
       buildDependentChangesForUpdate(
-        draft: DependentDraft.fromDependent(testHelenaDependent)
-            .withGender(null),
+        draft: DependentDraft.fromDependent(
+          testHelenaDependent,
+        ).withGender(null),
         snapshot: testHelenaDependent,
       ),
     );
@@ -63,8 +65,9 @@ void main() {
   test('a cleared birth date is sent as an explicit null', () {
     final body = dependentChangesToJson(
       buildDependentChangesForUpdate(
-        draft: DependentDraft.fromDependent(testHelenaDependent)
-            .withBirthDate(''),
+        draft: DependentDraft.fromDependent(
+          testHelenaDependent,
+        ).withBirthDate(''),
         snapshot: testHelenaDependent,
       ),
     );
@@ -124,8 +127,9 @@ void main() {
     test('another school is sent by its token alone', () {
       final body = dependentChangesToJson(
         buildDependentChangesForUpdate(
-          draft: DependentDraft.fromDependent(pedro)
-              .withSchoolToken('school-horizonte'),
+          draft: DependentDraft.fromDependent(
+            pedro,
+          ).withSchoolToken('school-horizonte'),
           snapshot: pedro,
         ),
       );

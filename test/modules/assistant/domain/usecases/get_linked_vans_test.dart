@@ -18,7 +18,10 @@ void main() {
   });
 
   test('returns list of linked vans on success', () async {
-    final expectedVans = [testAssistantVanPrimary, testAssistantVanSecondary];
+    final expectedVans = [
+      testAssistantVanPrimary,
+      testAssistantVanSecondary,
+    ];
 
     when(() => repository.getLinkedVans()).thenAnswer(
       (_) async => Ok<AssistantFailure, List<AssistantVan>>(expectedVans),

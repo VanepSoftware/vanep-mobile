@@ -110,6 +110,7 @@ void main() {
       );
       expect(body['signupTicket'], 'ticket-1');
       expect(body['type'], 'DRIVER');
+      expect(body['displayName'], 'Trans Vans');
       expect(body['document'], '52998224725');
       expect(body.containsKey('basePrice'), isFalse);
       expect(body.containsKey('password'), isFalse);
