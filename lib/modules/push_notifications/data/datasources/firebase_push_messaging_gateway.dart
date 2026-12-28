@@ -6,14 +6,6 @@ import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/pus
 
 typedef ReportPushError = void Function(Object error, StackTrace stackTrace);
 
-typedef PushRetryDelay = Future<void> Function(Duration duration);
-
-const defaultPushTokenRetryDelays = <Duration>[
-  Duration(seconds: 2),
-  Duration(seconds: 5),
-  Duration(seconds: 10),
-];
-
 const pushDataTitleKey = 'title';
 
 const pushDataBodyKey = 'body';
@@ -22,17 +14,11 @@ class FirebasePushMessagingGateway implements PushMessagingGateway {
   const FirebasePushMessagingGateway({
     required this.messaging,
     required this.reportError,
-    this.tokenRetryDelays = defaultPushTokenRetryDelays,
-    this.delay,
   });
 
   final FirebaseMessaging messaging;
 
   final ReportPushError reportError;
-
-  final List<Duration> tokenRetryDelays;
-
-  final PushRetryDelay? delay;
 
   @override
   Future<bool> requestPermission() async {
@@ -46,22 +32,17 @@ class FirebasePushMessagingGateway implements PushMessagingGateway {
   }
 
   @override
-  Future<String?> readToken() async {
-    for (var attempt = 0; ; attempt++) {
-      try {
-        // The API sends to FCM registration tokens. register()/onRegistered
-        // yield a Firebase Installation ID instead, which needs backend support.
-        // ignore: deprecated_member_use
-        return await messaging.getToken();
-      } on FirebaseException catch (error, stackTrace) {
-        if (attempt >= tokenRetryDelays.length) {
-          // Devices without Google Play services (or offline) fail here; the
-          // session keeps working and retries on token refresh or recovery.
-          reportError(error, stackTrace);
-          return null;
-        }
-        await (delay ?? Future<void>.delayed)(tokenRetryDelays[attempt]);
-      }
+  Future<String?> readToken({bool reportFailure = true}) async {
+    try {
+      // The API sends to FCM registration tokens. register()/onRegistered
+      // yield a Firebase Installation ID instead, which needs backend support.
+      // ignore: deprecated_member_use
+      return await messaging.getToken();
+    } on FirebaseException catch (error, stackTrace) {
+      // Devices without Google Play services (or offline) fail here; the
+      // session keeps working and retries on token refresh or recovery.
+      if (reportFailure) reportError(error, stackTrace);
+      return null;
     }
   }
 

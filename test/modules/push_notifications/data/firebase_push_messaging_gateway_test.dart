@@ -29,17 +29,14 @@ NotificationSettings notificationSettings(AuthorizationStatus status) {
 void main() {
   late MockFirebaseMessaging messaging;
   late List<Object> reportedErrors;
-  late List<Duration> recordedDelays;
   late FirebasePushMessagingGateway gateway;
 
   setUp(() {
     messaging = MockFirebaseMessaging();
     reportedErrors = [];
-    recordedDelays = [];
     gateway = FirebasePushMessagingGateway(
       messaging: messaging,
       reportError: (error, _) => reportedErrors.add(error),
-      delay: (duration) async => recordedDelays.add(duration),
     );
   });
 
@@ -73,30 +70,9 @@ void main() {
       when(messaging.getToken).thenAnswer((_) async => pushToken);
 
       expect(await gateway.readToken(), pushToken);
-      expect(recordedDelays, isEmpty);
     });
 
-    test('retries transient Firebase errors and returns the token without reporting', () async {
-      var attempts = 0;
-      when(messaging.getToken).thenAnswer((_) async {
-        attempts++;
-        if (attempts < 3) {
-          throw FirebaseException(
-            plugin: 'firebase_messaging',
-            code: 'unknown',
-            message: 'java.io.IOException: FCM Registration failed!',
-          );
-        }
-        return pushToken;
-      });
-
-      expect(await gateway.readToken(), pushToken);
-      expect(attempts, 3);
-      expect(reportedErrors, isEmpty);
-      expect(recordedDelays, defaultPushTokenRetryDelays.take(2).toList());
-    });
-
-    test('reports once after exhausting all token read retries', () async {
+    test('reports a Firebase error and yields no token', () async {
       when(messaging.getToken).thenThrow(
         FirebaseException(
           plugin: 'firebase_messaging',
@@ -106,9 +82,20 @@ void main() {
       );
 
       expect(await gateway.readToken(), isNull);
-      verify(messaging.getToken).called(defaultPushTokenRetryDelays.length + 1);
       expect(reportedErrors, hasLength(1));
-      expect(recordedDelays, defaultPushTokenRetryDelays);
+    });
+
+    test('skips reporting when reportFailure is false', () async {
+      when(messaging.getToken).thenThrow(
+        FirebaseException(
+          plugin: 'firebase_messaging',
+          code: 'unknown',
+          message: 'java.io.IOException: FCM Registration failed!',
+        ),
+      );
+
+      expect(await gateway.readToken(reportFailure: false), isNull);
+      expect(reportedErrors, isEmpty);
     });
   });
 
