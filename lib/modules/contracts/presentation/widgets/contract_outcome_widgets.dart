@@ -6,41 +6,30 @@ import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_section.dart';
 import 'package:vanep_mobile/core/ui/vanep_timeline.dart';
-import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_outcome_view.dart';
 
 class ContractOutcomeTimelineCard extends StatelessWidget {
   const ContractOutcomeTimelineCard({
     required this.title,
     required this.lines,
-    this.failedSemantics,
     super.key,
   });
 
   final String title;
   final List<ContractTimelineLineView> lines;
-  final String? failedSemantics;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     return VanepSection(
       title: title,
       child: VanepCard(
         child: VanepTimeline(
-          marker: VanepTimelineMarker.icon,
           entries: [
             for (final line in lines)
               VanepTimelineEntry(
                 label: line.label,
                 detail: line.detail,
                 state: timelineStateOfStep(line.state),
-                isEmphasized: line.isEmphasized,
-                semanticLabel: timelineSemanticsOfStep(
-                  l10n,
-                  line.state,
-                  failedSemantics: failedSemantics,
-                ),
               ),
           ],
         ),
@@ -105,23 +94,5 @@ VanepTimelineState timelineStateOfStep(ContractTimelineStepState state) {
     ContractTimelineStepState.upcoming ||
     ContractTimelineStepState.skipped => VanepTimelineState.upcoming,
     ContractTimelineStepState.failed => VanepTimelineState.failed,
-  };
-}
-
-String timelineSemanticsOfStep(
-  AppLocalizations l10n,
-  ContractTimelineStepState state, {
-  String? failedSemantics,
-}) {
-  return switch (state) {
-    ContractTimelineStepState.done => l10n.contractTimelineStepDoneSemantics,
-    ContractTimelineStepState.current =>
-      l10n.contractTimelineStepCurrentSemantics,
-    ContractTimelineStepState.upcoming =>
-      l10n.contractTimelineStepUpcomingSemantics,
-    ContractTimelineStepState.skipped =>
-      l10n.contractTimelineStepSkippedSemantics,
-    ContractTimelineStepState.failed =>
-      failedSemantics ?? l10n.contractTimelineStepFailedSemantics,
   };
 }

@@ -16,13 +16,12 @@ import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negoti
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
-import 'package:vanep_mobile/core/ui/vanep_timeline.dart';
 
 const detailSectionSpacing = 16.0;
 
 const scheduleLegIconSize = 40.0;
 
-const historyRailWidth = timelineDotRailWidth;
+const historyRailWidth = 14.0;
 
 TextStyle proposalPriceStyle(VanepPalette palette) => TextStyle(
   fontSize: 32,
@@ -40,7 +39,7 @@ TextStyle proposalInstallmentsSuffixStyle(VanepPalette palette) => TextStyle(
   color: palette.textSecondary,
 );
 
-const historyConnectorWidth = timelineConnectorWidth;
+const historyConnectorWidth = 2.0;
 
 class DetailSection extends StatelessWidget {
   const DetailSection({

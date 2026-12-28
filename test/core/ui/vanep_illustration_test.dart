@@ -12,7 +12,7 @@ void main() {
   Future<SvgPicture> pumpDrawing(
     WidgetTester tester, {
     required ThemeData theme,
-    bool isOnBrand = false,
+    VanepIllustrationBackdrop backdrop = VanepIllustrationBackdrop.card,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -20,7 +20,7 @@ void main() {
         home: VanepIllustration(
           asset: VanepIllustrationAsset.contractSigning,
           width: 160,
-          isOnBrand: isOnBrand,
+          backdrop: backdrop,
         ),
       ),
     );
@@ -45,38 +45,60 @@ void main() {
     }
   });
 
-  testWidgets('a drawing changes its colors only on a dark card', (
-    tester,
-  ) async {
+  testWidgets('the outline follows what is behind the drawing', (tester) async {
     expect(
       colorMapperOf(await pumpDrawing(tester, theme: VanepTheme.light())),
-      isNull,
-    );
-    expect(
-      colorMapperOf(await pumpDrawing(tester, theme: VanepTheme.dark())),
-      DarkIllustrationColors(card: VanepPalette.dark.card),
+      IllustrationColors(outline: VanepPalette.light.card, isDark: false),
     );
     expect(
       colorMapperOf(
-        await pumpDrawing(tester, theme: VanepTheme.dark(), isOnBrand: true),
+        await pumpDrawing(
+          tester,
+          theme: VanepTheme.dark(),
+          backdrop: VanepIllustrationBackdrop.page,
+        ),
+      ),
+      IllustrationColors(outline: VanepPalette.dark.surface, isDark: true),
+    );
+    expect(
+      colorMapperOf(
+        await pumpDrawing(
+          tester,
+          theme: VanepTheme.dark(),
+          backdrop: VanepIllustrationBackdrop.brand,
+        ),
       ),
       isNull,
     );
   });
 
-  test('on a dark card the outline follows it and the navy gets lighter', () {
-    final colors = DarkIllustrationColors(card: VanepPalette.dark.card);
-    Color substitute(Color color, {String? id, String element = 'path'}) =>
-        colors.substitute(id, element, 'fill', color);
+  test('only the dark theme lightens the navy', () {
+    Color navyIn({required bool isDark}) => IllustrationColors(
+      outline: Colors.white,
+      isDark: isDark,
+    ).substitute(null, 'path', 'fill', VanepColors.brandNavy);
 
+    expect(navyIn(isDark: false), VanepColors.brandNavy);
     expect(
-      substitute(Colors.white, id: DarkIllustrationColors.outlineId),
-      VanepPalette.dark.card,
-    );
-    expect(
-      substitute(VanepColors.brandNavy).computeLuminance(),
+      navyIn(isDark: true).computeLuminance(),
       greaterThan(VanepPalette.dark.card.computeLuminance()),
     );
-    expect(substitute(Colors.white), Colors.white);
+  });
+
+  test('the outline takes the color of the backdrop in both themes', () {
+    for (final isDark in [true, false]) {
+      expect(
+        IllustrationColors(
+          outline: VanepPalette.light.surface,
+          isDark: isDark,
+        ).substitute(
+          IllustrationColors.outlineId,
+          'path',
+          'fill',
+          Colors.white,
+        ),
+        VanepPalette.light.surface,
+      );
+    }
   });
 }

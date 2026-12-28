@@ -1939,11 +1939,9 @@
   "proposalAcceptedStepAccepted": "Proposal accepted",
   "proposalAcceptedStepDocument": "Contract document",
   "proposalAcceptedStepDocumentHint": "It only takes a few seconds",
-  "proposalAcceptedStepGenerating": "Generating",
   "proposalAcceptedStepYourSignature": "Your signature",
   "proposalAcceptedStepDriverSignature": "Driver's signature",
   "proposalAcceptedStepTripsStart": "Trips start",
-  "proposalAcceptedStepCurrent": "Current step",
   "proposalAcceptedOtherNegotiations": "When you sign the contract, the other negotiations for {names} are closed.",
   "@proposalAcceptedOtherNegotiations": {
     "placeholders": {
@@ -4634,11 +4632,6 @@
   },
   "contractCancelledStepSlotTaken": "Cancelled: seat already taken",
   "contractCancelledStepByVanep": "Cancelled by the Vanep team",
-  "contractTimelineStepDoneSemantics": "Done",
-  "contractTimelineStepCurrentSemantics": "Current step",
-  "contractTimelineStepUpcomingSemantics": "Next step",
-  "contractTimelineStepSkippedSemantics": "Not reached",
-  "contractTimelineStepFailedSemantics": "Closed",
   "contractRowAmount": "Amount",
   "contractCancelledNextClientOtherRefused": "{count, plural, =1{{students} is free for another driver. Search again and ask for a quote.} other{{students} are free for another driver. Search again and ask for a quote.}}",
   "@contractCancelledNextClientOtherRefused": {
@@ -4791,7 +4784,6 @@
   "contractBlockedStepPrepareContract": "Contract preparation",
   "contractBlockedStepContractPrepared": "Contract prepared",
   "contractBlockedStepAwaitingRelease": "Waiting for signing to be released",
-  "contractBlockedStepFailedSemantics": "Failed",
   "contractBlockedViewContract": "View contract",
   "contractBlockedViewPersonalData": "View personal data",
   "contractBlockedSupport": "Vanep support",
@@ -5053,5 +5045,12 @@
   "contractCancelledStepContractedElsewhereClient": "Cancelled: contract signed with another driver",
   "contractCancelledStepContractedElsewhereDriver": "Cancelled: the family hired another driver",
   "contractCancelledNextDriverContractedElsewhere": "The seat in the van is still free.",
-  "contractCancelledSeeContracts": "See contracts"
+  "contractCancelledSeeContracts": "See contracts",
+  "timelineStepDone": "Done",
+  "timelineStepCurrent": "Current step",
+  "timelineStepUpcoming": "Next step",
+  "timelineStepFailed": "Not completed",
+  "loadFailedTitle": "We could not load this",
+  "loadFailedMessage": "Check your connection and try again.",
+  "loadFailedRetry": "Try again"
 }

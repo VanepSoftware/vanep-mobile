@@ -54,7 +54,6 @@ class ContractBlockedBody extends StatelessWidget {
         ContractOutcomeTimelineCard(
           title: view.timelineTitle,
           lines: view.lines,
-          failedSemantics: l10n.contractBlockedStepFailedSemantics,
         ),
         const SizedBox(height: blockedSectionSpacing),
         VanepMenuCard(

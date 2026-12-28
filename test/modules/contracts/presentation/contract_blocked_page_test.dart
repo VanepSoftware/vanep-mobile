@@ -336,9 +336,9 @@ void main() {
         .getSemantics(find.text('Preparação do contrato'))
         .label;
     final sign = tester.getSemantics(find.text('Assinatura do contrato')).label;
-    expect(accepted, contains('Concluído, Aceite da proposta'));
-    expect(prepare, contains('Com erro, Preparação do contrato'));
-    expect(sign, contains('Próxima etapa, Assinatura do contrato'));
+    expect(accepted, contains('Concluído\nAceite da proposta'));
+    expect(prepare, contains('Não concluído\nPreparação do contrato'));
+    expect(sign, contains('Próxima etapa\nAssinatura do contrato'));
     semantics.dispose();
   });
 
@@ -356,7 +356,7 @@ void main() {
     final step = tester
         .getSemantics(find.text('Atualizar e-mail em Dados pessoais'))
         .label;
-    expect(step, contains('Etapa atual, Atualizar e-mail em Dados pessoais'));
+    expect(step, contains('Etapa atual\nAtualizar e-mail em Dados pessoais'));
     semantics.dispose();
   });
 

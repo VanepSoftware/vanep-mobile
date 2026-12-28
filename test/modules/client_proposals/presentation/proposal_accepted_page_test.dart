@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/ui/vanep_timeline.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
-import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_accepted_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 
@@ -82,13 +81,8 @@ void main() {
     expect(find.text('25/10 13:40'), findsOneWidget);
     expect(find.text('Documento do contrato'), findsOneWidget);
     expect(find.text('Leva só alguns segundos'), findsOneWidget);
-    expect(find.text('Gerando'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(find.text('Sua assinatura'), findsOneWidget);
-    final currentDots = tester
-        .widgetList<VanepCurrentDot>(find.byType(VanepCurrentDot))
-        .where((dot) => dot.isCurrent);
-    expect(currentDots.single.semanticLabel, 'Etapa atual');
     expect(
       tester.getTopLeft(find.text('Documento do contrato')).dy,
       lessThan(tester.getTopLeft(find.text('Sua assinatura')).dy),
@@ -135,7 +129,6 @@ void main() {
     );
     expect(find.text('Estamos preparando o seu contrato.'), findsNothing);
     expect(find.text('Pronto'), findsOneWidget);
-    expect(find.text('Gerando'), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(isCurrent(tester, 'Documento do contrato'), isFalse);
     expect(isCurrent(tester, 'Sua assinatura'), isTrue);

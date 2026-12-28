@@ -93,7 +93,6 @@ class ProposalAcceptedPage extends StatelessWidget {
           DetailSection(
             title: l10n.proposalAcceptedNextStepsTitle,
             child: VanepTimeline(
-              currentSemanticLabel: l10n.proposalAcceptedStepCurrent,
               entries: [
                 VanepTimelineEntry(
                   label: l10n.proposalAcceptedStepAccepted,
@@ -108,11 +107,7 @@ class ProposalAcceptedPage extends StatelessWidget {
                   state: isDocumentReady
                       ? VanepTimelineState.done
                       : VanepTimelineState.current,
-                  trailing: documentStep == AcceptedDocumentStep.generating
-                      ? AcceptedStepWorking(
-                          label: l10n.proposalAcceptedStepGenerating,
-                        )
-                      : null,
+                  isBusy: documentStep == AcceptedDocumentStep.generating,
                 ),
                 VanepTimelineEntry(
                   label: l10n.proposalAcceptedStepYourSignature,
@@ -175,39 +170,4 @@ String acceptedDocumentDetailOf(
     AcceptedDocumentStep.unavailable =>
       l10n.proposalAcceptedStepDocumentUnavailable,
   };
-}
-
-// The spinner of the step whose PDF the back is generating (D17).
-class AcceptedStepWorking extends StatelessWidget {
-  const AcceptedStepWorking({required this.label, super.key});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox.square(
-            dimension: 12,
-            child: CircularProgressIndicator(
-              strokeWidth: 1.8,
-              color: context.palette.action,
-            ),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: context.typography.cardSubtitle.copyWith(
-              fontSize: 12,
-              color: context.palette.action,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

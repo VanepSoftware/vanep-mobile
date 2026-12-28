@@ -164,14 +164,10 @@ class ContractSignatureLineMark extends StatelessWidget {
     };
     return ExcludeSemantics(
       child: Container(
-        width: timelineIconMarkerSize,
-        height: timelineIconMarkerSize,
+        width: timelineDotSize,
+        height: timelineDotSize,
         decoration: BoxDecoration(color: surface, shape: BoxShape.circle),
-        child: Icon(
-          iconOfSignatureMark(mark),
-          size: timelineIconSize,
-          color: ink,
-        ),
+        child: Icon(iconOfSignatureMark(mark), size: 16, color: ink),
       ),
     );
   }

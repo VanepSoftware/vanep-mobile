@@ -189,7 +189,7 @@ class NoVanTripTodayCard extends StatelessWidget {
                   child: VanepIllustration(
                     asset: VanepIllustrationAsset.vanWhiteBlueStripe,
                     width: vanWidth,
-                    isOnBrand: true,
+                    backdrop: VanepIllustrationBackdrop.brand,
                   ),
                 ),
               ),

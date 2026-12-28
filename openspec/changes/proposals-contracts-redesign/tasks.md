@@ -6,7 +6,7 @@
 
 ## Phase 1: contracts and signature (branch `feat/VAN-158-1-contracts`)
 
-- [ ] 1.1 Drawings, hero card, deadline card, linked timeline, closed card, empty and error states
+- [x] 1.1 Drawings, hero card, deadline card, linked timeline, closed card, empty and error states
 - [ ] 1.2 Contract data: vehicle year, client's phone
 - [ ] 1.3 Contract page for every state, both sides
 - [ ] 1.4 Refusal, review and PDF states

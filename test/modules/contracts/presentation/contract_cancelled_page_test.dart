@@ -177,8 +177,6 @@ void main() {
       ),
       findsOneWidget,
     );
-    final timeline = tester.widget<VanepTimeline>(find.byType(VanepTimeline));
-    expect(timeline.marker, VanepTimelineMarker.icon);
     expect(timelineLabels(tester), [
       'Aceite da proposta',
       'Sua assinatura',
@@ -229,10 +227,13 @@ void main() {
       cancelled(ContractCancelReason.adminCancelled, clientAt: clientSignedAt),
     );
 
-    final label = tester.getSemantics(find.text('Sua assinatura')).label;
-    expect(label, contains('Concluído, Sua assinatura'));
-    expect(label, contains('Não chegou a vez, Assinatura do motorista'));
-    expect(label, contains('Encerrado, Cancelado pela equipe Vanep'));
+    for (final line in [
+      'Concluído\nSua assinatura',
+      'Próxima etapa\nAssinatura do motorista',
+      'Não concluído\nCancelado pela equipe Vanep',
+    ]) {
+      expect(find.bySemanticsLabel(RegExp(line)), findsOneWidget);
+    }
     semantics.dispose();
   });
 

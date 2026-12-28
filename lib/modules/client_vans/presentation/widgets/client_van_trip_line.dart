@@ -123,7 +123,9 @@ class ClientVanTripLine extends StatelessWidget {
                   child: VanepIllustration(
                     asset: tone.van,
                     width: tripLineVanWidth,
-                    isOnBrand: tone == TripLineTone.onBrand,
+                    backdrop: tone == TripLineTone.onBrand
+                        ? VanepIllustrationBackdrop.brand
+                        : VanepIllustrationBackdrop.card,
                   ),
                 ),
               ],
