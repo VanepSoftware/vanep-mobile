@@ -42,6 +42,7 @@ import 'package:vanep_mobile/modules/notifications/notifications_container.dart'
 import 'package:vanep_mobile/modules/drivers/drivers_container.dart';
 import 'package:vanep_mobile/modules/driver_proposals/driver_proposals_container.dart';
 import 'package:vanep_mobile/modules/driver_search/driver_search_container.dart';
+import 'package:vanep_mobile/modules/feature_flags/feature_flags_container.dart';
 import 'package:vanep_mobile/modules/ibge_locations/ibge_locations_container.dart';
 import 'package:vanep_mobile/modules/negotiations/negotiations_container.dart';
 import 'package:vanep_mobile/modules/profile/profile_container.dart';
@@ -77,6 +78,8 @@ Future<void> main() async {
     settingsBox: await Hive.openBox<String>(SettingsLocalDataSource.boxName),
   );
   registerAuthDependencies(getIt, secureStorage: const FlutterSecureStorage());
+  final foregroundChanges = watchAppForeground();
+  registerFeatureFlagsDependencies(getIt, foregroundChanges: foregroundChanges);
   registerPushNavigationDependencies(getIt);
   startAppLinks(getIt);
   if (firebaseEnabled) {
@@ -117,7 +120,7 @@ Future<void> main() async {
     reportError: (error, stackTrace) => firebaseEnabled
         ? FirebaseCrashlytics.instance.recordError(error, stackTrace)
         : debugPrint('$error\n$stackTrace'),
-    foregroundChanges: watchAppForeground(),
+    foregroundChanges: foregroundChanges,
     reachabilityChanges: watchReachability(Connectivity()),
   );
   registerClientHomeDependencies(getIt);

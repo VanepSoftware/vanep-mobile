@@ -282,6 +282,8 @@ class Environment {
   String get conversationsWebSocketUrl =>
       '${authBaseUrl.replaceFirst(RegExp('^http'), 'ws')}/api/ws';
 
+  String get featureFlagsEndpoint => '$authBaseUrl/api/feature-flags';
+
   String get devicesEndpoint => '$authBaseUrl/api/devices';
 
   String deviceEndpoint(String pushToken) =>
