@@ -43,7 +43,7 @@ void main() {
     expect(student.name, 'Pedro Oliveira');
     expect(student.ageLabel, isNull);
     expect(student.detailTitle, 'Pedro');
-    expect(student.detailCaption, 'Contrato com João Pedro Lima');
+    expect(student.detailCaption, 'Contrato com Trans Vans');
     expect(student.detail.ageLabel, isNull);
   });
 
