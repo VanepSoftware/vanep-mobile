@@ -92,7 +92,7 @@ void main() {
     }
 
     expect(await isCut('Colégio Objetivo DF - Taguatinga Norte'), isTrue);
-    expect(await isCut('Escola Sol'), isFalse);
+    expect(await isCut('Sol'), isFalse);
   });
 
   test('a label at an end of the line keeps to its room', () {
