@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/formatters/school_shift_label.dart';
+import 'package:vanep_mobile/core/ui/vanep_adaptive_row.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_person_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
@@ -88,27 +89,22 @@ class VanDayCard extends StatelessWidget {
               text: formatStopChange(l10n, stopChange),
             ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: VanepSecondaryButton(
-                  label: l10n.clientHomeNotGoingTodayAction,
-                  icon: Icons.event_busy_outlined,
-                  onPressed: () => openUnavailableFeature(
-                    context,
-                    l10n.clientHomeShortcutReportAbsence,
-                  ),
+          VanepButtonRow(
+            buttons: [
+              VanepSecondaryButton(
+                label: l10n.clientHomeNotGoingTodayAction,
+                icon: Icons.event_busy_outlined,
+                onPressed: () => openUnavailableFeature(
+                  context,
+                  l10n.clientHomeShortcutReportAbsence,
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: VanepSecondaryButton(
-                  label: l10n.clientHomeTalkTo(van.driverName),
-                  icon: Icons.chat_bubble_outline,
-                  onPressed: () => openUnavailableFeature(
-                    context,
-                    l10n.clientHomeTalkTo(van.driverName),
-                  ),
+              VanepSecondaryButton(
+                label: l10n.clientHomeTalkTo(van.driverName),
+                icon: Icons.chat_bubble_outline,
+                onPressed: () => openUnavailableFeature(
+                  context,
+                  l10n.clientHomeTalkTo(van.driverName),
                 ),
               ),
             ],
@@ -127,33 +123,34 @@ class VanScheduleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final boarding = ScheduleCell(
+      label: l10n.clientHomeBoarding,
+      value: formatOptionalTimeWindow(
+        l10n,
+        schedule.boardingStartAt,
+        schedule.boardingEndAt,
+      ),
+    );
+    final arrival = ScheduleCell(
+      label: l10n.clientHomeArrival,
+      value: formatOptionalTimeOfDay(l10n, schedule.schoolArrivalAt),
+    );
+    final departure = ScheduleCell(
+      label: l10n.clientHomeDeparture,
+      value: formatOptionalTimeOfDay(l10n, schedule.schoolDepartureAt),
+    );
+    if (context.usesLargeText) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [boarding, arrival, departure],
+      );
+    }
     return Row(
       children: [
-        Expanded(
-          flex: 4,
-          child: ScheduleCell(
-            label: l10n.clientHomeBoarding,
-            value: formatOptionalTimeWindow(
-              l10n,
-              schedule.boardingStartAt,
-              schedule.boardingEndAt,
-            ),
-          ),
-        ),
-        Expanded(
-          flex: 3,
-          child: ScheduleCell(
-            label: l10n.clientHomeArrival,
-            value: formatOptionalTimeOfDay(l10n, schedule.schoolArrivalAt),
-          ),
-        ),
-        Expanded(
-          flex: 3,
-          child: ScheduleCell(
-            label: l10n.clientHomeDeparture,
-            value: formatOptionalTimeOfDay(l10n, schedule.schoolDepartureAt),
-          ),
-        ),
+        Expanded(flex: 4, child: boarding),
+        Expanded(flex: 3, child: arrival),
+        Expanded(flex: 3, child: departure),
       ],
     );
   }
@@ -203,12 +200,17 @@ class VanNoticeRow extends StatelessWidget {
         children: [
           Icon(icon, size: 20, color: iconColor),
           const SizedBox(width: 10),
-          Expanded(child: Text(text, style: context.typography.body)),
-          if (label != null)
-            TextButton(
-              onPressed: onAction,
-              child: Text(label, style: context.typography.linkAction),
+          Expanded(
+            child: VanepAdaptiveRow(
+              main: Text(text, style: context.typography.body),
+              trailing: label == null
+                  ? const SizedBox.shrink()
+                  : TextButton(
+                      onPressed: onAction,
+                      child: Text(label, style: context.typography.linkAction),
+                    ),
             ),
+          ),
         ],
       ),
     );

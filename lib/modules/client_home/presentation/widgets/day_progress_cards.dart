@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
+import 'package:vanep_mobile/core/ui/vanep_adaptive_row.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_person_avatar.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -28,17 +29,19 @@ class ChildDayCard extends StatelessWidget {
               VanepPersonAvatar(name: plan.childName, size: 32),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  l10n.clientHomeChildDayTitle(plan.childName),
-                  style: context.typography.cardTitle,
-                ),
-              ),
-              TextButton(
-                onPressed: () =>
-                    openUnavailableFeature(context, l10n.clientHomeHistory),
-                child: Text(
-                  l10n.clientHomeHistory,
-                  style: context.typography.linkAction,
+                child: VanepAdaptiveRow(
+                  main: Text(
+                    l10n.clientHomeChildDayTitle(plan.childName),
+                    style: context.typography.cardTitle,
+                  ),
+                  trailing: TextButton(
+                    onPressed: () =>
+                        openUnavailableFeature(context, l10n.clientHomeHistory),
+                    child: Text(
+                      l10n.clientHomeHistory,
+                      style: context.typography.linkAction,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -238,63 +241,89 @@ class DayTimelineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final newestFirst = [...events]..sort((a, b) => b.at.compareTo(a.at));
 
     return VanepCard(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final event in newestFirst)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 52,
-                    child: Text(
-                      formatClockTime(event.at),
-                      style: context.typography.ratingLabel,
-                    ),
-                  ),
-                  HomeIconBubble(
-                    icon: dayEventIcon(event.kind),
-                    size: 24,
-                    background: event.kind == DayEventKind.absence
-                        ? context.palette.warningSurface
-                        : event.kind == DayEventKind.routeStarted
-                        ? context.palette.actionSurface
-                        : context.palette.success,
-                    foreground: event.kind == DayEventKind.absence
-                        ? context.palette.warning
-                        : event.kind == DayEventKind.routeStarted
-                        ? context.palette.action
-                        : VanepColors.onBrand,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          dayEventTitle(l10n, event),
-                          style: context.typography.cardTitle.copyWith(
-                            fontSize: 15,
-                          ),
-                        ),
-                        if (event.actorName != null)
-                          Text(
-                            l10n.clientHomeEventBy(event.actorName!),
-                            style: context.typography.cardSubtitle,
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+              child: DayTimelineRow(event: event),
             ),
         ],
       ),
+    );
+  }
+}
+
+class DayTimelineRow extends StatelessWidget {
+  const DayTimelineRow({required this.event, super.key});
+
+  final DayEvent event;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final time = Text(
+      formatClockTime(event.at),
+      style: context.typography.ratingLabel,
+    );
+    final icon = HomeIconBubble(
+      icon: dayEventIcon(event.kind),
+      size: 24,
+      background: event.kind == DayEventKind.absence
+          ? context.palette.warningSurface
+          : event.kind == DayEventKind.routeStarted
+          ? context.palette.actionSurface
+          : context.palette.success,
+      foreground: event.kind == DayEventKind.absence
+          ? context.palette.warning
+          : event.kind == DayEventKind.routeStarted
+          ? context.palette.action
+          : VanepColors.onBrand,
+    );
+    final texts = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          dayEventTitle(l10n, event),
+          style: context.typography.cardTitle.copyWith(fontSize: 15),
+        ),
+        if (event.actorName != null)
+          Text(
+            l10n.clientHomeEventBy(event.actorName!),
+            style: context.typography.cardSubtitle,
+          ),
+      ],
+    );
+    if (context.usesLargeText) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            spacing: 10,
+            children: [
+              icon,
+              Flexible(child: time),
+            ],
+          ),
+          texts,
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: MediaQuery.textScalerOf(context).scale(52),
+          child: time,
+        ),
+        icon,
+        const SizedBox(width: 10),
+        Expanded(child: texts),
+      ],
     );
   }
 }

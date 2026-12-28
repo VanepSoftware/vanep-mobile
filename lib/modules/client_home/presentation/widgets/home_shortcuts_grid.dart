@@ -6,7 +6,7 @@ import 'package:vanep_mobile/modules/client_home/domain/value_objects/client_hom
 import 'package:vanep_mobile/modules/client_home/presentation/formatters/client_home_labels.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
-const shortcutsPerRow = 3;
+int shortcutsPerRowOf(BuildContext context) => context.usesLargeText ? 2 : 3;
 
 IconData shortcutIcon(HomeShortcut shortcut) {
   return switch (shortcut) {
@@ -32,6 +32,7 @@ class HomeShortcutsGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const shortcuts = HomeShortcut.values;
+    final shortcutsPerRow = shortcutsPerRowOf(context);
     return Column(
       children: [
         for (
@@ -111,12 +112,15 @@ class HomeShortcutTile extends StatelessWidget {
                 child: Icon(shortcutIcon(shortcut), color: foreground),
               ),
               const SizedBox(height: 10),
-              Text(
-                formatShortcut(l10n, shortcut),
-                textAlign: TextAlign.center,
-                style: context.typography.cardSubtitle.copyWith(
-                  color: foreground,
-                  fontWeight: FontWeight.w600,
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.8,
+                child: Text(
+                  formatShortcut(l10n, shortcut),
+                  textAlign: TextAlign.center,
+                  style: context.typography.cardSubtitle.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
