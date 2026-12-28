@@ -228,7 +228,7 @@ void main() {
       expect(view.hero?.title, 'Esperando João assinar');
       expect(
         view.hero?.text,
-        'Você já assinou. O prazo dele é sábado, 05/12, às 15:10.',
+        'Você já assinou. O prazo é sábado, 05/12, às 15:10.',
       );
       expect(describeRows(view.rows), ['Pedro Oliveira', 'Contrato em PDF']);
       expect(view.closing, isNull);

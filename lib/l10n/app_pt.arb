@@ -2366,7 +2366,7 @@
   "contractWaitingClientReady": "O contrato está pronto. Depois é a sua vez de assinar.",
   "contractWaitingClientUntil": "O prazo é {deadline}. Depois é a sua vez de assinar.",
   "contractWaitingDriverTitle": "Esperando {driver} assinar",
-  "contractWaitingDriverUntil": "Você já assinou. O prazo dele é {deadline}.",
+  "contractWaitingDriverUntil": "Você já assinou. O prazo é {deadline}.",
   "contractYouAlreadySigned": "Você já assinou.",
   "contractBothSignedTitle": "Os dois assinaram",
   "contractInstallmentsOf": "{count}x de {amount}",
