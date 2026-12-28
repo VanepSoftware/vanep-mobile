@@ -19,6 +19,8 @@ abstract class DriverNegotiationRepository {
     String token,
   );
 
+  Future<Result<NegotiationFailure, void>> openServiceRequest(String token);
+
   Future<Result<NegotiationFailure, DriverServiceRequest>>
   declineServiceRequest(
     String token,

@@ -248,6 +248,17 @@ void main() {
     );
   });
 
+  test('opening a request reports the failure without throwing', () async {
+    final remote = MockDriverNegotiationRemoteDataSource();
+    final repository = DriverNegotiationRepositoryImpl(remote: remote);
+    when(() => remote.openServiceRequest(any())).thenThrow(dioFailure(null));
+
+    final opened = await repository.openServiceRequest('request-1');
+
+    expect(opened.errorOrNull, const NegotiationNetworkFailure());
+    verify(() => remote.openServiceRequest('request-1')).called(1);
+  });
+
   test('the driver repository returns what the datasource read', () async {
     final remote = MockDriverNegotiationRemoteDataSource();
     final repository = DriverNegotiationRepositoryImpl(remote: remote);

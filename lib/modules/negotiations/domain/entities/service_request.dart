@@ -80,6 +80,9 @@ abstract class ClientRequestItem implements RequestItem {
 abstract class DriverServiceRequest implements ServiceRequest {
   String get clientFirstName;
 
+  // When the driver first opened the request; null while it is new.
+  DateTime? get openedAt;
+
   @override
   List<DriverRequestItem> get items;
 }

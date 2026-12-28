@@ -105,6 +105,7 @@ abstract class DriverServiceRequestDto
     @JsonKey(fromJson: readToken) required String clientDriverToken,
     String? conversationToken,
     @Default('') String clientFirstName,
+    @JsonKey(fromJson: readOptionalInstant) DateTime? openedAt,
     @JsonKey(fromJson: readServiceRequestStatus)
     required ServiceRequestStatus status,
     @JsonKey(fromJson: readCalendarDate) required DateTime desiredStartDate,

@@ -220,6 +220,16 @@ void main() {
     expect(request.withdrawalReason, isNull);
   });
 
+  test('the driver view reads when the request was opened', () {
+    final opened = DriverServiceRequestDto.fromJson(
+      driverServiceRequestJson(openedAt: '2026-10-01T15:00:00Z'),
+    );
+    final isNew = DriverServiceRequestDto.fromJson(driverServiceRequestJson());
+
+    expect(opened.openedAt, DateTime.utc(2026, 10, 1, 15));
+    expect(isNew.openedAt, isNull);
+  });
+
   test('the driver view reads withdrawalReason when present', () {
     final request = DriverServiceRequestDto.fromJson(
       driverServiceRequestJson(

@@ -39,6 +39,11 @@ class DriverNegotiationRepositoryImpl implements DriverNegotiationRepository {
   }
 
   @override
+  Future<Result<NegotiationFailure, void>> openServiceRequest(String token) {
+    return guardNegotiationCall(() => remote.openServiceRequest(token));
+  }
+
+  @override
   Future<Result<NegotiationFailure, DriverServiceRequest>>
   declineServiceRequest(
     String token,

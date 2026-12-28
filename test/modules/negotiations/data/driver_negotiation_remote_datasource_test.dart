@@ -54,6 +54,15 @@ void main() {
     ).called(1);
   });
 
+  test('marks a request as opened', () async {
+    when(() => dio.post<void>(any()))
+        .thenAnswer((_) async => okResponse<void>(null, status: 204));
+
+    await remote.openServiceRequest('request-1');
+
+    verify(() => dio.post<void>('$requestsUrl/request-1/open')).called(1);
+  });
+
   test('declines a request with a reason', () async {
     answerPost(driverServiceRequestJson());
 

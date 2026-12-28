@@ -79,6 +79,7 @@ Map<String, Object?> clientServiceRequestJson({
 
 Map<String, Object?> driverServiceRequestJson({
   String status = 'OPEN',
+  String? openedAt,
   Object? withdrawalReason,
   Object? declineReason,
   String? declineNote,
@@ -88,6 +89,7 @@ Map<String, Object?> driverServiceRequestJson({
     'clientDriverToken': 'link-1',
     'conversationToken': 'conversation-1',
     'clientFirstName': 'Maria',
+    'openedAt': openedAt,
     'status': status,
     'desiredStartDate': '2027-02-01',
     'notes': null,

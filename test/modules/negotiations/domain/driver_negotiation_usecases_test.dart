@@ -9,6 +9,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_driver_pr
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_driver_service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/list_driver_proposal_versions.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/list_driver_service_requests.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/open_service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/send_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/keep_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/withdraw_proposal.dart';
@@ -78,6 +79,14 @@ void main() {
       );
     },
   );
+
+  test('OpenServiceRequest forwards the token', () async {
+    const opened = Ok<NegotiationFailure, void>(null);
+    when(() => repository.openServiceRequest('request-1'))
+        .thenAnswer((_) async => opened);
+
+    expect(await OpenServiceRequest(repository)('request-1'), opened);
+  });
 
   test('SendProposal sends the draft', () async {
     const draft = ProposalDraft(serviceRequestToken: 'request-1');

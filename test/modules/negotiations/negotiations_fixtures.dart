@@ -185,6 +185,7 @@ class TestDriverServiceRequest implements DriverServiceRequest {
     DateTime? expiresAt,
     this.currentProposal,
     this.clientFirstName = 'Maria',
+    this.openedAt,
     List<DriverRequestItem>? items,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -229,6 +230,9 @@ class TestDriverServiceRequest implements DriverServiceRequest {
 
   @override
   final String clientFirstName;
+
+  @override
+  final DateTime? openedAt;
 
   @override
   final List<DriverRequestItem> items;

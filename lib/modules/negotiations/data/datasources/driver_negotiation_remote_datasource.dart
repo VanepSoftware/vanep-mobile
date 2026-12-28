@@ -48,6 +48,10 @@ class DriverNegotiationRemoteDataSource {
     return readOne(response.data, DriverServiceRequestDto.fromJson);
   }
 
+  Future<void> openServiceRequest(String token) async {
+    await dio.post<void>(negotiationPath(requestsEndpoint, token, 'open'));
+  }
+
   Future<DriverServiceRequest> declineServiceRequest(
     String token,
     RequestDeclineReason reason, {
