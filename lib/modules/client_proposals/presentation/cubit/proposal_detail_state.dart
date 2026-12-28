@@ -7,7 +7,6 @@ import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_fa
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/accept_rejection.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_history.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_acceptance.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 
 enum ProposalDetailStatus { initial, loading, ready, loadFailed, notFound }
 
@@ -94,15 +93,6 @@ class ProposalDetailState extends Equatable {
       if (candidate.version == version - 1) return candidate;
     }
     return null;
-  }
-
-  String? get currentVersionToken {
-    final currentToken = request?.currentProposal?.token;
-    final proposal = this.proposal;
-    if (proposal == null || proposal.status != ProposalStatus.superseded) {
-      return null;
-    }
-    return currentToken == proposal.token ? null : currentToken;
   }
 
   List<NegotiationEvent> get history {
