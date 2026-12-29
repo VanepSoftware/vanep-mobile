@@ -4,13 +4,13 @@
   "welcomeTagline": "School transport, simplified.",
   "continueButton": "Continue",
   "loginTitle": "Sign in",
-  "loginHeading": "Welcome back",
+  "loginHeading": "Welcome!",
   "loginSubtitle": "Sign in with your email and password to continue",
   "loginEmailHint": "you@email.com",
   "showPassword": "Show password",
   "hidePassword": "Hide password",
-  "loginOrDivider": "or",
-  "loginNoAccount": "Don't have an account?",
+  "loginOrDivider": "or sign in with",
+  "loginNoAccount": "Don't have an account yet?",
   "loginFailed": "Could not sign in. Please try again.",
   "loginEmailLabel": "Email",
   "loginPasswordLabel": "Password",
@@ -51,7 +51,9 @@
   "signupStepPersonalSubtitle": "We need these details to identify your account.",
   "signupStepProfessionalSubtitle": "Tell us a little about your transport service.",
   "signupStepConfirmationTitle": "Review and confirm",
-  "signupStepConfirmationSubtitle": "Check your account details and accept the terms to finish.",
+  "signupStepConfirmationSubtitle": "Check your details and accept the terms to finish.",
+  "signupReviewEdit": "Edit",
+  "signupReviewNotInformed": "Not provided",
   "signupNameHint": "Your full name",
   "signupPasswordHint": "Create a password",
   "signupFieldPasswordConfirmation": "Confirm password",
@@ -117,7 +119,7 @@
   "emailVerificationTitle": "Confirm your email",
   "verificationCodeLabel": "Code",
   "verificationCodeHint": "000000",
-  "emailVerificationSubmit": "Confirm",
+  "emailVerificationRetry": "Try again",
   "resendCode": "Resend code",
   "resendCodeIn": "Resend code in {seconds}s",
   "@resendCodeIn": {
@@ -613,12 +615,12 @@
   "assistantVansShiftFullTime": "full time",
   "assistantStudentsTitle": "Students",
   "assistantStudentsSubtitle": "{name} · {shift} · {count, plural, =1{1 student} other{{count} students}}",
-  "assistantStudentsSearchHint": "Search student",
+  "assistantStudentsSearchHint": "Search student or school...",
   "assistantStudentsStop": "Stop {number} · {place}",
   "assistantStudentsAbsentToday": "Not going today",
   "assistantStudentsWithoutFamily": "No family in the app",
   "assistantStudentsNoResults": "No students found.",
-  "assistantStudentsEmpty": "This van has no students yet.",
+  "assistantStudentsEmpty": "No students found.",
   "@assistantStudentsSubtitle": {
     "placeholders": {
       "name": {"type": "String"},
@@ -635,7 +637,6 @@
   "conversationInputHint": "Write a message",
   "conversationSend": "Send",
   "conversationEmpty": "No messages yet. Say hi!",
-  "conversationLoadError": "Could not open the conversation.",
   "conversationRetry": "Try again",
   "conversationFailureNetwork": "No connection to the server. Try again.",
   "conversationFailureNotFound": "This conversation is no longer available.",
@@ -1044,17 +1045,6 @@
       }
     }
   },
-  "clientHomeDriverAndMonthlyFee": "{driver} · {price}/month",
-  "@clientHomeDriverAndMonthlyFee": {
-    "placeholders": {
-      "driver": {
-        "type": "String"
-      },
-      "price": {
-        "type": "String"
-      }
-    }
-  },
   "clientHomeDriverAndInstallments": "{driver} · {installments}",
   "@clientHomeDriverAndInstallments": {
     "placeholders": {
@@ -1066,14 +1056,6 @@
       }
     }
   },
-  "clientHomeHoursLeft": "{hours}h left",
-  "@clientHomeHoursLeft": {
-    "placeholders": {
-      "hours": {
-        "type": "int"
-      }
-    }
-  },
   "clientHomeUntilDate": "Until {date}",
   "@clientHomeUntilDate": {
     "placeholders": {
@@ -1082,6 +1064,7 @@
       }
     }
   },
+  "clientHomeUntilToday": "Until today",
   "clientHomeContractStepAccepted": "Accepted",
   "clientHomeContractStepYou": "You",
   "clientHomeContractStepDriver": "Driver",
@@ -1298,8 +1281,8 @@
     }
   },
   "clientProposalsCancelRequest": "Cancel request",
-  "clientProposalsCancelTitle": "Cancel request?",
-  "clientProposalsCancelMessage": "The request to {driver} is closed and moves to Closed.",
+  "clientProposalsCancelTitle": "Cancel the request?",
+  "clientProposalsCancelMessage": "{driver} no longer sees your request. You can ask again whenever you want.",
   "@clientProposalsCancelMessage": {
     "placeholders": {
       "driver": {
@@ -1333,12 +1316,10 @@
       }
     }
   },
-  "clientProposalsEmptyOpenTitle": "No open proposals",
-  "clientProposalsEmptyOpenMessage": "When a driver answers your request, the proposal shows up here.",
+  "clientProposalsEmptyOpenTitle": "No proposals yet",
+  "clientProposalsEmptyOpenMessage": "Choose a driver and ask for a quote. The answer arrives here.",
   "clientProposalsEmptyClosedTitle": "No closed proposals",
-  "clientProposalsEmptyClosedMessage": "Accepted, declined and expired proposals show up here.",
-  "clientProposalsLoadError": "We couldn't load your proposals.",
-  "clientProposalsRetry": "Try again",
+  "clientProposalsEmptyClosedMessage": "Accepted, declined and expired proposals stay here.",
   "vanCentralNoVanSubtitle": "Your whole operation starts with the van",
   "vanCentralRegisterTitle": "Register your van",
   "vanCentralRegisterAction": "Register van",
@@ -1597,7 +1578,7 @@
   "negotiationAdjustmentFieldPeriod": "Contract period",
   "negotiationAdjustmentFieldOther": "Other",
   "negotiationCancellationNotice30Days": "30 days' notice",
-  "negotiationCancellationNotice30DaysWithFee": "30 days' notice + 10%",
+  "negotiationCancellationNotice30DaysWithFee": "30 days' notice + 10% of the balance",
   "negotiationClientTurnRequestSent": "Request sent",
   "negotiationClientTurnProposalReceived": "Proposal received",
   "negotiationClientTurnAdjustmentRequested": "Adjustment requested",
@@ -1605,7 +1586,7 @@
   "negotiationClientTurnAccepted": "Hired",
   "negotiationClientTurnContractCancelled": "Cancelled",
   "negotiationClientTurnDeclinedByDriver": "Declined by the driver",
-  "negotiationClientTurnClosedByClient": "Cancelled",
+  "negotiationClientTurnClosedByClient": "Closed by you",
   "negotiationClientTurnContractedElsewhere": "Closed",
   "negotiationClientTurnExpired": "Expired",
   "negotiationLegOutbound": "Outbound",
@@ -1640,14 +1621,6 @@
   },
   "negotiationHistoryRequestSent": "Quote request",
   "negotiationHistoryRequestDeclined": "Request declined by the driver",
-  "negotiationHistoryAdjustment": "Change asked · {subject}",
-  "@negotiationHistoryAdjustment": {
-    "placeholders": {
-      "subject": {
-        "type": "String"
-      }
-    }
-  },
   "negotiationHistoryAccepted": "Proposal accepted",
   "negotiationHistoryDeclined": "Proposal declined",
   "negotiationHistoryKept": "Version {version} kept by the driver",
@@ -1745,7 +1718,6 @@
   },
   "proposalDetailTitle": "Proposal",
   "proposalDetailRequestTitle": "Request",
-  "proposalDetailLoadError": "Could not load the negotiation.",
   "proposalDetailVersion": "Version {version}",
   "@proposalDetailVersion": {
     "placeholders": {
@@ -1778,85 +1750,297 @@
       }
     }
   },
+  "driverProposalsAcceptingHint": "Families find you in the search",
+  "driverProposalsNew": "New",
+  "driverProposalsAdjustmentAsked": "Change requested: {subject}",
+  "@driverProposalsAdjustmentAsked": {"placeholders": {"subject": {"type": "String"}}},
+  "driverProposalsAdjustmentSeeMessage": "Change requested: see the message",
+  "driverProposalsFromTo": "from {before} to {after}",
+  "@driverProposalsFromTo": {"placeholders": {"before": {"type": "String"}, "after": {"type": "String"}}},
+  "driverProposalsDaysLeft": "{count, plural, =0{today} =1{tomorrow} other{{count} days}}",
+  "@driverProposalsDaysLeft": {"placeholders": {"count": {"type": "int"}}},
+  "driverRequestDetailsTitle": "Request",
+  "driverRequestGuardian": "Guardian",
+  "driverRequestNotes": "Note",
+  "driverRequestAnswerBy": "Answer by {day}, at {time}",
+  "@driverRequestAnswerBy": {"placeholders": {"day": {"type": "String"}, "time": {"type": "String"}}},
+  "driverRequestEnoughSeats": "Enough seats",
+  "driverRequestNotEnoughSeats": "Not enough seats",
+  "driverNoVanTitle": "No van registered",
+  "driverRequestNoVanMessage": "Register a van to write the proposal.",
+  "driverNoVanAction": "Register van",
+  "driverRequestDeclineSend": "Decline",
+  "driverNegotiationEndSend": "End",
+  "driverDeclineFamilySees": "The family sees the reason and the message.",
+  "driverRequestDeclinedTitle": "Request declined",
+  "driverRequestDeclinedOn": "You declined on {date}.",
+  "@driverRequestDeclinedOn": {"placeholders": {"date": {"type": "String"}}},
+  "driverNegotiationEndedTitle": "Negotiation ended",
+  "driverNegotiationEndedOn": "You ended it on {date}.",
+  "@driverNegotiationEndedOn": {"placeholders": {"date": {"type": "String"}}},
+  "driverYourAnswer": "Your answer",
+  "driverRequestExpiredTitle": "Request expired",
+  "driverRequestExpiredNotice": "You did not answer",
+  "driverRequestExpiredOn": "The deadline was {day}, at {time}.",
+  "@driverRequestExpiredOn": {"placeholders": {"day": {"type": "String"}, "time": {"type": "String"}}},
+  "driverContractedElsewhere": "The family chose another driver",
+  "driverRequestCancelledOn": "The family cancelled on {date}.",
+  "@driverRequestCancelledOn": {"placeholders": {"date": {"type": "String"}}},
+  "driverOthersPending": "You still have {count, plural, =1{1 pending} other{{count} pending}}",
+  "@driverOthersPending": {"placeholders": {"count": {"type": "int"}}},
+  "driverOtherPendingSubject": "{family} · {subject}",
+  "@driverOtherPendingSubject": {"placeholders": {"family": {"type": "String"}, "subject": {"type": "String"}}},
+  "driverProposalFamilyAnswersBy": "The family answers by {date}",
+  "@driverProposalFamilyAnswersBy": {"placeholders": {"date": {"type": "String"}}},
+  "driverProposalReviewMessage": "The family can only accept after Vanep approves it.",
+  "driverProposalHeldTitle": "{document} pending",
+  "@driverProposalHeldTitle": {"placeholders": {"document": {"type": "String"}}},
+  "driverProposalHeldMessage": "The family can only accept after you send the document again.",
+  "driverProposalHeldAction": "See documents",
+  "driverProposalChange": "Change proposal",
+  "driverProposalFamilyAnswers": "Family answers",
+  "driverProposalUntil": "by {date}",
+  "@driverProposalUntil": {"placeholders": {"date": {"type": "String"}}},
+  "driverAdjustmentYours": "Your proposal",
+  "driverAdjustmentPrice": "Price",
+  "driverAdjustmentInstallments": "Installments",
+  "driverAdjustmentStart": "Contract start",
+  "driverAdjustmentEnd": "Contract end",
+  "driverAdjustmentSchedule": "Days and times",
+  "driverAdjustmentScheduleOf": "Days and times of {name}",
+  "@driverAdjustmentScheduleOf": {"placeholders": {"name": {"type": "String"}}},
+  "driverAdjustmentMonthly": "Price per month",
+  "driverAdjustmentInCount": "In {count}x",
+  "@driverAdjustmentInCount": {"placeholders": {"count": {"type": "int"}}},
+  "driverAdjustmentPerMonth": "{amount}/month",
+  "@driverAdjustmentPerMonth": {"placeholders": {"amount": {"type": "String"}}},
+  "driverAdjustmentProposePrice": "Propose another price",
+  "driverAdjustmentProposeInstallments": "Change installments",
+  "driverAdjustmentProposeSchedule": "Propose other days",
+  "driverAdjustmentProposePeriod": "Propose another date",
+  "driverAdjustmentKeepValue": "Keep {value}",
+  "@driverAdjustmentKeepValue": {"placeholders": {"value": {"type": "String"}}},
+  "driverAdjustmentKeepSchedule": "Keep the days",
+  "driverAdjustmentKeepPeriod": "Keep the period",
+  "driverAdjustmentKeepProposal": "Keep proposal",
+  "driverAdjustmentAcceptValue": "Accept {value}",
+  "@driverAdjustmentAcceptValue": {"placeholders": {"value": {"type": "String"}}},
+  "driverAdjustmentAcceptSchedule": "Accept the new days",
+  "driverAdjustmentAcceptPeriod": "Accept the new period",
+  "driverAdjustmentAcceptAll": "Accept the changes",
+  "driverAdjustmentQuestion": "{action}?",
+  "@driverAdjustmentQuestion": {"placeholders": {"action": {"type": "String"}}},
+  "driverAdjustmentAcceptMessage": "The family gets the new proposal and has {days} days to accept it.",
+  "@driverAdjustmentAcceptMessage": {"placeholders": {"days": {"type": "int"}}},
+  "driverAdjustmentNewProposal": "New proposal",
+  "driverAdjustmentAcceptSend": "Accept",
+  "driverAdjustmentKeepSend": "Keep",
+  "driverAdjustmentKeepUntil": "The family has until {date} to accept.",
+  "@driverAdjustmentKeepUntil": {"placeholders": {"date": {"type": "String"}}},
+  "driverAdjustmentKeepExtraTime": "The family gets 24 more hours: until {day}, at {time}.",
+  "@driverAdjustmentKeepExtraTime": {"placeholders": {"day": {"type": "String"}, "time": {"type": "String"}}},
+  "driverFieldOptional": "optional",
+  "driverProposalAcceptedTitle": "Proposal accepted",
+  "driverProposalAcceptedMessage": "The family signs first. Then it is your turn.",
+  "driverProposalSummary": "Proposal summary",
+  "driverProposalExpiredTitle": "The proposal expired",
+  "driverProposalExpiredOn": "The family did not answer by {date}.",
+  "@driverProposalExpiredOn": {"placeholders": {"date": {"type": "String"}}},
+  "driverProposalSendAnotherBy": "You can send another by {date}.",
+  "@driverProposalSendAnotherBy": {"placeholders": {"date": {"type": "String"}}},
+  "driverProposalSendAnother": "Send a new version",
+  "driverProposalDeclinedTitle": "Proposal declined",
+  "driverProposalClosedTitle": "Proposal closed",
+  "adjustmentDayRoundTrip": "Both ways",
+  "adjustmentDayOutboundOnly": "Outbound only",
+  "adjustmentDayHomeboundOnly": "Return only",
+  "adjustmentDayNotRidden": "Does not ride",
+  "proposalComposerVersionTitle": "New version",
+  "proposalComposerProgress": "Step {step} of {total}",
+  "@proposalComposerProgress": {"placeholders": {"step": {"type": "int"}, "total": {"type": "int"}}},
+  "proposalComposerValuesSubtitle": "{count, plural, =1{Per month.} other{Per month, for the {count} students together.}}",
+  "@proposalComposerValuesSubtitle": {"placeholders": {"count": {"type": "int"}}},
+  "proposalComposerFamilyAsked": "The family asked for {value}",
+  "@proposalComposerFamilyAsked": {"placeholders": {"value": {"type": "String"}}},
+  "proposalComposerYoursIs": "Your proposal is {value}.",
+  "@proposalComposerYoursIs": {"placeholders": {"value": {"type": "String"}}},
+  "proposalComposerTotalHint": "Enter the price to see the contract total.",
+  "proposalComposerContinue": "Continue",
+  "proposalComposerScheduleSubtitle": "They come from the request.",
+  "proposalComposerMissingTimes": "The time of {names} is missing.",
+  "@proposalComposerMissingTimes": {"placeholders": {"names": {"type": "String"}}},
+  "proposalComposerConditionsFromLast": "The same as your last proposal.",
+  "proposalComposerConditionsChoose": "Choose the period and the due day.",
+  "proposalComposerChoose": "Choose",
+  "proposalComposerFeeOptional": "Optional",
+  "proposalComposerKeepConditions": "Always use these conditions",
+  "proposalComposerKeepConditionsHint": "They come ready in the next proposal",
+  "proposalComposerSave": "Save",
+  "proposalComposerDueDayHint": "Day of the month the family pays.",
+  "proposalComposerDueDayOption": "Day {day}",
+  "@proposalComposerDueDayOption": {"placeholders": {"day": {"type": "int"}}},
+  "proposalComposerFeeHint": "It holds the seat. Leave it empty to not charge.",
+  "proposalComposerReviewTitle": "Review proposal",
+  "proposalComposerReviewVersion": "Review new version",
+  "proposalComposerWas": "It was {price}",
+  "@proposalComposerWas": {"placeholders": {"price": {"type": "String"}}},
+  "proposalComposerEdit": "Change",
+  "proposalComposerSendVersion": "Send new version",
+  "proposalComposerVanChangedTitle": "The van changed",
+  "proposalComposerVanChanged": "{reason} on the {previous}. This version goes with the {chosen}.",
+  "@proposalComposerVanChanged": {"placeholders": {"reason": {"type": "String"}, "previous": {"type": "String"}, "chosen": {"type": "String"}}},
+  "proposalComposerSaved": "Your proposal is saved",
+  "proposalComposerSavedVan": "Register a van to send it.",
+  "proposalComposerSavedAddress": "Register your address to send it.",
+  "proposalComposerSavedDocuments": "Update the documents to send it.",
+  "proposalComposerDocumentsExpiredTitle": "Expired documents",
+  "proposalComposerDocumentsPendingTitle": "Pending documents",
+  "proposalComposerDocumentsAction": "Update documents",
+  "proposalComposerDocumentOfVan": "{document} of the {van}",
+  "@proposalComposerDocumentOfVan": {"placeholders": {"document": {"type": "String"}, "van": {"type": "String"}}},
+  "proposalComposerDocumentExpiredOn": "Expired on {date}",
+  "@proposalComposerDocumentExpiredOn": {"placeholders": {"date": {"type": "String"}}},
+  "proposalComposerDocumentExpired": "Expired",
+  "proposalComposerDocumentRejected": "{type, select, other{Refused by Vanep}}",
+  "@proposalComposerDocumentRejected": {"placeholders": {"type": {"type": "String"}}},
+  "proposalComposerDocumentMissing": "{type, select, other{Not sent yet}}",
+  "@proposalComposerDocumentMissing": {"placeholders": {"type": {"type": "String"}}},
+  "proposalComposerNotSentTitle": "Proposal not sent",
+  "proposalComposerNotSentMessage": "It is saved. Check your internet and try again.",
+  "proposalComposerNotSentRetry": "Try again",
+  "proposalSentTitle": "Proposal sent!",
+  "proposalSentMessage": "We will tell you when the family answers.",
+  "proposalSentStep": "Proposal sent",
+  "proposalSentToday": "today",
+  "proposalSentContract": "Contract signed",
+  "proposalSentFirstTrip": "First trip",
+  "proposalSentClose": "Close",
+  "driverReviewTotal": "{total} in total",
+  "@driverReviewTotal": {"placeholders": {"total": {"type": "String"}}},
+  "proposalComposerIncomplete": "{step}: still to complete",
+  "@proposalComposerIncomplete": {"placeholders": {"step": {"type": "String"}}},
+  "proposalComposerFix": "Complete",
+  "quoteRequestAlreadyOpen": "You already have an open negotiation with this driver.",
+  "quoteRequestAllContracted": "Every day of {students} already has a contract.",
+  "@quoteRequestAllContracted": {"placeholders": {"students": {"type": "String"}}},
+  "clientProposalsFindDriver": "Find a driver",
+  "clientProposalsKept": "The driver kept the proposal",
+  "detailSearchOtherDriver": "Find another driver",
+  "requestWaitingTitle": "Waiting for {driver} to answer",
+  "@requestWaitingTitle": {"placeholders": {"driver": {"type": "String"}}},
+  "requestWaitingMessage": "The deadline is {deadline}.",
+  "@requestWaitingMessage": {"placeholders": {"deadline": {"type": "String"}}},
+  "requestNextStepsTitle": "Next steps",
+  "requestStepSent": "Request sent",
+  "requestStepDriverAnswers": "The driver answers",
+  "requestStepUntil": "until {date}",
+  "@requestStepUntil": {"placeholders": {"date": {"type": "String"}}},
+  "requestStepYouDecide": "You accept or ask for a change",
+  "requestStepContract": "Contract signed",
+  "requestYoursTitle": "Your request",
+  "requestStartsOn": "Starts on {date}",
+  "@requestStartsOn": {"placeholders": {"date": {"type": "String"}}},
+  "requestNotesTitle": "Note",
+  "requestCancelledOn": "You cancelled on {date}.",
+  "@requestCancelledOn": {"placeholders": {"date": {"type": "String"}}},
+  "requestAskAgain": "Ask again",
+  "requestDeclinedTitle": "Request declined",
+  "requestExpiredTitle": "Request expired",
+  "requestExpiredReason": "The driver did not answer",
+  "requestExpiredMessage": "The deadline was {deadline}.",
+  "@requestExpiredMessage": {"placeholders": {"deadline": {"type": "String"}}},
+  "detailContractedElsewhereTitle": "Contract signed with another driver",
+  "requestContractedElsewhereMessage": "This request was closed.",
+  "proposalContractedElsewhereMessage": "This proposal was closed.",
+  "detailOtherProposals": "{count, plural, =1{You still have 1 proposal} other{You still have {count} proposals}}",
+  "@detailOtherProposals": {"placeholders": {"count": {"type": "int"}}},
+  "studentOtherProposals": "{names} {students, plural, =1{still has} other{still have}} {proposals}",
+  "@studentOtherProposals": {"placeholders": {"names": {"type": "String"}, "students": {"type": "int"}, "proposals": {"type": "String"}}},
+  "proposalsCount": "{count, plural, =1{1 proposal} other{{count} proposals}}",
+  "@proposalsCount": {"placeholders": {"count": {"type": "int"}}},
+  "detailDaysLeft": "{count, plural, =0{today} =1{1 day} other{{count} days}}",
+  "@detailDaysLeft": {"placeholders": {"count": {"type": "int"}}},
+  "detailDateAndTime": "{date}, at {time}",
+  "@detailDateAndTime": {"placeholders": {"date": {"type": "String"}, "time": {"type": "String"}}},
+  "driverDeclinedNoSeats": "The driver has no seats",
+  "driverDeclinedOutOfRoute": "It is off the driver's route",
+  "driverDeclinedScheduleMismatch": "The times do not fit the route",
+  "driverDeclinedPrice": "The driver cannot meet this price",
+  "driverDeclinedOther": "The driver ended it for another reason",
+  "negotiationEndedByDriverTitle": "Negotiation ended",
+  "proposalAnswerUntil": "Answer by {date}",
+  "@proposalAnswerUntil": {"placeholders": {"date": {"type": "String"}}},
+  "proposalChangeLess": "{amount} less",
+  "@proposalChangeLess": {"placeholders": {"amount": {"type": "String"}}},
+  "proposalChangeMore": "{amount} more",
+  "@proposalChangeMore": {"placeholders": {"amount": {"type": "String"}}},
+  "proposalSummaryTitle": "Proposal summary",
+  "proposalSummaryTotal": "Total",
+  "proposalExpiredTitle": "The proposal expired",
+  "proposalExpiredMessage": "It was valid until {date}. Ask for another with the same details.",
+  "@proposalExpiredMessage": {"placeholders": {"date": {"type": "String"}}},
+  "proposalExpiredReopened": "It was valid until {date}. The driver can already send another, until {deadline}.",
+  "@proposalExpiredReopened": {"placeholders": {"date": {"type": "String"}, "deadline": {"type": "String"}}},
+  "proposalExpiredDriverCanSend": "It was valid until {date}. The driver can already send another.",
+  "@proposalExpiredDriverCanSend": {"placeholders": {"date": {"type": "String"}}},
+  "proposalAskAgain": "Ask for a new proposal",
+  "proposalDeclinedTitle": "Proposal declined",
+  "proposalDeclinedOn": "You declined on {date}.",
+  "@proposalDeclinedOn": {"placeholders": {"date": {"type": "String"}}},
+  "proposalOldVersionTitle": "Old version",
+  "proposalOldVersionMessage": "The driver already sent version {version}, for {price}.",
+  "@proposalOldVersionMessage": {"placeholders": {"version": {"type": "int"}, "price": {"type": "String"}}},
+  "versionChangesTitle": "What changed",
+  "versionChangesDone": "Got it",
+  "versionChangePerMonth": "Per month",
+  "versionChangeWholeContract": "Over the whole contract",
+  "versionChangeBefore": "was {value}",
+  "@versionChangeBefore": {"placeholders": {"value": {"type": "String"}}},
+  "unchangedPeriod": "period",
+  "unchangedDueDay": "due day",
+  "unchangedFee": "fee",
+  "unchangedAdjustment": "adjustment",
+  "unchangedCancellation": "cancellation",
+  "unchangedConditions": "{count, plural, =1{{names} stays the same.} other{{names} stay the same.}}",
+  "@unchangedConditions": {"placeholders": {"count": {"type": "int"}, "names": {"type": "String"}}},
+  "proposalMessageHint": "Write to the driver",
+  "proposalRejectionAskNewVersion": "Ask for a new version",
+  "proposalRejectionCompleteAddress": "Add address",
+  "proposalAcceptedMessage": "Now the contract needs to be signed.",
+  "proposalAcceptedReadyToSign": "The contract is ready to be signed.",
+  "momentToday": "today, {time}",
+  "@momentToday": {"placeholders": {"time": {"type": "String"}}},
+  "proposalAcceptedStepDocumentUnavailableHint": "The Vanep team is already fixing it. We'll let you know when it's ready.",
+  "proposalAcceptedStepYouSign": "You sign",
+  "proposalAcceptedStepSignatureTerm": "Within 48 hours",
+  "proposalAcceptedStepDriverSigns": "The driver signs",
+  "proposalAcceptedStepFirstTrip": "First trip",
+  "proposalAdjustmentNewPrice": "New price",
+  "proposalAdjustmentTodayPrice": "Today {amount}/month",
+  "@proposalAdjustmentTodayPrice": {"placeholders": {"amount": {"type": "String"}}},
+  "proposalAdjustmentToday": "Today {value}",
+  "@proposalAdjustmentToday": {"placeholders": {"value": {"type": "String"}}},
+  "proposalAdjustmentNewSchedule": "New days and times",
+  "proposalAdjustmentNewPeriod": "New period",
+  "proposalAdjustmentOtherMessage": "Tell what you want to change",
+  "proposalAdjustmentMessageCounter": "{count}/{max}",
+  "@proposalAdjustmentMessageCounter": {"placeholders": {"count": {"type": "int"}, "max": {"type": "int"}}},
   "proposalDetailDaysTitle": "Days and legs",
-  "proposalDetailScheduleTitle": "Times",
   "proposalDetailConditionsTitle": "Terms",
-  "proposalDetailPeriod": "Contract period",
   "proposalDetailDueDay": "Due date",
-  "proposalDetailDueDayValue": "Day {day}",
-  "@proposalDetailDueDayValue": {
-    "placeholders": {
-      "day": {
-        "type": "int"
-      }
-    }
-  },
   "proposalDetailEnrollmentFee": "Reservation fee",
   "proposalDetailAdjustment": "Price adjustment",
   "proposalDetailCancellation": "Cancellation",
-  "proposalDetailMessageTitle": "Message from the driver",
+  "proposalDetailMessageTitle": "Driver's note",
   "proposalDetailHistoryTitle": "History",
-  "proposalDetailContractNotice": "If you accept, the contract is generated for review and signature.",
   "proposalDetailDecline": "Decline",
   "proposalDetailAskAdjustment": "Ask for a change",
   "proposalDetailAccept": "Accept",
-  "proposalDetailSuperseded": "This version was replaced by a newer one.",
   "proposalDetailSeeCurrent": "See the current version",
-  "proposalDetailClosed": "Status: {outcome}",
-  "@proposalDetailClosed": {
-    "placeholders": {
-      "outcome": {
-        "type": "String"
-      }
-    }
-  },
   "proposalDetailDesiredStart": "Desired start",
-  "proposalDetailYourMessage": "Your message",
-  "proposalDetailAnswerBy": "Reply deadline",
   "proposalDetailCompare": "Compare",
-  "proposalDetailCheaperBy": "{amount} less in total",
-  "@proposalDetailCheaperBy": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "proposalDetailPricierBy": "{amount} more in total",
-  "@proposalDetailPricierBy": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "proposalDetailInstallmentsChanged": "From {before} to {after} installments",
-  "@proposalDetailInstallmentsChanged": {
-    "placeholders": {
-      "before": {
-        "type": "int"
-      },
-      "after": {
-        "type": "int"
-      }
-    }
-  },
-  "proposalComparisonTitle": "Compare versions",
-  "proposalComparisonVersions": "Version {previous} → version {current}",
-  "@proposalComparisonVersions": {
-    "placeholders": {
-      "previous": {
-        "type": "int"
-      },
-      "current": {
-        "type": "int"
-      }
-    }
-  },
   "proposalComparisonNoChanges": "Nothing changed between the two versions.",
   "proposalComparisonNoFee": "No fee",
-  "proposalComparisonNoVehicle": "No van given",
-  "proposalComparisonAmount": "Price",
   "proposalComparisonInstallments": "Installments",
   "proposalComparisonInstallmentsValue": "{count, plural, =1{1 installment} other{{count} installments}}",
   "@proposalComparisonInstallmentsValue": {
@@ -1866,7 +2050,6 @@
       }
     }
   },
-  "proposalComparisonVehicle": "Vehicle",
   "proposalAdjustmentCurrentVersion": "Version {version} · {installments}",
   "@proposalAdjustmentCurrentVersion": {
     "placeholders": {
@@ -1889,61 +2072,27 @@
       }
     }
   },
-  "proposalAdjustmentChangesTitle": "Changes",
-  "proposalAdjustmentSuggestedValue": "Suggested value",
-  "proposalAdjustmentPricePerInstallment": "Monthly fee",
+  "proposalAdjustmentChangesTitle": "What do you want to change?",
   "proposalAdjustmentMessage": "Message",
-  "proposalAdjustmentOptional": "Optional",
+  "proposalAdjustmentOptional": "optional",
   "proposalAdjustmentSend": "Send change request",
   "proposalAdjustmentSent": "Change request sent.",
   "proposalDeclineTitle": "Decline proposal",
-  "proposalDeclineSummary": "{installments} · For {names}",
-  "@proposalDeclineSummary": {
-    "placeholders": {
-      "installments": {
-        "type": "String"
-      },
-      "names": {
-        "type": "String"
-      }
-    }
-  },
   "proposalDeclineReasonTitle": "Reason",
   "proposalDeclineReasonPriceTooHigh": "Price above what I expected",
-  "proposalDeclineReasonScheduleDoesNotFit": "The times don't work for me",
-  "proposalDeclineReasonChoseAnotherVan": "I chose another van",
+  "proposalDeclineReasonScheduleMismatch": "The times don't work for me",
+  "proposalDeclineReasonChoseAnotherDriver": "I chose another van",
   "proposalDeclineReasonNoLongerNeeded": "I no longer need transport",
-  "proposalDeclineReasonOther": "Another reason",
-  "proposalDeclineClosesNegotiation": "The negotiation with {driver} is closed.",
-  "@proposalDeclineClosesNegotiation": {
-    "placeholders": {
-      "driver": {
-        "type": "String"
-      }
-    }
-  },
-  "proposalDeclineConfirmTitle": "Decline the proposal?",
-  "proposalDeclineConfirmMessage": "This closes the negotiation with {driver} and can't be undone.",
-  "@proposalDeclineConfirmMessage": {
-    "placeholders": {
-      "driver": {
-        "type": "String"
-      }
-    }
-  },
-  "proposalAcceptedTitle": "Proposal accepted",
-  "proposalAcceptedPreparingContract": "We're preparing your contract.",
-  "proposalAcceptedSummaryTitle": "Summary",
-  "proposalAcceptedDays": "Days",
-  "proposalAcceptedNextStepsTitle": "Next steps",
-  "proposalAcceptedStepAccepted": "Proposal accepted",
-  "proposalAcceptedStepDocument": "Contract document",
-  "proposalAcceptedStepDocumentHint": "It only takes a few seconds",
-  "proposalAcceptedStepGenerating": "Generating",
-  "proposalAcceptedStepYourSignature": "Your signature",
-  "proposalAcceptedStepDriverSignature": "Driver's signature",
-  "proposalAcceptedStepTripsStart": "Trips start",
-  "proposalAcceptedStepCurrent": "Current step",
+  "negotiationDeclineReasonOther": "Another reason",
+  "requestDeclineReasonNoSeats": "I have no seats",
+  "requestDeclineReasonNoSeatsAnymore": "I have no seats left",
+  "requestDeclineReasonOutOfRoute": "Off my route",
+  "requestDeclineReasonScheduleMismatch": "The times don't fit",
+  "requestDeclineReasonCannotMeetPrice": "I can't do that price",
+  "proposalDeclineClosesNegotiation": "The negotiation with the driver ends.",
+  "proposalAcceptedTitle": "Proposal accepted!",
+  "proposalAcceptedStepDocument": "Contract almost ready",
+  "proposalAcceptedStepDocumentHint": "It takes a few seconds",
   "proposalAcceptedOtherNegotiations": "When you sign the contract, the other negotiations for {names} are closed.",
   "@proposalAcceptedOtherNegotiations": {
     "placeholders": {
@@ -1953,24 +2102,18 @@
     }
   },
   "proposalAcceptedSignLater": "Sign later",
-  "proposalAcceptedContractReady": "Your contract is ready to review and sign.",
-  "proposalAcceptedStepDocumentReady": "Ready",
+  "proposalAcceptedContractReady": "The contract is ready.",
+  "proposalAcceptedStepDocumentReady": "Contract ready",
   "proposalAcceptedStepDocumentSlow": "It's taking longer than usual. We'll let you know when it's ready.",
-  "proposalAcceptedStepDocumentUnavailable": "There was a problem with the PDF and the Vanep team is already fixing it. We'll let you know when it's ready.",
-  "proposalAcceptSheetTitle": "Accept the proposal",
-  "proposalAcceptSheetDriver": "Driver",
-  "proposalAcceptSheetAmount": "Amount",
-  "proposalAcceptSheetStart": "Start",
+  "proposalAcceptedStepDocumentUnavailable": "Problem with the contract",
+  "proposalAcceptSheetTitle": "Accept the proposal?",
   "proposalAcceptConsent": "I authorize sharing data with the driver",
   "proposalAcceptConsentHint": "Name, school and address, only to provide the service (LGPD).",
   "proposalAwaitingReleaseTitle": "Awaiting release",
   "proposalAwaitingReleaseMessage": "The driver is updating their documents.",
-  "proposalRejectionClose": "Close",
-  "proposalRejectionOpenChat": "Open conversation",
   "proposalRejectionNotNow": "Not now",
-  "proposalRejectionRegister": "Add address",
   "proposalRejectionSlotTakenTitle": "Time already contracted",
-  "proposalRejectionSlotTakenOne": "{name} already has a signed contract on one of the days and legs of this proposal. Ask the driver for a new version without those times.",
+  "proposalRejectionSlotTakenOne": "{name} already has a van on one of these days. Ask for a version without it.",
   "@proposalRejectionSlotTakenOne": {
     "placeholders": {
       "name": {
@@ -1978,9 +2121,9 @@
       }
     }
   },
-  "proposalRejectionSlotTakenMany": "One of the students already has a signed contract on one of the days and legs of this proposal. Ask the driver for a new version without those times.",
+  "proposalRejectionSlotTakenMany": "One of the students already has a van on one of these days. Ask for a version without that day.",
   "proposalRejectionStaleTitle": "Proposal out of date",
-  "proposalRejectionStaleMessage": "Something changed since it was sent, such as the school, address or days of {names}, or the offered van. Ask the driver for a new version.",
+  "proposalRejectionStaleMessage": "The school, the address or the days of {names} changed after it was sent.",
   "@proposalRejectionStaleMessage": {
     "placeholders": {
       "names": {
@@ -1988,29 +2131,12 @@
       }
     }
   },
-  "proposalRejectionExpiredTitle": "Proposal expired",
-  "proposalRejectionExpiredMessage": "It was valid until {date}. The request stays open for 3 more days for a new version.",
-  "@proposalRejectionExpiredMessage": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "proposalRejectionAddressTitle": "Address required",
-  "proposalRejectionAddressMessage": "The contract identifies the parties by their address. Add yours to finish accepting.",
-  "proposalRejectionDriverPendingTitle": "Accept unavailable",
-  "proposalRejectionDriverPendingMessage": "The driver is updating their documents. If acceptance is not released by {date}, the proposal expires.",
-  "@proposalRejectionDriverPendingMessage": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
+  "proposalRejectionAddressTitle": "Your address is missing",
+  "proposalRejectionAddressMessage": "Needed to create the contract. It takes a minute to fill in.",
+  "proposalRejectionDriverPendingTitle": "The driver is updating documents",
+  "proposalRejectionDriverPendingMessage": "You can accept the proposal as soon as the documents are approved.",
   "proposalConfirmBack": "Back",
   "quoteRequestTitle": "Request a quote",
-  "quoteRequestLoadError": "Could not open the quote request.",
   "quoteRequestStudentsTitle": "Students",
   "quoteRequestNoStudents": "Add a dependent to request a quote.",
   "quoteRequestIncomplete": "Incomplete profile",
@@ -2033,7 +2159,6 @@
   "quoteRequestSend": "Send request",
   "quoteRequestSeeNegotiation": "See negotiation",
   "quoteRequestDriverUnavailable": "This driver is not taking new students.",
-  "quoteRequestFooter": "Reply within 72 h",
   "calendarDateRange": "{start} to {end}",
   "@calendarDateRange": {
     "placeholders": {
@@ -2065,121 +2190,13 @@
   "driverProposalsTabNegotiations": "Negotiations",
   "driverProposalsTabContracts": "Contracts",
   "driverProposalsNewRequest": "New request",
-  "driverProposalsAdjustmentRequested": "Adjustment requested",
-  "driverProposalsClientAndChildren": "{client} · {children}",
-  "@driverProposalsClientAndChildren": {
-    "placeholders": {
-      "client": {
-        "type": "String"
-      },
-      "children": {
-        "type": "String"
-      }
-    }
-  },
-  "driverProposalsEmptyTitle": "No open negotiations",
-  "driverProposalsEmptyMessage": "When a family asks for a quote, the request shows up here.",
-  "driverProposalsLoadError": "Couldn't load your negotiations.",
+  "driverProposalsAdjustmentRequested": "Change requested",
+  "driverProposalsEmptyTitle": "No requests yet",
+  "driverProposalsEmptyMessage": "Families in your area find you in the search.",
   "driverRequestFamilyMessage": "Message from the family",
   "driverRequestComposeProposal": "Build proposal",
-  "driverRequestDeclineTitle": "Decline request?",
-  "driverRequestDeclineMessage": "{client}'s request is closed and leaves your negotiations.",
-  "@driverRequestDeclineMessage": {
-    "placeholders": {
-      "client": {
-        "type": "String"
-      }
-    }
-  },
-  "driverRequestDeclineConfirm": "Decline request",
-  "driverRequestDeclined": "Request declined.",
-  "driverNegotiationEndTitle": "End negotiation?",
-  "driverNegotiationEndMessage": "The negotiation with {client} is closed and leaves your negotiations.",
-  "@driverNegotiationEndMessage": {
-    "placeholders": {
-      "client": { "type": "String" }
-    }
-  },
-  "driverNegotiationEndConfirm": "End negotiation",
-  "driverNegotiationEnded": "Negotiation ended.",
-  "driverAdjustmentHeader": "Adjustment requested · {field}",
-  "@driverAdjustmentHeader": {
-    "placeholders": {
-      "field": {
-        "type": "String"
-      }
-    }
-  },
-  "driverAdjustmentTime": "{hour}:{minute}",
-  "@driverAdjustmentTime": {
-    "placeholders": {
-      "hour": {
-        "type": "int"
-      },
-      "minute": {
-        "type": "String"
-      }
-    }
-  },
-  "driverAdjustmentSentToday": "today, {time}",
-  "@driverAdjustmentSentToday": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "driverAdjustmentSentYesterday": "yesterday, {time}",
-  "@driverAdjustmentSentYesterday": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "driverAdjustmentSentOn": "{date}, {time}",
-  "@driverAdjustmentSentOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      },
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "driverAdjustmentSuggested": "Suggested",
-  "driverAdjustmentFromTo": "From {current} to {suggested}",
-  "@driverAdjustmentFromTo": {
-    "placeholders": {
-      "current": {
-        "type": "String"
-      },
-      "suggested": {
-        "type": "String"
-      }
-    }
-  },
-  "driverAdjustmentSeeFullProposal": "See full proposal",
-  "driverAdjustmentReplacesNotice": "A new version replaces the previous one.",
-  "driverProposalsNewVersion": "New version",
-  "driverSeatsOccupancy": "{passengers} of {capacity} · {vacancies}",
-  "@driverSeatsOccupancy": {
-    "description": "Occupancy of a shift",
-    "placeholders": {
-      "passengers": { "type": "int" },
-      "capacity": { "type": "int" },
-      "vacancies": { "type": "String" }
-    }
-  },
-  "driverSeatsAfterAcceptOverCapacity": "Over capacity: {passengers} of {capacity}",
-  "@driverSeatsAfterAcceptOverCapacity": {
-    "description": "Projected occupancy above the van capacity",
-    "placeholders": {
-      "passengers": { "type": "int" },
-      "capacity": { "type": "int" }
-    }
-  },
+  "driverRequestDeclineTitle": "Decline request",
+  "driverNegotiationEndTitle": "End negotiation",
   "driverSeatsShiftVacancies": "{shift}: {vacancies}",
   "@driverSeatsShiftVacancies": {
     "description": "Vacancies of a shift",
@@ -2188,33 +2205,15 @@
       "vacancies": { "type": "String" }
     }
   },
-  "driverAdjustmentKeepCurrent": "Keep current",
-  "@driverAdjustmentKeepCurrent": {
-    "description": "Keep the current proposal"
-  },
-  "driverAdjustmentKeepCurrentNotice": "Keep current answers the request without changing the proposal. It stays valid until {date}.",
-  "@driverAdjustmentKeepCurrentNotice": {
-    "description": "How to keep the current version",
-    "placeholders": {
-      "date": { "type": "String" }
-    }
-  },
   "driverAdjustmentKept": "Proposal kept. The family was told.",
   "@driverAdjustmentKept": {
     "description": "Confirmation after keeping the current version"
   },
-  "driverAdjustmentEndNegotiation": "End negotiation",
-  "@driverAdjustmentEndNegotiation": {
-    "description": "Decline the request being negotiated"
-  },
   "proposalComposerTitle": "New proposal",
-  "proposalComposerLoadError": "Couldn't open the proposal.",
-  "proposalComposerValuesTitle": "Amounts",
+  "proposalComposerValuesTitle": "How much do you charge?",
   "proposalComposerTotal": "Contract total",
-  "proposalComposerDueDay": "Due day",
   "proposalComposerStartsOn": "Start",
   "proposalComposerEndsOn": "End",
-  "proposalComposerAsRequested": "As requested",
   "proposalComposerSetTime": "Set",
   "proposalComposerTimeLabel": "{leg} time, {day}",
   "@proposalComposerTimeLabel": {
@@ -2239,7 +2238,6 @@
     }
   },
   "proposalComposerVanTitle": "Van",
-  "proposalComposerEnrollmentFeeSupport": "Holds the seat.",
   "proposalComposerVanResolve": "Fix",
   "proposalComposerVanName": "{model} · {plate}",
   "@proposalComposerVanName": {
@@ -2252,73 +2250,12 @@
       }
     }
   },
-  "proposalComposerBlockedExpired": "{count, plural, =1{1 expired document} other{{count} expired documents}}",
-  "@proposalComposerBlockedExpired": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "proposalComposerBlockedRejected": "{count, plural, =1{1 rejected document} other{{count} rejected documents}}",
-  "@proposalComposerBlockedRejected": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "proposalComposerBlockedMissing": "{count, plural, =1{1 pending document} other{{count} pending documents}}",
-  "@proposalComposerBlockedMissing": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "proposalComposerBlockedMixed": "{count, plural, =1{1 document needs attention} other{{count} documents need attention}}",
-  "@proposalComposerBlockedMixed": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "proposalComposerDriverBlockedMessage": "Sending proposals is blocked until they are sorted out",
   "proposalComposerReviewMany": "Documents in review",
-  "proposalComposerReviewMessage": "You can send it. Acceptance depends on Vanep's approval.",
-  "proposalComposerAddressTitle": "Add your address",
-  "proposalComposerAddressMessage": "Required to send the proposal.",
+  "proposalComposerReviewMessage": "You can send it now. The family can only accept after the approval.",
+  "proposalComposerAddressTitle": "Your address is missing",
   "proposalComposerAddressAction": "Add address",
-  "proposalBlockedTitle": "Proposal not sent",
-  "proposalBlockedMessage": "These documents depend on you. Send the new version to be able to send the proposal:",
-  "proposalBlockedGenericMessage": "Some documents depend on you. Check your documents and send the new version to be able to send the proposal.",
-  "proposalBlockedClose": "Close",
-  "proposalBlockedSeeDocuments": "See documents",
-  "proposalBlockedPersonalDocument": "Personal document",
-  "proposalComposerNoVan": "Register a van to send the proposal.",
-  "proposalComposerRegisterVan": "Register van",
   "proposalComposerChooseVan": "Choose the van",
-  "proposalComposerValidityTitle": "Proposal validity",
-  "proposalComposerValidityHint": "How long the family has to accept. After that, the proposal expires. Up to {max} days.",
-  "@proposalComposerValidityHint": {
-    "placeholders": {
-      "max": {
-        "type": "int"
-      }
-    }
-  },
-  "proposalComposerValidDays": "Days for the family to answer",
-  "proposalComposerFooter": "{count, plural, =1{Proposal valid for 1 day.} other{Proposal valid for {count} days.}} If accepted, the contract is generated.",
-  "@proposalComposerFooter": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "proposalComposerSend": "Send proposal",
-  "proposalComposerSent": "Proposal sent.",
   "proposalComposerErrorStartInPast": "The start must be today or later.",
   "proposalComposerErrorEndNotAfterStart": "The end must be after the start.",
   "proposalComposerErrorPeriodTooLong": "The period can last up to {months} months.",
@@ -2330,19 +2267,10 @@
     }
   },
   "proposalComposerErrorBelowOneCent": "At least 1 cent per installment",
-  "proposalComposerErrorRange": "From {min} to {max}",
-  "@proposalComposerErrorRange": {
-    "placeholders": {
-      "min": {
-        "type": "int"
-      },
-      "max": {
-        "type": "int"
-      }
-    }
-  },
   "proposalComposerErrorStudentWithoutLeg": "Keep at least one leg for each student.",
   "negotiationChatRespond": "Respond",
+  "negotiationChatKeepCurrent": "Keep current",
+  "negotiationChatNewVersion": "New version",
   "negotiationChatDriverPrivacyNotice": "Full address and name available after acceptance.",
   "vanStudentsTitle": "Students",
   "vanStudentsCaption": "{model} · {plate}",
@@ -2510,39 +2438,6 @@
   },
   "clientHomePerMonth": "/month",
   "clientHomeSeeSimilarDrivers": "See similar drivers",
-  "clientProposalsNewOnVanep": "{gender, select, female{New on Vanep} other{New on Vanep}}",
-  "@clientProposalsNewOnVanep": {
-    "placeholders": {
-      "gender": {
-        "type": "String"
-      }
-    }
-  },
-  "clientProposalsMondayToFriday": "Mon to Fri",
-  "clientProposalsPerMonth": "/mo",
-  "clientProposalsPreviousFee": "before {amount}",
-  "@clientProposalsPreviousFee": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "clientProposalsClosedSummary": "For {name} · {amount}/mo",
-  "@clientProposalsClosedSummary": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "clientProposalsOutcomeAccepted": "Accepted",
-  "clientProposalsOutcomeDeclined": "Declined",
-  "clientProposalsOutcomeExpired": "Expired",
-  "clientProposalsOutcomeCancelled": "Cancelled",
   "assistantVansLoadError": "Could not load your vans.",
   "assistantVansRetry": "Try again",
   "assistantRouteEmpty": "No stops scheduled for this route today.",
@@ -2580,9 +2475,7 @@
   "assistantNoShowReasonNotAtLocation": "Not at pick-up location",
   "assistantNoShowReasonOther": "Other reason",
   "assistantNoShowConfirm": "Confirm no-show",
-  "assistantStudentsSearchHint": "Search student or school...",
   "assistantFilterAll": "All",
-  "assistantStudentsEmpty": "No students found.",
   "assistantLinkRevokedTitle": "Access revoked",
   "assistantLinkRevokedMessage": "The driver removed your link to this van.",
   "clientVansEmptyTitle": "No van here yet",
@@ -2629,8 +2522,6 @@
   },
   "clientVansCancelContractTitle": "Cancel contract",
   "clientVanDriverPhoneTitle": "Driver phone",
-  "clientVanCopyPhone": "Copy number",
-  "clientVanPhoneCopied": "Number copied.",
   "dependentNoLinkedVan": "This dependent is not linked to a van yet.",
   "clientVansNoConversationYet": "There is no conversation started with this driver yet.",
   "clientVansSheetTitle": "{count, plural, =1{Your van} other{Your vans}}",
@@ -4141,32 +4032,7 @@
   "assistantHistoryNotGoing": "Did not go",
   "assistantHistoryNoRecord": "No record",
   "assistantHistoryEmpty": "No records in the last 30 days.",
-  "proposalComposerVanSwapped": "The {previous} became unavailable ({reason}). The proposal goes with the {chosen}.",
-  "@proposalComposerVanSwapped": {
-    "placeholders": {
-      "previous": {
-        "type": "String"
-      },
-      "reason": {
-        "type": "String"
-      },
-      "chosen": {
-        "type": "String"
-      }
-    }
-  },
   "contractDetailTitle": "Contract",
-  "contractStatusAwaitingYourSignature": "Awaiting your signature",
-  "contractStatusAwaitingYourSignatureHint": "Then the driver signs.",
-  "contractStatusAwaitingClientSignature": "Awaiting {name}'s signature",
-  "@contractStatusAwaitingClientSignature": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "contractStatusAwaitingSignatures": "Awaiting signatures",
   "contractStatusSigned": "Signed",
   "contractStatusActive": "In force",
   "contractStatusSuspended": "Suspended",
@@ -4176,77 +4042,24 @@
   "contractStatusSuperseded": "Superseded",
   "contractStatusUnknown": "Status not informed",
   "contractSummaryTitle": "Contract summary",
-  "contractInstallmentsLine": "{installments} · every {day}",
-  "@contractInstallmentsLine": {
-    "placeholders": {
-      "installments": {
-        "type": "String"
-      },
-      "day": {
-        "type": "int"
-      }
-    }
-  },
-  "contractRowDriver": "Driver",
-  "contractRowVan": "Van",
-  "contractRowStudent": "Student",
-  "contractRowStudents": "Students",
+  "contractRowStudents": "{count, plural, =1{Student} other{Students}}",
   "contractRowPeriod": "Period",
   "contractRowEnrollmentFee": "Reservation fee",
-  "contractVanLine": "{model} · {plate}",
-  "@contractVanLine": {
-    "placeholders": {
-      "model": {
-        "type": "String"
-      },
-      "plate": {
-        "type": "String"
-      }
-    }
-  },
-  "contractStudentLine": "{name} · {school}",
-  "@contractStudentLine": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "school": {
-        "type": "String"
-      }
-    }
-  },
-  "contractPartiesTitle": "Parties",
   "contractPartyClient": "Guardian",
   "contractPartyDriver": "Driver",
   "contractClausesRow": "Highlighted clauses",
   "contractPdfRow": "Contract PDF",
-  "contractAmendmentNote": "Changes of school, address or days need an amendment accepted by both parties.",
   "contractRefuse": "Refuse contract",
   "contractReviewAndSign": "Review and sign",
-  "contractLoadError": "Could not open the contract.",
-  "contractRetry": "Try again",
   "contractUnavailable": "This contract is not available.",
-  "contractDocumentGeneratingTitle": "Generating the contract document",
-  "contractDocumentGeneratingMessage": "It only takes a few seconds. Meanwhile, you can already read the highlighted clauses.",
-  "contractDocumentSlowTitle": "This is taking longer than usual",
-  "contractDocumentSlowMessage": "You can keep using the app. We'll let you know when the contract is ready to review.",
   "contractDocumentRefresh": "Refresh",
-  "contractDocumentUnavailableTitle": "The document isn't ready yet",
-  "contractDocumentUnavailableMessage": "There was a problem with the PDF and the Vanep team is already on it. What was agreed doesn't change. We'll let you know when it's ready.",
-  "contractDocumentGeneratingButton": "Generating document…",
-  "contractDocumentUnavailableButton": "Document unavailable",
-  "contractPdfGenerating": "Generating…",
+  "contractPdfGenerating": "Generating",
   "contractPdfUnavailable": "Unavailable right now",
-  "contractDocumentDriverGeneratingTitle": "Generating the document",
-  "contractDocumentDriverGeneratingMessage": "The guardian signs first, then you.",
-  "contractDocumentDriverUnavailableMessage": "The Vanep team is handling the document. Nothing changes in what was agreed.",
   "contractClausesTitle": "Highlighted clauses",
   "contractClausesIntro": "Clauses that limit the rights of the contracting party, highlighted as the Consumer Protection Code requires (art. 54, § 4).",
   "proposalSeeContract": "See contract",
   "contractPdfTitle": "Contract",
   "contractPdfLoading": "Opening the contract…",
-  "contractPdfError": "Could not open the contract",
-  "contractPdfErrorHint": "Check your connection and try again.",
   "contractShare": "Share",
   "contractDownload": "Download",
   "contractSaved": "Contract saved.",
@@ -4256,8 +4069,6 @@
   "contractReviewAgree": "I have read and agree to the terms of the contract, including the highlighted clauses.",
   "contractReviewAgreeLink": "highlighted clauses",
   "contractReviewHint": "Read the contract to the end to enable signing.",
-  "contractPartyDriverYou": "Driver · you",
-  "contractFullPdfRow": "Full contract PDF",
   "driverProposalsCredentialResend": "{document} · resend",
   "@driverProposalsCredentialResend": {
     "placeholders": {
@@ -4336,169 +4147,21 @@
     }
   },
   "calendarFirstDayOfMonth": "1",
-  "calendarLongDate": "{month} {day}, {year}",
-  "@calendarLongDate": {
-    "placeholders": {
-      "day": {
-        "type": "String"
-      },
-      "month": {
-        "type": "String"
-      },
-      "year": {
-        "type": "String"
-      }
-    }
-  },
-  "calendarWeekdayDayAndMonth": "{weekday}, {month} {day}",
-  "@calendarWeekdayDayAndMonth": {
-    "placeholders": {
-      "weekday": {
-        "type": "String"
-      },
-      "day": {
-        "type": "String"
-      },
-      "month": {
-        "type": "String"
-      }
-    }
-  },
   "contractSignaturesTitle": "Signatures",
-  "contractSignatureYou": "You",
-  "contractSignatureYouSigned": "You signed",
-  "contractSignaturePartySigned": "{name} signed",
-  "@contractSignaturePartySigned": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "contractSignatureSignsBy": "Signs by {deadline}",
-  "@contractSignatureSignsBy": {
-    "placeholders": {
-      "deadline": {
-        "type": "String"
-      }
-    }
-  },
-  "contractSignatureSignsAfterYou": "Signs after you",
-  "contractSignatureSignsAfter": "Signs after {name}",
-  "@contractSignatureSignsAfter": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "contractSignatureConfirming": "Confirming the signature",
-  "contractSignatureYourTurnClientMessage": "Sign by {deadline}. Then the driver signs.",
-  "@contractSignatureYourTurnClientMessage": {
-    "placeholders": {
-      "deadline": {
-        "type": "String"
-      }
-    }
-  },
-  "contractSignatureWaitingDriverTitle": "Awaiting the driver",
-  "contractSignatureWaitingDriverMessage": "{name} has until {deadline} to sign.",
-  "@contractSignatureWaitingDriverMessage": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "deadline": {
-        "type": "String"
-      }
-    }
-  },
-  "contractSignatureWaitingClientTitle": "Awaiting {name}",
-  "@contractSignatureWaitingClientTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "contractSignatureWaitingClientMessage": "{name} has until {deadline} to sign. Then it's your turn.",
-  "@contractSignatureWaitingClientMessage": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "deadline": {
-        "type": "String"
-      }
-    }
-  },
-  "contractSignatureWaitingClientNotSent": "{name} signs first. Then it's your turn.",
-  "@contractSignatureWaitingClientNotSent": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "contractSignatureYourTurnDriverTitle": "Your turn to sign",
-  "contractSignatureYourTurnDriverMessage": "Sign by {deadline} to confirm the seat for {students}.",
-  "@contractSignatureYourTurnDriverMessage": {
-    "placeholders": {
-      "deadline": {
-        "type": "String"
-      },
-      "students": {
-        "type": "String"
-      }
-    }
-  },
   "contractConfirmingTitle": "Confirming your signature",
-  "contractConfirmingMessage": "It takes a few seconds.",
-  "contractConfirmMissingTitle": "We haven't received your signature yet",
-  "contractConfirmMissingMessage": "If you signed, it will show here in a few minutes. If you closed the page before signing, open it again.",
+  "contractConfirmMissingTitle": "Your signature did not arrive",
+  "contractConfirmMissingMessage": "If you already signed, it shows up here in a few minutes.",
   "contractReopenSigning": "Open the signing page again",
-  "contractReopenSigningNote": "Closed the page before signing? Open it again below. The link stays the same until the deadline.",
+  "contractReopenSigningNote": "Closed the page before signing? Open it again with the button below.",
   "contractFinishingTitle": "Signatures complete",
-  "contractFinishingMessage": "We're finishing the contract. It usually takes about a minute.",
-  "contractFinishingSlowMessage": "Finalization is taking longer than usual. Pull down to refresh.",
-  "contractFinishingClientNote": "You don't need to do anything. We'll let you know here and by email when the contract is signed.",
-  "contractFinishingDriverNote": "{count, plural, =1{{students} joins your route when the contract is finished. We'll let you know here and by email.} other{{students} join your route when the contract is finished. We'll let you know here and by email.}}",
-  "@contractFinishingDriverNote": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "students": {
-        "type": "String"
-      }
-    }
-  },
+  "contractFinishingMessage": "The contract is ready in about a minute.",
   "contractSignedTitle": "Contract signed!",
-  "contractSignedStartTitle": "Transport starts",
-  "contractSignedClientCaption": "Guardian of {students}",
-  "@contractSignedClientCaption": {
-    "placeholders": {
-      "students": {
-        "type": "String"
-      }
-    }
-  },
-  "contractSignedViewFullContract": "See the full contract",
-  "contractDeadlinePassedTitle": "The signing deadline has passed.",
+  "contractDeadlinePassedTitle": "The deadline to sign is over",
   "contractDeadlinePassedMessage": "The contract will be cancelled shortly.",
-  "contractWaitingDriverNote": "If the deadline passes without the driver's signature, the contract is cancelled and you can ask for a new quote.",
-  "contractRefuseEarlyNote": "No seats left? Refuse now: {name} gets notified and won't sign for no reason.",
-  "@contractRefuseEarlyNote": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "contractTalkToDriver": "Talk to the driver",
+  "contractRefuseEarlyNote": "No seat left? Refuse before the guardian signs.",
   "contractSeeVanStudents": "See the van's students",
-  "contractSignedPdfRow": "Signed contract (PDF)",
-  "contractPdfUnsignedHint": "No signatures yet.",
+  "contractSignedPdfRow": "Signed contract in PDF",
+  "contractPdfUnsignedHint": "Without the signatures yet",
   "contractSigningServiceNote": "We open a secure e-signature service. There, confirm your details, sign, and close the page to return to the app.",
   "contractPreparingTitle": "Preparing the signature",
   "contractPreparingMessage": "The contract was just generated. Signing will be available in a moment, on this same screen.",
@@ -4520,22 +4183,6 @@
     }
   },
   "contractReviewSign": "Sign",
-  "contractRefusalSubtitle": "The contract is cancelled, and {name} gets notified with the reason.",
-  "@contractRefusalSubtitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "contractRefusalSubtitleOther": "The contract is cancelled and {name} is notified. Your note is shared only with the Vanep team.",
-  "@contractRefusalSubtitleOther": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "contractRefusalReasonFoundAnotherTransport": "I found another transport",
   "contractRefusalReasonNoLongerNeeded": "I no longer need the transport",
   "contractRefusalReasonDisagreeWithTerms": "I disagree with a term of the contract",
@@ -4555,7 +4202,7 @@
   },
   "contractRefusalBack": "Back",
   "contractRefusalRetry": "Try again",
-  "contractRefusalUnavailable": "We couldn't record the refusal right now. Nothing changed in the contract. Try again in a moment.",
+  "contractRefusalUnavailable": "Nothing changed in the contract. Try again in a moment.",
   "contractRefusalNoConnection": "No connection. Check your internet and refresh the contract to see its current status.",
   "contractRefusalError": "We couldn't confirm the refusal right now. Refresh the contract to see its current status or try again.",
   "contractRefusalReasonNotAllowed": "This reason isn't available for your role. Choose another reason.",
@@ -4574,228 +4221,20 @@
     }
   },
   "contractCancelledTitle": "Contract cancelled",
-  "contractCancelledReasonPartyRefused": "{name} refused the contract",
-  "@contractCancelledReasonPartyRefused": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "contractCancelledReasonYouRefused": "You refused the contract",
-  "contractCancelledReasonSeatTaken": "{count, plural, =1{The seat for {students} has already been taken} other{The seats for {students} have already been taken}}",
-  "@contractCancelledReasonSeatTaken": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "students": {
-        "type": "String"
-      }
-    }
-  },
-  "contractCancelledReasonByVanep": "The Vanep team cancelled the contract",
-  "contractCancelledNotValid": "This contract isn't valid for either party.",
-  "contractCancelledNoLongerValid": "This contract is no longer valid for either party.",
-  "contractYourDriver": "Your driver",
-  "contractCancelledSlotTaken": "{count, plural, =1{{students} already has another signed contract for the same days and legs.} other{{students} already have another signed contract for the same days and legs.}}",
-  "@contractCancelledSlotTaken": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "students": {
-        "type": "String"
-      }
-    }
-  },
+  "contractCancelledNotValid": "This contract is not valid.",
+  "contractCancelledSlotTaken": "{count, plural, =1{{students} already has a contract for the same days and legs.} other{{students} already have a contract for the same days and legs.}}",
+  "@contractCancelledSlotTaken": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}}},
   "contractCancelledUnknown": "This contract was cancelled",
-  "contractTimelineStepAccepted": "Proposal accepted",
-  "contractTimelineStepYourSignature": "Your signature",
-  "contractTimelineStepDriverSignature": "Driver's signature",
-  "contractTimelineStepClientSignature": "Guardian's signature",
-  "contractCancelledStepYouRefused": "You refused",
-  "contractCancelledStepPartyRefused": "{name} refused",
-  "@contractCancelledStepPartyRefused": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "contractCancelledStepYouMissed": "You didn't sign in time",
-  "contractCancelledStepPartyMissed": "{name} didn't sign in time",
-  "@contractCancelledStepPartyMissed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "contractCancelledStepSlotTaken": "Cancelled: seat already taken",
-  "contractCancelledStepByVanep": "Cancelled by the Vanep team",
-  "contractTimelineStepDoneSemantics": "Done",
-  "contractTimelineStepCurrentSemantics": "Current step",
-  "contractTimelineStepUpcomingSemantics": "Next step",
-  "contractTimelineStepSkippedSemantics": "Not reached",
-  "contractTimelineStepFailedSemantics": "Closed",
   "contractRowAmount": "Amount",
-  "contractCancelledNextClientOtherRefused": "{count, plural, =1{{students} is free for another driver. Search again and ask for a quote.} other{{students} are free for another driver. Search again and ask for a quote.}}",
-  "@contractCancelledNextClientOtherRefused": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "students": {
-        "type": "String"
-      }
-    }
-  },
-  "contractCancelledNextDriverSeatFree": "{count, plural, =1{The seat for {students} in your van is still free.} other{The seats for {students} in your van are still free.}}",
-  "@contractCancelledNextDriverSeatFree": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "students": {
-        "type": "String"
-      }
-    }
-  },
-  "contractCancelledNextClientYouRefused": "{driver} was notified. If you change your mind, ask for a new quote: they'll put together a new proposal.",
-  "@contractCancelledNextClientYouRefused": {
-    "placeholders": {
-      "driver": {
-        "type": "String"
-      }
-    }
-  },
-  "contractCancelledNextDriverYouRefused": "{client} was notified with the reason and can look for another driver.",
-  "@contractCancelledNextDriverYouRefused": {
-    "placeholders": {
-      "client": {
-        "type": "String"
-      }
-    }
-  },
-  "contractCancelledNextDriverYouRefusedOther": "{client} was notified and can look for another driver.",
-  "@contractCancelledNextDriverYouRefusedOther": {
-    "placeholders": {
-      "client": {
-        "type": "String"
-      }
-    }
-  },
-  "contractCancelledNextClientYourDeadline": "Still want the transport with {driver}? Ask for a new quote: they'll put together a new proposal, and the contract comes again after you accept.",
-  "@contractCancelledNextClientYourDeadline": {
-    "placeholders": {
-      "driver": {
-        "type": "String"
-      }
-    }
-  },
-  "contractCancelledNextDriverYourDeadline": "{client} was notified too. If they still want the transport, they'll ask for a new quote and you send a new proposal.",
-  "@contractCancelledNextDriverYourDeadline": {
-    "placeholders": {
-      "client": {
-        "type": "String"
-      }
-    }
-  },
-  "contractCancelledNextClientOtherDeadline": "{count, plural, =1{{students} is free for another driver. If you still want {driver}, ask for a new quote.} other{{students} are free for another driver. If you still want {driver}, ask for a new quote.}}",
-  "@contractCancelledNextClientOtherDeadline": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "students": {
-        "type": "String"
-      },
-      "driver": {
-        "type": "String"
-      }
-    }
-  },
-  "contractCancelledNextDriverOtherDeadline": "{count, plural, =1{The seat for {students} in your van is still free. If {client} still wants the transport, they'll ask for a new quote.} other{The seats for {students} in your van are still free. If {client} still wants the transport, they'll ask for a new quote.}}",
-  "@contractCancelledNextDriverOtherDeadline": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "students": {
-        "type": "String"
-      },
-      "client": {
-        "type": "String"
-      }
-    }
-  },
-  "contractCancelledNextClientSlotTaken": "The other contract for {students} was completed before this one and is the one that applies. It shows in the Vans tab.",
-  "@contractCancelledNextClientSlotTaken": {
-    "placeholders": {
-      "students": {
-        "type": "String"
-      }
-    }
-  },
-  "contractCancelledNextDriverSlotTaken": "Another contract for {students} was completed before this one. The seat in your van is still free.",
-  "@contractCancelledNextDriverSlotTaken": {
-    "placeholders": {
-      "students": {
-        "type": "String"
-      }
-    }
-  },
-  "contractCancelledNextClientVanep": "Questions about the cancellation? The Vanep team explains why and helps you find another driver.",
-  "contractCancelledNextDriverVanep": "{count, plural, =1{Questions about the cancellation? The Vanep team explains why. The seat for {students} in your van is still free.} other{Questions about the cancellation? The Vanep team explains why. The seats for {students} in your van are still free.}}",
-  "@contractCancelledNextDriverVanep": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "students": {
-        "type": "String"
-      }
-    }
-  },
   "contractCancelledSearchDriver": "Find another driver",
-  "contractCancelledSearchDrivers": "Find other drivers",
-  "contractCancelledRequestQuote": "Ask for a new quote",
   "contractCancelledSeeVans": "See my vans",
   "contractCancelledSeeNegotiations": "See negotiations",
-  "contractCancelledTalkToVanep": "Talk to the Vanep team",
-  "contractBlockedSendFailedTitle": "Couldn't send for signing",
-  "contractBlockedYourEmailSubtitle": "We need an update to your registered email to release the contract.",
-  "contractBlockedOtherPartyTitle": "Sending for signing paused",
-  "contractBlockedOtherPartySubtitle": "We're waiting for the other party to update their details so we can release the contract.",
-  "contractBlockedTechnicalSubtitle": "We ran into a temporary issue while preparing to send this contract.",
-  "contractBlockedDocumentFailedTitle": "Couldn't generate the contract",
-  "contractBlockedDocumentFailedSubtitle": "We ran into a technical issue while preparing this contract document.",
-  "contractBlockedUnavailableTitle": "Signing unavailable right now",
-  "contractBlockedUnavailableSubtitle": "We're undergoing temporary maintenance. Please try again soon.",
+  "contractBlockedOtherPartyTitle": "Signature on hold",
+  "contractBlockedUnavailableTitle": "Signature unavailable",
   "contractBlockedYourEmailBannerTitle": "Update your account email",
   "contractBlockedYourEmailBannerMessage": "The email used when sending this contract isn't accepted for signing contracts on Vanep. Check or update it in Personal data and contact support to resend.",
-  "contractBlockedOtherPartyBannerTitle": "Wait for signing to be released",
-  "contractBlockedOtherPartyBannerMessage": "As soon as the issue is resolved, we'll send the contract and let you know.",
-  "contractBlockedTechnicalBannerTitle": "The Vanep team has been notified",
-  "contractBlockedTechnicalBannerMessage": "We're already working on it. We'll let you know when signing is available.",
-  "contractBlockedDocumentFailedBannerTitle": "The Vanep team is already working on it",
-  "contractBlockedDocumentFailedBannerMessage": "We'll let you know as soon as the contract is ready to sign.",
-  "contractBlockedHowToResolveTitle": "How to resolve",
-  "contractBlockedProgressTitle": "Progress",
-  "contractBlockedStepUpdateEmail": "Update email in Personal data",
-  "contractBlockedStepContactSupport": "Contact Vanep support",
-  "contractBlockedStepSignContract": "Contract signing",
-  "contractBlockedStepOtherPartyFix": "Other party details update",
-  "contractBlockedStepReleaseSigning": "Releasing signature",
-  "contractBlockedStepPrepareContract": "Contract preparation",
-  "contractBlockedStepContractPrepared": "Contract prepared",
-  "contractBlockedStepAwaitingRelease": "Waiting for signing to be released",
-  "contractBlockedStepFailedSemantics": "Failed",
   "contractBlockedViewContract": "View contract",
   "contractBlockedViewPersonalData": "View personal data",
-  "contractBlockedSupport": "Vanep support",
-  "contractBlockedRefreshStatus": "Refresh status",
   "contractListSign": "Sign",
   "contractListWaiting": "Waiting",
   "contractListActive": "In force",
@@ -4803,18 +4242,14 @@
   "contractListPendingTitle": "Pending",
   "contractListActiveTitle": "Ongoing",
   "contractListClosedTitle": "Closed",
-  "contractListActiveTotal": "{count, plural, =1{1 ongoing contract} other{{count} ongoing contracts}}",
+  "contractListActiveTotal": "{count, plural, =1{1 contract} other{{count} contracts}}",
   "@contractListActiveTotal": {"placeholders": {"count": {"type": "int"}}},
-  "contractListSearchHint": "Search guardian",
+  "contractListSearchHint": "Search student or guardian",
   "contractListPendingEmpty": "No pending contracts",
   "contractListActiveEmpty": "No ongoing contracts",
   "contractListClosedEmpty": "No closed contracts",
-  "contractListSearchEmpty": "No guardian found",
+  "contractListSearchEmpty": "No contract found",
   "contractListLoadError": "Could not load the contracts.",
-  "contractListSeeAllPending": "See all {count} pending",
-  "@contractListSeeAllPending": {"placeholders": {"count": {"type": "int"}}},
-  "contractListSeeAllActive": "See all {count} ongoing",
-  "@contractListSeeAllActive": {"placeholders": {"count": {"type": "int"}}},
   "contractListEmpty": "No contracts yet",
   "contractListTitle": "Contracts",
   "studentDetailSchoolTitle": "School",
@@ -4904,32 +4339,6 @@
     }
   },
   "dependentHasVan": "Has a van",
-  "driverRequestStartsFrom": "Starting on",
-  "driverSeatsShiftTitle": "Occupancy · {shift}",
-  "@driverSeatsShiftTitle": {
-    "placeholders": {
-      "shift": {
-        "type": "String"
-      }
-    }
-  },
-  "driverSeatsMeterLabel": "{shift}: {passengers} of {capacity} seats taken, {requested} from this request",
-  "@driverSeatsMeterLabel": {
-    "placeholders": {
-      "shift": {
-        "type": "String"
-      },
-      "passengers": {
-        "type": "int"
-      },
-      "capacity": {
-        "type": "int"
-      },
-      "requested": {
-        "type": "int"
-      }
-    }
-  },
   "detailQuotedText": "“{text}”",
   "@detailQuotedText": {
     "placeholders": {
@@ -4949,29 +4358,6 @@
       }
     }
   },
-  "keepProposalSheetTitle": "Keep version {version}?",
-  "@keepProposalSheetTitle": {
-    "placeholders": {
-      "version": {
-        "type": "int"
-      }
-    }
-  },
-  "keepProposalValue": "Amount",
-  "keepProposalValidity": "Valid",
-  "keepProposalValidUntil": "until {date}",
-  "@keepProposalValidUntil": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "keepProposalExtraTime": "+24h",
-  "keepProposalExtraTimeSuffix": "to answer",
-  "keepProposalMessageLabel": "Message (optional)",
-  "keepProposalCancel": "Cancel",
-  "keepProposalConfirm": "Keep proposal",
   "keepProposalMessageNotSent": "Proposal kept, but the message was not sent.",
   "negotiationChatKeptByViewer": "You kept version {version}",
   "@negotiationChatKeptByViewer": {
@@ -5006,29 +4392,15 @@
   },
   "contractDaysUntilStart": "{count, plural, =1{1 day to go} other{{count} days to go}}",
   "@contractDaysUntilStart": {"placeholders": {"count": {"type": "int"}}},
-  "contractDriverJoinsRouteOnShift": "{count, plural, =1{{students} joins the {shift} route on this day} other{{students} join the {shift} route on this day}}",
-  "@contractDriverJoinsRouteOnShift": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}, "shift": {"type": "String"}}},
-  "contractDriverJoinsRoute": "{count, plural, =1{{students} joins the route on this day} other{{students} join the route on this day}}",
-  "@contractDriverJoinsRoute": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}}},
-  "contractShiftOfMorning": "morning",
-  "contractShiftOfAfternoon": "afternoon",
-  "contractShiftOfNight": "night",
-  "contractStartedToday": "Transport for {students} started today.",
-  "@contractStartedToday": {"placeholders": {"students": {"type": "String"}}},
-  "contractEndedTitle": "Contract ended",
-  "contractEndedOn": "Ended on {date}.",
+  "contractEndedOn": "on {date}",
   "@contractEndedOn": {"placeholders": {"date": {"type": "String"}}},
-  "contractEndedClientNotice": "{count, plural, =1{{students} left {driver}'s route. The times are free for a new contract.} other{{students} left {driver}'s route. The times are free for a new contract.}}",
-  "@contractEndedClientNotice": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}, "driver": {"type": "String"}}},
+  "contractEndedClientNotice": "{count, plural, =1{{students} left the route. Their schedule is free for a new contract.} other{{students} left the route. Their schedules are free for a new contract.}}",
+  "@contractEndedClientNotice": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}}},
   "contractEndedDriverNotice": "{count, plural, =1{{students} left the route and the van's student list.} other{{students} left the route and the van's student list.}}",
   "@contractEndedDriverNotice": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}}},
-  "contractFollowTodayRoute": "Follow today's route",
-  "contractSeeTodayRoute": "See today's route",
   "contractRequestNewQuote": "Ask for a new quote",
   "contractListStartsOn": "Starts {date}",
   "@contractListStartsOn": {"placeholders": {"date": {"type": "String"}}},
-  "contractListUpcomingTitle": "Starting soon",
-  "contractListInForceTitle": "In force",
   "vanStudentsUpcomingTitle": "Starting soon",
   "vanStudentsStartsOn": "Starts {date}",
   "@vanStudentsStartsOn": {"placeholders": {"date": {"type": "String"}}},
@@ -5037,21 +4409,174 @@
   "requestClosedClientReason": "Contract signed with another driver",
   "requestClosedDriverReason": "The family hired another driver",
   "requestCancelledReason": "Request cancelled by the family",
-  "requestOpenChat": "Open chat",
   "driverProposalsClosedTitle": "Closed",
-  "driverClosedContractedElsewhere": "Hired another driver",
   "driverClosedOutcome": "Closed",
   "driverCancelledOutcome": "Cancelled",
   "driverSeeNegotiations": "See negotiations",
-  "proposalClosedStatus": "Closed",
-  "contractCancelledReasonContractedElsewhereClient": "Contract signed with another driver",
-  "contractCancelledDetailContractedElsewhereClient": "{count, plural, =1{{students} already has a signed contract for the same days and legs.} other{{students} already have a signed contract for the same days and legs.}}",
-  "@contractCancelledDetailContractedElsewhereClient": {"placeholders": {"count": {"type": "int"}, "students": {"type": "String"}}},
-  "contractCancelledReasonContractedElsewhereDriver": "The family hired another driver",
-  "contractCancelledDetailContractedElsewhereDriver": "{client} signed with another driver.",
-  "@contractCancelledDetailContractedElsewhereDriver": {"placeholders": {"client": {"type": "String"}}},
-  "contractCancelledStepContractedElsewhereClient": "Cancelled: contract signed with another driver",
-  "contractCancelledStepContractedElsewhereDriver": "Cancelled: the family hired another driver",
-  "contractCancelledNextDriverContractedElsewhere": "The seat in the van is still free.",
-  "contractCancelledSeeContracts": "See contracts"
+  "timelineStepDone": "Done",
+  "timelineStepCurrent": "Current step",
+  "timelineStepUpcoming": "Next step",
+  "timelineStepFailed": "Not completed",
+  "loadFailedTitle": "We could not load this",
+  "loadFailedMessage": "Check your connection and try again.",
+  "loadFailedRetry": "Try again",
+  "weekEditorOutboundHint": "From home to school",
+  "weekEditorHomeboundHint": "From school to home",
+  "weekEditorDifferentDay": "Different time on one day",
+  "weekEditorAnotherDifferentDay": "Different time on another day",
+  "weekEditorRemoveDifferentDay": "Remove the different time",
+  "weekEditorOnlyFor": "Only for {name}.",
+  "@weekEditorOnlyFor": {"placeholders": {"name": {"type": "String"}}},
+  "weekEditorOtherDays": "On the other days, {time}",
+  "@weekEditorOtherDays": {"placeholders": {"time": {"type": "String"}}},
+  "weekEditorLegAtTime": "{leg} at {time}",
+  "@weekEditorLegAtTime": {"placeholders": {"leg": {"type": "String"}, "time": {"type": "String"}}},
+  "weekEditorTimeLabel": "{leg} time",
+  "@weekEditorTimeLabel": {"placeholders": {"leg": {"type": "String"}}},
+  "weekEditorSave": "Save",
+  "installmentsStepperLess": "One installment less",
+  "installmentsStepperMore": "One installment more",
+  "moneyCurrencySymbol": "R$",
+  "negotiationHistoryRequestReceived": "Request received",
+  "negotiationHistoryVersion": "Version {version} · {price}",
+  "@negotiationHistoryVersion": {"placeholders": {"version": {"type": "int"}, "price": {"type": "String"}}},
+  "negotiationHistoryYouAsked": "You asked for {subject}",
+  "@negotiationHistoryYouAsked": {"placeholders": {"subject": {"type": "String"}}},
+  "negotiationHistoryFamilyAsked": "The family asked for {subject}",
+  "@negotiationHistoryFamilyAsked": {"placeholders": {"subject": {"type": "String"}}},
+  "negotiationSubjectPeriod": "another period",
+  "negotiationSubjectSchedule": "other days and times",
+  "negotiationSubjectOther": "a change",
+  "negotiationHistoryYouDeclined": "You declined the proposal",
+  "negotiationHistoryYouDeclinedRequest": "You declined the request",
+  "negotiationHistoryYouCancelled": "You cancelled the request",
+  "negotiationHistoryProposalClosed": "Proposal closed",
+  "negotiationHistoryRequestClosed": "Request closed",
+  "proposalConditionPeriod": "Period",
+  "proposalConditionDueDay": "Every month on day {day}",
+  "@proposalConditionDueDay": {"placeholders": {"day": {"type": "int"}}},
+  "negotiationHistoryYouRequested": "You asked for a quote",
+  "phoneCopy": "Copy number",
+  "phoneCopied": "Number copied.",
+  "contractRefresh": "Refresh",
+  "contractTalkToSupport": "Talk to support",
+  "contractChangeEmail": "Change email",
+  "contractTalk": "Chat",
+  "contractCall": "Call",
+  "contractSeeDriver": "See driver",
+  "contractSeeVan": "See the van",
+  "contractTodayRoute": "Today's route",
+  "contractRequestChange": "Request a change",
+  "contractSeeInstallments": "See installments",
+  "contractSeeContract": "See contract",
+  "contractCancel": "Cancel contract",
+  "contractDeadlineHoursLeft": "{hours, plural, =0{Less than 1 hour left, until {time}.} =1{1 hour left, until {time}.} other{{hours} hours left, until {time}.}}",
+  "@contractDeadlineHoursLeft": {"placeholders": {"hours": {"type": "int"}, "time": {"type": "String"}}},
+  "contractDeadlineBy": "The deadline is {deadline}.",
+  "@contractDeadlineBy": {"placeholders": {"deadline": {"type": "String"}}},
+  "contractWeekdayDateAndTime": "{weekday}, {date}, at {time}",
+  "@contractWeekdayDateAndTime": {"placeholders": {"weekday": {"type": "String"}, "date": {"type": "String"}, "time": {"type": "String"}}},
+  "contractUntil": "until {moment}",
+  "@contractUntil": {"placeholders": {"moment": {"type": "String"}}},
+  "contractStepAccepted": "Proposal accepted",
+  "contractStepAlmostReady": "Contract almost ready",
+  "contractStepProblem": "Problem with the contract",
+  "contractStepReady": "Contract ready",
+  "contractStepNotGenerated": "Contract not generated",
+  "contractStepSending": "Sending for signature",
+  "contractStepReleased": "Signature available",
+  "contractStepChangeEmail": "Change your email",
+  "contractStepDriverFixes": "Driver fixes their profile",
+  "contractStepClientFixes": "Guardian fixes their profile",
+  "contractStepYouSign": "You sign",
+  "contractStepDriverSigns": "Driver signs",
+  "contractStepClientSigns": "Guardian signs",
+  "contractStepYouSigned": "You signed",
+  "contractStepDriverSigned": "Driver signed",
+  "contractStepClientSigned": "Guardian signed",
+  "contractStepYouDidNotSign": "You did not sign",
+  "contractStepDriverDidNotSign": "Driver did not sign",
+  "contractStepClientDidNotSign": "Guardian did not sign",
+  "contractFirstTrip": "First trip",
+  "contractPreparingDocumentTitle": "Preparing the contract",
+  "contractTakesSeconds": "It takes a few seconds.",
+  "contractTakesLonger": "It is taking longer than usual. We will let you know when it is ready.",
+  "contractDocumentProblemTitle": "The contract is not ready yet",
+  "contractDocumentProblemMessage": "The Vanep team is already on it. We will let you know when it is ready.",
+  "contractYourTurnTitle": "Your turn to sign",
+  "contractYourTurnThenDriver": "Then it is the driver's turn.",
+  "contractWaitingClientTitle": "Waiting for the guardian",
+  "contractWaitingClientReady": "The contract is ready. Then it is your turn to sign.",
+  "contractWaitingClientUntil": "The deadline is {deadline}. Then it is your turn to sign.",
+  "@contractWaitingClientUntil": {"placeholders": {"deadline": {"type": "String"}}},
+  "contractWaitingDriverTitle": "Waiting for {driver} to sign",
+  "@contractWaitingDriverTitle": {"placeholders": {"driver": {"type": "String"}}},
+  "contractWaitingDriverUntil": "You already signed. The driver's deadline is {deadline}.",
+  "@contractWaitingDriverUntil": {"placeholders": {"deadline": {"type": "String"}}},
+  "contractYouAlreadySigned": "You already signed.",
+  "contractBothSignedTitle": "Both signed",
+  "contractInstallmentsOf": "{count}x of {amount}",
+  "@contractInstallmentsOf": {"placeholders": {"count": {"type": "int"}, "amount": {"type": "String"}}},
+  "@contractRowStudents": {"placeholders": {"count": {"type": "int"}}},
+  "contractRowSeat": "Seat in your van",
+  "contractSeatFree": "Free",
+  "contractScheduleRow": "Days, school and pickup",
+  "contractPaymentTitle": "Amount per month",
+  "contractPaymentDueDay": "Due on day {day}",
+  "@contractPaymentDueDay": {"placeholders": {"day": {"type": "int"}}},
+  "contractToday": "Today",
+  "contractTripDayAndTime": "{day}, at {time}",
+  "@contractTripDayAndTime": {"placeholders": {"day": {"type": "String"}, "time": {"type": "String"}}},
+  "contractBlockedYourEmailTitle": "Your email was not accepted",
+  "contractBlockedDriverPendingTitle": "The driver's profile needs an adjustment",
+  "contractBlockedDriverPendingMessage": "Once it is fixed, the contract goes for signature and we let you know.",
+  "contractBlockedClientPendingTitle": "The guardian's profile needs an adjustment",
+  "contractBlockedClientPendingMessage": "After the adjustment, the contract goes for signature and we let you know.",
+  "contractBlockedNotSentTitle": "The contract was not sent",
+  "contractBlockedNotSentMessage": "We will let you know when it can be signed.",
+  "contractBlockedNotGeneratedTitle": "The contract was not generated",
+  "contractBlockedNotGeneratedMessage": "We will let you know when it is ready to sign.",
+  "contractBlockedTeamSolvingTitle": "The Vanep team is already on it",
+  "contractBlockedUnavailableBannerTitle": "Temporary maintenance",
+  "contractBlockedUnavailableBannerMessage": "Try again in a few minutes.",
+  "contractDeadlineEndedAt": "The deadline ended on {date}, at {time}.",
+  "@contractDeadlineEndedAt": {"placeholders": {"date": {"type": "String"}, "time": {"type": "String"}}},
+  "contractCancelledDriverUnavailable": "Driver unavailable",
+  "contractCancelledClientRefused": "The guardian refused the contract",
+  "contractCancelledYouRefused": "You refused the contract",
+  "contractCancelledYouMissed": "You did not sign in time",
+  "contractCancelledDriverMissed": "The driver did not sign in time",
+  "contractCancelledClientMissed": "The guardian did not sign in time",
+  "contractCancelledSeatTaken": "The seat was already taken",
+  "contractCancelledOtherSigned": "Another contract was signed",
+  "contractCancelledFamilyChoseOther": "The family chose another driver",
+  "contractCancelledByVanep": "Cancelled by the Vanep team",
+  "contractCancelledAskSupport": "Talk to support to understand the reason.",
+  "contractCancelledAfterSigning": "Both had already signed. The transport will not happen.",
+  "contractCancelledNoReason": "The reason was not given.",
+  "contractDriverCannotServeRoute": "The route or the schedule cannot be served.",
+  "contractDriverHasNoSeats": "There is no seat left in the van.",
+  "contractRefusedWrongData": "The contract has wrong data.",
+  "contractClientFoundTransport": "Found another transport.",
+  "contractClientNoLongerNeeds": "No longer needs the transport.",
+  "contractClientDisagreed": "Disagrees with a term of the contract.",
+  "contractClientChatNotFound": "We could not find the chat with the guardian.",
+  "contractClientPhoneTitle": "Guardian phone",
+  "contractRefusalSubtitleDriver": "The contract is cancelled, and the driver is told the reason.",
+  "contractRefusalSubtitleClient": "The contract is cancelled, and the guardian is told the reason.",
+  "contractRefusalSubtitleDriverOther": "The contract is cancelled, and the driver is told. What you write stays only with the Vanep team.",
+  "contractRefusalSubtitleClientOther": "The contract is cancelled, and the guardian is told. What you write stays only with the Vanep team.",
+  "contractRefusalFailedTitle": "Could not refuse",
+  "contractListWaitingWithHours": "Waiting · {hours}",
+  "@contractListWaitingWithHours": {"placeholders": {"hours": {"type": "String"}}},
+  "contractListSignWithHours": "Sign · {hours}",
+  "@contractListSignWithHours": {"placeholders": {"hours": {"type": "String"}}},
+  "contractListSearchEmptyMessage": "Check the name of the student or the guardian.",
+  "contractListSeeAll": "See all {count} contracts",
+  "@contractListSeeAll": {"placeholders": {"count": {"type": "int"}}},
+  "contractListNoneActive": "No active contract",
+  "contractListEmptyClientMessage": "When you accept a proposal, the contract shows up here.",
+  "contractListEmptyDriverMessage": "When a family accepts your proposal, the contract shows up here.",
+  "contractListClosedEmptyMessage": "Contracts that end stay here.",
+  "contractListSeeProposals": "See proposals"
 }

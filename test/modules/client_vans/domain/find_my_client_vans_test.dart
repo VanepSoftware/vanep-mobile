@@ -5,6 +5,7 @@ import 'package:vanep_mobile/modules/client_vans/domain/failures/client_vans_fai
 import 'package:vanep_mobile/modules/client_vans/domain/usecases/find_my_client_vans.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 
+import '../../contracts/contracts_fixtures.dart';
 import '../fixtures/client_vans_fixture.dart';
 import '../mocks/client_vans_mocks.dart';
 

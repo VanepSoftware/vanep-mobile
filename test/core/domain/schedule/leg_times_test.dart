@@ -7,17 +7,20 @@ import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import '../../../modules/negotiations/negotiations_fixtures.dart';
 
 void main() {
-  test('the same time every day is shared', () {
+  test('lists the time of each day of the leg', () {
     final times = timesOfLeg(
       roundTripSlotsOn(weekdaysMondayToFriday),
       RouteLeg.outbound,
     );
 
-    expect(times.shared, const ClockTime(hour: 12, minute: 5));
     expect(times.byDay.keys, weekdaysMondayToFriday);
+    expect(
+      times.byDay.values,
+      everyElement(const ClockTime(hour: 12, minute: 5)),
+    );
   });
 
-  test('a time that changes on one day is shown per day', () {
+  test('keeps a time that changes on one day, in the order of the week', () {
     final times = timesOfLeg([
       ...roundTripSlotsOn([Weekday.monday, Weekday.tuesday]),
       const TestScheduleSlot(
@@ -27,7 +30,6 @@ void main() {
       ),
     ], RouteLeg.homebound);
 
-    expect(times.shared, isNull);
     expect(
       times.byDay[Weekday.wednesday],
       const ClockTime(hour: 12, minute: 30),
@@ -44,7 +46,6 @@ void main() {
       const TestScheduleSlot(weekday: Weekday.monday, leg: RouteLeg.outbound),
     ], RouteLeg.homebound);
 
-    expect(times.isEmpty, isTrue);
-    expect(times.shared, isNull);
+    expect(times.byDay, isEmpty);
   });
 }

@@ -7,6 +7,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiati
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 
 abstract class ClientNegotiationRepository {
   Future<Result<NegotiationFailure, ClientServiceRequest>> sendServiceRequest(
@@ -40,8 +41,9 @@ abstract class ClientNegotiationRepository {
   );
 
   Future<Result<NegotiationFailure, Proposal>> declineProposal(
-    String token, {
-    String? reason,
+    String token,
+    ProposalDeclineReason reason, {
+    String note = '',
   });
 
   Future<Result<NegotiationFailure, Proposal>> requestProposalAdjustment(

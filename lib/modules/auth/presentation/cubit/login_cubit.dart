@@ -11,11 +11,23 @@ class LoginCubit extends Cubit<LoginState> {
     required this._signInWithPassword,
     required this._signInWithGoogle,
     required this._startSession,
+    this.readLastEmail,
   }) : super(const LoginState());
 
   final SignInWithPassword _signInWithPassword;
   final SignInWithGoogle _signInWithGoogle;
   final StartSession _startSession;
+  final Future<String?> Function()? readLastEmail;
+
+  Future<void> loadLastEmail() async {
+    final reader = readLastEmail;
+    if (reader == null || state.email.isNotEmpty) return;
+    final lastEmail = await reader();
+    if (isClosed || lastEmail == null || lastEmail.isEmpty) return;
+    if (state.email.isEmpty) {
+      emit(state.copyWith(email: lastEmail));
+    }
+  }
 
   void updateEmail(String value) {
     emit(state.copyWith(email: value, clearFailure: true));
@@ -29,9 +41,10 @@ class LoginCubit extends Cubit<LoginState> {
     if (!state.canSubmit) return;
     emit(state.copyWith(status: LoginStatus.submitting, clearFailure: true));
     final result = await _signInWithPassword(
-      email: state.email,
+      email: state.email.trim(),
       password: state.password,
     );
+    if (isClosed) return;
     result.fold(showFailure, (session) {
       emit(state.copyWith(status: LoginStatus.editing));
       _startSession(session);
@@ -44,6 +57,7 @@ class LoginCubit extends Cubit<LoginState> {
       state.copyWith(status: LoginStatus.googleSubmitting, clearFailure: true),
     );
     final result = await _signInWithGoogle();
+    if (isClosed) return;
     result.fold(showFailure, (session) {
       emit(state.copyWith(status: LoginStatus.editing));
       _startSession(session);

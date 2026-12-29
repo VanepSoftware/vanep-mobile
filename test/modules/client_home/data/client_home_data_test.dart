@@ -99,14 +99,14 @@ void main() {
       }
     });
 
-    test('everything at once has a live van and a contract to sign', () async {
+    test('everything at once has a live van and a payment', () async {
       final overview = await overviewFor(ClientHomeScenario.everythingAtOnce);
       final today = overview.today! as VanDaySection;
 
       expect(today.liveVan?.riders.map((rider) => rider.name), ['Ana']);
       expect(today.childrenWithoutRoute, isEmpty);
       expect(today.isVanApproaching, isFalse);
-      expect(overview.needsYou.whereType<ContractToSignItem>(), isNotEmpty);
+      expect(overview.needsYou.single, isA<PaymentItem>());
     });
 
     test('before route has two vans and children without route', () async {

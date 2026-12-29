@@ -23,6 +23,7 @@ import 'package:vanep_mobile/modules/auth/data/datasources/user_profile_remote_d
 import 'package:vanep_mobile/modules/auth/data/repositories/account_repository_impl.dart';
 import 'package:vanep_mobile/modules/auth/data/repositories/auth_repository_impl.dart';
 import 'package:vanep_mobile/modules/auth/data/repositories/personal_address_repository_impl.dart';
+import 'package:vanep_mobile/modules/auth/domain/entities/auth_session.dart';
 import 'package:vanep_mobile/modules/auth/domain/repositories/account_repository.dart';
 import 'package:vanep_mobile/modules/auth/domain/repositories/auth_repository.dart';
 import 'package:vanep_mobile/modules/auth/domain/repositories/personal_address_repository.dart';
@@ -174,7 +175,8 @@ void registerAuthDependencies(
         signInWithPassword: getIt<SignInWithPassword>(),
         signInWithGoogle: getIt<SignInWithGoogle>(),
         startSession: startSession,
-      ),
+        readLastEmail: getIt<AuthRepository>().lastSignedInEmail,
+      )..loadLastEmail(),
     )
     ..registerFactory<SignOut>(() => SignOut(getIt<AuthRepository>()))
     ..registerFactory<RefreshUserProfile>(
@@ -226,19 +228,34 @@ void registerAuthDependencies(
         signOut: getIt<SignOut>(),
         refreshUserProfile: getIt<RefreshUserProfile>(),
         sessionObserver: getIt<SessionLifecycleObserver>(),
+        sessionExpired: getIt<AuthRepository>().onSessionExpired,
       ),
     );
 }
 
 AccessTokenSource buildSessionAccessTokenSource(GetIt getIt) {
   return AccessTokenSource(
-    readAccessToken: () async =>
-        (await getIt<AuthLocalDataSource>().readSession())?.accessToken,
+    readAccessToken: () async {
+      final stored = await getIt<AuthLocalDataSource>().readSession();
+      if (stored == null) return null;
+      if (!stored.isExpired(DateTime.now())) return stored.accessToken;
+      final refreshed = await getIt<AuthRepository>().refreshSession();
+      return switch (refreshed) {
+        Ok(:final value) => value?.accessToken,
+        Err() => stored.accessToken,
+      };
+    },
     refreshAccessToken: () async {
+      final previous = await getIt<AuthLocalDataSource>().readSession();
       final result = await getIt<AuthRepository>().refreshSession();
       return switch (result) {
-        Ok(:final value) => value?.accessToken,
-        Err() => null,
+        Ok(:final value)
+            when value != null &&
+                (previous == null ||
+                    value.accessToken != previous.accessToken ||
+                    !value.isExpired(DateTime.now())) =>
+          value.accessToken,
+        _ => null,
       };
     },
   );

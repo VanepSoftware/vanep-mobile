@@ -113,7 +113,7 @@ void main() {
   }
 
   group('the header', () {
-    testWidgets('shows the driver, the rating and the first van', (
+    testWidgets('shows the driver, and the rating without the van', (
       tester,
     ) async {
       await pumpQuote(tester, readyState());
@@ -121,11 +121,11 @@ void main() {
       expect(find.text('Pedir orçamento'), findsOneWidget);
       expect(find.text('Carlos Souza'), findsOneWidget);
       expect(find.byIcon(Icons.verified), findsOneWidget);
-      expect(find.text('4,8 · Master 2019 · 15 lugares'), findsOneWidget);
+      expect(find.text('4,8'), findsOneWidget);
       expect(find.text('Com vaga disponível'), findsOneWidget);
     });
 
-    testWidgets('a driver without a rating shows only the van', (tester) async {
+    testWidgets('a driver without a rating has no star', (tester) async {
       await pumpQuote(
         tester,
         readyState(
@@ -149,7 +149,7 @@ void main() {
 
       expect(find.text('Rita Alves'), findsOneWidget);
       expect(find.byIcon(Icons.star_rounded), findsNothing);
-      expect(find.text('Ducato 2022 · 16 lugares'), findsOneWidget);
+      expect(find.textContaining('Ducato'), findsNothing);
     });
   });
 
@@ -259,6 +259,10 @@ void main() {
         );
 
         expect(find.text('Já possui contrato'), findsOneWidget);
+        expect(
+          find.text('Todos os dias de Bia já têm contrato.'),
+          findsOneWidget,
+        );
         final send = tester.widget<VanepPrimaryButton>(
           find.byType(VanepPrimaryButton),
         );
@@ -411,6 +415,18 @@ void main() {
     });
   });
 
+  testWidgets('a request that did not load can be tried again', (tester) async {
+    when(cubit.load).thenAnswer((_) async {});
+    await pumpQuote(
+      tester,
+      const QuoteRequestState(status: QuoteRequestStatus.loadFailed),
+    );
+
+    await tester.tap(find.text('Tentar novamente'));
+
+    verify(cubit.load).called(1);
+  });
+
   testWidgets('a sent request leaves for the proposals', (tester) async {
     final changes = StreamController<QuoteRequestState>();
     addTearDown(changes.close);
@@ -446,7 +462,7 @@ void main() {
     );
 
     expect(
-      find.text('Você já tem um pedido aberto com este motorista.'),
+      find.text('Você já tem uma negociação em aberto com este motorista.'),
       findsOneWidget,
     );
     await tester.tap(find.text('Ver negociação'));

@@ -141,6 +141,13 @@ class SignupCubit extends Cubit<SignupState> {
     emit(state.copyWith(stepIndex: state.stepIndex - 1));
   }
 
+  void jumpToStep(SignupStep step) {
+    if (state.isBusy) return;
+    final index = state.steps.indexOf(step);
+    if (index < 0 || index == state.stepIndex) return;
+    emit(state.copyWith(stepIndex: index));
+  }
+
   Future<void> submit() async {
     if (state.isBusy) return;
     emit(state.copyWith(status: SignupStatus.submitting, clearFailure: true));

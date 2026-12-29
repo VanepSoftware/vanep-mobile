@@ -6,12 +6,13 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_sta
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_list_row_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_page_view.dart';
 
 import '../contracts_fixtures.dart';
 
 void main() {
   late AppLocalizations l10n;
-  final today = DateTime(2026, 12, 20);
+  final now = DateTime(2026, 12, 20, 9);
 
   setUpAll(() async {
     await initializeDateFormatting('pt');
@@ -22,180 +23,117 @@ void main() {
     TestContractListItem item, {
     ContractViewer viewer = ContractViewer.driver,
   }) {
-    return contractListRowViewOf(l10n, item, viewer: viewer, today: today);
+    return contractListRowViewOf(l10n, item, viewer: viewer, now: now);
   }
 
-  group('title and subtitle', () {
-    test(
-      'the driver sees the guardian over the first names of the students',
-      () {
-        final row = rowOf(
-          TestContractListItem(
-            clientName: 'Carla Mendes',
-            dependentNames: const ['Ana Mendes', 'Pedro Mendes'],
-          ),
-        );
-
-        expect(row.title, 'Carla Mendes');
-        expect(row.subtitle, 'Ana e Pedro');
-      },
-    );
-
-    test('three students are listed with commas', () {
-      expect(
-        rowOf(
-          TestContractListItem(
-            dependentNames: const ['Júlia Alves', 'Enzo Alves', 'Lívia Alves'],
-          ),
-        ).subtitle,
-        'Júlia, Enzo e Lívia',
-      );
-    });
-
-    test('the guardian sees the students over the driver', () {
+  for (final (viewer, counterpart) in [
+    (ContractViewer.client, 'João Pedro'),
+    (ContractViewer.driver, 'Carla Mendes'),
+  ]) {
+    test('the ${viewer.name} reads the students over the other party', () {
       final row = rowOf(
         TestContractListItem(
-          driverName: 'João Pedro',
-          dependentNames: const ['Pedro Oliveira'],
+          dependentNames: const ['Júlia Alves', 'Enzo Alves', 'Lívia Alves'],
         ),
-        viewer: ContractViewer.client,
+        viewer: viewer,
       );
 
-      expect(row.title, 'Pedro');
-      expect(row.subtitle, 'João Pedro');
+      expect(row.title, 'Júlia, Enzo e Lívia');
+      expect(row.subtitle, counterpart);
     });
 
-    test('without students only the other party is shown', () {
-      final driverRow = rowOf(TestContractListItem(dependentNames: const []));
-      final clientRow = rowOf(
+    test('without students the ${viewer.name} reads the other party', () {
+      final row = rowOf(
         TestContractListItem(dependentNames: const []),
-        viewer: ContractViewer.client,
+        viewer: viewer,
       );
 
-      expect(driverRow.title, 'Carla Mendes');
-      expect(driverRow.subtitle, isNull);
-      expect(clientRow.title, 'João Pedro');
-      expect(clientRow.subtitle, isNull);
+      expect(row.title, counterpart);
+      expect(row.subtitle, isNull);
     });
-  });
+  }
 
   group('pending', () {
-    TestContractListItem pending(SignatureStatus? status) {
+    TestContractListItem pending(SignatureStatus? status, {int? hoursLeft}) {
       return TestContractListItem(
         status: ContractStatus.awaitingSignatures,
-        clientName: 'Maria Oliveira',
-        dependentNames: const ['Ana Oliveira'],
         signatureStatus: status,
-        signatureDeadlineAt: DateTime.utc(2026, 12, 13),
+        signatureDeadlineAt: hoursLeft == null
+            ? null
+            : now.add(Duration(hours: hoursLeft)),
       );
     }
 
-    test('the turn of the viewer asks to sign, without the deadline', () {
-      final row = rowOf(pending(SignatureStatus.awaitingDriver));
+    test('the driver reads whose turn it is and the hours left', () {
+      final sign = rowOf(
+        pending(SignatureStatus.awaitingDriver, hoursLeft: 30),
+      );
+      final wait = rowOf(
+        pending(SignatureStatus.awaitingClient, hoursLeft: 44),
+      );
 
-      expect(row.badge, ContractListBadge.sign);
-      expect(row.title, 'Maria Oliveira');
-      expect(row.subtitle, 'Ana');
+      expect(sign.label, 'Assinar · 30 h');
+      expect(sign.tone, ContractTone.attention);
+      expect(wait.label, 'Aguardando · 44 h');
+      expect(wait.tone, ContractTone.neutral);
     });
 
-    test('everything else waits', () {
+    test('the client reads no hours', () {
+      String? labelOf(SignatureStatus status) => rowOf(
+        pending(status, hoursLeft: 30),
+        viewer: ContractViewer.client,
+      ).label;
+
+      expect(labelOf(SignatureStatus.awaitingClient), 'Assinar');
+      expect(labelOf(SignatureStatus.awaitingDriver), 'Aguardando');
+    });
+
+    test('without a deadline everything else waits', () {
       for (final status in [
-        SignatureStatus.awaitingClient,
         SignatureStatus.notSent,
         SignatureStatus.sendFailed,
         SignatureStatus.finishing,
         null,
       ]) {
-        final row = rowOf(pending(status));
-        expect(row.badge, ContractListBadge.waiting, reason: '$status');
-        expect(row.subtitle, 'Ana', reason: '$status');
+        expect(rowOf(pending(status)).label, 'Aguardando', reason: '$status');
       }
-    });
-
-    test('the guardian signs on AWAITING_CLIENT', () {
-      final row = rowOf(
-        pending(SignatureStatus.awaitingClient),
-        viewer: ContractViewer.client,
-      );
-
-      expect(row.badge, ContractListBadge.sign);
-      expect(row.subtitle, 'João Pedro');
     });
   });
 
-  group('active', () {
-    final started = DateTime(2026, 2);
-    final future = DateTime(2027, 2);
-
-    test('the guardian sees Em vigor once the contract started', () {
-      for (final status in [ContractStatus.signed, ContractStatus.active]) {
-        final row = rowOf(
-          TestContractListItem(status: status, startsOn: started),
-          viewer: ContractViewer.client,
-        );
-        expect(row.badge, ContractListBadge.active);
-        expect(row.badgeText, isNull);
-      }
-    });
-
-    test('the guardian sees the start of a signed contract to come', () {
-      final row = rowOf(
-        TestContractListItem(status: ContractStatus.signed, startsOn: future),
-        viewer: ContractViewer.client,
-      );
-
-      expect(row.badge, ContractListBadge.upcoming);
-      expect(row.badgeText, 'Início 01/02');
-    });
-
-    test(
-      'the driver sees the start of a contract to come and no badge after',
-      () {
-        expect(
+  test('in progress: the start, in force or suspended', () {
+    for (final viewer in ContractViewer.values) {
+      ContractListRowView row(ContractStatus status, DateTime startsOn) =>
           rowOf(
-            TestContractListItem(
-              status: ContractStatus.signed,
-              startsOn: future,
-            ),
-          ).badgeText,
-          'Início 01/02',
-        );
-        for (final status in [ContractStatus.signed, ContractStatus.active]) {
-          expect(
-            rowOf(TestContractListItem(status: status, startsOn: started))
-                .badge,
-            isNull,
-          );
-        }
-      },
-    );
-
-    test('both see Suspenso', () {
-      for (final viewer in ContractViewer.values) {
-        expect(
-          rowOf(
-            TestContractListItem(status: ContractStatus.suspended),
+            TestContractListItem(status: status, startsOn: startsOn),
             viewer: viewer,
-          ).badge,
-          ContractListBadge.suspended,
-        );
+          );
+      final started = DateTime(2026, 2);
+
+      expect(
+        row(ContractStatus.signed, DateTime(2027, 2)).label,
+        'Início 01/02',
+      );
+      for (final status in [ContractStatus.signed, ContractStatus.active]) {
+        expect(row(status, started).label, 'Em vigor');
+        expect(row(status, started).tone, ContractTone.positive);
       }
-    });
+      expect(row(ContractStatus.suspended, started).label, 'Suspenso');
+    }
   });
 
-  test('a closed contract has no badge and is shown as closed', () {
-    for (final status in [
-      ContractStatus.ended,
-      ContractStatus.terminated,
-      ContractStatus.cancelled,
+  test('closed: only the driver reads how it ended', () {
+    for (final (status, label) in [
+      (ContractStatus.ended, 'Encerrado'),
+      (ContractStatus.terminated, 'Rescindido'),
+      (ContractStatus.cancelled, 'Cancelado'),
     ]) {
-      final row = rowOf(
-        TestContractListItem(status: status),
-        viewer: ContractViewer.client,
-      );
-      expect(row.badge, isNull);
-      expect(row.isClosed, isTrue);
-      expect(row.subtitle, 'João Pedro');
+      final item = TestContractListItem(status: status);
+      final forClient = rowOf(item, viewer: ContractViewer.client);
+
+      expect(rowOf(item).label, label);
+      expect(rowOf(item).isMuted, isFalse);
+      expect(forClient.label, isNull);
+      expect(forClient.isMuted, isTrue);
     }
   });
 }

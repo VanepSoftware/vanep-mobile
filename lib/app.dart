@@ -1,3 +1,9 @@
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/driver_negotiation_detail.dart';
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/proposal_composer_arguments.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiation_cubit.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/other_negotiations_cubit.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_negotiation_page.dart';
+
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -5,21 +11,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
-import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/keep_proposal_cubit.dart';
-import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/keep_proposal_sheet.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_client_proposal.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_client_service_request.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
-import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/domain/document_type.dart';
 import 'package:vanep_mobile/core/formatters/document_type_label.dart';
 import 'package:vanep_mobile/core/media/file_saver.dart';
 import 'package:vanep_mobile/core/network/api_image_loader.dart';
 import 'package:vanep_mobile/core/network/api_image_provider.dart';
+import 'package:vanep_mobile/core/phone/phone_call_launcher.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
 import 'package:vanep_mobile/core/share/file_sharer.dart';
 import 'package:vanep_mobile/core/share/text_sharer.dart';
+import 'package:vanep_mobile/core/ui/vanep_auto_refresh.dart';
 import 'package:vanep_mobile/core/ui/vanep_brand_splash.dart';
 import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
@@ -40,48 +43,55 @@ import 'package:vanep_mobile/modules/auth/presentation/pages/login_page.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/personal_address_form_page.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/personal_data_page.dart';
 import 'package:vanep_mobile/modules/client_home/presentation/cubit/client_home_cubit.dart';
+import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/proposal_adjustment_form.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/client_proposals_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_adjustment_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_cubit.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_cubit.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/student_proposals_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/client_proposals_page.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_accepted_page.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_adjustment_page.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_detail_page.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/quote_request_page.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/detail_actions.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_decline_sheet.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/student_proposals_section.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
 import 'package:vanep_mobile/modules/contracts/contracts_container.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
-import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_list_group.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_group_cubit.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_refusal_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_review_cubit.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_signing_cubit.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_cancelled_view.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_document_state.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_labels.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_page_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signing_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/cubit/contracts_overview_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/client_contracts_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_clauses_page.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_group_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_detail_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_group_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_pdf_page.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_read_only_page.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/pages/contract_review_page.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_widgets.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_document_lifecycle.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/widgets/contract_refusal_sheet.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation.dart';
 import 'package:vanep_mobile/modules/conversations/domain/entities/conversation_message.dart';
 import 'package:vanep_mobile/modules/conversations/domain/usecases/list_my_conversations.dart';
+import 'package:vanep_mobile/modules/conversations/domain/usecases/watch_negotiation_changes.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/chat_cubit.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/conversations_inbox_cubit.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/negotiation_timeline_cubit.dart';
@@ -107,17 +117,16 @@ import 'package:vanep_mobile/modules/driver_professional_data/presentation/cubit
 import 'package:vanep_mobile/modules/driver_professional_data/presentation/pages/professional_data_edit_page.dart';
 import 'package:vanep_mobile/modules/driver_professional_data/presentation/pages/professional_data_page.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_negotiations_cubit.dart';
-import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_proposal_cubit.dart';
-import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/driver_service_request_cubit.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/keep_proposal_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/proposal_composer_state.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request_decline_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/request_decline_state.dart';
-import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_proposal_page.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_proposals_tab.dart';
-import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/driver_service_request_page.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/pages/proposal_composer_page.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_adjustment_view.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/driver_negotiation_actions.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/keep_proposal_sheet.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/widgets/request_decline_sheet.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/cubit/driver_search_cubit.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/pages/driver_search_page.dart';
@@ -143,6 +152,8 @@ import 'package:vanep_mobile/modules/family_invite/presentation/cubit/family_inv
 import 'package:vanep_mobile/modules/family_invite/presentation/pages/family_invite_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_client_proposal.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_client_service_request.dart';
 import 'package:vanep_mobile/modules/profile/presentation/cubit/profile_summary_cubit.dart';
 import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
 import 'package:vanep_mobile/modules/push_notifications/presentation/cubit/push_navigation_cubit.dart';
@@ -191,6 +202,7 @@ class VanepApp extends StatelessWidget {
               selector: (state) => state.preference,
               builder: (context, themePreference) => MaterialApp(
                 navigatorObservers: [
+                  pageRouteObserver,
                   AssistantRouteGuard(
                     isAssistant: () {
                       final state = context.read<AuthCubit>().state;
@@ -230,6 +242,34 @@ class VanepApp extends StatelessWidget {
   }
 }
 
+Widget withAutoRefresh({
+  required void Function(BuildContext context) onRefresh,
+  required Widget child,
+}) {
+  return VanepAutoRefresh(
+    changes: getIt<WatchNegotiationChanges>()(),
+    onRefresh: onRefresh,
+    child: child,
+  );
+}
+
+void refreshClientShell(BuildContext context) {
+  context.read<ClientHomeCubit>().loadHome();
+  context.read<ClientVansCubit>().loadVans();
+}
+
+// The lists load when their tab opens; before that there is nothing to renew.
+void refreshDriverShell(BuildContext context) {
+  final negotiations = context.read<DriverNegotiationsCubit>();
+  if (negotiations.state.negotiations != null) {
+    negotiations.load(isSilent: true);
+  }
+  final contracts = context.read<ContractsOverviewCubit>();
+  if (contracts.state.status != ContractsOverviewStatus.idle) {
+    contracts.load(isSilent: true);
+  }
+}
+
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
@@ -237,7 +277,8 @@ class AuthGate extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocConsumer<AuthCubit, AuthState>(
       listenWhen: (previous, current) =>
-          current is AuthAuthenticated && previous is! AuthAuthenticated,
+          (current is AuthAuthenticated && previous is! AuthAuthenticated) ||
+          (current is AuthUnauthenticated && previous is AuthAuthenticated),
       listener: (context, _) =>
           Navigator.of(context).popUntil((route) => route.isFirst),
       builder: (context, state) {
@@ -265,45 +306,46 @@ class AuthGate extends StatelessWidget {
                   create: (_) => getIt<ContractsOverviewCubit>(),
                 ),
               ],
-              child: DriverShell(
-                profile: session.profile,
-                openServiceAreas: openDriverServiceAreas,
-                openMyVans: openDriverVans,
-                openVanRegistration: openDriverVanRegistration,
-                openVanStudents: openDriverVanStudents,
-                openVanDocuments: (context, van) =>
-                    openDriverVanDocuments(context, van: van),
-                openDocuments: openDriverDocuments,
-                openPersonalData: (context) =>
-                    openPersonalDataPage(context, const PersonalDataPage()),
-                openPersonalAddress: openPersonalAddressForm,
-                openProfessionalData: openDriverProfessionalData,
-                openConversationChat: (context, conversation) =>
-                    openInboxConversation(
+              child: withAutoRefresh(
+                onRefresh: refreshDriverShell,
+                child: DriverShell(
+                  profile: session.profile,
+                  openServiceAreas: openDriverServiceAreas,
+                  openMyVans: openDriverVans,
+                  openVanRegistration: openDriverVanRegistration,
+                  openVanStudents: openDriverVanStudents,
+                  openVanDocuments: (context, van) =>
+                      openDriverVanDocuments(context, van: van),
+                  openDocuments: openDriverDocuments,
+                  openPersonalData: (context) =>
+                      openPersonalDataPage(context, const PersonalDataPage()),
+                  openPersonalAddress: openPersonalAddressForm,
+                  openProfessionalData: openDriverProfessionalData,
+                  openConversationChat: (context, conversation) =>
+                      openInboxConversation(
+                        context,
+                        conversation,
+                        viewerSide: ConversationParticipant.driver,
+                      ),
+                  proposalsActions: DriverProposalsTabActions(
+                    onOpenNegotiation: (requestToken) =>
+                        openDriverNegotiation(context, requestToken),
+                    onOpenContract: (token) => openContract(
                       context,
-                      conversation,
-                      viewerSide: ConversationParticipant.driver,
+                      token,
+                      viewer: ContractViewer.driver,
                     ),
-                proposalsActions: DriverProposalsTabActions(
-                  onOpenRequest: (request) =>
-                      openDriverServiceRequest(context, request),
-                  onOpenProposal: (request) =>
-                      openDriverProposal(context, request),
-                  onOpenContract: (token) => openContract(
-                    context,
-                    token,
-                    viewer: ContractViewer.driver,
+                    onOpenContractGroup: (group) => openContractGroup(
+                      context,
+                      group,
+                      viewer: ContractViewer.driver,
+                    ),
                   ),
-                  onOpenContractGroup: (group) => openContractGroup(
+                  openPushChat: (context, target) => openPushChatTarget(
                     context,
-                    group,
-                    viewer: ContractViewer.driver,
+                    target,
+                    viewerSide: ConversationParticipant.driver,
                   ),
-                ),
-                openPushChat: (context, target) => openPushChatTarget(
-                  context,
-                  target,
-                  viewerSide: ConversationParticipant.driver,
                 ),
               ),
             ),
@@ -345,33 +387,36 @@ class AuthGate extends StatelessWidget {
                   create: (_) => getIt<ClientVansCubit>()..loadVans(),
                 ),
               ],
-              child: ClientShell(
-                profile: session.profile,
-                openDriverSearch: openDriverSearch,
-                openDriverProfile: openDriverProfile,
-                openConversationChat: (context, conversation) =>
-                    openInboxConversation(
-                      context,
-                      conversation,
-                      viewerSide: ConversationParticipant.client,
-                    ),
-                openClientProposals: openClientProposals,
-                openClientContracts: openClientContracts,
-                openPushProposal: openPushProposal,
-                openFamilyInvite: openFamilyInvite,
-                openProposalDetail: openProposalDetail,
-                openNegotiationChat: openClientNegotiationChat,
-                openContract: openContract,
-                openPersonalData: (context) =>
-                    openPersonalDataPage(context, const PersonalDataPage()),
-                openVanepSupport: (context) => openVanepSupport(
-                  context,
-                  title: AppLocalizations.of(context)!.contractBlockedSupport,
-                ),
-                openPushChat: (context, target) => openPushChatTarget(
-                  context,
-                  target,
-                  viewerSide: ConversationParticipant.client,
+              child: withAutoRefresh(
+                onRefresh: refreshClientShell,
+                child: ClientShell(
+                  profile: session.profile,
+                  openDriverSearch: openDriverSearch,
+                  openDriverProfile: openDriverProfile,
+                  openConversationChat: (context, conversation) =>
+                      openInboxConversation(
+                        context,
+                        conversation,
+                        viewerSide: ConversationParticipant.client,
+                      ),
+                  openClientProposals: openClientProposals,
+                  openClientContracts: openClientContracts,
+                  openPushProposal: openPushProposal,
+                  openFamilyInvite: openFamilyInvite,
+                  openProposalDetail: openProposalDetail,
+                  openNegotiationChat: openClientNegotiationChat,
+                  openContract: openContract,
+                  openPersonalData: (context) =>
+                      openPersonalDataPage(context, const PersonalDataPage()),
+                  openVanepSupport: (context) => openVanepSupport(
+                    context,
+                    title: AppLocalizations.of(context)!.contractTalkToSupport,
+                  ),
+                  openPushChat: (context, target) => openPushChatTarget(
+                    context,
+                    target,
+                    viewerSide: ConversationParticipant.client,
+                  ),
                 ),
               ),
             ),
@@ -415,13 +460,17 @@ Route<void> clientProposalsRoute(BuildContext context) {
     settings: const RouteSettings(name: '/proposals'),
     builder: (_) => BlocProvider<ClientProposalsCubit>(
       create: (_) => getIt<ClientProposalsCubit>()..loadProposals(),
-      child: ClientProposalsPage(
-        actions: ClientProposalsActions(
-          onSearchVansTapped: () => openDriverSearch(context),
-          onSeeProposal: (request) => openProposalDetail(context, request),
-          onSeeRequest: (request) => openProposalDetail(context, request),
-          onChat: (request) => openClientNegotiationChat(context, request),
-          onOpenContract: (token) => openContract(context, token),
+      child: withAutoRefresh(
+        onRefresh: (context) =>
+            context.read<ClientProposalsCubit>().loadProposals(),
+        child: ClientProposalsPage(
+          actions: ClientProposalsActions(
+            onSearchVansTapped: () => openDriverSearch(context),
+            onSeeProposal: (request) => openProposalDetail(context, request),
+            onSeeRequest: (request) => openProposalDetail(context, request),
+            onChat: (request) => openClientNegotiationChat(context, request),
+            onOpenContract: (token) => openContract(context, token),
+          ),
         ),
       ),
     ),
@@ -532,18 +581,26 @@ Route<void> proposalDetailRoute(
         opensAccept ? cubit.loadAndRequestAccept() : cubit.load();
         return cubit;
       },
-      child: ProposalDetailPage(
-        actions: ProposalDetailActions(
-          onChat: (request) => openClientNegotiationChat(context, request),
-          onAskAdjustment: (request, proposal) =>
-              openProposalAdjustment(context, request, proposal),
-          onDecline: (request, proposal) =>
-              showProposalDecline(context, request, proposal),
-          onAccepted: (request, proposal) =>
-              openProposalAccepted(context, request, proposal),
-          onOpenPersonalAddress: () => openPersonalAddressForm(context),
-          onOpenContract: (contractToken) =>
-              openContract(context, contractToken),
+      child: withAutoRefresh(
+        onRefresh: (context) => context.read<ProposalDetailCubit>().refresh(),
+        child: ProposalDetailPage(
+          actions: ProposalDetailActions(
+            onChat: (request) => openClientNegotiationChat(context, request),
+            onAskAdjustment: (request, proposal) =>
+                openProposalAdjustment(context, request, proposal),
+            onDecline: (_, proposal) => showProposalDecline(context, proposal),
+            onAccepted: (request, proposal) =>
+                openProposalAccepted(context, request, proposal),
+            onOpenPersonalAddress: () => openPersonalAddressForm(context),
+            onOpenContract: (contractToken) =>
+                openContract(context, contractToken),
+            onOpenContracts: () => openClientContracts(context),
+            onSearchDriver: () => openDriverSearch(context),
+            onAskAgain: (request) =>
+                openQuoteRequest(context, request.driverToken),
+            onOpenNegotiation: (request) =>
+                openProposalDetail(context, request),
+          ),
         ),
       ),
     ),
@@ -604,31 +661,29 @@ Future<bool> openProposalAdjustment(
       context: context,
       settings: const RouteSettings(name: '/proposals/adjustment'),
       builder: (_) => BlocProvider<ProposalAdjustmentCubit>(
-        create: (_) => getIt<ProposalAdjustmentCubit>(param1: proposal.token),
-        child: ProposalAdjustmentPage(request: request, proposal: proposal),
+        create: (_) => getIt<ProposalAdjustmentCubit>(
+          param1: ProposalAdjustmentForm.of(proposal, request),
+        ),
+        child: ProposalAdjustmentPage(request: request),
       ),
     ),
   );
   return asked ?? false;
 }
 
-Future<ProposalDeclineOutcome?> showProposalDecline(
+Future<bool> showProposalDecline(
   BuildContext context,
-  ClientServiceRequest request,
   Proposal proposal,
-) {
-  return showModalBottomSheet<ProposalDeclineOutcome>(
+) async {
+  final hasChanged = await showVanepSheet<bool>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: context.palette.card,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
+    enableDrag: false,
     builder: (_) => BlocProvider<ProposalDeclineCubit>(
       create: (_) => getIt<ProposalDeclineCubit>(param1: proposal.token),
-      child: ProposalDeclineSheet(request: request, proposal: proposal),
+      child: const ProposalDeclineSheet(),
     ),
   );
+  return hasChanged ?? false;
 }
 
 Future<void> openProposalAccepted(
@@ -662,6 +717,7 @@ Future<void> openProposalAccepted(
                 request: request,
                 proposal: proposal,
                 documentStep: acceptedDocumentStepOf(state),
+                documentReadyAt: state.contract?.document?.generatedAt,
                 signatureHoursLeft: clientSignatureHoursLeftOf(
                   AppLocalizations.of(context)!,
                   state.contract,
@@ -715,10 +771,18 @@ Future<void> openClientContracts(BuildContext context) {
       settings: const RouteSettings(name: '/client/contracts'),
       builder: (_) => BlocProvider<ContractsOverviewCubit>(
         create: (_) => getIt<ContractsOverviewCubit>()..load(),
-        child: ClientContractsPage(
-          onOpenContract: (token) => openContract(context, token),
-          onOpenGroup: (group) =>
-              openContractGroup(context, group, viewer: ContractViewer.client),
+        child: withAutoRefresh(
+          onRefresh: (context) =>
+              context.read<ContractsOverviewCubit>().load(isSilent: true),
+          child: ClientContractsPage(
+            onOpenContract: (token) => openContract(context, token),
+            onOpenGroup: (group) => openContractGroup(
+              context,
+              group,
+              viewer: ContractViewer.client,
+            ),
+            onSeeProposals: () => openClientProposals(context),
+          ),
         ),
       ),
     ),
@@ -736,11 +800,15 @@ Future<void> openContractGroup(
       settings: const RouteSettings(name: '/contracts/group'),
       builder: (_) => BlocProvider<ContractGroupCubit>(
         create: (_) => getIt<ContractGroupCubit>(param1: group)..load(),
-        child: ContractGroupPage(
-          group: group,
-          viewer: viewer,
-          onOpenContract: (token) =>
-              openContract(context, token, viewer: viewer),
+        child: withAutoRefresh(
+          onRefresh: (context) =>
+              context.read<ContractGroupCubit>().load(isSilent: true),
+          child: ContractGroupPage(
+            group: group,
+            viewer: viewer,
+            onOpenContract: (token) =>
+                openContract(context, token, viewer: viewer),
+          ),
         ),
       ),
     ),
@@ -780,48 +848,115 @@ Route<void> contractDetailRoute(
           ),
         ),
       ],
-      child: Builder(
-        builder: (pageContext) => ContractDetailPage(
-          viewer: viewer,
-          actions: contractDetailActions(pageContext, viewer: viewer),
+      child: withAutoRefresh(
+        onRefresh: (context) => context
+            .read<ContractDetailCubit>()
+            .readContract(showRefreshing: false),
+        child: Builder(
+          builder: (pageContext) => ContractDetailPage(
+            viewer: viewer,
+            onExit: (action, contract, summary) => runContractAction(
+              pageContext,
+              action,
+              contract: contract,
+              summary: summary,
+              viewer: viewer,
+            ),
+            onRefuse: (contract) =>
+                openContractRefusal(pageContext, contract, viewer: viewer),
+            buildOtherProposals: buildStudentProposals,
+          ),
         ),
       ),
     ),
   );
 }
 
-ContractDetailActions contractDetailActions(
-  BuildContext context, {
-  ContractViewer viewer = ContractViewer.client,
-}) {
-  return ContractDetailActions(
-    onOpenClauses: (summary) => openContractClauses(context, summary),
-    onOpenPdf: (contract, signedVersion) =>
-        openContractPdf(context, contract, signedVersion: signedVersion),
-    onReview: (contract, summary) => openContractReview(
-      context,
-      contract: contract,
-      summary: summary,
-      viewer: viewer,
+Widget buildStudentProposals(Contract contract) {
+  return BlocProvider<StudentProposalsCubit>(
+    create: (_) => getIt<StudentProposalsCubit>(
+      param1: {for (final item in contract.items) item.dependentToken},
+    )..load(),
+    child: withAutoRefresh(
+      onRefresh: (context) => context.read<StudentProposalsCubit>().load(),
+      child: Builder(
+        builder: (context) => StudentProposalsSection(
+          onOpen: (request) => openProposalDetail(context, request),
+        ),
+      ),
     ),
-    onTalkToDriver: (contract) => openContractDriverChat(context, contract),
-    onSeeVanStudents: (contract) => openContractVanStudents(context, contract),
-    onRefuse: (contract) =>
-        openContractRefusal(context, contract, viewer: viewer),
-    onCancelledAction: (contract, action) =>
-        openContractCancelledAction(context, contract, action),
-    onOpenReadOnlyContract: () => openContractReadOnly(context, viewer: viewer),
-    onOpenPersonalData: () =>
-        openPersonalDataPage(context, const PersonalDataPage()),
-    onTalkToVanep: () => openVanepSupport(
-      context,
-      title: AppLocalizations.of(context)!.contractBlockedSupport,
-    ),
-    onOpenTodayRoute: () =>
-        context.read<PushNavigationCubit>().openTarget(const HomePushTarget()),
-    onRequestQuote: (contract) =>
-        openQuoteRequest(context, contract.driverToken),
   );
+}
+
+Future<void> runContractAction(
+  BuildContext context,
+  ContractAction action, {
+  required Contract contract,
+  required ContractSummary? summary,
+  required ContractViewer viewer,
+}) async {
+  final l10n = AppLocalizations.of(context)!;
+  switch (action) {
+    case ContractAction.review when summary != null:
+      await openContractReview(
+        context,
+        contract: contract,
+        summary: summary,
+        viewer: viewer,
+      );
+    case ContractAction.openClauses when summary != null:
+      await openContractClauses(context, summary);
+    case ContractAction.openPdf:
+      await openContractPdf(context, contract);
+    case ContractAction.seeContract:
+      await openContractReadOnly(context, viewer: viewer);
+    case ContractAction.openPersonalData:
+      await openPersonalDataPage(context, const PersonalDataPage());
+    case ContractAction.talk:
+      await openContractChat(context, contract, viewer: viewer);
+    case ContractAction.call:
+      final phone = callablePhoneOf(contract.clientPhone);
+      if (phone == null) return;
+      await callPhoneOrShowNumber(
+        context,
+        phone,
+        title: l10n.contractClientPhoneTitle,
+      );
+    case ContractAction.seeOtherParty:
+      await openDriverProfile(context, contract.driverToken);
+    case ContractAction.seeVanStudents:
+      await openContractVanStudents(context, contract);
+    case ContractAction.searchDriver:
+      await openDriverSearch(context);
+    case ContractAction.requestQuote:
+      await openQuoteRequest(context, contract.driverToken);
+    // Where a contract push leads: the client's Vans tab and the driver's
+    // Propostas tab, from any screen.
+    case ContractAction.seeVan ||
+        ContractAction.seeVans ||
+        ContractAction.seeNegotiations:
+      context.read<PushNavigationCubit>().openTarget(
+        const ContractPushTarget(),
+      );
+    case ContractAction.seeTodayRoute:
+      context.read<PushNavigationCubit>().openTarget(const HomePushTarget());
+    case ContractAction.talkToSupport ||
+        ContractAction.requestChange ||
+        ContractAction.seeInstallments ||
+        ContractAction.cancel:
+      await openComingSoonPage(
+        context,
+        title: contractActionLabel(l10n, action),
+        message: l10n.comingSoon,
+      );
+    // The page itself signs, refreshes and refuses.
+    case ContractAction.review ||
+        ContractAction.openClauses ||
+        ContractAction.reopenSigning ||
+        ContractAction.refresh ||
+        ContractAction.refuse:
+      return;
+  }
 }
 
 Future<void> openContractReadOnly(
@@ -838,12 +973,12 @@ Future<void> openContractReadOnly(
         child: Builder(
           builder: (pageContext) => ContractReadOnlyPage(
             viewer: viewer,
-            onOpenClauses: (summary) =>
-                openContractClauses(pageContext, summary),
-            onOpenPdf: (contract, signedVersion) => openContractPdf(
+            onExit: (action, contract, summary) => runContractAction(
               pageContext,
-              contract,
-              signedVersion: signedVersion,
+              action,
+              contract: contract,
+              summary: summary,
+              viewer: viewer,
             ),
           ),
         ),
@@ -860,34 +995,6 @@ Future<void> openVanepSupport(BuildContext context, {required String title}) {
   );
 }
 
-void openContractCancelledAction(
-  BuildContext context,
-  Contract contract,
-  ContractCancelledAction action,
-) {
-  switch (action) {
-    case ContractCancelledAction.searchDriver ||
-        ContractCancelledAction.searchDrivers:
-      openDriverSearch(context);
-    case ContractCancelledAction.requestQuote:
-      openQuoteRequest(context, contract.driverToken);
-    // Where a contract push leads: the client's Vans tab and the driver's
-    // Propostas tab, from any screen.
-    case ContractCancelledAction.seeVans ||
-        ContractCancelledAction.seeNegotiations:
-      context.read<PushNavigationCubit>().openTarget(
-        const ContractPushTarget(),
-      );
-    case ContractCancelledAction.seeContracts:
-      openClientContracts(context);
-    case ContractCancelledAction.talkToVanep:
-      openVanepSupport(
-        context,
-        title: AppLocalizations.of(context)!.contractCancelledTalkToVanep,
-      );
-  }
-}
-
 // No drag to close: a drag would close the sheet while the refusal is on its
 // way, and its answer would be lost.
 Future<ContractRefusalOutcome?> openContractRefusal(
@@ -900,12 +1007,7 @@ Future<ContractRefusalOutcome?> openContractRefusal(
     enableDrag: false,
     builder: (_) => BlocProvider<ContractRefusalCubit>(
       create: (_) => getIt<ContractRefusalCubit>(param1: contract.token),
-      child: ContractRefusalSheet(
-        viewer: viewer,
-        otherPartyName: viewer == ContractViewer.client
-            ? contract.driverName
-            : contract.clientName,
-      ),
+      child: ContractRefusalSheet(viewer: viewer),
     ),
   );
 }
@@ -925,11 +1027,8 @@ Future<void> openContractClauses(
 
 // With both signatures the PDF is the signed one, read from its own address
 // and kept by its own version (D10).
-Future<void> openContractPdf(
-  BuildContext context,
-  Contract contract, {
-  String? signedVersion,
-}) async {
+Future<void> openContractPdf(BuildContext context, Contract contract) async {
+  final signedVersion = contract.signature?.signedPdfSha256;
   final version = signedVersion ?? contract.document?.readyVersion;
   if (version == null) return;
   final exit = await Navigator.of(context).push(
@@ -1036,9 +1135,13 @@ Future<void> runSingleContractRoute(
   }
 }
 
-// The family's chat with the driver is the one of the negotiation; without
-// it, the screen says so (D13).
-Future<void> openContractDriverChat(BuildContext context, Contract contract) {
+// The chat of the two parties is the one of the negotiation; without it, the
+// screen says so (D13).
+Future<void> openContractChat(
+  BuildContext context,
+  Contract contract, {
+  required ContractViewer viewer,
+}) {
   return runSingleContractRoute(context, () async {
     final result = await getIt<ListMyConversations>()();
     if (!context.mounted) return;
@@ -1048,17 +1151,29 @@ Future<void> openContractDriverChat(BuildContext context, Contract contract) {
       VanepFeedback.showError(context, l10n.conversationFailureNetwork);
       return;
     }
-    final conversation = conversations
-        .where((item) => item.driverToken == contract.driverToken)
+    final isClient = viewer == ContractViewer.client;
+    final found = conversations
+        .where(
+          (item) => isClient
+              ? item.driverToken == contract.driverToken
+              : item.clientToken == contract.clientToken,
+        )
         .firstOrNull;
-    if (conversation == null) {
-      VanepFeedback.showError(context, l10n.contractDriverChatNotFound);
+    if (found == null) {
+      VanepFeedback.showError(
+        context,
+        isClient
+            ? l10n.contractDriverChatNotFound
+            : l10n.contractClientChatNotFound,
+      );
       return;
     }
     await openInboxConversation(
       context,
-      conversation,
-      viewerSide: ConversationParticipant.client,
+      found,
+      viewerSide: isClient
+          ? ConversationParticipant.client
+          : ConversationParticipant.driver,
     );
   });
 }
@@ -1142,14 +1257,19 @@ Route<void> conversationChatRoute(
                 )..load(),
           ),
         ],
-        child: ChatPage<ClientServiceRequest>(
-          counterpartName: counterpartName,
-          viewerSide: ConversationParticipant.client,
-          counterpartRoleCaption: l10n?.chatCounterpartDriverCaption,
-          onViewDriverProfile: driverToken != null && driverToken.isNotEmpty
-              ? () => openDriverProfile(context, driverToken)
-              : null,
-          negotiationActions: clientNegotiationChatActions(context),
+        child: withAutoRefresh(
+          onRefresh: (context) => context
+              .read<NegotiationTimelineCubit<ClientServiceRequest>>()
+              .load(),
+          child: ChatPage<ClientServiceRequest>(
+            counterpartName: counterpartName,
+            viewerSide: ConversationParticipant.client,
+            counterpartRoleCaption: l10n?.chatCounterpartDriverCaption,
+            onViewDriverProfile: driverToken != null && driverToken.isNotEmpty
+                ? () => openDriverProfile(context, driverToken)
+                : null,
+            negotiationActions: clientNegotiationChatActions(context),
+          ),
         ),
       ),
       ConversationParticipant.driver => MultiBlocProvider(
@@ -1164,10 +1284,15 @@ Route<void> conversationChatRoute(
                 )..load(),
           ),
         ],
-        child: ChatPage<DriverServiceRequest>(
-          counterpartName: counterpartName,
-          viewerSide: ConversationParticipant.driver,
-          negotiationActions: driverNegotiationChatActions(context),
+        child: withAutoRefresh(
+          onRefresh: (context) => context
+              .read<NegotiationTimelineCubit<DriverServiceRequest>>()
+              .load(),
+          child: ChatPage<DriverServiceRequest>(
+            counterpartName: counterpartName,
+            viewerSide: ConversationParticipant.driver,
+            negotiationActions: driverNegotiationChatActions(context),
+          ),
         ),
       ),
     },
@@ -1265,31 +1390,43 @@ Future<void> openClientNegotiationChat(
       .push(clientNegotiationChatRoute(context, request));
 }
 
+DriverRequirementActions driverRequirementActions(BuildContext context) {
+  return DriverRequirementActions(
+    onRegisterVan: () => openDriverVanRegistration(context),
+    onOpenPersonalAddress: () => openPersonalAddressForm(context),
+    onOpenDocuments: () => openDriverDocuments(context),
+    onOpenPersonalDocuments: () => openDriverPersonalDocuments(context),
+    onOpenVanDocuments: (van) => openDriverVanDocuments(context, van: van),
+  );
+}
+
 DriverNegotiationActions driverNegotiationActions(BuildContext context) {
   return DriverNegotiationActions(
     onChat: (request) => openDriverNegotiationChat(context, request),
     onDecline: (request) => showRequestDecline(context, request),
-    onComposeProposal: (request, previousVersion) => openProposalComposer(
-      context,
-      request,
-      previousVersion: previousVersion,
-    ),
+    onComposeProposal: (arguments) => openProposalComposer(context, arguments),
+    onKeep: (request, proposal, keepLabel) =>
+        showKeepProposal(context, request, proposal, keepLabel: keepLabel),
     onOpenContract: (contractToken) =>
         openContract(context, contractToken, viewer: ContractViewer.driver),
-    onKeepCurrent: (request, proposal) =>
-        showKeepProposal(context, request, proposal),
-    onOpenNegotiations: () => context.read<PushNavigationCubit>().openTarget(
-      const ProposalPushTarget(),
-    ),
+    onOpenNegotiation: (requestToken) =>
+        openDriverNegotiation(context, requestToken),
+    onOpenNegotiations: () => openDriverNegotiations(context),
+    requirements: driverRequirementActions(context),
   );
+}
+
+void openDriverNegotiations(BuildContext context) {
+  context.read<PushNavigationCubit>().openTarget(const ProposalPushTarget());
 }
 
 // No drag to close: it would close the sheet while the keep is on its way.
 Future<Proposal?> showKeepProposal(
   BuildContext context,
   DriverServiceRequest request,
-  Proposal proposal,
-) {
+  Proposal proposal, {
+  required String keepLabel,
+}) {
   return showVanepSheet<Proposal>(
     context: context,
     enableDrag: false,
@@ -1298,62 +1435,47 @@ Future<Proposal?> showKeepProposal(
         param1: proposal.token,
         param2: request.conversationToken,
       ),
-      child: KeepProposalSheet(proposal: proposal),
+      child: KeepProposalSheet(proposal: proposal, keepLabel: keepLabel),
     ),
   );
 }
 
-Future<void> openDriverServiceRequest(
-  BuildContext context,
-  DriverServiceRequest request,
-) {
+Future<void> openDriverNegotiation(BuildContext context, String requestToken) {
   return Navigator.of(context).push(
     rolePageRoute<void>(
       context: context,
-      settings: const RouteSettings(name: '/driver/requests'),
-      builder: (_) => BlocProvider<DriverServiceRequestCubit>(
-        create: (_) =>
-            getIt<DriverServiceRequestCubit>(param1: request.token)..load(),
-        child: DriverServiceRequestPage(
-          actions: driverNegotiationActions(context),
+      settings: const RouteSettings(name: '/driver/negotiation'),
+      builder: (_) => MultiBlocProvider(
+        providers: [
+          BlocProvider<DriverNegotiationCubit>(
+            create: (_) =>
+                getIt<DriverNegotiationCubit>(param1: requestToken)..load(),
+          ),
+          BlocProvider<OtherNegotiationsCubit>(
+            create: (_) =>
+                getIt<OtherNegotiationsCubit>(param1: requestToken)..load(),
+          ),
+        ],
+        child: withAutoRefresh(
+          onRefresh: (context) =>
+              context.read<DriverNegotiationCubit>().refresh(),
+          child: DriverNegotiationPage(
+            actions: driverNegotiationActions(context),
+          ),
         ),
       ),
     ),
   );
 }
 
-Future<void> openDriverProposal(
-  BuildContext context,
-  DriverServiceRequest request,
-) {
-  final proposalToken = request.currentProposal?.token;
-  if (proposalToken == null) return openDriverServiceRequest(context, request);
-  return Navigator.of(context).push(
-    rolePageRoute<void>(
-      context: context,
-      settings: const RouteSettings(name: '/driver/proposals'),
-      builder: (_) => BlocProvider<DriverProposalCubit>(
-        create: (_) => getIt<DriverProposalCubit>(
-          param1: request.token,
-          param2: proposalToken,
-        )..load(),
-        child: DriverProposalPage(actions: driverNegotiationActions(context)),
-      ),
-    ),
-  );
-}
-
+// No drag to close: it would close the sheet while the answer is on its way.
 Future<RequestDeclineOutcome?> showRequestDecline(
   BuildContext context,
   DriverServiceRequest request,
 ) {
-  return showModalBottomSheet<RequestDeclineOutcome>(
+  return showVanepSheet<RequestDeclineOutcome>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: context.palette.card,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
+    enableDrag: false,
     builder: (_) => BlocProvider<RequestDeclineCubit>(
       create: (_) => getIt<RequestDeclineCubit>(param1: request.token),
       child: RequestDeclineSheet(request: request),
@@ -1363,26 +1485,17 @@ Future<RequestDeclineOutcome?> showRequestDecline(
 
 Future<ProposalComposerOutcome?> openProposalComposer(
   BuildContext context,
-  DriverServiceRequest request, {
-  Proposal? previousVersion,
-}) {
+  ProposalComposerArguments arguments,
+) {
   return Navigator.of(context).push<ProposalComposerOutcome>(
     rolePageRoute<ProposalComposerOutcome>(
       context: context,
       settings: const RouteSettings(name: '/driver/proposals/compose'),
       builder: (_) => BlocProvider<ProposalComposerCubit>(
-        create: (_) => getIt<ProposalComposerCubit>(
-          param1: request.token,
-          param2: previousVersion?.token,
-        )..load(),
+        create: (_) => getIt<ProposalComposerCubit>(param1: arguments)..load(),
         child: ProposalComposerPage(
-          actions: ProposalComposerActions(
-            onRegisterVan: () => openDriverVans(context),
-            onOpenPersonalAddress: () => openPersonalAddressForm(context),
-            onOpenPersonalDocuments: () => openDriverPersonalDocuments(context),
-            onOpenVanDocuments: (van) =>
-                openDriverVanDocuments(context, van: van),
-          ),
+          requirements: driverRequirementActions(context),
+          onOpenNegotiations: () => openDriverNegotiations(context),
         ),
       ),
     ),
@@ -1393,13 +1506,34 @@ NegotiationChatActions<DriverServiceRequest> driverNegotiationChatActions(
   BuildContext context,
 ) {
   return NegotiationChatActions(
-    onSeeProposal: (request) => openDriverProposal(context, request),
-    onNewVersion: (request, proposal) async {
-      await openProposalComposer(context, request, previousVersion: proposal);
-    },
-    onKeep: (request, proposal) async {
-      await showKeepProposal(context, request, proposal);
-    },
+    onSeeProposal: (request) => openDriverNegotiation(context, request.token),
+    onKeep: (request, proposal) => showKeepProposal(
+      context,
+      request,
+      proposal,
+      keepLabel: adjustmentWordingOf(context, request, proposal).keep,
+    ),
+    onNewVersion: (request, proposal) => openProposalComposer(
+      context,
+      ProposalComposerArguments(
+        requestToken: request.token,
+        previousProposalToken: proposal.token,
+        firstStep: adjustmentWordingOf(context, request, proposal).firstStep,
+      ),
+    ),
+  );
+}
+
+AdjustmentWording adjustmentWordingOf(
+  BuildContext context,
+  DriverServiceRequest request,
+  Proposal proposal,
+) {
+  return AdjustmentWording.of(
+    AppLocalizations.of(context)!,
+    findPendingChanges(
+      DriverNegotiationDetail(request: request, versions: [proposal]),
+    ),
   );
 }
 

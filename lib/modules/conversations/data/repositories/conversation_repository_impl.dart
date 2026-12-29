@@ -99,6 +99,9 @@ class ConversationRepositoryImpl implements ConversationRepository {
   Stream<ConversationRealtimeEvent> watchEvents() => realtime.events;
 
   @override
+  Stream<void> watchNegotiationChanges() => realtime.negotiationChanges;
+
+  @override
   Stream<ConversationRealtimeEvent> watchConversation(
     String conversationToken,
   ) {

@@ -11,6 +11,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_dat
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 import '../negotiation_json_fixtures.dart';
 import '../negotiations_mocks.dart';
@@ -146,6 +147,22 @@ void main() {
       );
     });
 
+    test('keeping with nothing left to answer is a conflict', () async {
+      final failure = await failureOf(
+        dioFailure(409, body: {'code': 'proposal.adjustment.none_pending'}),
+      );
+
+      expect(failure, isA<NegotiationConflictFailure>());
+    });
+
+    test('a van that is gone is solved by choosing another', () async {
+      final failure = await failureOf(
+        dioFailure(404, body: {'code': 'proposal.vehicle.not_found'}),
+      );
+
+      expect(failure, isA<NegotiationRejectedFailure>());
+    });
+
     test('400 keeps the code of the missing consent', () async {
       expect(
         await failureOf(
@@ -247,13 +264,25 @@ void main() {
     );
   });
 
+  test('opening a request reports the failure without throwing', () async {
+    final remote = MockDriverNegotiationRemoteDataSource();
+    final repository = DriverNegotiationRepositoryImpl(remote: remote);
+    when(() => remote.openServiceRequest(any())).thenThrow(dioFailure(null));
+
+    final opened = await repository.openServiceRequest('request-1');
+
+    expect(opened.errorOrNull, const NegotiationNetworkFailure());
+    verify(() => remote.openServiceRequest('request-1')).called(1);
+  });
+
   test('the driver repository returns what the datasource read', () async {
     final remote = MockDriverNegotiationRemoteDataSource();
     final repository = DriverNegotiationRepositoryImpl(remote: remote);
     final proposal = ProposalDto.fromJson(proposalJson(dependentName: null));
     when(() => remote.sendProposal(any())).thenAnswer((_) async => proposal);
     when(
-      () => remote.declineServiceRequest(any(), reason: any(named: 'reason')),
+      () =>
+          remote.declineServiceRequest(any(), any(), note: any(named: 'note')),
     ).thenThrow(dioFailure(null));
 
     final sent = await repository.sendProposal(
@@ -261,12 +290,18 @@ void main() {
     );
     final declined = await repository.declineServiceRequest(
       'request-1',
-      reason: 'Sem vaga.',
+      RequestDeclineReason.noSeats,
+      note: 'Lotou.',
     );
 
     expect(sent.valueOrNull, proposal);
     expect(declined.errorOrNull, const NegotiationNetworkFailure());
-    verify(() => remote.declineServiceRequest('request-1', reason: 'Sem vaga.'))
-        .called(1);
+    verify(
+      () => remote.declineServiceRequest(
+        'request-1',
+        RequestDeclineReason.noSeats,
+        note: 'Lotou.',
+      ),
+    ).called(1);
   });
 }

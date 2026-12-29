@@ -1,21 +1,21 @@
-import 'package:equatable/equatable.dart';
+import 'package:material_ui/material_ui.dart';
 
-import 'package:vanep_mobile/core/formatters/deadline_formatter.dart';
+import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
+import 'package:vanep_mobile/core/ui/vanep_illustration.dart';
+import 'package:vanep_mobile/core/ui/vanep_info_card.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_signature.dart';
-import 'package:vanep_mobile/modules/contracts/domain/entities/contract_summary.dart';
 import 'package:vanep_mobile/modules/contracts/domain/signature_rules.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_cancel_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_refusal_reason.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_detail_view.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_outcome_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_labels.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_page_view.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_refusal_labels.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_signature_view.dart';
 
 enum ContractCancelledCase {
   otherRefused,
@@ -28,125 +28,16 @@ enum ContractCancelledCase {
   unknown,
 }
 
-// What stands beside the title of the reason card: the avatar of whoever
-// refused, you included, an icon for a deadline, a seat, another contract or
-// an unknown reason, or the Vanep mark.
-enum ContractCancelledReasonMark {
-  person,
-  deadline,
-  seat,
-  otherContract,
-  vanep,
-  unknown,
-}
-
-enum ContractCancelledNextMark { search, info, quote, vans, seat, support }
-
-enum ContractCancelledAction {
-  searchDriver,
-  searchDrivers,
-  requestQuote,
-  seeVans,
-  seeContracts,
-  seeNegotiations,
-  talkToVanep,
-}
-
-// The main information of the page: who cancelled and why, and that the
-// contract no longer binds anyone.
-class ContractCancelledReasonView extends Equatable {
-  const ContractCancelledReasonView({
-    required this.title,
-    required this.validity,
-    required this.mark,
-    this.personName,
-    this.caption,
-    this.reason,
-  });
-
-  final ContractCancelledReasonMark mark;
-
-  // Whoever refused, for the avatar of the person mark.
-  final String? personName;
-
-  final String title;
-
-  final String? caption;
-
-  // The reason as the person who refused picked it, or the taken seat. The
-  // text of "Outro" only the Vanep team reads, so it has none.
-  final String? reason;
-
-  final String validity;
-
-  @override
-  List<Object?> get props => [
-    mark,
-    personName,
-    title,
-    caption,
-    reason,
-    validity,
-  ];
-}
-
-class ContractCancelledView extends Equatable {
-  const ContractCancelledView({
-    required this.cancelledCase,
-    required this.reason,
-    required this.lines,
-    required this.partyName,
-    required this.partyCaption,
-    required this.summaryRows,
-    required this.nextStep,
-    required this.nextStepMark,
-    required this.actions,
-  });
-
-  final ContractCancelledCase cancelledCase;
-
-  final ContractCancelledReasonView reason;
-
-  final List<ContractTimelineLineView> lines;
-
-  final String partyName;
-
-  final String? partyCaption;
-
-  final List<ContractDetailRow> summaryRows;
-
-  final String? nextStep;
-
-  final ContractCancelledNextMark nextStepMark;
-
-  final List<ContractCancelledAction> actions;
-
-  @override
-  List<Object?> get props => [
-    cancelledCase,
-    reason,
-    lines,
-    partyName,
-    partyCaption,
-    summaryRows,
-    nextStep,
-    nextStepMark,
-    actions,
-  ];
-}
-
-// Without a signature (a contract of the admin's), the VAN-31 detail stays.
-bool isCancelledSignature(Contract contract) {
-  final signature = contract.signature;
-  return signature != null &&
-      (signature.status == SignatureStatus.cancelled ||
-          contract.status == ContractStatus.cancelled);
-}
+// The signature can be cancelled a moment before the contract is.
+bool isCancelledContract(Contract contract) =>
+    contract.status == ContractStatus.cancelled ||
+    contract.signature?.status == SignatureStatus.cancelled;
 
 ContractCancelledCase contractCancelledCaseOf(
-  ContractSignature signature,
+  ContractSignature? signature,
   ContractViewer viewer,
 ) {
+  if (signature == null) return ContractCancelledCase.unknown;
   final refusedBy = refusingParty(signature);
   return switch (signature.cancelReason) {
     ContractCancelReason.clientRefused || ContractCancelReason.driverRefused
@@ -167,325 +58,183 @@ ContractCancelledCase contractCancelledCaseOf(
   };
 }
 
-ContractCancelledView? contractCancelledViewOf(
-  AppLocalizations l10n, {
-  required Contract contract,
-  required ContractSummary? summary,
-  required ContractViewer viewer,
-}) {
-  final signature = contract.signature;
-  if (signature == null || !isCancelledSignature(contract)) return null;
-  final cancelledCase = contractCancelledCaseOf(signature, viewer);
-  final isClient = viewer == ContractViewer.client;
-  final vehicle = summary?.vehicle;
-  return ContractCancelledView(
-    cancelledCase: cancelledCase,
-    reason: cancelledReasonOf(
-      l10n,
-      cancelledCase: cancelledCase,
-      contract: contract,
-      signature: signature,
-      viewer: viewer,
+ContractPageView cancelledPageViewOf(ContractPageInput input) {
+  final l10n = input.l10n;
+  final contract = input.contract;
+  final cancelledCase = contractCancelledCaseOf(
+    contract.signature,
+    input.viewer,
+  );
+  return ContractPageView(
+    hero: ContractHeroView(
+      illustration: VanepIllustrationAsset.contractCancelled,
+      title: l10n.contractCancelledTitle,
     ),
-    lines: cancelledLinesOf(
-      l10n,
-      contract: contract,
-      signature: signature,
-      viewer: viewer,
-    ),
-    partyName: partyNameOf(contract, otherPartyOf(viewer)),
-    partyCaption: isClient
-        ? (vehicle == null
-              ? null
-              : l10n.contractVanLine(vehicle.model, vehicle.plate))
-        : l10n.contractPartyClient,
-    summaryRows: contractOverviewRowsOf(l10n, contract),
-    nextStep: cancelledNextStepOf(
-      l10n,
-      cancelledCase: cancelledCase,
-      contract: contract,
-      signature: signature,
-      viewer: viewer,
-    ),
-    nextStepMark: cancelledNextStepMarkOf(cancelledCase, viewer),
-    actions: cancelledActionsOf(cancelledCase, viewer),
+    closure: closureViewOf(input, cancelledCase),
+    actions: cancelledActionsOf(cancelledCase, isClient: input.isClient),
+    offersOtherProposals:
+        input.isClient && cancelledCase == ContractCancelledCase.otherRefused,
+    facts: [
+      VanepInfoItem(
+        label: input.isClient
+            ? l10n.contractPartyDriver
+            : l10n.contractPartyClient,
+        value: input.isClient ? contract.driverName : contract.clientName,
+      ),
+      VanepInfoItem(
+        label: l10n.contractRowStudents(contract.items.length),
+        value: joinNames(l10n, [
+          for (final item in contract.items) item.dependentName,
+        ]),
+      ),
+      amountFactOf(l10n, contract),
+      periodFactOf(l10n, contract),
+      if (!input.isClient && isSeatWorthTelling(cancelledCase))
+        VanepInfoItem(
+          label: l10n.contractRowSeat,
+          value: l10n.contractSeatFree,
+        ),
+    ],
+    rows: [?pdfRowOf(l10n, contract)],
   );
 }
 
-ContractCancelledReasonView cancelledReasonOf(
-  AppLocalizations l10n, {
-  required ContractCancelledCase cancelledCase,
-  required Contract contract,
-  required ContractSignature signature,
-  required ContractViewer viewer,
-}) {
-  final otherName = partyNameOf(contract, otherPartyOf(viewer));
-  final otherFirstName = firstNameOf(otherName);
-  final refusal = switch (signature.refusalReason) {
-    null || ContractRefusalReason.other => null,
-    final reason => refusalReasonLabelOf(l10n, reason),
-  };
-  final validity = wasCancelledAfterSigning(signature)
-      ? l10n.contractCancelledNoLongerValid
-      : l10n.contractCancelledNotValid;
-  final count = contract.items.length;
-  final students = contractStudentsOf(l10n, contract);
+// Whoever refused, or let the deadline pass, already knows the seat is free.
+bool isSeatWorthTelling(ContractCancelledCase cancelledCase) =>
+    cancelledCase != ContractCancelledCase.youRefused &&
+    cancelledCase != ContractCancelledCase.yourDeadline;
+
+ContractClosureView closureViewOf(
+  ContractPageInput input,
+  ContractCancelledCase cancelledCase,
+) {
+  final l10n = input.l10n;
+  final contract = input.contract;
+  final signature = contract.signature;
+  final reason = signature?.refusalReason;
+  final closedAt = contract.closedAt;
+  final deadlineText = closedAt == null
+      ? null
+      : l10n.contractDeadlineEndedAt(
+          formatDayAndMonth(l10n, closedAt),
+          formatTimeOfInstant(l10n, closedAt),
+        );
+  final takenText = l10n.contractCancelledSlotTaken(
+    contract.items.length,
+    contractStudentsOf(l10n, contract),
+  );
   return switch (cancelledCase) {
-    ContractCancelledCase.otherRefused => ContractCancelledReasonView(
-      mark: ContractCancelledReasonMark.person,
-      personName: otherName,
-      title: l10n.contractCancelledReasonPartyRefused(otherFirstName),
-      caption: viewer == ContractViewer.client ? l10n.contractYourDriver : null,
-      reason: refusal,
-      validity: validity,
+    ContractCancelledCase.otherRefused when input.isClient =>
+      ContractClosureView(
+        icon: Icons.event_busy_outlined,
+        title: l10n.contractCancelledDriverUnavailable,
+        text: driverRefusalTextOf(l10n, reason),
+      ),
+    ContractCancelledCase.otherRefused => ContractClosureView(
+      icon: Icons.block,
+      title: l10n.contractCancelledClientRefused,
+      text: clientRefusalTextOf(l10n, reason),
     ),
-    ContractCancelledCase.youRefused => ContractCancelledReasonView(
-      mark: ContractCancelledReasonMark.person,
-      personName: partyNameOf(contract, viewer),
-      title: l10n.contractCancelledReasonYouRefused,
-      reason: refusal,
-      validity: validity,
+    ContractCancelledCase.youRefused => ContractClosureView(
+      icon: Icons.block,
+      title: l10n.contractCancelledYouRefused,
+      text: reason == null || reason == ContractRefusalReason.other
+          ? null
+          : '${refusalReasonLabelOf(l10n, reason)}.',
     ),
-    ContractCancelledCase.yourDeadline => ContractCancelledReasonView(
-      mark: ContractCancelledReasonMark.deadline,
-      title: l10n.contractCancelledStepYouMissed,
-      validity: validity,
+    ContractCancelledCase.yourDeadline => ContractClosureView(
+      icon: Icons.timer_off_outlined,
+      title: l10n.contractCancelledYouMissed,
+      text: deadlineText,
     ),
-    ContractCancelledCase.otherDeadline => ContractCancelledReasonView(
-      mark: ContractCancelledReasonMark.deadline,
-      title: l10n.contractCancelledStepPartyMissed(otherFirstName),
-      validity: validity,
+    ContractCancelledCase.otherDeadline => ContractClosureView(
+      icon: Icons.timer_off_outlined,
+      title: input.isClient
+          ? l10n.contractCancelledDriverMissed
+          : l10n.contractCancelledClientMissed,
+      text: deadlineText,
     ),
-    ContractCancelledCase.slotTaken => ContractCancelledReasonView(
-      mark: ContractCancelledReasonMark.seat,
-      title: l10n.contractCancelledReasonSeatTaken(count, students),
-      reason: l10n.contractCancelledSlotTaken(count, students),
-      validity: validity,
+    ContractCancelledCase.slotTaken => ContractClosureView(
+      icon: Icons.chair_outlined,
+      title: l10n.contractCancelledSeatTaken,
+      text: takenText,
     ),
-    ContractCancelledCase.contractedElsewhere =>
-      viewer == ContractViewer.client
-          ? ContractCancelledReasonView(
-              mark: ContractCancelledReasonMark.otherContract,
-              title: l10n.contractCancelledReasonContractedElsewhereClient,
-              reason: l10n.contractCancelledDetailContractedElsewhereClient(
-                count,
-                students,
-              ),
-              validity: validity,
-            )
-          : ContractCancelledReasonView(
-              mark: ContractCancelledReasonMark.otherContract,
-              title: l10n.contractCancelledReasonContractedElsewhereDriver,
-              reason: l10n.contractCancelledDetailContractedElsewhereDriver(
-                contract.clientName,
-              ),
-              validity: validity,
-            ),
-    ContractCancelledCase.byVanep => ContractCancelledReasonView(
-      mark: ContractCancelledReasonMark.vanep,
-      title: l10n.contractCancelledReasonByVanep,
-      validity: validity,
+    ContractCancelledCase.contractedElsewhere => ContractClosureView(
+      icon: input.isClient
+          ? Icons.receipt_long_outlined
+          : Icons.handshake_outlined,
+      title: input.isClient
+          ? l10n.contractCancelledOtherSigned
+          : l10n.contractCancelledFamilyChoseOther,
+      text: takenText,
     ),
-    ContractCancelledCase.unknown => ContractCancelledReasonView(
-      mark: ContractCancelledReasonMark.unknown,
+    ContractCancelledCase.byVanep => ContractClosureView(
+      icon: Icons.admin_panel_settings_outlined,
+      title: l10n.contractCancelledByVanep,
+      text: signature != null && wasCancelledAfterSigning(signature)
+          ? l10n.contractCancelledAfterSigning
+          : l10n.contractCancelledAskSupport,
+    ),
+    ContractCancelledCase.unknown => ContractClosureView(
+      icon: Icons.block,
       title: l10n.contractCancelledUnknown,
-      validity: validity,
+      text: l10n.contractCancelledNoReason,
     ),
   };
 }
 
-List<ContractTimelineLineView> cancelledLinesOf(
-  AppLocalizations l10n, {
-  required Contract contract,
-  required ContractSignature signature,
-  required ContractViewer viewer,
-}) {
-  final finalLine = switch (signature.cancelReason) {
-    ContractCancelReason.slotTaken => l10n.contractCancelledStepSlotTaken,
-    ContractCancelReason.contractedElsewhere =>
-      viewer == ContractViewer.client
-          ? l10n.contractCancelledStepContractedElsewhereClient
-          : l10n.contractCancelledStepContractedElsewhereDriver,
-    ContractCancelReason.adminCancelled => l10n.contractCancelledStepByVanep,
+// What the client reads never puts the driver at fault.
+String? driverRefusalTextOf(
+  AppLocalizations l10n,
+  ContractRefusalReason? reason,
+) {
+  return switch (reason) {
+    ContractRefusalReason.cannotServeRoute =>
+      l10n.contractDriverCannotServeRoute,
+    ContractRefusalReason.noSeats => l10n.contractDriverHasNoSeats,
+    ContractRefusalReason.wrongContractData => l10n.contractRefusedWrongData,
     _ => null,
   };
-  return [
-    ContractTimelineLineView(
-      label: l10n.contractTimelineStepAccepted,
-      state: ContractTimelineStepState.done,
-      detail: formatDayAndTime(l10n, contract.createdAt),
-    ),
-    for (final party in ContractViewer.values)
-      cancelledPartyLineOf(
-        l10n,
-        party: party,
-        contract: contract,
-        signature: signature,
-        viewer: viewer,
-      ),
-    if (finalLine != null)
-      ContractTimelineLineView(
-        label: finalLine,
-        state: ContractTimelineStepState.failed,
-        isEmphasized: true,
-      ),
-  ];
 }
 
-ContractTimelineLineView cancelledPartyLineOf(
-  AppLocalizations l10n, {
-  required ContractViewer party,
-  required Contract contract,
-  required ContractSignature signature,
-  required ContractViewer viewer,
-}) {
-  final isViewer = party == viewer;
-  final firstName = firstNameOf(partyNameOf(contract, party));
-  final signedAt = signedAtOf(signature, party);
-  final signatureLabel = timelineSignatureStepLabelOf(
-    l10n,
-    party: party,
-    viewer: viewer,
-  );
-  if (signedAt != null) {
-    return ContractTimelineLineView(
-      label: signatureLabel,
-      state: ContractTimelineStepState.done,
-      detail: formatDayAndTime(l10n, signedAt),
-    );
-  }
-  // The reason is on the reason card, not repeated here.
-  if (refusingParty(signature) == party) {
-    return ContractTimelineLineView(
-      label: isViewer
-          ? l10n.contractCancelledStepYouRefused
-          : l10n.contractCancelledStepPartyRefused(firstName),
-      state: ContractTimelineStepState.failed,
-    );
-  }
-  if (missedDeadlineParty(signature) == party) {
-    return ContractTimelineLineView(
-      label: isViewer
-          ? l10n.contractCancelledStepYouMissed
-          : l10n.contractCancelledStepPartyMissed(firstName),
-      state: ContractTimelineStepState.failed,
-    );
-  }
-  return ContractTimelineLineView(
-    label: signatureLabel,
-    state: ContractTimelineStepState.skipped,
-  );
-}
-
-String? cancelledNextStepOf(
-  AppLocalizations l10n, {
-  required ContractCancelledCase cancelledCase,
-  required Contract contract,
-  required ContractSignature signature,
-  required ContractViewer viewer,
-}) {
-  final count = contract.items.length;
-  final students = contractStudentsOf(l10n, contract);
-  final driver = firstNameOf(contract.driverName);
-  final client = firstNameOf(contract.clientName);
-  if (viewer == ContractViewer.client) {
-    return switch (cancelledCase) {
-      ContractCancelledCase.otherRefused =>
-        l10n.contractCancelledNextClientOtherRefused(count, students),
-      ContractCancelledCase.youRefused =>
-        l10n.contractCancelledNextClientYouRefused(driver),
-      ContractCancelledCase.yourDeadline =>
-        l10n.contractCancelledNextClientYourDeadline(driver),
-      ContractCancelledCase.otherDeadline =>
-        l10n.contractCancelledNextClientOtherDeadline(count, students, driver),
-      ContractCancelledCase.slotTaken =>
-        l10n.contractCancelledNextClientSlotTaken(students),
-      ContractCancelledCase.contractedElsewhere => null,
-      ContractCancelledCase.byVanep ||
-      ContractCancelledCase.unknown => l10n.contractCancelledNextClientVanep,
-    };
-  }
-  return switch (cancelledCase) {
-    ContractCancelledCase.otherRefused =>
-      l10n.contractCancelledNextDriverSeatFree(count, students),
-    ContractCancelledCase.youRefused
-        when signature.refusalReason == ContractRefusalReason.other =>
-      l10n.contractCancelledNextDriverYouRefusedOther(client),
-    ContractCancelledCase.youRefused =>
-      l10n.contractCancelledNextDriverYouRefused(client),
-    ContractCancelledCase.yourDeadline =>
-      l10n.contractCancelledNextDriverYourDeadline(client),
-    ContractCancelledCase.otherDeadline =>
-      l10n.contractCancelledNextDriverOtherDeadline(count, students, client),
-    ContractCancelledCase.slotTaken =>
-      l10n.contractCancelledNextDriverSlotTaken(students),
-    ContractCancelledCase.contractedElsewhere =>
-      l10n.contractCancelledNextDriverContractedElsewhere,
-    ContractCancelledCase.byVanep || ContractCancelledCase.unknown =>
-      l10n.contractCancelledNextDriverVanep(count, students),
+String? clientRefusalTextOf(
+  AppLocalizations l10n,
+  ContractRefusalReason? reason,
+) {
+  return switch (reason) {
+    ContractRefusalReason.foundAnotherTransport =>
+      l10n.contractClientFoundTransport,
+    ContractRefusalReason.noLongerNeeded => l10n.contractClientNoLongerNeeds,
+    ContractRefusalReason.disagreeWithTerms => l10n.contractClientDisagreed,
+    ContractRefusalReason.wrongContractData => l10n.contractRefusedWrongData,
+    _ => null,
   };
 }
 
-ContractCancelledNextMark cancelledNextStepMarkOf(
-  ContractCancelledCase cancelledCase,
-  ContractViewer viewer,
-) {
-  final isClient = viewer == ContractViewer.client;
-  return switch (cancelledCase) {
-    ContractCancelledCase.youRefused => ContractCancelledNextMark.info,
-    ContractCancelledCase.yourDeadline =>
-      isClient
-          ? ContractCancelledNextMark.quote
-          : ContractCancelledNextMark.info,
-    ContractCancelledCase.otherRefused || ContractCancelledCase.otherDeadline =>
-      isClient
-          ? ContractCancelledNextMark.search
-          : ContractCancelledNextMark.seat,
-    ContractCancelledCase.slotTaken =>
-      isClient
-          ? ContractCancelledNextMark.vans
-          : ContractCancelledNextMark.seat,
-    ContractCancelledCase.contractedElsewhere =>
-      isClient
-          ? ContractCancelledNextMark.info
-          : ContractCancelledNextMark.seat,
-    ContractCancelledCase.byVanep ||
-    ContractCancelledCase.unknown => ContractCancelledNextMark.support,
-  };
-}
-
-List<ContractCancelledAction> cancelledActionsOf(
-  ContractCancelledCase cancelledCase,
-  ContractViewer viewer,
-) {
-  if (viewer == ContractViewer.driver) {
-    return const [
-      ContractCancelledAction.seeNegotiations,
-      ContractCancelledAction.talkToVanep,
-    ];
+List<ContractAction> cancelledActionsOf(
+  ContractCancelledCase cancelledCase, {
+  required bool isClient,
+}) {
+  if (!isClient) {
+    return const [ContractAction.seeNegotiations, ContractAction.talkToSupport];
   }
   return switch (cancelledCase) {
-    ContractCancelledCase.youRefused ||
-    ContractCancelledCase.otherDeadline => const [
-      ContractCancelledAction.searchDriver,
-      ContractCancelledAction.requestQuote,
-    ],
-    ContractCancelledCase.yourDeadline => const [
-      ContractCancelledAction.requestQuote,
-      ContractCancelledAction.searchDrivers,
-    ],
-    ContractCancelledCase.slotTaken => const [
-      ContractCancelledAction.seeVans,
-      ContractCancelledAction.talkToVanep,
-    ],
-    ContractCancelledCase.contractedElsewhere => const [
-      ContractCancelledAction.seeContracts,
-    ],
     ContractCancelledCase.otherRefused ||
     ContractCancelledCase.byVanep ||
     ContractCancelledCase.unknown => const [
-      ContractCancelledAction.searchDriver,
-      ContractCancelledAction.talkToVanep,
+      ContractAction.searchDriver,
+      ContractAction.talkToSupport,
     ],
+    ContractCancelledCase.youRefused || ContractCancelledCase.otherDeadline =>
+      const [ContractAction.searchDriver, ContractAction.requestQuote],
+    ContractCancelledCase.yourDeadline => const [
+      ContractAction.requestQuote,
+      ContractAction.searchDriver,
+    ],
+    ContractCancelledCase.slotTaken => const [
+      ContractAction.seeVans,
+      ContractAction.talkToSupport,
+    ],
+    ContractCancelledCase.contractedElsewhere => const [ContractAction.seeVans],
   };
 }

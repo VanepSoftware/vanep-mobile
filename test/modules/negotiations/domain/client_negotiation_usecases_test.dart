@@ -18,6 +18,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiati
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 
 import '../negotiations_mocks.dart';
 
@@ -98,7 +99,11 @@ void main() {
         ),
       ).thenAnswer((_) async => proposalOk);
       when(
-        () => repository.declineProposal('proposal-v2', reason: 'Outra van.'),
+        () => repository.declineProposal(
+          'proposal-v2',
+          ProposalDeclineReason.choseAnotherDriver,
+          note: 'Obrigada.',
+        ),
       ).thenAnswer((_) async => proposalOk);
 
       expect(await FindClientProposal(repository)('proposal-v2'), proposalOk);
@@ -110,7 +115,11 @@ void main() {
         proposalOk,
       );
       expect(
-        await DeclineProposal(repository)('proposal-v2', reason: 'Outra van.'),
+        await DeclineProposal(repository)(
+          'proposal-v2',
+          ProposalDeclineReason.choseAnotherDriver,
+          note: 'Obrigada.',
+        ),
         proposalOk,
       );
     },

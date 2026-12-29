@@ -11,6 +11,7 @@ abstract class ConversationDto with _$ConversationDto implements Conversation {
     @Default('') String token,
     @Default('') String driverToken,
     @Default('') String driverName,
+    @Default('') String clientToken,
     @Default('') String clientName,
     DateTime? lastMessageAt,
   }) = _ConversationDto;

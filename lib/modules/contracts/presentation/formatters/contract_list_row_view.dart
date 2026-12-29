@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
+import 'package:vanep_mobile/core/formatters/deadline_formatter.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract_list_item.dart';
@@ -9,95 +10,130 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_lis
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_phase.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
-
-enum ContractListBadge { sign, waiting, upcoming, active, suspended }
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_page_view.dart';
 
 class ContractListRowView extends Equatable {
   const ContractListRowView({
     required this.token,
     required this.title,
     required this.subtitle,
-    required this.isClosed,
-    required this.badge,
-    this.badgeText,
+    this.label,
+    this.tone = ContractTone.neutral,
+    this.isMuted = false,
   });
 
   final String token;
-
   final String title;
-
   final String? subtitle;
-
-  final bool isClosed;
-
-  final ContractListBadge? badge;
-
-  // The text of a badge that carries a date: "Início 01/02".
-  final String? badgeText;
+  final String? label;
+  final ContractTone tone;
+  // The avatar loses its color, for what is over.
+  final bool isMuted;
 
   @override
-  List<Object?> get props => [
-    token,
-    title,
-    subtitle,
-    isClosed,
-    badge,
-    badgeText,
-  ];
+  List<Object?> get props => [token, title, subtitle, label, tone, isMuted];
 }
 
+// The students come first, and who the contract is with under them.
 ContractListRowView contractListRowViewOf(
   AppLocalizations l10n,
   ContractListItem item, {
   required ContractViewer viewer,
-  required DateTime today,
+  required DateTime now,
 }) {
-  final badge = contractListBadgeOf(item, viewer, today: today);
-  final dependents = joinFirstNames(l10n, item.dependentNames);
+  final students = joinFirstNames(l10n, item.dependentNames);
   final counterpart = switch (viewer) {
     ContractViewer.client => item.driverName,
     ContractViewer.driver => item.clientName,
   };
-  final titleIsCounterpart =
-      viewer == ContractViewer.driver || dependents.isEmpty;
-  final title = titleIsCounterpart ? counterpart : dependents;
-  final names = titleIsCounterpart ? dependents : counterpart;
+  final (label, tone) = contractListLabelOf(
+    l10n,
+    item,
+    viewer: viewer,
+    now: now,
+  );
   return ContractListRowView(
     token: item.token,
-    title: title,
-    subtitle: names.isEmpty ? null : names,
-    isClosed: ContractListGroup.of(item.status) == ContractListGroup.closed,
-    badge: badge,
-    badgeText: badge == ContractListBadge.upcoming
-        ? l10n.contractListStartsOn(formatDayAndMonth(l10n, item.startsOn))
-        : null,
+    title: students.isEmpty ? counterpart : students,
+    subtitle: students.isEmpty ? null : counterpart,
+    label: label,
+    tone: tone,
+    isMuted: label == null,
   );
 }
 
-bool isUpcomingContract(ContractListItem item, DateTime today) =>
-    contractPhaseOf(
-      status: item.status,
-      startsOn: item.startsOn,
-      today: today,
-    ) ==
-    ContractPhase.upcoming;
-
-ContractListBadge? contractListBadgeOf(
-  ContractListItem item,
-  ContractViewer viewer, {
-  required DateTime today,
+(String?, ContractTone) contractListLabelOf(
+  AppLocalizations l10n,
+  ContractListItem item, {
+  required ContractViewer viewer,
+  required DateTime now,
 }) {
-  if (isUpcomingContract(item, today)) return ContractListBadge.upcoming;
+  final isDriver = viewer == ContractViewer.driver;
+  final phase = contractPhaseOf(
+    status: item.status,
+    startsOn: item.startsOn,
+    today: now,
+  );
   return switch (item.status) {
-    ContractStatus.awaitingSignatures =>
-      signatureTurnOfStatus(item.signatureStatus) == viewer
-          ? ContractListBadge.sign
-          : ContractListBadge.waiting,
-    ContractStatus.suspended => ContractListBadge.suspended,
-    ContractStatus.signed || ContractStatus.active =>
-      viewer == ContractViewer.client ? ContractListBadge.active : null,
-    _ => null,
+    ContractStatus.awaitingSignatures => pendingLabelOf(
+      l10n,
+      item,
+      viewer: viewer,
+      now: now,
+    ),
+    ContractStatus.suspended => (
+      l10n.contractListSuspended,
+      ContractTone.neutral,
+    ),
+    ContractStatus.signed ||
+    ContractStatus.active when phase == ContractPhase.upcoming => (
+      l10n.contractListStartsOn(formatDayAndMonth(l10n, item.startsOn)),
+      ContractTone.neutral,
+    ),
+    ContractStatus.signed ||
+    ContractStatus.active => (l10n.contractListActive, ContractTone.positive),
+    ContractStatus.ended when isDriver => (
+      l10n.contractStatusEnded,
+      ContractTone.neutral,
+    ),
+    ContractStatus.terminated when isDriver => (
+      l10n.contractStatusTerminated,
+      ContractTone.neutral,
+    ),
+    ContractStatus.cancelled when isDriver => (
+      l10n.contractStatusCancelled,
+      ContractTone.neutral,
+    ),
+    _ => (null, ContractTone.neutral),
   };
+}
+
+// Only the driver, with many contracts at once, reads the hours left here.
+(String, ContractTone) pendingLabelOf(
+  AppLocalizations l10n,
+  ContractListItem item, {
+  required ContractViewer viewer,
+  required DateTime now,
+}) {
+  final isViewerTurn = signatureTurnOfStatus(item.signatureStatus) == viewer;
+  final deadline = item.signatureDeadlineAt;
+  final hours = viewer == ContractViewer.client || deadline == null
+      ? null
+      : formatHoursLeft(l10n, now, deadline);
+  if (isViewerTurn) {
+    return (
+      hours == null
+          ? l10n.contractListSign
+          : l10n.contractListSignWithHours(hours),
+      ContractTone.attention,
+    );
+  }
+  return (
+    hours == null
+        ? l10n.contractListWaiting
+        : l10n.contractListWaitingWithHours(hours),
+    ContractTone.neutral,
+  );
 }
 
 String contractListGroupTitle(AppLocalizations l10n, ContractListGroup group) {
