@@ -9,6 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 
 import 'package:vanep_mobile/app.dart';
+import 'package:vanep_mobile/core/app_lifecycle/app_foreground.dart';
 import 'package:vanep_mobile/core/app_update/min_app_version.dart';
 import 'package:vanep_mobile/core/crash_reporting/crash_reporting.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';

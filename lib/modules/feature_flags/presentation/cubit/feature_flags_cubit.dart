@@ -21,31 +21,32 @@ class FeatureFlagsCubit extends Cubit<FeatureFlags>
 
   late final StreamSubscription<bool> foregroundSubscription;
 
-  /// Identifies the signed-in session, so an answer that arrives after sign-out
-  /// never turns flags on for the next user.
-  Object? currentSession;
+  /// The latest request of the signed-in session, or null when signed out. An
+  /// answer to any other request is late, from an older refresh or from the
+  /// previous user, and is ignored.
+  Object? currentRequest;
 
   /// Does not wait for the answer: the session observers run one after another,
   /// and a slow request would hold back the push and chat ones.
   @override
   Future<void> onSessionStarted() async {
-    currentSession = Object();
+    currentRequest = Object();
     emit(FeatureFlags.allOff);
     unawaited(refresh());
   }
 
   @override
   Future<void> onSessionEnding() async {
-    currentSession = null;
+    currentRequest = null;
     emit(FeatureFlags.allOff);
   }
 
   /// On a failure the last answer of this session stays.
   Future<void> refresh() async {
-    final session = currentSession;
-    if (session == null) return;
+    if (currentRequest == null) return;
+    final request = currentRequest = Object();
     final result = await findFeatureFlags();
-    if (isClosed || session != currentSession) return;
+    if (isClosed || request != currentRequest) return;
     result.fold((_) {}, emit);
   }
 

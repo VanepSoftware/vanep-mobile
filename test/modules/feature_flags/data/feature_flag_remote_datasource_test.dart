@@ -46,6 +46,12 @@ void main() {
     expect(remote.findFeatureFlags(), throwsFormatException);
   });
 
+  test('flags in another format are a type failure', () {
+    answerWith({'flags': <Object?>[]});
+
+    expect(remote.findFeatureFlags(), throwsA(isA<TypeError>()));
+  });
+
   test('a missing map or a value other than true is off', () {
     expect(featureFlagsFromJson(const {}), FeatureFlags.allOff);
     expect(

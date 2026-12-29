@@ -21,7 +21,7 @@ class FeatureFlagRepositoryImpl implements FeatureFlagRepository {
             ? FeatureFlagFailure.network
             : FeatureFlagFailure.unexpected,
       );
-    } on FormatException {
+    } on Object {
       return const Err(FeatureFlagFailure.unexpected);
     }
   }

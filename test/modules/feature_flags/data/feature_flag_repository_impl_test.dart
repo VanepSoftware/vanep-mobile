@@ -32,6 +32,7 @@ void main() {
     (flagsDioFailure(null), FeatureFlagFailure.network),
     (flagsDioFailure(500), FeatureFlagFailure.unexpected),
     (const FormatException(), FeatureFlagFailure.unexpected),
+    (TypeError(), FeatureFlagFailure.unexpected),
   ]) {
     test('maps $error to $failure', () async {
       when(remote.findFeatureFlags).thenThrow(error);

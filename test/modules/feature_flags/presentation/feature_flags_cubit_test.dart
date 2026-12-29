@@ -102,6 +102,19 @@ void main() {
     expect(cubit.state, FeatureFlags.allOff);
   });
 
+  test('an older answer does not replace a newer one', () async {
+    final late = Completer<FlagsResult>();
+    when(repository.findFeatureFlags).thenAnswer((_) => late.future);
+    await cubit.onSessionStarted();
+    answerWith(const Ok(FeatureFlags.allOff));
+    await cubit.refresh();
+
+    late.complete(const Ok(newChecklistOn));
+    await pumpEventQueue();
+
+    expect(cubit.state, FeatureFlags.allOff);
+  });
+
   test('an answer of the previous session is ignored', () async {
     final late = Completer<FlagsResult>();
     when(repository.findFeatureFlags).thenAnswer((_) => late.future);
