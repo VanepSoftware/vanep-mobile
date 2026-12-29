@@ -29,6 +29,8 @@ void main() {
       initialState: const AuthUnknown(),
     );
     when(authCubit.checkSession).thenAnswer((_) async {});
+    final pushNavigationCubit = PushNavigationCubit();
+    addTearDown(pushNavigationCubit.close);
     getIt
       ..registerSingleton<ApiImageLoader>(MockApiImageLoader())
       ..registerFactory<AuthCubit>(() => authCubit)
@@ -38,7 +40,7 @@ void main() {
           changeThemePreference: MockChangeThemePreference(),
         ),
       )
-      ..registerSingleton<PushNavigationCubit>(PushNavigationCubit());
+      ..registerSingleton<PushNavigationCubit>(pushNavigationCubit);
 
     await tester.pumpWidget(
       const VanepApp(initialThemePreference: ThemePreference.light),
