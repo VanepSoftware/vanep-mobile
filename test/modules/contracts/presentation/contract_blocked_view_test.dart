@@ -44,7 +44,7 @@ void main() {
     );
   });
 
-  test('signing out of the air holds only who still has to sign', () {
+  test('signing not released holds only who still has to sign', () {
     ContractBlockedCase? caseOfStatus(SignatureStatus status) => caseOf(
       familyContract(signature: TestContractSignature(status: status)),
       phase: ContractSigningPhase.signingUnavailable,
@@ -200,7 +200,7 @@ void main() {
     expect(view.closing, isNull);
   });
 
-  test('signing out of the air keeps what was already signed', () {
+  test('signing not released asks for nothing and keeps what was signed', () {
     final before = contractPageViewOf(
       pageInput(
         familyContract(
@@ -220,8 +220,13 @@ void main() {
       ),
     );
 
-    expect(before.hero?.title, 'Assinatura fora do ar');
-    expect(before.banner?.message, 'Tente de novo em alguns minutos.');
+    expect(before.hero?.title, 'Assinatura ainda não liberada');
+    expect(before.banner?.tone, VanepNoticeTone.info);
+    expect(before.banner?.title, 'Você não precisa fazer nada agora');
+    expect(
+      before.banner?.message,
+      'Avisaremos quando o contrato estiver pronto para assinar.',
+    );
     expect(describeTimeline(before.timeline), [
       'Proposta aceita (done) 01/12',
       'Contrato pronto (done) 01/12',

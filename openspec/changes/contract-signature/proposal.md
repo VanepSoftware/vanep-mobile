@@ -37,7 +37,7 @@ Onde o canvas e o back discordam, valem o back e o `design.md`.
   - "Assinar", na revisão do contrato, pede o link e abre a página de assinatura no navegador do sistema (Custom Tabs, `SFSafariViewController`).
   - Ao voltar, o detalhe mostra "Confirmando sua assinatura" e consulta o contrato até o `signature.status` mudar. Se a consulta acaba sem mudança, mostra "Ainda não recebemos sua assinatura", com "Abrir a assinatura de novo" e "Atualizar".
   - Quando o navegador abre, a revisão fecha sozinha e o detalhe entra em "Confirmando". Os 409 que mudam o contrato também fecham a revisão e recarregam o detalhe.
-  - Antes do envio ao serviço de assinatura (`NOT_SENT`), o app pede o link uma vez: o 409 `not_sent` mostra "Preparando a assinatura…" (consultando sozinho), e o 409 `disabled` mostra "Assinatura pelo app indisponível". Qualquer outra resposta só recarrega o contrato.
+  - Antes do envio ao serviço de assinatura (`NOT_SENT`), o app pede o link uma vez: o 409 `not_sent` mostra "Preparando a assinatura…" (consultando sozinho), e o 409 `disabled` mostra "Assinatura ainda não liberada". Qualquer outra resposta só recarrega o contrato.
   - Sem conexão, aparece um aviso embaixo, sem sair da tela. O 409 `already_signed` leva ao "Finalizando".
 - **Situação da assinatura no detalhe:**
   - o card do topo por estado: sua vez, aguardando a outra parte, confirmando, finalizando, assinado;

@@ -107,14 +107,14 @@ Quando a consulta do preparando acaba sem mudança, o card SHALL virar "Está de
 - **WHEN** as consultas acabam e o status continua `notSent`
 - **THEN** a revisão mostra "Está demorando mais que o normal" e "Atualizar"
 
-### Requirement: Assinatura indisponível no momento
+### Requirement: Assinatura ainda não liberada
 
 Em `signingUnavailable`, o contrato SHALL ser exibido pela tela exclusiva do spec `contract-blocked`, sem "Recusar contrato" e sem consulta automática.
 
-#### Scenario: Ambiente com a assinatura desligada
+#### Scenario: Motorista sem a assinatura liberada
 
 - **WHEN** uma parte abre um contrato `notSent` e o link responde 409 `contract.signature.disabled`
-- **THEN** o detalhe exibe a tela exclusiva "Assinatura indisponível no momento", sem "Recusar contrato" e sem polling
+- **THEN** o detalhe exibe a tela exclusiva "Assinatura ainda não liberada", sem "Recusar contrato" e sem polling
 
 ### Requirement: Confirmando sua assinatura
 

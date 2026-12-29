@@ -45,7 +45,7 @@ Fatos do back em que o desenho se apoia (vanep-api-java, pilha `VAN-32/*`, commi
 - **`GET …/signature-link`** (só as partes; o admin leva 403), conferido nesta ordem:
   1. 404 `contract.not_found`;
   2. 409 `contract.signature.not_awaiting`;
-  3. 409 `contract.signature.not_sent`, `contract.signature.send_failed`, ou `contract.signature.disabled` com a assinatura desligada;
+  3. 409 `contract.signature.not_sent`, `contract.signature.send_failed`, ou `contract.signature.disabled` com a flag `CONTRACT_SIGNATURE` desligada para o motorista (VAN-169);
   4. 409 `contract.signature.already_signed` em `FINISHING`;
   5. 409 `contract.signature.not_your_turn`;
   6. 200 `{url, deadlineAt}`.
@@ -145,7 +145,7 @@ O mapeador e os cubits leem essas funções. Nenhum widget compara status. O bac
 | 200 | abre o `url` no navegador do app (D4) e o detalhe entra em "Confirmando" (D6) |
 | 409 `not_sent` | detalhe em "Preparando a assinatura" (D5) |
 | 409 `send_failed` | detalhe na tela exclusiva de falha de envio (D12b) |
-| 409 `disabled` | detalhe em "Assinatura pelo app indisponível" (D5) |
+| 409 `disabled` | detalhe em "Assinatura ainda não liberada" (D5) |
 | 409 `already_signed` | aviso "Você já assinou este contrato. Estamos finalizando; a tela se atualiza sozinha." e recarrega (vira "Finalizando") |
 | 409 `not_your_turn`, `not_awaiting` | recarrega, sem mensagem: a tela passa a mostrar o estado novo |
 | 403, 404 | recarrega; a leitura também volta 403/404, e o detalhe mostra o mesmo que a VAN-31 mostra para um contrato que não abre (`ContractDetailStatus.unavailable`). Para isso, o `refresh` passa a tratar 403/404 como o `load` já trata |
@@ -205,7 +205,8 @@ O back só envia o contrato ao serviço de assinatura segundos depois de o PDF f
   - o botão fica cinza desabilitado, "Preparando a assinatura…", com spinner (`as-10`);
   - quando a sequência acaba sem mudança, o card vira "Está demorando mais que o normal" com "Quando a assinatura for liberada, você também recebe o link por e-mail." e "Atualizar". Isso é verdade: no envio, o serviço manda o e-mail ao responsável.
 - **Indisponível** (`signingUnavailable`, para não confundir com o `ContractDetailStatus.unavailable` da VAN-31, que é o contrato que não abre por 403/404):
-  - exibido pela tela exclusiva de bloqueio (D12b), com "Assinatura indisponível no momento" e mensagem genérica de manutenção temporária, sem "Recusar contrato" e sem consulta automática;
+  - exibido pela tela exclusiva de bloqueio (D12b), com "Assinatura ainda não liberada", sem "Recusar contrato" e sem consulta automática. Pode durar dias: o contrato só é enviado depois que a flag é ligada para o motorista e a equipe pede o envio (VAN-169). Por isso o texto não fala em minutos nem pede para tentar de novo;
+  - "Avisaremos" se cumpre no envio: o serviço manda o e-mail ao responsável, e o motorista recebe push e e-mail na vez dele;
   - se o 409 `disabled` ou `send_failed` acontecer durante a revisão, a revisão fecha (`contractChanged`) para o detalhe exibir a tela exclusiva.
 - **Por que o app pergunta ao link** em vez de o back mandar um campo: o desenho do back (D5 de lá) já distingue os dois casos no 409, e o pedido é um só por abertura da tela. *Alternativa rejeitada:* um `signature.enabled` no contrato, que pediria mudança no back para um caso que só existe com a assinatura desligada.
 
@@ -415,7 +416,7 @@ Decisão do dono (05/12/2026): os estados de bloqueio/falha antes da assinatura 
 | `otherPartyPending` | `SEND_FAILED` + e-mail inválido da outra parte (tela idêntica para os dois lados, sem expor a outra parte) | Azul: "Aguarde a liberação da assinatura" | Aceite da proposta → Ajuste cadastral da outra parte → Assinatura do contrato | **Atualizar status** + **Suporte Vanep** | Sim |
 | `sendFailedTechnical` | `SEND_FAILED` + `sendFailureCode` nulo/`unknown` | Azul: "A equipe Vanep já foi avisada" | Aceite da proposta → Liberação da assinatura → Sua assinatura / outra parte | **Atualizar status** + **Suporte Vanep** | Sim |
 | `documentFailed` | `AWAITING_SIGNATURES` + documento `FAILED`/`unknown` | Âmbar: "A equipe Vanep já está resolvendo" | Aceite da proposta → Preparação do contrato → Assinatura do contrato | **Atualizar status** + **Suporte Vanep** | Não |
-| `signingUnavailable` | `NOT_SENT` + 409 `disabled` | Nenhum | Aceite da proposta → Contrato preparado → Aguardando liberação da assinatura | **Atualizar status** + **Suporte Vanep** | Não |
+| `signingUnavailable` | `NOT_SENT` + 409 `disabled` | Azul: "Você não precisa fazer nada agora" | Aceite da proposta → Contrato preparado → Aguardando liberação da assinatura | **Atualizar status** + **Suporte Vanep** | Não |
 
 Todas as 5 telas têm cabeçalho sobre `surface` (`CloseButton` + botão `refresh`), `VanepOutcomeHeader(tone: VanepOutcomeTone.warning)` e `VanepMenuCard` com a linha única **"Ver contrato"** (abre o `ContractDetailBody` em modo consulta). **Ver dados pessoais** existe apenas em `yourEmailInvalid`.
 
@@ -474,7 +475,7 @@ O `contracts` não importa outros módulos (R02). Cada ação chega por callback
 | Revisão, botão | "Assinar" | "Sign" |
 | Preparando | "Preparando a assinatura" · "O contrato acabou de ser gerado. A assinatura será liberada em instantes, nesta mesma tela." · botão "Preparando a assinatura…" | "Preparing the signature" · "The contract was just generated. Signing will be available in a moment, on this same screen." · "Preparing the signature…" |
 | Preparando, demorando | "Está demorando mais que o normal" · "Quando a assinatura for liberada, você também recebe o link por e-mail." · "Atualizar" | "This is taking longer than usual" · "When signing is available, you'll also get the link by e-mail." · "Refresh" |
-| Indisponível (resp. / mot.) | "Assinatura indisponível no momento" · "Estamos passando por uma manutenção temporária. Tente novamente em breve." | "Signing unavailable right now" · "We're undergoing temporary maintenance. Please try again soon." |
+| Indisponível (resp. / mot.) | "Assinatura ainda não liberada" · "Você não precisa fazer nada agora" · "Avisaremos quando o contrato estiver pronto para assinar." | "Signing not available yet" · "You don't need to do anything now" · "We will let you know when the contract is ready to sign." |
 | Sem conexão | "Sem conexão. Confira a internet e toque em Assinar de novo." · "Tentar de novo" | "No connection. Check your internet and tap Sign again." · "Retry" |
 | Não abriu | "Não deu para abrir a assinatura. Tente de novo." | "We couldn't open the signing page. Try again." |
 | Já assinou (link) | "Você já assinou este contrato. Estamos finalizando; a tela se atualiza sozinha." | "You've already signed this contract. We're finishing it; the screen updates by itself." |

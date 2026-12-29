@@ -52,7 +52,7 @@ void main() {
   ) async {
     await pumpVan(tester, testVan(status: ContractStatus.awaitingSignatures));
 
-    expect(find.text('Preparando o contrato...'), findsOneWidget);
+    expect(find.text('Contrato em preparação'), findsOneWidget);
     expect(find.text('Conversar com Carlos Souza'), findsOneWidget);
     expect(find.text('Revisar e assinar'), findsNothing);
   });
