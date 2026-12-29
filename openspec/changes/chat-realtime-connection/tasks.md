@@ -82,5 +82,5 @@
   - no local notification for the open conversation
   - sign-out closes the socket
 - [x] 7.3 Stop and wait for developer sign-off before committing (R27a)
-- [ ] 7.4 Record screenshots and video of the scenarios in 7.2 and upload them to `pr-assets` under `van-108/` (R13a)
+- [ ] 7.4 Optional, at the author's discretion (R13a): screenshots and video of the scenarios in 7.2
 - [ ] 7.5 Open the PR: `fix(VAN-108): ...`, linking the API PR and noting that the API must be deployed first
