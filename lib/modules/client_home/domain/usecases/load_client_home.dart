@@ -1,6 +1,7 @@
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/client_home/domain/failures/client_home_failure.dart';
 import 'package:vanep_mobile/modules/client_home/domain/repositories/client_home_repository.dart';
+import 'package:vanep_mobile/modules/client_home/domain/usecases/find_contracts_to_sign.dart';
 import 'package:vanep_mobile/modules/client_home/domain/usecases/find_drivers_to_rate.dart';
 import 'package:vanep_mobile/modules/client_home/domain/usecases/find_negotiation_highlights.dart';
 import 'package:vanep_mobile/modules/client_home/domain/usecases/prioritize_needs_you_items.dart';
@@ -17,6 +18,7 @@ class LoadClientHome {
     required this.repository,
     required this.resolveSectionWithoutVan,
     required this.findNegotiationHighlights,
+    required this.findContractsToSign,
     required this.findDriversToRate,
     required this.prioritizeNeedsYouItems,
     required this.resolveEnabledShortcuts,
@@ -30,6 +32,8 @@ class LoadClientHome {
 
   final FindNegotiationHighlights findNegotiationHighlights;
 
+  final FindContractsToSign findContractsToSign;
+
   final FindDriversToRate findDriversToRate;
 
   final PrioritizeNeedsYouItems prioritizeNeedsYouItems;
@@ -41,9 +45,10 @@ class LoadClientHome {
   final DateTime Function() clock;
 
   Future<Result<ClientHomeFailure, ClientHome>> call() async {
-    final (overviewResult, highlights, ratings) = await (
+    final (overviewResult, highlights, contractsToSign, ratings) = await (
       repository.findDailyOverview(),
       findNegotiationHighlights(),
+      findContractsToSign(),
       findDriversToRate(),
     ).wait;
     final overviewFailure = overviewResult.errorOrNull;
@@ -58,6 +63,7 @@ class LoadClientHome {
           today: today,
           needsYou: [
             ...overview.needsYou,
+            ...contractsToSign,
             ...highlights.needsYouItems,
             ...ratings,
           ],

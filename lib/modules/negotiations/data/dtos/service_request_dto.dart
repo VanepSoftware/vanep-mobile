@@ -8,6 +8,7 @@ import 'package:vanep_mobile/modules/negotiations/data/dtos/proposal_summary_dto
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 part 'service_request_dto.freezed.dart';
 part 'service_request_dto.g.dart';
@@ -79,7 +80,9 @@ abstract class ClientServiceRequestDto
     required ServiceRequestStatus status,
     @JsonKey(fromJson: readCalendarDate) required DateTime desiredStartDate,
     String? notes,
-    String? declineReason,
+    @JsonKey(fromJson: RequestDeclineReason.fromApi)
+    RequestDeclineReason? declineReason,
+    String? declineNote,
     @JsonKey(fromJson: readWithdrawalReason)
     ServiceRequestWithdrawalReason? withdrawalReason,
     @JsonKey(fromJson: readInstant) required DateTime expiresAt,
@@ -102,11 +105,14 @@ abstract class DriverServiceRequestDto
     @JsonKey(fromJson: readToken) required String clientDriverToken,
     String? conversationToken,
     @Default('') String clientFirstName,
+    @JsonKey(fromJson: readOptionalInstant) DateTime? openedAt,
     @JsonKey(fromJson: readServiceRequestStatus)
     required ServiceRequestStatus status,
     @JsonKey(fromJson: readCalendarDate) required DateTime desiredStartDate,
     String? notes,
-    String? declineReason,
+    @JsonKey(fromJson: RequestDeclineReason.fromApi)
+    RequestDeclineReason? declineReason,
+    String? declineNote,
     @JsonKey(fromJson: readWithdrawalReason)
     ServiceRequestWithdrawalReason? withdrawalReason,
     @JsonKey(fromJson: readInstant) required DateTime expiresAt,

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110">
+  <ellipse cx="86" cy="105" rx="50" ry="4" fill="#022856" opacity=".12"/>
+  <path d="M56 6H93L113 26V90a9 9 0 0 1-9 9H56a9 9 0 0 1-9-9V15a9 9 0 0 1 9-9Z" fill="#C6DCF5"/>
+  <path d="M93 6L113 26H100a7 7 0 0 1-7-7Z" fill="#8FBBEE"/>
+  <rect x="58" y="24" width="24" height="5" rx="2.5" fill="#FFF"/>
+  <rect x="58" y="37" width="30" height="5" rx="2.5" fill="#FFF"/>
+  <rect x="58" y="50" width="20" height="5" rx="2.5" fill="#FFF"/>
+  <path id="card-outline" d="M118 88l13 13" fill="none" stroke="#FFF" stroke-width="17" stroke-linecap="round"/>
+  <path d="M118 88l13 13" fill="none" stroke="#FFC94D" stroke-width="9" stroke-linecap="round"/>
+  <circle id="card-outline" cx="102" cy="72" r="28.5" fill="#FFF"/>
+  <circle cx="102" cy="72" r="21" fill="#EAF3FD" stroke="#022856" stroke-width="7"/>
+  <path d="M91 70a11 11 0 0 1 9-9" fill="none" stroke="#FFF" stroke-width="4" stroke-linecap="round"/>
+</svg>

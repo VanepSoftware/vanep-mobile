@@ -62,7 +62,7 @@ void main() {
   );
 
   blocTest<ContractsOverviewCubit, ContractsOverviewState>(
-    'loads the counts, 5 pending rows and the first page in progress',
+    'loads the counts and the preview of each group',
     setUp: () {
       answerCounts(
         const Ok(ContractListCounts(pending: 2, active: 19, closed: 4)),
@@ -78,13 +78,13 @@ void main() {
         status: ContractsOverviewStatus.ready,
         counts: const ContractListCounts(pending: 2, active: 19, closed: 4),
         pending: itemsOf('p', 2),
-        active: itemsOf('a', 19),
+        active: itemsOf('a', 5),
       ),
     ],
   );
 
   blocTest<ContractsOverviewCubit, ContractsOverviewState>(
-    'a first page that is not the last one says the group goes on',
+    'keeps only the preview of a long group',
     setUp: () {
       answerCounts(
         const Ok(ContractListCounts(pending: 0, active: 25, closed: 0)),
@@ -107,8 +107,7 @@ void main() {
       ContractsOverviewState(
         status: ContractsOverviewStatus.ready,
         counts: const ContractListCounts(pending: 0, active: 25, closed: 0),
-        active: itemsOf('a', 19),
-        hasEveryActive: false,
+        active: itemsOf('a', 5),
       ),
     ],
   );

@@ -9,7 +9,12 @@ abstract class Contract {
 
   ContractStatus? get status;
 
+  String get clientToken;
+
   String get clientName;
+
+  // Only the driver gets it, once both signed.
+  String? get clientPhone;
 
   // The legal name, as in the signed document.
   String get driverName;
@@ -20,7 +25,7 @@ abstract class Contract {
 
   String? get vehicleToken;
 
-  // Null when the driver did not pick a van or removed it afterwards.
+  // Null for the client until both signed, and when the driver has no van.
   ContractVehicle? get vehicle;
 
   DateTime get startsOn;
@@ -58,6 +63,8 @@ abstract class ContractVehicle {
   String get brand;
 
   String get model;
+
+  int? get manufactureYear;
 
   String get color;
 

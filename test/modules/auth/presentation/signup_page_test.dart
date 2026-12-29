@@ -18,6 +18,7 @@ import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verifica
 import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verification_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_state.dart';
+import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_steps.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/start_session.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/email_code_verification_page.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/signup_page.dart';
@@ -30,6 +31,8 @@ import 'auth_test_harness.dart';
 
 void main() {
   late MockSignupCubit cubit;
+
+  setUpAll(() => registerFallbackValue(SignupStep.access));
 
   setUp(() {
     cubit = MockSignupCubit();
@@ -211,18 +214,28 @@ void main() {
     verify(() => cubit.updateName('Ana')).called(1);
   });
 
-  testWidgets('the last step shows the summary and the terms', (tester) async {
+  testWidgets('the last step shows the review sections and the terms', (
+    tester,
+  ) async {
     givenState(SignupState(form: validClientSignupForm, stepIndex: 2));
     when(() => cubit.updateAcceptTerms(any())).thenReturn(null);
+    when(() => cubit.jumpToStep(any())).thenReturn(null);
     useTallScreen(tester);
 
     await tester.pumpWidget(authTestApp(signupPage()));
     await tester.tap(find.byType(Checkbox));
 
     expect(find.text('Revise e confirme'), findsOneWidget);
+    expect(find.text('Dados de acesso'), findsOneWidget);
+    expect(find.text('Dados pessoais'), findsOneWidget);
+    expect(find.text('Sexo'), findsOneWidget);
+    expect(find.text('Feminino'), findsOneWidget);
     expect(find.text('Ana Cliente'), findsOneWidget);
-    expect(find.text('Sou pai/responsável'), findsOneWidget);
+    expect(find.text('Alterar'), findsNWidgets(2));
     verify(() => cubit.updateAcceptTerms(false)).called(1);
+
+    await tester.tap(find.text('Alterar').first);
+    verify(() => cubit.jumpToStep(SignupStep.access)).called(1);
   });
 
   testWidgets('the terms link opens the document without accepting', (

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/modules/auth/domain/failures/account_failure.dart';
@@ -38,7 +40,11 @@ class EmailCodeVerificationCubit extends Cubit<EmailCodeVerificationState> {
     final code = digits.length > verificationCodeLength
         ? digits.substring(0, verificationCodeLength)
         : digits;
+    final changed = code != state.code;
     emit(state.copyWith(code: code, clearFeedback: true));
+    if (changed && code.length == verificationCodeLength && state.isEditing) {
+      unawaited(verify());
+    }
   }
 
   Future<void> verify() async {

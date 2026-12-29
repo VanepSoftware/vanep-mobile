@@ -10,7 +10,7 @@ class ContractGroupState extends Equatable {
     this.status = ContractGroupStatus.loading,
     this.items = const [],
     this.isLast = true,
-    this.totalElements = 0,
+    this.groupTotal,
     this.nextPage = 0,
     this.query = '',
     this.isLoadingMore = false,
@@ -24,7 +24,8 @@ class ContractGroupState extends Equatable {
 
   final bool isLast;
 
-  final int totalElements;
+  // How many contracts the group has, whatever a search finds.
+  final int? groupTotal;
 
   final int nextPage;
 
@@ -56,7 +57,7 @@ class ContractGroupState extends Equatable {
       status: status,
       items: items ?? this.items,
       isLast: isLast ?? this.isLast,
-      totalElements: totalElements,
+      groupTotal: groupTotal,
       nextPage: nextPage ?? this.nextPage,
       query: query,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
@@ -70,7 +71,7 @@ class ContractGroupState extends Equatable {
     status,
     items,
     isLast,
-    totalElements,
+    groupTotal,
     nextPage,
     query,
     isLoadingMore,

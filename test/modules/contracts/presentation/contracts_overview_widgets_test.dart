@@ -71,7 +71,10 @@ void main() {
     }
   }
 
-  Future<void> pumpSegment(WidgetTester tester) async {
+  Future<void> pumpSegment(
+    WidgetTester tester, {
+    VoidCallback? onSeeProposals,
+  }) async {
     tester.view.physicalSize = const Size(400, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -86,6 +89,7 @@ void main() {
               )..loadOnce(),
               child: ContractsOverviewSection(
                 viewer: ContractViewer.driver,
+                onSeeProposals: onSeeProposals,
                 onOpenContract: (token) async => opened.add(token),
                 onOpenGroup: (group) async => opened.add(group.name),
               ),
@@ -103,13 +107,12 @@ void main() {
     await pumpSegment(tester);
 
     expect(find.text('Pendentes'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
-    expect(find.text('Em vigor'), findsOneWidget);
-    expect(find.text('3'), findsOneWidget);
+    expect(find.text('Em andamento'), findsOneWidget);
     expect(find.text('Responsável pending1'), findsOneWidget);
     expect(find.text('Responsável active2'), findsOneWidget);
     expect(find.text('Encerrados'), findsOneWidget);
-    expect(find.textContaining('Ver todos'), findsNothing);
+    expect(find.text('4'), findsOneWidget);
+    expect(find.textContaining('Ver os'), findsNothing);
   });
 
   testWidgets('more than 5 active shows 5 rows and see all', (tester) async {
@@ -120,73 +123,10 @@ void main() {
     expect(find.text('Responsável active4'), findsOneWidget);
     expect(find.text('Responsável active5'), findsNothing);
     expect(find.text('Encerrados'), findsNothing);
-    await tester.tap(find.text('Ver todos os 19 em andamento'));
+    await tester.tap(find.text('Ver os 19 contratos'));
     await tester.pumpAndSettle();
 
     expect(opened, ['active']);
-    verify(() => countMyContracts()).called(2);
-  });
-
-  testWidgets('the driver reads the contracts about to start apart', (
-    tester,
-  ) async {
-    final today = DateTime.now();
-    answer(pending: 0, active: 3, closed: 0);
-    when(() => listMyContracts(group: ContractListGroup.active, page: 0))
-        .thenAnswer(
-          (_) async => Ok(
-            ContractListPage(
-              items: [
-                TestContractListItem(
-                  token: 'soon',
-                  status: ContractStatus.signed,
-                  clientName: 'Maria Oliveira',
-                  startsOn: DateTime(today.year, today.month, today.day + 40),
-                ),
-                TestContractListItem(
-                  token: 'running1',
-                  status: ContractStatus.active,
-                  clientName: 'Carla Mendes',
-                ),
-                TestContractListItem(
-                  token: 'running2',
-                  status: ContractStatus.active,
-                  clientName: 'Paula Lima',
-                ),
-              ],
-              isLast: true,
-              totalElements: 3,
-            ),
-          ),
-        );
-
-    await pumpSegment(tester);
-
-    expect(find.text('Início em breve'), findsOneWidget);
-    expect(find.text('1'), findsOneWidget);
-    expect(find.text('Em vigor'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('Maria Oliveira')).dy,
-      lessThan(tester.getTopLeft(find.text('Em vigor')).dy),
-    );
-    final soon = DateTime(today.year, today.month, today.day + 40);
-    final day = '${soon.day}'.padLeft(2, '0');
-    final month = '${soon.month}'.padLeft(2, '0');
-    expect(find.text('Início $day/$month'), findsOneWidget);
-  });
-
-  testWidgets('a group longer than one page stays in one section', (
-    tester,
-  ) async {
-    answer(pending: 0, active: 25, closed: 0);
-
-    await pumpSegment(tester);
-
-    expect(find.text('Em andamento'), findsOneWidget);
-    expect(find.text('25'), findsOneWidget);
-    expect(find.text('Em vigor'), findsNothing);
-    expect(find.text('Ver todos os 25 em andamento'), findsOneWidget);
   });
 
   testWidgets('without pending the section is hidden', (tester) async {
@@ -195,7 +135,7 @@ void main() {
     await pumpSegment(tester);
 
     expect(find.text('Pendentes'), findsNothing);
-    expect(find.text('Em vigor'), findsOneWidget);
+    expect(find.text('Em andamento'), findsOneWidget);
   });
 
   testWidgets('a group whose rows are gone by the time they load is hidden', (
@@ -216,7 +156,7 @@ void main() {
     await pumpSegment(tester);
 
     expect(find.text('Pendentes'), findsNothing);
-    expect(find.text('Em vigor'), findsOneWidget);
+    expect(find.text('Em andamento'), findsOneWidget);
   });
 
   testWidgets('without contracts it says so', (tester) async {
@@ -225,12 +165,28 @@ void main() {
     await pumpSegment(tester);
 
     expect(find.text('Nenhum contrato ainda'), findsOneWidget);
+    expect(
+      find.text(
+        'Quando uma família aceitar sua proposta, o contrato aparece aqui.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Ver negociações'), findsNothing);
     expect(find.text('Encerrados'), findsNothing);
   });
 
-  testWidgets('opening a pending contract reloads the overview after', (
+  testWidgets('without contracts it can lead the driver to the negotiations', (
     tester,
   ) async {
+    answer(pending: 0, active: 0, closed: 0);
+
+    await pumpSegment(tester, onSeeProposals: () => opened.add('proposals'));
+    await tester.tap(find.text('Ver negociações'));
+
+    expect(opened, ['proposals']);
+  });
+
+  testWidgets('a pending contract opens', (tester) async {
     answer(pending: 1, active: 0, closed: 0);
 
     await pumpSegment(tester);
@@ -238,7 +194,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(opened, ['pending0']);
-    verify(() => countMyContracts()).called(2);
   });
 
   testWidgets('the closed card opens the closed group', (tester) async {

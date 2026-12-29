@@ -405,6 +405,22 @@ void main() {
     );
 
     blocTest<SignupCubit, SignupState>(
+      'jumpToStep navigates directly to an existing step',
+      build: buildCubit,
+      seed: () => SignupState(form: validClientSignupForm, stepIndex: 2),
+      act: (cubit) => cubit.jumpToStep(SignupStep.access),
+      expect: () => [SignupState(form: validClientSignupForm, stepIndex: 0)],
+    );
+
+    blocTest<SignupCubit, SignupState>(
+      'jumpToStep ignores steps outside the flow and while busy',
+      build: buildCubit,
+      seed: () => SignupState(form: validClientSignupForm, stepIndex: 2),
+      act: (cubit) => cubit.jumpToStep(SignupStep.professional),
+      expect: () => <SignupState>[],
+    );
+
+    blocTest<SignupCubit, SignupState>(
       'a rejected field sends the user back to its step',
       setUp: () => stubSignUp(
         const Err(

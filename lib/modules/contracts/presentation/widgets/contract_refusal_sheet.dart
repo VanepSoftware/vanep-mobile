@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/formatters/utf16_length_input_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
@@ -18,16 +19,9 @@ import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_
 
 // The sheet is the confirmation itself, with no second dialog.
 class ContractRefusalSheet extends StatefulWidget {
-  const ContractRefusalSheet({
-    required this.viewer,
-    required this.otherPartyName,
-    super.key,
-  });
+  const ContractRefusalSheet({required this.viewer, super.key});
 
   final ContractViewer viewer;
-
-  // The full name of who gets the notice.
-  final String otherPartyName;
 
   @override
   State<ContractRefusalSheet> createState() => ContractRefusalSheetState();
@@ -78,42 +72,17 @@ class ContractRefusalSheetState extends State<ContractRefusalSheet> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    state.reason == ContractRefusalReason.other
-                        ? l10n.contractRefusalSubtitleOther(
-                            widget.otherPartyName,
-                          )
-                        : l10n.contractRefusalSubtitle(widget.otherPartyName),
+                    refusalSubtitleOf(l10n, widget.viewer, state.reason),
                     style: context.typography.cardSubtitle,
                   ),
-                  const SizedBox(height: 8),
-                  RadioGroup<ContractRefusalReason>(
-                    groupValue: state.reason,
-                    onChanged: (reason) {
-                      if (reason != null) cubit.chooseReason(reason);
-                    },
-                    child: Column(
-                      children: [
-                        for (final (index, reason)
-                            in ContractRefusalReason.reasonsFor(widget.viewer)
-                                .indexed) ...[
-                          if (index > 0)
-                            Divider(height: 1, color: context.palette.divider),
-                          RadioListTile<ContractRefusalReason>(
-                            value: reason,
-                            enabled: !state.isSending,
-                            contentPadding: EdgeInsets.zero,
-                            activeColor: context.palette.action,
-                            title: Text(
-                              refusalReasonLabelOf(l10n, reason),
-                              style: context.typography.body,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                  const SizedBox(height: 16),
+                  ContractRefusalReasons(
+                    viewer: widget.viewer,
+                    chosen: state.reason,
+                    onChosen: state.isSending ? null : cubit.chooseReason,
                   ),
                   if (state.reason == ContractRefusalReason.other) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 16),
                     VanepTextField(
                       label: l10n.contractRefusalNoteLabel,
                       controller: note,
@@ -133,9 +102,14 @@ class ContractRefusalSheetState extends State<ContractRefusalSheet> {
                     ),
                   ],
                   if (serviceError != null) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     VanepNoticeBanner(
                       tone: VanepNoticeTone.danger,
+                      title:
+                          state.failure ==
+                              ContractRefusalFailure.providerUnavailable
+                          ? l10n.contractRefusalFailedTitle
+                          : null,
                       icon: Icons.error_outline,
                       message: serviceError,
                     ),
@@ -149,10 +123,11 @@ class ContractRefusalSheetState extends State<ContractRefusalSheet> {
                         ? l10n.contractRefusalRetry
                         : l10n.contractRefuse,
                     isDestructive: true,
+                    neutralWhenDisabled: true,
                     isLoading: state.isSending,
                     onPressed: state.canSend ? cubit.send : null,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   VanepSecondaryButton(
                     label: l10n.contractRefusalBack,
                     onPressed: state.isSending
@@ -165,6 +140,66 @@ class ContractRefusalSheetState extends State<ContractRefusalSheet> {
           ),
         );
       },
+    );
+  }
+}
+
+class ContractRefusalReasons extends StatelessWidget {
+  const ContractRefusalReasons({
+    required this.viewer,
+    required this.chosen,
+    required this.onChosen,
+    super.key,
+  });
+
+  final ContractViewer viewer;
+  final ContractRefusalReason? chosen;
+  final ValueChanged<ContractRefusalReason>? onChosen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final palette = context.palette;
+    return Material(
+      color: palette.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(VanepTheme.cardRadius),
+        side: BorderSide(color: palette.cardBorder),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: RadioGroup<ContractRefusalReason>(
+        groupValue: chosen,
+        onChanged: (reason) {
+          if (reason != null) onChosen?.call(reason);
+        },
+        child: Column(
+          children: [
+            for (final (index, reason) in ContractRefusalReason.reasonsFor(
+              viewer,
+            ).indexed) ...[
+              if (index > 0)
+                Divider(
+                  height: 1,
+                  indent: 14,
+                  endIndent: 14,
+                  color: palette.divider,
+                ),
+              RadioListTile<ContractRefusalReason>(
+                value: reason,
+                enabled: onChosen != null,
+                dense: true,
+                controlAffinity: ListTileControlAffinity.trailing,
+                contentPadding: const EdgeInsets.only(left: 14, right: 4),
+                activeColor: palette.action,
+                title: Text(
+                  refusalReasonLabelOf(l10n, reason),
+                  style: context.typography.fieldLabel,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

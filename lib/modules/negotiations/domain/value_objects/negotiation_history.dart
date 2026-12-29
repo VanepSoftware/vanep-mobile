@@ -2,9 +2,11 @@ import 'package:equatable/equatable.dart';
 
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_turn.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
 
 sealed class NegotiationEvent extends Equatable {
   const NegotiationEvent({required this.at});
@@ -24,6 +26,7 @@ final class ProposalSentEvent extends NegotiationEvent {
     required super.at,
     required this.proposalToken,
     required this.version,
+    required this.installmentAmountCents,
     required this.isOpen,
   });
 
@@ -31,31 +34,38 @@ final class ProposalSentEvent extends NegotiationEvent {
 
   final int version;
 
+  final int installmentAmountCents;
+
   final bool isOpen;
 
   @override
-  List<Object?> get props => [at, proposalToken, version, isOpen];
+  List<Object?> get props => [
+    at,
+    proposalToken,
+    version,
+    installmentAmountCents,
+    isOpen,
+  ];
 }
 
 final class AdjustmentRequestedEvent extends NegotiationEvent {
   const AdjustmentRequestedEvent({
     required super.at,
-    required this.field,
-    this.suggestedValue,
+    this.suggestion,
     this.note,
     this.isAnswered = false,
   });
 
-  final ProposalAdjustmentField field;
+  final ProposalAdjustmentSuggestion? suggestion;
 
   final bool isAnswered;
 
-  final String? suggestedValue;
-
   final String? note;
 
+  ProposalAdjustmentField get field => adjustmentFieldOf(suggestion);
+
   @override
-  List<Object?> get props => [at, field, suggestedValue, note, isAnswered];
+  List<Object?> get props => [at, suggestion, note, isAnswered];
 }
 
 final class ProposalAcceptedEvent extends NegotiationEvent {
@@ -95,6 +105,22 @@ final class RequestDeclinedEvent extends NegotiationEvent {
   const RequestDeclinedEvent({required super.at});
 }
 
+// The family cancelled the request or signed with another driver.
+final class NegotiationClosedEvent extends NegotiationEvent {
+  const NegotiationClosedEvent({
+    required super.at,
+    required this.closure,
+    required this.hadProposal,
+  });
+
+  final RequestClosure closure;
+
+  final bool hadProposal;
+
+  @override
+  List<Object?> get props => [at, closure, hadProposal];
+}
+
 List<NegotiationEvent> buildNegotiationHistory(
   ServiceRequest request,
   List<Proposal> versions,
@@ -106,6 +132,14 @@ List<NegotiationEvent> buildNegotiationHistory(
     for (final proposal in versionsInOrder) ...eventsOfVersion(proposal),
     if (request.status == ServiceRequestStatus.declined)
       RequestDeclinedEvent(at: request.updatedAt),
+    // Declining the proposal also withdraws the request.
+    if (requestClosureOf(request) case final closure?
+        when !versions.any(isDeclinedByFamily))
+      NegotiationClosedEvent(
+        at: request.updatedAt,
+        closure: closure,
+        hadProposal: versions.isNotEmpty,
+      ),
   ];
   return sortEventsByDate(events);
 }
@@ -116,13 +150,13 @@ List<NegotiationEvent> eventsOfVersion(Proposal proposal) {
       at: proposal.createdAt,
       proposalToken: proposal.token,
       version: proposal.version,
+      installmentAmountCents: proposal.installmentAmountCents,
       isOpen: proposal.status == ProposalStatus.sent,
     ),
     for (final adjustment in proposal.adjustments)
       AdjustmentRequestedEvent(
         at: adjustment.createdAt,
-        field: adjustment.field,
-        suggestedValue: adjustment.suggestedValue,
+        suggestion: adjustment.suggestion,
         note: adjustment.note,
         // A newer version answers the adjustment without an answeredAt.
         isAnswered:
@@ -143,7 +177,7 @@ List<NegotiationEvent> eventsOfVersion(Proposal proposal) {
         at: proposal.acceptedAt ?? proposal.updatedAt,
         version: proposal.version,
       ),
-    if (proposal.status == ProposalStatus.declined)
+    if (isDeclinedByFamily(proposal))
       ProposalDeclinedEvent(at: proposal.updatedAt, version: proposal.version),
   ];
 }

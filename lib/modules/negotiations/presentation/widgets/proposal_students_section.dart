@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/formatters/student_detail_labels.dart';
+import 'package:vanep_mobile/core/ui/vanep_menu_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_student_detail.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
@@ -43,8 +44,7 @@ class ProposalStudentsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return VanepStudentsSection(
-      title: l10n.proposalDetailStudentsTitle(proposal.items.length),
+    return VanepMenuCard(
       items: [
         for (final item in proposal.items)
           studentMenuItem(

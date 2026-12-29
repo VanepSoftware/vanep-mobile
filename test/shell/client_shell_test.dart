@@ -400,9 +400,7 @@ void main() {
     },
   );
 
-  testWidgets('coming back from the contract reads the vans again', (
-    tester,
-  ) async {
+  testWidgets('the van opens its contract', (tester) async {
     whenListen(
       clientVansCubit,
       const Stream<ClientVansState>.empty(),
@@ -411,28 +409,19 @@ void main() {
         vans: [testVanAwaitingYou(deadlineAt: DateTime(2100))],
       ),
     );
-    final contractClosed = Completer<void>();
     final opened = <String>[];
     await tester.pumpWidget(
       harness(
-        openContract: (_, contractToken) {
-          opened.add(contractToken);
-          return contractClosed.future;
-        },
+        openContract: (_, contractToken) async => opened.add(contractToken),
       ),
     );
     await tester.tap(find.bySemanticsLabel('Vans'));
     await tester.pumpAndSettle();
-    clearInteractions(clientVansCubit);
 
     await tester.tap(find.text('Revisar e assinar'));
     await tester.pumpAndSettle();
-    expect(opened, ['contract-of-link-2']);
-    verifyNever(clientVansCubit.loadVans);
 
-    contractClosed.complete();
-    await tester.pumpAndSettle();
-    verify(clientVansCubit.loadVans).called(1);
+    expect(opened, ['contract-of-link-2']);
   });
 
   testWidgets('a refused email leads to the personal data and the support', (
@@ -678,7 +667,6 @@ void main() {
 
       expect(invitesOpened, 1);
       expect(proposalsOpened, 0);
-      verify(clientHomeCubit.loadHome).called(greaterThanOrEqualTo(1));
     });
 
     for (final target in const [

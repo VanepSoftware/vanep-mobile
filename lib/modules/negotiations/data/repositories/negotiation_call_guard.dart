@@ -14,7 +14,6 @@ const Map<String, _NegotiationErrorKind> _kindsByCode = {
   ApiErrorCodes.serviceRequestDependentNotFound: _NegotiationErrorKind.notFound,
   ApiErrorCodes.serviceRequestDriverNotFound: _NegotiationErrorKind.notFound,
   ApiErrorCodes.proposalNotFound: _NegotiationErrorKind.notFound,
-  ApiErrorCodes.proposalVehicleNotFound: _NegotiationErrorKind.notFound,
   ApiErrorCodes.contractNotFound: _NegotiationErrorKind.notFound,
   ApiErrorCodes.clientDriverNotFound: _NegotiationErrorKind.notFound,
   ApiErrorCodes.clientDriverClientNotFound: _NegotiationErrorKind.notFound,
@@ -35,6 +34,7 @@ const Map<String, _NegotiationErrorKind> _kindsByCode = {
   ApiErrorCodes.proposalAcceptStale: _NegotiationErrorKind.conflict,
   ApiErrorCodes.proposalAcceptSlotTaken: _NegotiationErrorKind.conflict,
   ApiErrorCodes.proposalNotCurrent: _NegotiationErrorKind.conflict,
+  ApiErrorCodes.proposalAdjustmentNonePending: _NegotiationErrorKind.conflict,
   ApiErrorCodes.proposalRequestNotOpen: _NegotiationErrorKind.conflict,
   ApiErrorCodes.contractActiveConflict: _NegotiationErrorKind.conflict,
   ApiErrorCodes.contractStatusInvalidTransition: _NegotiationErrorKind.conflict,
@@ -44,6 +44,8 @@ const Map<String, _NegotiationErrorKind> _kindsByCode = {
   ApiErrorCodes.requestConflict: _NegotiationErrorKind.conflict,
 
   // Business rejections
+  // The driver solves a removed van by choosing another one in the composer.
+  ApiErrorCodes.proposalVehicleNotFound: _NegotiationErrorKind.rejected,
   ApiErrorCodes.serviceRequestOpenLimit: _NegotiationErrorKind.rejected,
   ApiErrorCodes.serviceRequestLinkBlocked: _NegotiationErrorKind.rejected,
   ApiErrorCodes.serviceRequestItemSlotTaken: _NegotiationErrorKind.rejected,

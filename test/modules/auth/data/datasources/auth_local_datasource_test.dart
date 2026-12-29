@@ -82,4 +82,70 @@ void main() {
 
     verify(() => storage.delete(key: AuthLocalDataSource.sessionKey)).called(1);
   });
+
+  group('lastEmail', () {
+    test('saveLastEmail writes the trimmed email', () async {
+      when(
+        () => storage.write(
+          key: any(named: 'key'),
+          value: any(named: 'value'),
+        ),
+      ).thenAnswer((_) => Future<void>.value());
+
+      await local.saveLastEmail('  ana@vanep.com.br  ');
+
+      verify(
+        () => storage.write(
+          key: AuthLocalDataSource.lastEmailKey,
+          value: 'ana@vanep.com.br',
+        ),
+      ).called(1);
+    });
+
+    test('saveLastEmail ignores blank values', () async {
+      await local.saveLastEmail('   ');
+
+      verifyNever(
+        () => storage.write(
+          key: any(named: 'key'),
+          value: any(named: 'value'),
+        ),
+      );
+    });
+
+    test('saveLastEmail ignores platform store failures', () async {
+      when(
+        () => storage.write(
+          key: any(named: 'key'),
+          value: any(named: 'value'),
+        ),
+      ).thenThrow(PlatformException(code: 'keystore'));
+
+      await expectLater(local.saveLastEmail('ana@vanep.com.br'), completes);
+    });
+
+    test('readLastEmail returns the trimmed stored email', () async {
+      when(
+        () => storage.read(key: AuthLocalDataSource.lastEmailKey),
+      ).thenAnswer((_) async => '  ana@vanep.com.br  ');
+
+      expect(await local.readLastEmail(), 'ana@vanep.com.br');
+    });
+
+    test('readLastEmail returns null when missing or blank', () async {
+      when(
+        () => storage.read(key: AuthLocalDataSource.lastEmailKey),
+      ).thenAnswer((_) async => '   ');
+
+      expect(await local.readLastEmail(), isNull);
+    });
+
+    test('readLastEmail returns null when the platform store fails', () async {
+      when(
+        () => storage.read(key: AuthLocalDataSource.lastEmailKey),
+      ).thenThrow(PlatformException(code: 'keystore'));
+
+      expect(await local.readLastEmail(), isNull);
+    });
+  });
 }

@@ -59,7 +59,7 @@ class VanepPrimaryButton extends StatelessWidget {
               ? context.palette.disabledText
               : foreground,
           elevation: 0,
-          padding: compact ? const EdgeInsets.symmetric(horizontal: 14) : null,
+          padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),

@@ -1,8 +1,6 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:vanep_mobile/l10n/app_localizations.dart';
-import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
+import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_viewer.dart';
@@ -10,434 +8,233 @@ import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_se
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/signature_status.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_detail_state.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_blocked_view.dart';
-import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_outcome_view.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_page_builder.dart';
+import 'package:vanep_mobile/modules/contracts/presentation/formatters/contract_page_view.dart';
 
+import '../contract_page_fixtures.dart';
 import '../contracts_fixtures.dart';
 
 void main() {
-  late AppLocalizations l10n;
+  setUpAll(() => initializeDateFormatting('pt'));
 
-  setUpAll(() async {
-    await initializeDateFormatting('pt');
-    l10n = await AppLocalizations.delegate.load(const Locale('pt'));
-  });
+  const client = ContractViewer.client;
+  const driver = ContractViewer.driver;
 
-  final createdAt = DateTime(2026, 12, 5, 14, 20);
-  final preparedAt = DateTime(2026, 12, 5, 14, 35);
-  final clientSignedAt = DateTime(2026, 12, 5, 15, 10);
+  ContractBlockedCase? caseOf(
+    TestContract contract, {
+    ContractViewer viewer = client,
+    ContractSigningPhase phase = ContractSigningPhase.none,
+  }) => contractBlockedCaseOf(
+    contract: contract,
+    viewer: viewer,
+    signingPhase: phase,
+  );
 
-  TestContract contractOf({
-    ContractStatus status = ContractStatus.awaitingSignatures,
-    SignatureStatus? signatureStatus = SignatureStatus.notSent,
-    SignatureSendFailureCode? sendFailureCode,
-    DateTime? clientSignedAt,
-    ContractDocumentInfo? document,
-    bool hasDocument = true,
-    bool hasSignature = true,
-  }) {
-    return TestContract(
-      status: status,
-      createdAt: createdAt,
-      document: hasDocument
-          ? (document ?? TestContractDocumentInfo(generatedAt: preparedAt))
-          : null,
-      signature: hasSignature
-          ? TestContractSignature(
-              status: signatureStatus,
-              sendFailureCode: sendFailureCode,
-              clientSignedAt: clientSignedAt,
-            )
-          : null,
+  test('a contract on its way to be signed is not blocked', () {
+    expect(caseOf(familyContract()), isNull);
+    expect(caseOf(familyContract(signature: awaitingClient())), isNull);
+    expect(
+      caseOf(
+        familyContract(
+          status: ContractStatus.signed,
+          signature: sendFailed(SignatureSendFailureCode.invalidClientEmail),
+        ),
+      ),
+      isNull,
     );
-  }
+  });
 
-  ContractBlockedView? viewOf(
-    Contract contract,
-    ContractViewer viewer, {
-    ContractSigningPhase signingPhase = ContractSigningPhase.none,
-  }) {
-    return contractBlockedViewOf(
-      l10n,
-      contract: contract,
-      viewer: viewer,
-      signingPhase: signingPhase,
+  test('signing out of the air holds only who still has to sign', () {
+    ContractBlockedCase? caseOfStatus(SignatureStatus status) => caseOf(
+      familyContract(signature: TestContractSignature(status: status)),
+      phase: ContractSigningPhase.signingUnavailable,
     );
-  }
 
-  group('when the blocked screen does not apply', () {
-    test('returns null outside awaitingSignatures or without signature', () {
-      expect(
-        viewOf(
-          contractOf(
-            hasSignature: false,
-            document: const TestContractDocumentInfo.failed(),
-          ),
-          ContractViewer.client,
-        ),
-        isNull,
-      );
-      expect(
-        viewOf(
-          contractOf(
-            status: ContractStatus.cancelled,
-            signatureStatus: SignatureStatus.cancelled,
-          ),
-          ContractViewer.client,
-        ),
-        isNull,
-      );
-      expect(
-        viewOf(
-          contractOf(
-            status: ContractStatus.signed,
-            signatureStatus: SignatureStatus.signed,
-          ),
-          ContractViewer.client,
-        ),
-        isNull,
-      );
-      expect(
-        viewOf(
-          contractOf(signatureStatus: SignatureStatus.awaitingClient),
-          ContractViewer.client,
-        ),
-        isNull,
-      );
-      expect(
-        viewOf(
-          contractOf(signatureStatus: SignatureStatus.notSent),
-          ContractViewer.client,
-          signingPhase: ContractSigningPhase.preparing,
-        ),
-        isNull,
-      );
-    });
+    for (final status in [
+      SignatureStatus.notSent,
+      SignatureStatus.awaitingClient,
+      SignatureStatus.awaitingDriver,
+    ]) {
+      expect(caseOfStatus(status), ContractBlockedCase.signingUnavailable);
+    }
+    expect(caseOfStatus(SignatureStatus.finishing), isNull);
   });
 
-  group('yourEmailInvalid', () {
-    test('shows honest email guidance, resolution steps, personal data and support for client', () {
-      final view = viewOf(
-        contractOf(
-          signatureStatus: SignatureStatus.sendFailed,
-          sendFailureCode: SignatureSendFailureCode.invalidClientEmail,
-        ),
-        ContractViewer.client,
-      )!;
-
-      expect(view.blockedCase, ContractBlockedCase.yourEmailInvalid);
-      expect(view.title, 'Não foi possível enviar para assinatura');
-      expect(
-        view.subtitle,
-        'Precisamos de um ajuste no seu e-mail cadastrado para liberar o '
-        'contrato.',
-      );
-      expect(
-        view.banner,
-        const ContractBlockedBannerView(
-          tone: ContractBlockedBannerTone.attention,
-          title: 'Atualize seu e-mail no cadastro',
-          message:
-              'O e-mail usado no envio deste contrato não é aceito para '
-              'assinar contratos na Vanep. Confira ou atualize em Dados '
-              'pessoais e fale com o suporte para reenviar.',
-        ),
-      );
-      expect(view.timelineTitle, 'Como resolver');
-      expect(view.lines, const [
-        ContractTimelineLineView(
-          label: 'Aceite da proposta',
-          state: ContractTimelineStepState.done,
-          detail: '05/12 às 14:20',
-        ),
-        ContractTimelineLineView(
-          label: 'Atualizar e-mail em Dados pessoais',
-          state: ContractTimelineStepState.current,
-          isEmphasized: true,
-        ),
-        ContractTimelineLineView(
-          label: 'Falar com o suporte Vanep',
-          state: ContractTimelineStepState.upcoming,
-        ),
-        ContractTimelineLineView(
-          label: 'Assinatura do contrato',
-          state: ContractTimelineStepState.upcoming,
-        ),
-      ]);
-      expect(view.showsRefuse, isTrue);
-      expect(view.actions, const [
-        ContractBlockedAction.openPersonalData,
-        ContractBlockedAction.talkToVanep,
-      ]);
-    });
-
-    test('applies to driver when invalidDriverEmail', () {
-      final view = viewOf(
-        contractOf(
-          signatureStatus: SignatureStatus.sendFailed,
-          sendFailureCode: SignatureSendFailureCode.invalidDriverEmail,
-        ),
-        ContractViewer.driver,
-      )!;
-
-      expect(view.blockedCase, ContractBlockedCase.yourEmailInvalid);
-      expect(
-        view.banner!.message,
-        'O e-mail usado no envio deste contrato não é aceito para assinar '
-        'contratos na Vanep. Confira ou atualize em Dados pessoais e fale com '
-        'o suporte para reenviar.',
-      );
-    });
-
-    test('INVALID_SIGNER_EMAIL maps to yourEmailInvalid for both parties', () {
-      final contract = contractOf(
-        signatureStatus: SignatureStatus.sendFailed,
-        sendFailureCode: SignatureSendFailureCode.invalidSignerEmail,
-      );
-      for (final viewer in ContractViewer.values) {
-        expect(
-          viewOf(contract, viewer)!.blockedCase,
-          ContractBlockedCase.yourEmailInvalid,
-        );
-      }
-    });
-  });
-
-  group('otherPartyPending', () {
-    test('is identical for client and driver without exposing the other party', () {
-      final clientView = viewOf(
-        contractOf(
-          signatureStatus: SignatureStatus.sendFailed,
-          sendFailureCode: SignatureSendFailureCode.invalidDriverEmail,
-        ),
-        ContractViewer.client,
-      )!;
-      final driverView = viewOf(
-        contractOf(
-          signatureStatus: SignatureStatus.sendFailed,
-          sendFailureCode: SignatureSendFailureCode.invalidClientEmail,
-        ),
-        ContractViewer.driver,
-      )!;
-
-      expect(clientView, driverView);
-      expect(clientView.blockedCase, ContractBlockedCase.otherPartyPending);
-      expect(clientView.title, 'Envio para assinatura pausado');
-      expect(
-        clientView.subtitle,
-        'Estamos aguardando um ajuste cadastral da outra parte para liberar o '
-        'contrato.',
-      );
-      expect(
-        clientView.banner,
-        const ContractBlockedBannerView(
-          tone: ContractBlockedBannerTone.info,
-          title: 'Aguarde a liberação da assinatura',
-          message:
-              'Assim que a pendência for resolvida, enviamos o contrato e '
-              'avisamos você.',
-        ),
-      );
-      expect(clientView.timelineTitle, 'Andamento');
-      expect(clientView.lines, const [
-        ContractTimelineLineView(
-          label: 'Aceite da proposta',
-          state: ContractTimelineStepState.done,
-          detail: '05/12 às 14:20',
-        ),
-        ContractTimelineLineView(
-          label: 'Ajuste cadastral da outra parte',
-          state: ContractTimelineStepState.current,
-          isEmphasized: true,
-        ),
-        ContractTimelineLineView(
-          label: 'Assinatura do contrato',
-          state: ContractTimelineStepState.upcoming,
-        ),
-      ]);
-      expect(clientView.showsRefuse, isTrue);
-      expect(clientView.actions, const [
-        ContractBlockedAction.refresh,
-        ContractBlockedAction.talkToVanep,
-      ]);
-    });
-  });
-
-  group('sendFailedTechnical', () {
-    test('uses party-specific signature order for client and driver', () {
-      final contract = contractOf(signatureStatus: SignatureStatus.sendFailed);
-      final clientView = viewOf(contract, ContractViewer.client)!;
-      final driverView = viewOf(contract, ContractViewer.driver)!;
-
-      expect(clientView.blockedCase, ContractBlockedCase.sendFailedTechnical);
-      expect(clientView.title, 'Não foi possível enviar para assinatura');
-      expect(
-        clientView.banner,
-        const ContractBlockedBannerView(
-          tone: ContractBlockedBannerTone.info,
-          title: 'A equipe Vanep já foi avisada',
-          message:
-              'Já estamos resolvendo. Avisamos quando liberar para assinatura.',
-        ),
-      );
-      expect(clientView.lines.map((line) => line.label), [
-        'Aceite da proposta',
-        'Liberação da assinatura',
-        'Sua assinatura',
-        'Assinatura do motorista',
-      ]);
-      expect(driverView.lines.map((line) => line.label), [
-        'Aceite da proposta',
-        'Liberação da assinatura',
-        'Assinatura do responsável',
-        'Sua assinatura',
-      ]);
-      expect(clientView.showsRefuse, isTrue);
-      expect(clientView.actions, const [
-        ContractBlockedAction.refresh,
-        ContractBlockedAction.talkToVanep,
-      ]);
-    });
-  });
-
-  group('documentFailed', () {
-    test('handles failed and unknown document without refusal', () {
-      for (final document in const [
-        TestContractDocumentInfo.failed(),
-        TestContractDocumentInfo(
-          availability: ContractDocumentAvailability.unknown,
-          pdfSha256: null,
-        ),
-      ]) {
-        for (final viewer in ContractViewer.values) {
-          final view = viewOf(contractOf(document: document), viewer)!;
-
-          expect(view.blockedCase, ContractBlockedCase.documentFailed);
-          expect(view.title, 'Não foi possível gerar o contrato');
-          expect(
-            view.banner,
-            const ContractBlockedBannerView(
-              tone: ContractBlockedBannerTone.attention,
-              title: 'A equipe Vanep já está resolvendo',
-              message:
-                  'Avisamos você assim que o contrato estiver pronto para '
-                  'assinar.',
-            ),
-          );
-          expect(view.lines, const [
-            ContractTimelineLineView(
-              label: 'Aceite da proposta',
-              state: ContractTimelineStepState.done,
-              detail: '05/12 às 14:20',
-            ),
-            ContractTimelineLineView(
-              label: 'Preparação do contrato',
-              state: ContractTimelineStepState.failed,
-              isEmphasized: true,
-            ),
-            ContractTimelineLineView(
-              label: 'Assinatura do contrato',
-              state: ContractTimelineStepState.upcoming,
-            ),
-          ]);
-          expect(view.showsRefuse, isFalse);
-          expect(view.actions, const [
-            ContractBlockedAction.refresh,
-            ContractBlockedAction.talkToVanep,
-          ]);
-        }
-      }
-    });
-  });
-
-  group('signingUnavailable', () {
-    test('shows maintenance message with document generatedAt and no refusal', () {
-      final contract = contractOf(signatureStatus: SignatureStatus.notSent);
-      for (final viewer in ContractViewer.values) {
-        final view = viewOf(
-          contract,
-          viewer,
-          signingPhase: ContractSigningPhase.signingUnavailable,
-        )!;
-
-        expect(view.blockedCase, ContractBlockedCase.signingUnavailable);
-        expect(view.title, 'Assinatura indisponível no momento');
-        expect(
-          view.subtitle,
-          'Estamos passando por uma manutenção temporária. Tente novamente em '
-          'breve.',
-        );
-        expect(view.banner, isNull);
-        expect(view.lines, const [
-          ContractTimelineLineView(
-            label: 'Aceite da proposta',
-            state: ContractTimelineStepState.done,
-            detail: '05/12 às 14:20',
+  test('a document in an unknown state is read as failed', () {
+    expect(
+      caseOf(
+        familyContract(
+          document: const TestContractDocumentInfo(
+            availability: ContractDocumentAvailability.unknown,
           ),
-          ContractTimelineLineView(
-            label: 'Contrato preparado',
-            state: ContractTimelineStepState.done,
-            detail: '05/12 às 14:35',
+          signature: awaitingClient(),
+        ),
+      ),
+      ContractBlockedCase.documentFailed,
+    );
+  });
+
+  test('who has the problem depends on who looks', () {
+    for (final (code, forClient, forDriver) in [
+      (
+        SignatureSendFailureCode.invalidClientEmail,
+        ContractBlockedCase.yourEmailInvalid,
+        ContractBlockedCase.otherPartyPending,
+      ),
+      (
+        SignatureSendFailureCode.invalidDriverEmail,
+        ContractBlockedCase.otherPartyPending,
+        ContractBlockedCase.yourEmailInvalid,
+      ),
+      (
+        SignatureSendFailureCode.invalidSignerEmail,
+        ContractBlockedCase.yourEmailInvalid,
+        ContractBlockedCase.yourEmailInvalid,
+      ),
+      (
+        SignatureSendFailureCode.unknown,
+        ContractBlockedCase.sendFailedTechnical,
+        ContractBlockedCase.sendFailedTechnical,
+      ),
+    ]) {
+      final contract = familyContract(signature: sendFailed(code));
+      expect(caseOf(contract), forClient, reason: '$code');
+      expect(caseOf(contract, viewer: driver), forDriver, reason: '$code');
+    }
+  });
+
+  test('your email: change it, and the support', () {
+    final view = contractPageViewOf(
+      pageInput(
+        familyContract(
+          signature: sendFailed(SignatureSendFailureCode.invalidClientEmail),
+        ),
+      ),
+    );
+
+    expect(view.isClosable, isTrue);
+    expect(view.hero?.title, 'Seu e-mail não foi aceito');
+    expect(view.banner?.tone, VanepNoticeTone.attention);
+    expect(view.banner?.title, 'Atualize seu e-mail no cadastro');
+    expect(describeTimeline(view.timeline), [
+      'Proposta aceita (done) 01/12',
+      'Troque o e-mail (current)',
+      'Você assina (upcoming)',
+      'Motorista assina (upcoming)',
+    ]);
+    expect(describeRows(view.rows), ['Contrato em PDF']);
+    expect(view.closing, ContractAction.refuse);
+    expect(view.footer?.primary, ContractAction.openPersonalData);
+    expect(view.footer?.secondary, ContractAction.talkToSupport);
+  });
+
+  test('the other party is told apart, and never blamed', () {
+    final forClient = contractPageViewOf(
+      pageInput(
+        familyContract(
+          signature: sendFailed(SignatureSendFailureCode.invalidDriverEmail),
+        ),
+      ),
+    );
+    final forDriver = contractPageViewOf(
+      pageInput(
+        familyContract(
+          signature: sendFailed(SignatureSendFailureCode.invalidClientEmail),
+        ),
+        viewer: driver,
+      ),
+    );
+
+    expect(forClient.hero?.title, 'Assinatura pausada');
+    expect(forClient.banner?.title, 'Falta um ajuste no cadastro do motorista');
+    expect(
+      describeTimeline(forClient.timeline)[1],
+      'Motorista corrige o cadastro (current)',
+    );
+    expect(
+      forDriver.banner?.title,
+      'Falta um ajuste no cadastro do responsável',
+    );
+    expect(describeTimeline(forDriver.timeline), [
+      'Proposta aceita (done) 01/12',
+      'Responsável corrige o cadastro (current)',
+      'Responsável assina (upcoming)',
+      'Você assina (upcoming)',
+    ]);
+    expect(forDriver.footer?.primary, ContractAction.refresh);
+    expect(forClient.closing, ContractAction.refuse);
+    expect(forDriver.closing, ContractAction.refuse);
+  });
+
+  test('a failure to send is with the team', () {
+    final view = contractPageViewOf(
+      pageInput(
+        familyContract(signature: sendFailed(SignatureSendFailureCode.unknown)),
+      ),
+    );
+
+    expect(view.hero?.title, 'O contrato não foi enviado');
+    expect(view.banner?.tone, VanepNoticeTone.info);
+    expect(
+      describeTimeline(view.timeline)[1],
+      'Envio para assinatura (current)',
+    );
+    expect(view.footer?.primary, ContractAction.refresh);
+  });
+
+  test('a document that failed has no PDF and is not refused', () {
+    final view = contractPageViewOf(
+      pageInput(
+        familyContract(
+          document: const TestContractDocumentInfo.failed(),
+          signature: const TestContractSignature(
+            status: SignatureStatus.notSent,
           ),
-          ContractTimelineLineView(
-            label: 'Aguardando liberação da assinatura',
-            state: ContractTimelineStepState.current,
-            isEmphasized: true,
+        ),
+      ),
+    );
+
+    expect(view.hero?.title, 'O contrato não foi gerado');
+    expect(describeTimeline(view.timeline)[1], 'Contrato não gerado (failed)');
+    expect(view.rows, isEmpty);
+    expect(view.closing, isNull);
+  });
+
+  test('signing out of the air keeps what was already signed', () {
+    final before = contractPageViewOf(
+      pageInput(
+        familyContract(
+          signature: awaitingClient(),
+          document: TestContractDocumentInfo(
+            generatedAt: DateTime(2026, 12, 1, 14),
           ),
-        ]);
-        expect(view.showsRefuse, isFalse);
-        expect(view.actions, const [
-          ContractBlockedAction.refresh,
-          ContractBlockedAction.talkToVanep,
-        ]);
-      }
-    });
-
-    test('applies to awaitingClient and awaitingDriver when signing becomes disabled', () {
-      final awaitingClientView = viewOf(
-        contractOf(signatureStatus: SignatureStatus.awaitingClient),
-        ContractViewer.client,
-        signingPhase: ContractSigningPhase.signingUnavailable,
-      )!;
-      expect(
-        awaitingClientView.blockedCase,
-        ContractBlockedCase.signingUnavailable,
-      );
-      expect(awaitingClientView.lines[1].label, 'Contrato preparado');
-
-      final awaitingDriverContract = contractOf(
-        signatureStatus: SignatureStatus.awaitingDriver,
-        clientSignedAt: clientSignedAt,
-      );
-      final driverView = viewOf(
-        awaitingDriverContract,
-        ContractViewer.driver,
-        signingPhase: ContractSigningPhase.signingUnavailable,
-      )!;
-      expect(driverView.blockedCase, ContractBlockedCase.signingUnavailable);
-      expect(driverView.lines, const [
-        ContractTimelineLineView(
-          label: 'Aceite da proposta',
-          state: ContractTimelineStepState.done,
-          detail: '05/12 às 14:20',
         ),
-        ContractTimelineLineView(
-          label: 'Assinatura do responsável',
-          state: ContractTimelineStepState.done,
-          detail: '05/12 às 15:10',
-        ),
-        ContractTimelineLineView(
-          label: 'Aguardando liberação da assinatura',
-          state: ContractTimelineStepState.current,
-          isEmphasized: true,
-        ),
-      ]);
+        phase: ContractSigningPhase.signingUnavailable,
+      ),
+    );
+    final after = contractPageViewOf(
+      pageInput(
+        familyContract(signature: awaitingDriver()),
+        viewer: driver,
+        phase: ContractSigningPhase.signingUnavailable,
+      ),
+    );
 
-      final clientView = viewOf(
-        awaitingDriverContract,
-        ContractViewer.client,
-        signingPhase: ContractSigningPhase.signingUnavailable,
-      )!;
-      expect(clientView.lines[1].label, 'Sua assinatura');
-    });
+    expect(before.hero?.title, 'Assinatura fora do ar');
+    expect(before.banner?.message, 'Tente de novo em alguns minutos.');
+    expect(describeTimeline(before.timeline), [
+      'Proposta aceita (done) 01/12',
+      'Contrato pronto (done) 01/12',
+      'Assinatura liberada (current)',
+      'Você assina (upcoming)',
+      'Motorista assina (upcoming)',
+    ]);
+    expect(describeTimeline(after.timeline), [
+      'Proposta aceita (done) 01/12',
+      'Responsável assinou (done) 02/12',
+      'Assinatura liberada (current)',
+      'Você assina (upcoming)',
+    ]);
+    expect(before.closing, isNull);
   });
 }

@@ -432,22 +432,24 @@ class NegotiationKeptCard extends StatelessWidget {
 class NegotiationAdjustmentCard extends StatelessWidget {
   const NegotiationAdjustmentCard({
     required this.event,
+    required this.proposal,
     required this.sentByViewer,
-    this.onNewVersion,
     this.onKeep,
+    this.onNewVersion,
     super.key,
   });
 
   final AdjustmentRequestedEvent event;
+
+  // The version it wants to change.
+  final Proposal? proposal;
   final bool sentByViewer;
-  final VoidCallback? onNewVersion;
   final VoidCallback? onKeep;
+  final VoidCallback? onNewVersion;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final field = adjustmentFieldLabel(l10n, event.field);
-    final suggestion = event.suggestedValue?.trim() ?? '';
     final note = event.note?.trim() ?? '';
     return NegotiationChatCard(
       icon: Icons.tune,
@@ -463,12 +465,8 @@ class NegotiationAdjustmentCard extends StatelessWidget {
             )
           : null,
       children: [
-        NegotiationCardLine(
-          text: suggestion.isEmpty
-              ? field
-              : l10n.negotiationChatSuggestion(field, suggestion),
-          isStrong: true,
-        ),
+        for (final line in formatAskedAdjustment(l10n, event, proposal))
+          NegotiationCardLine(text: line, isStrong: true),
         if (note.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -480,26 +478,23 @@ class NegotiationAdjustmentCard extends StatelessWidget {
               ),
             ),
           ),
-        if (onKeep != null || onNewVersion != null) ...[
+        if (onKeep != null && onNewVersion != null) ...[
           const SizedBox(height: 10),
           Row(
             children: [
-              if (onKeep != null)
-                Expanded(
-                  child: VanepSecondaryButton(
-                    label: l10n.driverAdjustmentKeepCurrent,
-                    onPressed: onKeep,
-                  ),
+              Expanded(
+                child: VanepSecondaryButton(
+                  label: l10n.negotiationChatKeepCurrent,
+                  onPressed: onKeep,
                 ),
-              if (onKeep != null && onNewVersion != null)
-                const SizedBox(width: 8),
-              if (onNewVersion != null)
-                Expanded(
-                  child: VanepPrimaryButton(
-                    label: l10n.driverProposalsNewVersion,
-                    onPressed: onNewVersion,
-                  ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: VanepPrimaryButton(
+                  label: l10n.negotiationChatNewVersion,
+                  onPressed: onNewVersion,
                 ),
+              ),
             ],
           ),
         ],

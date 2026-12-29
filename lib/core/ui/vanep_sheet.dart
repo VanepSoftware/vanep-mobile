@@ -29,18 +29,24 @@ class VanepSheetLayout extends StatelessWidget {
     required this.onSecondary,
     required this.primaryLabel,
     required this.onPrimary,
+    this.subtitle,
+    this.primaryIcon,
     this.isPrimaryLoading = false,
+    this.isPrimaryDestructive = false,
     this.showsClose = false,
     super.key,
   });
 
   final String title;
+  final String? subtitle;
   final List<Widget> children;
   final String secondaryLabel;
   final VoidCallback onSecondary;
   final String primaryLabel;
   final VoidCallback? onPrimary;
+  final IconData? primaryIcon;
   final bool isPrimaryLoading;
+  final bool isPrimaryDestructive;
   final bool showsClose;
 
   @override
@@ -64,6 +70,16 @@ class VanepSheetLayout extends StatelessWidget {
             ] else ...[
               const SizedBox(height: 16),
               Text(title, style: context.typography.sheetTitle),
+              if (subtitle case final subtitle?) ...[
+                const SizedBox(height: 6),
+                Text(
+                  subtitle,
+                  style: context.typography.cardSubtitle.copyWith(
+                    fontSize: 14,
+                    height: 1.4,
+                  ),
+                ),
+              ],
               const SizedBox(height: 14),
             ],
             ...children,
@@ -80,7 +96,10 @@ class VanepSheetLayout extends StatelessWidget {
                 Expanded(
                   child: VanepPrimaryButton(
                     label: primaryLabel,
+                    leadingIcon: primaryIcon,
                     isLoading: isPrimaryLoading,
+                    isDestructive: isPrimaryDestructive,
+                    neutralWhenDisabled: isPrimaryDestructive,
                     onPressed: onPrimary,
                   ),
                 ),

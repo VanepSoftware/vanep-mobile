@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/modules/conversations/data/repositories/conversation_repository_impl.dart';
 import 'package:vanep_mobile/modules/conversations/domain/failures/conversation_failure.dart';
+import 'package:vanep_mobile/modules/conversations/domain/usecases/watch_negotiation_changes.dart';
 import 'package:vanep_mobile/modules/conversations/domain/value_objects/conversation_realtime_event.dart';
 
 import '../conversations_fixtures.dart';
@@ -71,6 +72,16 @@ void main() {
     final result = await repository.listMyConversations();
 
     expect(result.errorOrNull, const ConversationUnexpectedFailure());
+  });
+
+  test('watchNegotiationChanges forwards every signal', () {
+    when(() => realtime.negotiationChanges)
+        .thenAnswer((_) => Stream<void>.value(null));
+
+    expect(
+      WatchNegotiationChanges(repository)(),
+      emitsInOrder([null, emitsDone]),
+    );
   });
 
   test('watchEvents forwards every realtime event', () {

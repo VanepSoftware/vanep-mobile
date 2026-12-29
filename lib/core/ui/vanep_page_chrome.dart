@@ -203,7 +203,14 @@ class VanepBottomBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          // A Scaffold leaves its bottom bar under the keyboard, and the iPhone
+          // number pad has no key to close it.
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            12 + MediaQuery.viewInsetsOf(context).bottom,
+          ),
           child: child,
         ),
       ),

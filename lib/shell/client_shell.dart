@@ -131,9 +131,11 @@ class ClientShellState extends State<ClientShell> {
                   selectShellTab(clientShellDependentsTabIndex),
               onProposalsTapped: () => widget.openClientProposals(context),
               onContractsTapped: () => widget.openClientContracts(context),
-              onDriverInviteTapped: () => _openFamilyInvite(context),
+              onDriverInviteTapped: () => widget.openFamilyInvite(context),
+              onContractTapped: (contractToken) =>
+                  widget.openContract(context, contractToken),
               onProposalTapped: (request) =>
-                  openProposalAndReloadHome(context, request),
+                  widget.openProposalDetail(context, request),
               onNegotiationChatTapped: (request) =>
                   widget.openNegotiationChat(context, request),
             ),
@@ -165,16 +167,14 @@ class ClientShellState extends State<ClientShell> {
       case ChatPushTarget():
         await widget.openPushChat(context, target);
       case ProposalPushTarget(:final proposalToken?):
-        final homeCubit = context.read<ClientHomeCubit>();
         await widget.openPushProposal(context, proposalToken);
-        if (!homeCubit.isClosed) await homeCubit.loadHome();
       case ProposalPushTarget() || ServiceRequestPushTarget():
         await widget.openClientProposals(context);
       case ContractPushTarget():
         selectShellTab(clientShellVansTabIndex);
       case FamilyInvitePushTarget():
         // TODO(VAN-142): open the invite with the link's code filled in.
-        await _openFamilyInvite(context);
+        await widget.openFamilyInvite(context);
       case DriverStatusPushTarget() ||
           DriverDocumentsPushTarget() ||
           HomePushTarget():
@@ -198,25 +198,8 @@ class ClientShellState extends State<ClientShell> {
     }
   }
 
-  Future<void> _openFamilyInvite(BuildContext context) async {
-    final homeCubit = context.read<ClientHomeCubit>();
-    final vansCubit = context.read<ClientVansCubit>();
-    await widget.openFamilyInvite(context);
-    await Future.wait([homeCubit.loadHome(), vansCubit.loadVans()]);
-  }
-
-  Future<void> openProposalAndReloadHome(
-    BuildContext context,
-    ClientServiceRequest request,
-  ) async {
-    final homeCubit = context.read<ClientHomeCubit>();
-    await widget.openProposalDetail(context, request);
-    await homeCubit.loadHome();
-  }
-
   Future<void> openAddressFormFromHome(BuildContext context) async {
     final syncProfile = context.read<AuthCubit>().syncProfile;
-    final homeCubit = context.read<ClientHomeCubit>();
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => BlocProvider<PersonalDataCubit>(
@@ -225,27 +208,17 @@ class ClientShellState extends State<ClientShell> {
         ),
       ),
     );
-    await homeCubit.loadHome();
   }
 
-  // What the family does on the other screens changes the vans, so they are
-  // loaded again on the way back.
   ClientVanActions buildVanActions(BuildContext context) {
-    final vansCubit = context.read<ClientVansCubit>();
-    Future<void> openAndReloadVans(Future<void> screen) async {
-      await screen;
-      if (!vansCubit.isClosed) await vansCubit.loadVans();
-    }
-
     return ClientVanActions(
-      onSearchVans: () => openAndReloadVans(widget.openDriverSearch(context)),
-      onChat: (van) => openAndReloadVans(_openChatWithDriver(van)),
+      onSearchVans: () => widget.openDriverSearch(context),
+      onChat: (van) => _openChatWithDriver(van),
       onOpenContract: (contractToken) =>
-          openAndReloadVans(widget.openContract(context, contractToken)),
+          widget.openContract(context, contractToken),
       onOpenDriverProfile: (driverToken) =>
-          openAndReloadVans(widget.openDriverProfile(context, driverToken)),
-      onOpenPersonalData: () =>
-          openAndReloadVans(widget.openPersonalData(context)),
+          widget.openDriverProfile(context, driverToken),
+      onOpenPersonalData: () => widget.openPersonalData(context),
       onTalkToVanep: () => widget.openVanepSupport(context),
     );
   }

@@ -8,6 +8,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/repositories/driver_neg
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 class DriverNegotiationRepositoryImpl implements DriverNegotiationRepository {
   const DriverNegotiationRepositoryImpl({required this.remote});
@@ -38,10 +39,19 @@ class DriverNegotiationRepositoryImpl implements DriverNegotiationRepository {
   }
 
   @override
+  Future<Result<NegotiationFailure, void>> openServiceRequest(String token) {
+    return guardNegotiationCall(() => remote.openServiceRequest(token));
+  }
+
+  @override
   Future<Result<NegotiationFailure, DriverServiceRequest>>
-  declineServiceRequest(String token, {String? reason}) {
+  declineServiceRequest(
+    String token,
+    RequestDeclineReason reason, {
+    String note = '',
+  }) {
     return guardNegotiationCall(
-      () => remote.declineServiceRequest(token, reason: reason),
+      () => remote.declineServiceRequest(token, reason, note: note),
     );
   }
 

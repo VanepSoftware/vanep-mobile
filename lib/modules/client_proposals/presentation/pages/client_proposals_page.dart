@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:vanep_mobile/core/ui/vanep_confirm_dialog.dart';
-import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
+import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/core/ui/vanep_empty_state.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
+import 'package:vanep_mobile/core/ui/vanep_illustration.dart';
+import 'package:vanep_mobile/core/ui/vanep_load_failed_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_segmented_control.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -12,16 +14,15 @@ import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/client_
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/client_proposals_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/awaiting_request_card.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/awaiting_signature_card.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/cancel_request_sheet.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/child_filter_button.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/child_filter_sheet.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/client_proposals_skeleton.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/closed_proposal_card.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/pending_proposal_card.dart';
-import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposals_empty_state.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
-import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
 typedef ProposalRequestCallback = Future<void> Function(
   ClientServiceRequest request,
@@ -33,15 +34,10 @@ Future<void> confirmCancelRequest(
   BuildContext context,
   ClientServiceRequest request,
 ) async {
-  final l10n = AppLocalizations.of(context)!;
   final cubit = context.read<ClientProposalsCubit>();
-  final confirmed = await showVanepConfirmDialog(
-    context: context,
-    title: l10n.clientProposalsCancelTitle,
-    message: l10n.clientProposalsCancelMessage(request.driverName),
-    confirmLabel: l10n.clientProposalsCancelRequest,
-    cancelLabel: l10n.clientProposalsCancelKeep,
-    isDestructive: true,
+  final confirmed = await showCancelRequestSheet(
+    context,
+    driverName: request.driverName,
   );
   if (confirmed) await cubit.cancelRequest(request.token);
 }
@@ -65,26 +61,6 @@ class ClientProposalsActions {
     if (request.conversationToken == null) return null;
     return () => onChat(request);
   }
-}
-
-Future<void> openAndReloadProposals(
-  BuildContext context,
-  ProposalRequestCallback open,
-  ClientServiceRequest request,
-) async {
-  final cubit = context.read<ClientProposalsCubit>();
-  await open(request);
-  await cubit.loadProposals();
-}
-
-Future<void> openContractAndReloadProposals(
-  BuildContext context,
-  Future<void> Function(String contractToken) open,
-  String contractToken,
-) async {
-  final cubit = context.read<ClientProposalsCubit>();
-  await open(contractToken);
-  await cubit.loadProposals();
 }
 
 class ClientProposalsPage extends StatelessWidget {
@@ -119,6 +95,9 @@ class ClientProposalsPage extends StatelessWidget {
         ),
         builder: (context, state) {
           final proposals = state.proposals;
+          if (proposals == null && state.hasLoadFailed) {
+            return VanepLoadFailedView(onRetry: cubit.loadProposals);
+          }
           return RefreshIndicator(
             onRefresh: cubit.loadProposals,
             child: NotificationListener<ScrollNotification>(
@@ -137,12 +116,6 @@ class ClientProposalsPage extends StatelessWidget {
                       state: state,
                       proposals: proposals,
                       actions: actions,
-                    )
-                  else if (state.hasLoadFailed)
-                    VanepErrorView(
-                      message: l10n.clientProposalsLoadError,
-                      retryLabel: l10n.clientProposalsRetry,
-                      onRetry: cubit.loadProposals,
                     )
                   else
                     const ClientProposalsSkeleton(),
@@ -248,11 +221,12 @@ class OpenProposalsTab extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (feed.openTabCount == 0)
-          ProposalsEmptyState(
-            icon: Icons.request_quote_outlined,
+          VanepEmptyState(
+            illustration: VanepIllustrationAsset.proposalNone,
             title: l10n.clientProposalsEmptyOpenTitle,
-            message: l10n.clientProposalsEmptyOpenMessage,
-            actionLabel: l10n.clientHomeFindVanButton,
+            text: l10n.clientProposalsEmptyOpenMessage,
+            actionLabel: l10n.clientProposalsFindDriver,
+            actionIcon: Icons.search,
             onAction: actions.onSearchVansTapped,
           ),
         if (feed.awaitingSignature.isNotEmpty) ...[
@@ -264,11 +238,7 @@ class OpenProposalsTab extends StatelessWidget {
                 case final contractToken?) ...[
               AwaitingSignatureCard(
                 request: request,
-                onOpenContract: () => openContractAndReloadProposals(
-                  context,
-                  actions.onOpenContract,
-                  contractToken,
-                ),
+                onOpenContract: () => actions.onOpenContract(contractToken),
               ),
               const SizedBox(height: proposalsCardSpacing),
             ],
@@ -284,11 +254,7 @@ class OpenProposalsTab extends StatelessWidget {
             PendingProposalCard(
               request: request,
               now: now,
-              onSeeProposal: () => openAndReloadProposals(
-                context,
-                actions.onSeeProposal,
-                request,
-              ),
+              onSeeProposal: () => actions.onSeeProposal(request),
               onChat: actions.chatWith(request),
             ),
             const SizedBox(height: proposalsCardSpacing),
@@ -306,16 +272,8 @@ class OpenProposalsTab extends StatelessWidget {
               now: now,
               isCancelling: cancellingRequestToken == request.token,
               onCancel: () => confirmCancelRequest(context, request),
-              onSeeRequest: () => openAndReloadProposals(
-                context,
-                actions.onSeeRequest,
-                request,
-              ),
-              onSeeProposal: () => openAndReloadProposals(
-                context,
-                actions.onSeeProposal,
-                request,
-              ),
+              onSeeRequest: () => actions.onSeeRequest(request),
+              onSeeProposal: () => actions.onSeeProposal(request),
             ),
             const SizedBox(height: proposalsCardSpacing),
           ],
@@ -341,10 +299,10 @@ class ClosedProposalsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     if (feed.closed.isEmpty && !isLoadingMore) {
-      return ProposalsEmptyState(
-        icon: Icons.inventory_2_outlined,
+      return VanepEmptyState(
+        illustration: VanepIllustrationAsset.proposalNone,
         title: l10n.clientProposalsEmptyClosedTitle,
-        message: l10n.clientProposalsEmptyClosedMessage,
+        text: l10n.clientProposalsEmptyClosedMessage,
       );
     }
     return Column(
@@ -353,8 +311,7 @@ class ClosedProposalsTab extends StatelessWidget {
         for (final request in feed.closed) ...[
           ClosedProposalCard(
             request: request,
-            onTap: () =>
-                openAndReloadProposals(context, actions.onSeeRequest, request),
+            onTap: () => actions.onSeeRequest(request),
           ),
           const SizedBox(height: proposalsCardSpacing),
         ],
