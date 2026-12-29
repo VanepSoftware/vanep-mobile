@@ -150,6 +150,7 @@ import 'package:vanep_mobile/modules/drivers/presentation/cubit/drivers_cubit.da
 import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_profile_page.dart';
 import 'package:vanep_mobile/modules/family_invite/presentation/cubit/family_invite_cubit.dart';
 import 'package:vanep_mobile/modules/family_invite/presentation/pages/family_invite_page.dart';
+import 'package:vanep_mobile/modules/feature_flags/presentation/cubit/feature_flags_cubit.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_client_proposal.dart';
@@ -188,6 +189,9 @@ class VanepApp extends StatelessWidget {
           BlocProvider<ThemePreferenceCubit>(
             create: (_) =>
                 getIt<ThemePreferenceCubit>(param1: initialThemePreference),
+          ),
+          BlocProvider<FeatureFlagsCubit>.value(
+            value: getIt<FeatureFlagsCubit>(),
           ),
           BlocProvider<PushNavigationCubit>.value(
             value: getIt<PushNavigationCubit>(),
