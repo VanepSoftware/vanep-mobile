@@ -3,8 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
-import 'package:vanep_mobile/core/formatters/installments_formatter.dart';
-import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_sheet.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
@@ -12,6 +10,7 @@ import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/keep_proposal_cubit.dart';
 import 'package:vanep_mobile/modules/driver_proposals/presentation/cubit/keep_proposal_state.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
+import 'package:vanep_mobile/modules/driver_proposals/presentation/formatters/driver_proposals_labels.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
 
@@ -21,11 +20,15 @@ const keepAnswerWindow = Duration(hours: 24);
 class KeepProposalSheet extends StatefulWidget {
   const KeepProposalSheet({
     required this.proposal,
+    required this.keepLabel,
     this.clock = DateTime.now,
     super.key,
   });
 
   final Proposal proposal;
+
+  // "Manter R$ 340".
+  final String keepLabel;
   final DateTime Function() clock;
 
   @override
@@ -66,89 +69,33 @@ class KeepProposalSheetState extends State<KeepProposalSheet> {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<KeepProposalCubit>();
     final proposal = widget.proposal;
-    final getsExtraTime =
-        proposal.validUntil.difference(widget.clock()) < keepAnswerWindow;
-
     return BlocConsumer<KeepProposalCubit, KeepProposalState>(
       listener: onStateChanged,
       builder: (context, state) => PopScope(
         canPop: !state.isSubmitting,
         child: VanepSheetLayout(
-          title: l10n.keepProposalSheetTitle(proposal.version),
-          secondaryLabel: l10n.keepProposalCancel,
+          title: l10n.driverAdjustmentQuestion(widget.keepLabel),
+          subtitle: formatKeptDeadline(l10n, proposal, widget.clock()),
+          secondaryLabel: l10n.clientProposalsCancelKeep,
           onSecondary: () => Navigator.of(context).maybePop(),
-          primaryLabel: l10n.keepProposalConfirm,
+          primaryLabel: l10n.driverAdjustmentKeepSend,
+          primaryIcon: Icons.check,
           isPrimaryLoading: state.isSubmitting,
           onPrimary: () => cubit.keep(message.text),
           children: [
-            VanepCard(
-              child: Column(
-                children: [
-                  KeepProposalRow(
-                    label: l10n.keepProposalValue,
-                    value: Text(
-                      formatInstallments(
-                        l10n,
-                        proposal.installments,
-                        proposal.installmentAmountCents,
-                      ),
-                      style: context.typography.cardTitle,
-                    ),
-                  ),
-                  Divider(color: context.palette.divider),
-                  KeepProposalRow(
-                    label: l10n.keepProposalValidity,
-                    value: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          l10n.keepProposalValidUntil(
-                            formatDayAndMonth(l10n, proposal.validUntil),
-                          ),
-                          style: context.typography.cardTitle,
-                        ),
-                        if (getsExtraTime)
-                          Text.rich(
-                            TextSpan(
-                              children: [
-                                const TextSpan(text: '('),
-                                TextSpan(
-                                  text: l10n.keepProposalExtraTime,
-                                  style: TextStyle(
-                                    color: context.palette.success,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                TextSpan(
-                                  text: ' ${l10n.keepProposalExtraTimeSuffix})',
-                                ),
-                              ],
-                            ),
-                            style: context.typography.cardSubtitle,
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
+            if (cubit.conversationToken != null)
+              VanepTextField(
+                label: l10n.proposalAdjustmentMessage,
+                labelTrailing: Text(
+                  l10n.driverFieldOptional,
+                  style: context.typography.cardSubtitle,
+                ),
+                controller: message,
+                maxLength: keepProposalMessageMaxLength,
+                minLines: 2,
+                maxLines: 4,
+                onChanged: (_) {},
               ),
-            ),
-            const SizedBox(height: 14),
-            VanepTextField(
-              label: l10n.keepProposalMessageLabel,
-              controller: message,
-              maxLength: keepProposalMessageMaxLength,
-              minLines: 2,
-              maxLines: 4,
-              onChanged: (_) {},
-            ),
-            ValueListenableBuilder<TextEditingValue>(
-              valueListenable: message,
-              builder: (context, value, _) => Text(
-                '${value.text.characters.length}/$keepProposalMessageMaxLength',
-                textAlign: TextAlign.end,
-                style: context.typography.cardSubtitle,
-              ),
-            ),
             // Inline: a snack bar would be drawn behind the open sheet.
             if (state.failure case final failure?
                 when !isNegotiationOutdated(failure))
@@ -165,19 +112,20 @@ class KeepProposalSheetState extends State<KeepProposalSheet> {
   }
 }
 
-class KeepProposalRow extends StatelessWidget {
-  const KeepProposalRow({required this.label, required this.value, super.key});
-
-  final String label;
-  final Widget value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(child: Text(label, style: context.typography.cardSubtitle)),
-        value,
-      ],
+// Keeping never leaves the family less than the window above to answer.
+String formatKeptDeadline(
+  AppLocalizations l10n,
+  Proposal proposal,
+  DateTime now,
+) {
+  if (proposal.validUntil.difference(now) >= keepAnswerWindow) {
+    return l10n.driverAdjustmentKeepUntil(
+      formatDayAndMonth(l10n, proposal.validUntil),
     );
   }
+  final extended = now.add(keepAnswerWindow);
+  return l10n.driverAdjustmentKeepExtraTime(
+    formatDayAndMonth(l10n, extended),
+    formatTimeOfDay(l10n, extended),
+  );
 }

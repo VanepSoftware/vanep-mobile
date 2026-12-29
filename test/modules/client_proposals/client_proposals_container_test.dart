@@ -2,11 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:vanep_mobile/modules/client_proposals/client_proposals_container.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/usecases/load_client_proposals.dart';
+import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/proposal_adjustment_form.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/client_proposals_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_adjustment_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_cubit.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/student_proposals_cubit.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/usecases/find_contract_readiness.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/find_my_dependents.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/find_school_days.dart';
@@ -21,6 +23,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/usecases/request_propos
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/send_service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/withdraw_service_request.dart';
 
+import 'client_proposals_fixtures.dart';
 import 'client_proposals_mocks.dart';
 
 void main() {
@@ -69,14 +72,24 @@ void main() {
   });
 
   test('resolves the adjustment and the decline of a proposal', () {
+    final adjustmentForm = ProposalAdjustmentForm.of(
+      testVersion2,
+      testProposalForSiblings,
+    );
     expect(
-      getIt<ProposalAdjustmentCubit>(param1: 'proposal-v2').proposalToken,
-      'proposal-v2',
+      getIt<ProposalAdjustmentCubit>(param1: adjustmentForm).state.form,
+      adjustmentForm,
     );
     expect(
       getIt<ProposalDeclineCubit>(param1: 'proposal-v2').proposalToken,
       'proposal-v2',
     );
+  });
+
+  test('resolves the proposals of some students', () {
+    expect(getIt<StudentProposalsCubit>(param1: {'pedro'}).dependentTokens, {
+      'pedro',
+    });
   });
 
   test('resolves the quote request to a driver', () {

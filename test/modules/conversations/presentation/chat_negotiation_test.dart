@@ -172,7 +172,7 @@ void main() {
     expect(inCard('Colégio Delta, tarde'), findsOneWidget);
     expect(inCard('Seg, Ter, Qui, Sex · ida e volta'), findsOneWidget);
     expect(inCard('Qua · só ida'), findsOneWidget);
-    expect(inCard('Início em 1 fev 2027'), findsOneWidget);
+    expect(inCard('Início em 1º fev 2027'), findsOneWidget);
     expect(inCard('Embarque em Taguatinga'), findsOneWidget);
     expect(find.textContaining('QNL'), findsNothing);
     expect(find.textContaining('o motorista vê'), findsNothing);
@@ -257,7 +257,7 @@ void main() {
     expect(find.text('R\$${nbsp}4.080'), findsNWidgets(2));
     expect(find.textContaining('no total'), findsNothing);
     expect(find.text('Vence dia 10'), findsNWidgets(2));
-    expect(find.text('1 fev a 17 dez 2027'), findsOneWidget);
+    expect(find.text('1º fev a 17 dez 2027'), findsOneWidget);
     expect(find.text('Expira em 31/10'), findsOneWidget);
     expect(
       find.text(
@@ -311,7 +311,10 @@ void main() {
     await pumpChat(tester, ready);
 
     expect(find.byType(NegotiationAdjustmentCard), findsOneWidget);
-    expect(find.text('Valor: R\$ 290'), findsOneWidget);
+    expect(
+      find.text('Valor: de R\$\u00a0340 para R\$\u00a0290'),
+      findsOneWidget,
+    );
     expect(find.text('Consegue um pouco menos?'), findsOneWidget);
   });
 

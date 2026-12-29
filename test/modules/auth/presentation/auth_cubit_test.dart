@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -220,6 +222,38 @@ void main() {
       act: (cubit) => cubit.signOut(),
       expect: () => [const AuthUnauthenticated()],
       verify: (_) => expect(calls, ['onSessionEnding', 'signOut']),
+    );
+
+    test(
+      'sessionExpired stream ends observed session and logs out',
+      () async {
+        final expired = StreamController<void>.broadcast();
+        addTearDown(expired.close);
+        final cubit = AuthCubit(
+          getCurrentSession: getCurrentSession,
+          signOut: signOut,
+          refreshUserProfile: refreshUserProfile,
+          sessionObserver: sessionObserver,
+          sessionExpired: expired.stream,
+        );
+        addTearDown(cubit.close);
+
+        cubit.startSession(session);
+        expired.add(null);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(cubit.state, const AuthUnauthenticated());
+        expect(calls, ['onSessionEnding']);
+      },
+    );
+
+    blocTest<AuthCubit, AuthState>(
+      'handleSessionExpired is a no-op when unauthenticated',
+      build: buildObservedCubit,
+      seed: () => const AuthUnauthenticated(),
+      act: (cubit) => cubit.handleSessionExpired(),
+      expect: () => <AuthState>[],
+      verify: (_) => verifyNever(sessionObserver.onSessionEnding),
     );
   });
 }

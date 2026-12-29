@@ -59,6 +59,18 @@ void main() {
   );
 
   blocTest<NegotiationTimelineCubit<ClientServiceRequest>, ClientTimelineState>(
+    'reading it again shows no loading nor failure',
+    setUp: () =>
+        when(() => findNegotiation('conversation-1'))
+            .thenAnswer((_) async => const Err(NegotiationNetworkFailure())),
+    build: buildCubit,
+    seed: () =>
+        const ClientTimelineState(status: NegotiationTimelineStatus.none),
+    act: (cubit) => cubit.load(),
+    expect: () => const <ClientTimelineState>[],
+  );
+
+  blocTest<NegotiationTimelineCubit<ClientServiceRequest>, ClientTimelineState>(
     'a first load that fails says so instead of hiding the negotiation',
     setUp: () =>
         when(() => findNegotiation('conversation-1'))

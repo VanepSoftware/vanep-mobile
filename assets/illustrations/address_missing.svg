@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110">
+  <ellipse cx="80" cy="103" rx="52" ry="4" fill="#022856" opacity=".12"/>
+  <path d="M36 50L74 18a6 6 0 0 1 8 0l38 32v44a6 6 0 0 1-6 6H42a6 6 0 0 1-6-6Z" fill="#C6DCF5"/>
+  <path d="M28 54L73 16a8 8 0 0 1 10 0l45 38" fill="none" stroke="#8FBBEE" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="50" y="62" width="20" height="38" rx="4" fill="#FFF"/>
+  <path id="card-outline" d="M112 100c-12-14-18-21-18-31a18 18 0 0 1 36 0c0 10-6 17-18 31Z" fill="#FFF" stroke="#FFF" stroke-width="5"/>
+  <path d="M112 100c-12-14-18-21-18-31a18 18 0 0 1 36 0c0 10-6 17-18 31Z" fill="#022856"/>
+  <circle cx="112" cy="69" r="6.5" fill="#FFC94D"/>
+</svg>

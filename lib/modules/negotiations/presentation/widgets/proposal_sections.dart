@@ -4,25 +4,19 @@ import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/money_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_expiry_chip.dart';
-import 'package:vanep_mobile/core/ui/vanep_info_row.dart';
+import 'package:vanep_mobile/core/ui/vanep_info_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_inline_note.dart';
 import 'package:vanep_mobile/core/ui/vanep_installment_price.dart';
-import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
+import 'package:vanep_mobile/core/ui/vanep_timeline.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_history.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_comparison.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
-import 'package:vanep_mobile/core/ui/vanep_timeline.dart';
 
-const detailSectionSpacing = 16.0;
-
-const scheduleLegIconSize = 40.0;
-
-const historyRailWidth = timelineDotRailWidth;
+const detailSectionSpacing = 20.0;
 
 TextStyle proposalPriceStyle(VanepPalette palette) => TextStyle(
   fontSize: 32,
@@ -39,8 +33,6 @@ TextStyle proposalInstallmentsSuffixStyle(VanepPalette palette) => TextStyle(
   letterSpacing: 0,
   color: palette.textSecondary,
 );
-
-const historyConnectorWidth = timelineConnectorWidth;
 
 class DetailSection extends StatelessWidget {
   const DetailSection({
@@ -66,8 +58,6 @@ class DetailSection extends StatelessWidget {
   }
 }
 
-typedef DetailInfoRow = VanepInfoRow;
-
 typedef DetailNotice = VanepInlineNote;
 
 class ProposalValueCard extends StatelessWidget {
@@ -75,27 +65,19 @@ class ProposalValueCard extends StatelessWidget {
     required this.proposal,
     required this.today,
     this.statusLabel,
-    this.previousVersion,
-    this.onCompare,
     super.key,
   });
 
   final Proposal proposal;
   final DateTime today;
   final String? statusLabel;
-  final Proposal? previousVersion;
-  final VoidCallback? onCompare;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final previous = previousVersion;
     final closedLabel = statusLabel;
 
     return VanepCard(
-      padding: previous == null
-          ? const EdgeInsets.all(16)
-          : const EdgeInsets.fromLTRB(16, 16, 16, 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -132,103 +114,6 @@ class ProposalValueCard extends StatelessWidget {
             ),
             style: context.typography.cardSubtitle,
           ),
-          if (previous != null) ...[
-            const SizedBox(height: 12),
-            Divider(height: 1, color: context.palette.divider),
-            Row(
-              children: [
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: PriceChangeSummary(
-                        change: comparePrices(previous, proposal),
-                      ),
-                    ),
-                  ),
-                ),
-                ProposalLinkButton(
-                  label: l10n.proposalDetailCompare,
-                  leadingIcon: Icons.compare_arrows,
-                  onPressed: onCompare,
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class PriceChangeSummary extends StatelessWidget {
-  const PriceChangeSummary({required this.change, super.key});
-
-  final PriceChange change;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    if (change.isEmpty) return const SizedBox.shrink();
-    final amount = formatMoney(l10n, change.totalDifferenceCents.abs());
-    final totalColor = change.isCheaper
-        ? context.palette.success
-        : context.palette.textSecondary;
-    final installmentsStyle = context.typography.cardSubtitle.copyWith(
-      fontWeight: FontWeight.w600,
-    );
-    return Semantics(
-      label: [
-        if (change.hasTotalChanged)
-          change.isCheaper
-              ? l10n.proposalDetailCheaperBy(amount)
-              : l10n.proposalDetailPricierBy(amount),
-        if (change.hasInstallmentsChanged)
-          l10n.proposalDetailInstallmentsChanged(
-            change.previousInstallments,
-            change.currentInstallments,
-          ),
-      ].join(', '),
-      excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (change.hasTotalChanged) ...[
-            Icon(
-              change.isCheaper ? Icons.arrow_downward : Icons.arrow_upward,
-              size: 16,
-              color: totalColor,
-            ),
-            const SizedBox(width: 4),
-            Text(
-              amount,
-              style: context.typography.cardSubtitle.copyWith(
-                fontWeight: FontWeight.w700,
-                color: totalColor,
-              ),
-            ),
-          ],
-          if (change.hasTotalChanged && change.hasInstallmentsChanged)
-            Text(' · ', style: context.typography.cardSubtitle),
-          if (change.hasInstallmentsChanged) ...[
-            Text(
-              l10n.installmentsCount(change.previousInstallments),
-              style: installmentsStyle,
-            ),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4),
-              child: Icon(
-                Icons.arrow_forward,
-                size: 14,
-                color: context.palette.textMuted,
-              ),
-            ),
-            Text(
-              l10n.installmentsCount(change.currentInstallments),
-              style: installmentsStyle,
-            ),
-          ],
         ],
       ),
     );
@@ -243,36 +128,54 @@ class DetailConditionsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final fee = proposal.enrollmentFeeCents;
-    return DetailSection(
-      title: l10n.proposalDetailConditionsTitle,
-      child: Column(
-        children: [
-          DetailInfoRow(
-            label: l10n.proposalDetailPeriod,
-            values: [formatProposalPeriod(l10n, proposal)],
-          ),
-          DetailInfoRow(
-            label: l10n.proposalDetailDueDay,
-            values: [l10n.proposalDetailDueDayValue(proposal.dueDay)],
-          ),
-          if (fee != null)
-            DetailInfoRow(
-              label: l10n.proposalDetailEnrollmentFee,
-              values: [formatMoney(l10n, fee)],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ProposalsSectionTitle(title: l10n.proposalDetailConditionsTitle),
+        VanepInfoCard(
+          items: [
+            if (proposal.vehicle case final vehicle?)
+              VanepInfoItem(
+                icon: Icons.airport_shuttle_outlined,
+                label: l10n.proposalComposerVanTitle,
+                value: l10n.proposalComposerVanName(
+                  vehicle.model,
+                  vehicle.plate,
+                ),
+              ),
+            VanepInfoItem(
+              icon: Icons.date_range_outlined,
+              label: l10n.proposalConditionPeriod,
+              value: formatCalendarDayRange(
+                l10n,
+                proposal.startsOn,
+                proposal.endsOn,
+              ),
             ),
-          DetailInfoRow(
-            label: l10n.proposalDetailAdjustment,
-            values: [adjustmentPolicyLabel(l10n, proposal.adjustmentPolicy)],
-          ),
-          DetailInfoRow(
-            label: l10n.proposalDetailCancellation,
-            values: [
-              cancellationPolicyLabel(l10n, proposal.cancellationPolicy),
-            ],
-          ),
-        ],
-      ),
+            VanepInfoItem(
+              icon: Icons.event_repeat_outlined,
+              label: l10n.proposalDetailDueDay,
+              value: l10n.proposalConditionDueDay(proposal.dueDay),
+            ),
+            if (proposal.enrollmentFeeCents case final fee?)
+              VanepInfoItem(
+                icon: Icons.bookmark_border,
+                label: l10n.proposalDetailEnrollmentFee,
+                value: formatMoney(l10n, fee),
+              ),
+            VanepInfoItem(
+              icon: Icons.trending_up,
+              label: l10n.proposalDetailAdjustment,
+              value: adjustmentPolicyLabel(l10n, proposal.adjustmentPolicy),
+            ),
+            VanepInfoItem(
+              icon: Icons.event_busy_outlined,
+              label: l10n.proposalDetailCancellation,
+              value: cancellationPolicyLabel(l10n, proposal.cancellationPolicy),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -315,7 +218,7 @@ class DetailQuoteSection extends StatelessWidget {
       child: Text(
         l10n.detailQuotedText(text),
         style: context.typography.body.copyWith(
-          color: context.palette.textSecondary,
+          color: context.palette.textPrimary,
           height: 1.5,
         ),
       ),
@@ -324,96 +227,40 @@ class DetailQuoteSection extends StatelessWidget {
 }
 
 class NegotiationHistorySection extends StatelessWidget {
-  const NegotiationHistorySection({required this.events, super.key});
-
-  final List<NegotiationEvent> events;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return DetailSection(
-      title: l10n.proposalDetailHistoryTitle,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (index, event) in events.indexed)
-            NegotiationHistoryEntry(
-              title: negotiationEventTitle(l10n, event),
-              date: formatDayMonthAndTime(l10n, event.at),
-              isCurrent: event is ProposalSentEvent && event.isOpen,
-              showsConnector: index < events.length - 1,
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class NegotiationHistoryEntry extends StatelessWidget {
-  const NegotiationHistoryEntry({
-    required this.title,
-    required this.date,
-    this.isCurrent = false,
-    this.showsConnector = false,
+  const NegotiationHistorySection({
+    required this.events,
+    required this.isDriver,
+    this.next,
     super.key,
   });
 
-  final String title;
-  final String date;
-  final bool isCurrent;
-  final bool showsConnector;
+  final List<NegotiationEvent> events;
+  final bool isDriver;
+
+  // What is awaited now, after everything that happened.
+  final VanepTimelineEntry? next;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: historyRailWidth,
-            child: Column(
-              children: [
-                const SizedBox(height: 5),
-                VanepCurrentDot(
-                  isCurrent: isCurrent,
-                  semanticLabel: l10n.negotiationHistoryCurrent,
-                ),
-                if (showsConnector)
-                  Expanded(
-                    child: Container(
-                      width: historyConnectorWidth,
-                      margin: const EdgeInsets.only(top: 4),
-                      color: context.palette.divider,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: showsConnector ? 14 : 0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: context.typography.cardSubtitle.copyWith(
-                        color: context.palette.textPrimary,
-                        fontWeight: isCurrent
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(date, style: context.typography.cardSubtitle),
-                ],
+    final isOpen = events.any(
+      (event) => event is ProposalSentEvent && event.isOpen,
+    );
+    return DetailSection(
+      title: l10n.proposalDetailHistoryTitle,
+      child: VanepTimeline(
+        entries: [
+          for (final (index, event) in events.indexed)
+            VanepTimelineEntry(
+              label: negotiationEventTitle(l10n, event, isDriver: isDriver),
+              date: formatDayAndMonth(l10n, event.at),
+              state: negotiationEventState(
+                event,
+                isLast: next == null && index == events.length - 1,
+                isOpen: isOpen,
               ),
             ),
-          ),
+          ?next,
         ],
       ),
     );

@@ -55,10 +55,7 @@ void main() {
                         contractToken: 'c1',
                         refuseContract: refuse,
                       ),
-                      child: ContractRefusalSheet(
-                        viewer: viewer,
-                        otherPartyName: 'João Pedro Lima',
-                      ),
+                      child: ContractRefusalSheet(viewer: viewer),
                     ),
                   ),
                 );
@@ -83,16 +80,13 @@ void main() {
       (tile.title! as Text).data!,
   ];
 
-  testWidgets('the client reasons, in order, with the full name', (
-    tester,
-  ) async {
+  testWidgets('the client reasons, in order', (tester) async {
     await openSheet(tester);
 
     expect(find.text('Recusar contrato'), findsNWidgets(2));
     expect(
       find.text(
-        'O contrato é cancelado, e João Pedro Lima recebe o aviso com o '
-        'motivo.',
+        'O contrato é cancelado, e o motorista recebe o aviso com o motivo.',
       ),
       findsOneWidget,
     );
@@ -110,6 +104,10 @@ void main() {
   testWidgets('the driver reasons, in order', (tester) async {
     await openSheet(tester, viewer: ContractViewer.driver);
 
+    expect(
+      find.textContaining('e o responsável recebe o aviso'),
+      findsOneWidget,
+    );
     expect(reasonsOnScreen(tester), [
       'Não tenho mais vaga',
       'Não consigo atender o trajeto ou os horários',
@@ -127,8 +125,8 @@ void main() {
     await tester.pump();
     expect(
       find.text(
-        'O contrato é cancelado e João Pedro Lima recebe o aviso. O relato '
-        'fica restrito à equipe Vanep.',
+        'O contrato é cancelado, e o motorista recebe o aviso. O que você '
+        'escrever fica só com a equipe Vanep.',
       ),
       findsOneWidget,
     );
@@ -259,11 +257,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ContractRefusalSheet), findsOneWidget);
+    expect(find.text('Não foi possível recusar'), findsOneWidget);
     expect(
-      find.text(
-        'Não conseguimos registrar a recusa agora. Nada mudou no contrato. '
-        'Tente de novo em instantes.',
-      ),
+      find.text('Nada mudou no contrato. Tente de novo em instantes.'),
       findsOneWidget,
     );
     expect(find.text('Tentar de novo'), findsOneWidget);

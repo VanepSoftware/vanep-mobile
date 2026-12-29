@@ -5,6 +5,7 @@ import 'package:vanep_mobile/modules/negotiations/data/dtos/pending_credential_d
 import 'package:vanep_mobile/modules/negotiations/data/dtos/proposal_contract_dto.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_summary.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
+import 'package:vanep_mobile/modules/negotiations/data/dtos/proposal_adjustment_dto.dart';
 
 part 'proposal_summary_dto.freezed.dart';
 part 'proposal_summary_dto.g.dart';
@@ -26,7 +27,7 @@ abstract class ProposalSummaryDto
     required int lastInstallmentAmountCents,
     @JsonKey(fromJson: readInstant) required DateTime validUntil,
     @JsonKey(fromJson: readCalendarDate) required DateTime startsOn,
-    @Default(false) bool hasPendingAdjustment,
+    @Default([]) List<ProposalAdjustmentDto> pendingAdjustments,
     @JsonKey(fromJson: readOptionalInstant) DateTime? keptAt,
     @Default(false) bool awaitingCredentials,
     @JsonKey(fromJson: readPendingCredentials)

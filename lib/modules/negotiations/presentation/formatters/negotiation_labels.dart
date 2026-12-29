@@ -6,10 +6,11 @@ import 'package:vanep_mobile/core/formatters/weekday_label.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/school_shift_label.dart';
+import 'package:vanep_mobile/core/ui/vanep_timeline.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/legs_summary.dart';
+import 'package:vanep_mobile/core/domain/schedule/legs_summary.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_history.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_turn.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
@@ -18,6 +19,10 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_schools.dart';
 import 'package:vanep_mobile/core/formatters/schedule_labels.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
+import 'package:vanep_mobile/core/formatters/money_formatter.dart';
 
 export 'package:vanep_mobile/core/formatters/schedule_labels.dart';
 
@@ -55,6 +60,66 @@ String adjustmentFieldLabel(
     ProposalAdjustmentField.schedule => l10n.negotiationAdjustmentFieldSchedule,
     ProposalAdjustmentField.period => l10n.negotiationAdjustmentFieldPeriod,
     ProposalAdjustmentField.other => l10n.negotiationAdjustmentFieldOther,
+  };
+}
+
+// A new week does not fit in one line, and "other" has only its message.
+String? formatAdjustmentSuggestion(
+  AppLocalizations l10n,
+  ProposalAdjustmentSuggestion? suggestion,
+) {
+  return switch (suggestion) {
+    PriceSuggestion(:final installmentAmountCents) => formatMoney(
+      l10n,
+      installmentAmountCents,
+    ),
+    InstallmentsSuggestion(:final installments) => l10n.installmentsCount(
+      installments,
+    ),
+    PeriodSuggestion(:final startsOn, :final endsOn) => formatCalendarRange(
+      l10n,
+      startsOn,
+      endsOn,
+    ),
+    ScheduleSuggestion() || null => null,
+  };
+}
+
+String proposalDeclineReasonLabel(
+  AppLocalizations l10n,
+  ProposalDeclineReason reason,
+) {
+  return switch (reason) {
+    ProposalDeclineReason.priceTooHigh =>
+      l10n.proposalDeclineReasonPriceTooHigh,
+    ProposalDeclineReason.scheduleMismatch =>
+      l10n.proposalDeclineReasonScheduleMismatch,
+    ProposalDeclineReason.choseAnotherDriver =>
+      l10n.proposalDeclineReasonChoseAnotherDriver,
+    ProposalDeclineReason.noLongerNeeded =>
+      l10n.proposalDeclineReasonNoLongerNeeded,
+    ProposalDeclineReason.other => l10n.negotiationDeclineReasonOther,
+  };
+}
+
+// A negotiation already had a proposal, so "no seats" says there are no longer
+// any.
+String requestDeclineReasonLabel(
+  AppLocalizations l10n,
+  RequestDeclineReason reason, {
+  required bool endsNegotiation,
+}) {
+  return switch (reason) {
+    RequestDeclineReason.noSeats =>
+      endsNegotiation
+          ? l10n.requestDeclineReasonNoSeatsAnymore
+          : l10n.requestDeclineReasonNoSeats,
+    RequestDeclineReason.outOfRoute => l10n.requestDeclineReasonOutOfRoute,
+    RequestDeclineReason.scheduleMismatch =>
+      l10n.requestDeclineReasonScheduleMismatch,
+    RequestDeclineReason.cannotMeetPrice =>
+      l10n.requestDeclineReasonCannotMeetPrice,
+    RequestDeclineReason.other => l10n.negotiationDeclineReasonOther,
   };
 }
 
@@ -136,20 +201,82 @@ String formatProposalVehicle(AppLocalizations l10n, ProposalVehicle vehicle) {
   );
 }
 
-String negotiationEventTitle(AppLocalizations l10n, NegotiationEvent event) {
+String negotiationEventTitle(
+  AppLocalizations l10n,
+  NegotiationEvent event, {
+  required bool isDriver,
+}) {
   return switch (event) {
-    RequestSentEvent() => l10n.negotiationHistoryRequestSent,
-    ProposalSentEvent(:final version) => l10n.proposalDetailVersion(version),
-    AdjustmentRequestedEvent(:final field, :final suggestedValue) =>
-      l10n.negotiationHistoryAdjustment(
-        suggestedValue != null && suggestedValue.trim().isNotEmpty
-            ? suggestedValue.trim()
-            : adjustmentFieldLabel(l10n, field),
+    RequestSentEvent() =>
+      isDriver
+          ? l10n.negotiationHistoryRequestReceived
+          : l10n.negotiationHistoryYouRequested,
+    ProposalSentEvent(:final version, :final installmentAmountCents) =>
+      l10n.negotiationHistoryVersion(
+        version,
+        formatMoney(l10n, installmentAmountCents),
       ),
+    AdjustmentRequestedEvent(:final suggestion) =>
+      isDriver
+          ? l10n.negotiationHistoryFamilyAsked(
+              adjustmentSubject(l10n, suggestion),
+            )
+          : l10n.negotiationHistoryYouAsked(
+              adjustmentSubject(l10n, suggestion),
+            ),
     ProposalAcceptedEvent() => l10n.negotiationHistoryAccepted,
-    ProposalDeclinedEvent() => l10n.negotiationHistoryDeclined,
-    ProposalKeptEvent(:final version) => l10n.negotiationHistoryKept(version),
-    RequestDeclinedEvent() => l10n.negotiationHistoryRequestDeclined,
+    ProposalDeclinedEvent() =>
+      isDriver
+          ? l10n.negotiationHistoryDeclined
+          : l10n.negotiationHistoryYouDeclined,
+    ProposalKeptEvent(:final version) =>
+      isDriver
+          ? l10n.negotiationChatKeptByViewer(version)
+          : l10n.negotiationHistoryKept(version),
+    RequestDeclinedEvent() =>
+      isDriver
+          ? l10n.negotiationHistoryYouDeclinedRequest
+          : l10n.negotiationHistoryRequestDeclined,
+    NegotiationClosedEvent(closure: RequestClosure.cancelledByFamily) =>
+      isDriver
+          ? l10n.requestCancelledReason
+          : l10n.negotiationHistoryYouCancelled,
+    NegotiationClosedEvent(:final hadProposal) =>
+      hadProposal
+          ? l10n.negotiationHistoryProposalClosed
+          : l10n.negotiationHistoryRequestClosed,
+  };
+}
+
+// What was asked, inside a sentence: "Você pediu 10 parcelas".
+String adjustmentSubject(
+  AppLocalizations l10n,
+  ProposalAdjustmentSuggestion? suggestion,
+) {
+  return switch (suggestion) {
+    PriceSuggestion(:final installmentAmountCents) => formatMoney(
+      l10n,
+      installmentAmountCents,
+    ),
+    InstallmentsSuggestion(:final installments) =>
+      l10n.proposalComparisonInstallmentsValue(installments),
+    PeriodSuggestion() => l10n.negotiationSubjectPeriod,
+    ScheduleSuggestion() => l10n.negotiationSubjectSchedule,
+    null => l10n.negotiationSubjectOther,
+  };
+}
+
+VanepTimelineState negotiationEventState(
+  NegotiationEvent event, {
+  required bool isLast,
+  required bool isOpen,
+}) {
+  return switch (event) {
+    ProposalDeclinedEvent() ||
+    RequestDeclinedEvent() ||
+    NegotiationClosedEvent() => VanepTimelineState.failed,
+    _ when isLast && isOpen => VanepTimelineState.current,
+    _ => VanepTimelineState.done,
   };
 }
 

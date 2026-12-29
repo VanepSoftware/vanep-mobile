@@ -32,7 +32,7 @@ class FirebasePushMessagingGateway implements PushMessagingGateway {
   }
 
   @override
-  Future<String?> readToken() async {
+  Future<String?> readToken({bool reportFailure = true}) async {
     try {
       // The API sends to FCM registration tokens. register()/onRegistered
       // yield a Firebase Installation ID instead, which needs backend support.
@@ -40,8 +40,8 @@ class FirebasePushMessagingGateway implements PushMessagingGateway {
       return await messaging.getToken();
     } on FirebaseException catch (error, stackTrace) {
       // Devices without Google Play services (or offline) fail here; the
-      // session keeps working and onTokenRefresh retries the registration.
-      reportError(error, stackTrace);
+      // session keeps working and retries on token refresh or recovery.
+      if (reportFailure) reportError(error, stackTrace);
       return null;
     }
   }

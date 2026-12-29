@@ -180,6 +180,22 @@ class VanepMenuTile extends StatelessWidget {
   }
 }
 
+// The leading of an item whose icon has no circle behind it, as wide as the
+// avatars of the items around it.
+class VanepMenuPlainIcon extends StatelessWidget {
+  const VanepMenuPlainIcon(this.icon, {super.key});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 40,
+      child: Icon(icon, size: 22, color: context.palette.textSecondary),
+    );
+  }
+}
+
 class VanepMenuWarningSubtitle extends StatelessWidget {
   const VanepMenuWarningSubtitle({required this.text, super.key});
 

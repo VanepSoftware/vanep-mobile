@@ -5,7 +5,7 @@ import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/value_objects/client_van_stage.dart';
-import 'package:vanep_mobile/modules/client_vans/domain/value_objects/van_trip.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/van_trip.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/formatters/client_vans_labels.dart';
 
 import '../../fixtures/client_vans_fixture.dart';

@@ -115,38 +115,31 @@ class ContractReviewPage extends StatelessWidget {
             ),
           ),
         ),
-        bottomNavigationBar: SafeArea(
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-            decoration: BoxDecoration(
-              color: context.palette.card,
-              border: Border(top: BorderSide(color: context.palette.divider)),
-            ),
-            child: BlocBuilder<ContractReviewCubit, ContractReviewState>(
-              builder: (context, reviewState) => Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  VanepCheckboxTile(
-                    label: l10n.contractReviewAgree,
-                    linkText: l10n.contractReviewAgreeLink,
-                    onLinkTap: actions.onOpenClauses,
-                    hint: reviewState.hasReadToEnd
-                        ? null
-                        : l10n.contractReviewHint,
-                    value: reviewState.hasAgreed,
-                    onChanged: reviewState.hasReadToEnd
-                        ? review.changeAgreed
-                        : null,
-                  ),
-                  const SizedBox(height: 8),
-                  ContractReviewSigning(
-                    viewer: viewer,
-                    canSign: reviewState.canSign,
-                    hasAgreed: reviewState.hasAgreed,
-                  ),
-                ],
-              ),
+        bottomNavigationBar: VanepBottomBar(
+          child: BlocBuilder<ContractReviewCubit, ContractReviewState>(
+            builder: (context, reviewState) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                VanepCheckboxTile(
+                  label: l10n.contractReviewAgree,
+                  linkText: l10n.contractReviewAgreeLink,
+                  onLinkTap: actions.onOpenClauses,
+                  hint: reviewState.hasReadToEnd
+                      ? null
+                      : l10n.contractReviewHint,
+                  value: reviewState.hasAgreed,
+                  onChanged: reviewState.hasReadToEnd
+                      ? review.changeAgreed
+                      : null,
+                ),
+                const SizedBox(height: 8),
+                ContractReviewSigning(
+                  viewer: viewer,
+                  canSign: reviewState.canSign,
+                  hasAgreed: reviewState.hasAgreed,
+                ),
+              ],
             ),
           ),
         ),

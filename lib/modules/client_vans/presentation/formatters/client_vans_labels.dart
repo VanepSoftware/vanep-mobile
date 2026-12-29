@@ -5,10 +5,11 @@ import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/formatters/schedule_labels.dart';
 import 'package:vanep_mobile/core/formatters/weekday_label.dart';
+import 'package:vanep_mobile/core/ui/vanep_trip_line.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/value_objects/client_van_stage.dart';
-import 'package:vanep_mobile/modules/client_vans/domain/value_objects/van_trip.dart';
+import 'package:vanep_mobile/modules/contracts/domain/value_objects/van_trip.dart';
 
 const maxTripNamesTogether = 3;
 
@@ -53,15 +54,6 @@ String firstTripDescription(AppLocalizations l10n, VanTrip trip) {
     formatShortClockTime(trip.time),
   );
 }
-
-typedef TripLineLabel = ({double at, String text});
-
-// The room is how much of the line the label at its end may take.
-typedef TripLineMarks = ({
-  List<double> stops,
-  List<TripLineLabel> labels,
-  double edgeRoom,
-});
 
 // School names can be very long and only need to be recognized.
 const schoolNameRoom = 0.45;

@@ -17,6 +17,10 @@ abstract class AuthRepository {
 
   Future<Result<AuthFailure, AuthSession?>> refreshSession();
 
+  Stream<void> get onSessionExpired;
+
+  Future<String?> lastSignedInEmail();
+
   Future<Result<AuthFailure, void>> signOut();
 
   Future<Result<ProfileEditFailure, UserProfile>> refreshUserProfile();

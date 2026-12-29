@@ -2,19 +2,21 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
+import 'package:vanep_mobile/core/ui/vanep_timeline.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_history.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_schools.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/legs_summary.dart';
+import 'package:vanep_mobile/core/domain/schedule/legs_summary.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_turn.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_policy.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_cancellation_policy.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
 
 import '../negotiations_fixtures.dart';
 
@@ -46,7 +48,7 @@ void main() {
         l10n,
         ProposalCancellationPolicy.notice30DaysWithFee,
       ),
-      'Aviso de 30 dias + 10%',
+      'Aviso de 30 dias + 10% do saldo',
     );
   });
 
@@ -68,7 +70,7 @@ void main() {
       'Contratado',
       'Cancelado',
       'Recusada pelo motorista',
-      'Cancelado',
+      'Encerrado por você',
       'Encerrado',
       'Expirada',
     ]);
@@ -90,7 +92,10 @@ void main() {
       adjustmentPolicyLabel(english, ProposalAdjustmentPolicy.none),
       'No adjustment',
     );
-    expect(clientTurnLabel(english, ClientTurn.closedByClient), 'Cancelled');
+    expect(
+      clientTurnLabel(english, ClientTurn.closedByClient),
+      'Closed by you',
+    );
     expect(
       legsSummaryLabel(english, LegsSummary.outboundOnly),
       'outbound only',
@@ -159,65 +164,125 @@ void main() {
     );
   });
 
-  test('names each event of the history', () {
+  test('names each event of the history by who reads it', () {
     final at = DateTime.utc(2026, 10, 2);
+    final events = <NegotiationEvent, (String, String)>{
+      RequestSentEvent(at: at): ('Você pediu o orçamento', 'Pedido recebido'),
+      ProposalSentEvent(
+        at: at,
+        proposalToken: 'proposal-v2',
+        version: 2,
+        installmentAmountCents: 30000,
+        isOpen: true,
+      ): (
+        'Versão 2 · R\$ 300',
+        'Versão 2 · R\$ 300',
+      ),
+      AdjustmentRequestedEvent(
+        at: at,
+        suggestion: const PriceSuggestion(installmentAmountCents: 29000),
+      ): (
+        'Você pediu R\$ 290',
+        'A família pediu R\$ 290',
+      ),
+      AdjustmentRequestedEvent(
+        at: at,
+        suggestion: const InstallmentsSuggestion(installments: 10),
+      ): (
+        'Você pediu 10 parcelas',
+        'A família pediu 10 parcelas',
+      ),
+      AdjustmentRequestedEvent(
+        at: at,
+        suggestion: PeriodSuggestion(startsOn: at, endsOn: at),
+      ): (
+        'Você pediu outro período',
+        'A família pediu outro período',
+      ),
+      AdjustmentRequestedEvent(
+        at: at,
+        suggestion: const ScheduleSuggestion(students: []),
+      ): (
+        'Você pediu outros dias e horários',
+        'A família pediu outros dias e horários',
+      ),
+      AdjustmentRequestedEvent(at: at): (
+        'Você pediu um ajuste',
+        'A família pediu um ajuste',
+      ),
+      ProposalKeptEvent(at: at, proposalToken: 'proposal-v2', version: 2): (
+        'Versão 2 mantida pelo motorista',
+        'Você manteve a versão 2',
+      ),
+      ProposalAcceptedEvent(at: at, version: 2): (
+        'Proposta aceita',
+        'Proposta aceita',
+      ),
+      ProposalDeclinedEvent(at: at, version: 2): (
+        'Você recusou a proposta',
+        'Proposta recusada',
+      ),
+      RequestDeclinedEvent(at: at): (
+        'Pedido recusado pelo motorista',
+        'Você recusou o pedido',
+      ),
+      NegotiationClosedEvent(
+        at: at,
+        closure: RequestClosure.cancelledByFamily,
+        hadProposal: true,
+      ): (
+        'Você cancelou o pedido',
+        'Pedido cancelado pela família',
+      ),
+      NegotiationClosedEvent(
+        at: at,
+        closure: RequestClosure.contractedElsewhere,
+        hadProposal: false,
+      ): (
+        'Pedido encerrado',
+        'Pedido encerrado',
+      ),
+      NegotiationClosedEvent(
+        at: at,
+        closure: RequestClosure.contractedElsewhere,
+        hadProposal: true,
+      ): (
+        'Proposta encerrada',
+        'Proposta encerrada',
+      ),
+    };
+
+    for (final MapEntry(key: event, value: (family, driver))
+        in events.entries) {
+      String titleFor({required bool isDriver}) => negotiationEventTitle(
+        l10n,
+        event,
+        isDriver: isDriver,
+      ).replaceAll('\u00a0', ' ');
+      expect(titleFor(isDriver: false), family);
+      expect(titleFor(isDriver: true), driver);
+    }
+  });
+
+  test('only the last event of an open negotiation is the current one', () {
+    final sent = RequestSentEvent(at: DateTime.utc(2026, 10, 2));
+    final declined = RequestDeclinedEvent(at: DateTime.utc(2026, 10, 2));
 
     expect(
-      negotiationEventTitle(l10n, RequestSentEvent(at: at)),
-      'Pedido de orçamento',
+      negotiationEventState(sent, isLast: true, isOpen: true),
+      VanepTimelineState.current,
     );
     expect(
-      negotiationEventTitle(
-        l10n,
-        ProposalSentEvent(
-          at: at,
-          proposalToken: 'proposal-v2',
-          version: 2,
-          isOpen: true,
-        ),
-      ),
-      'Versão 2',
+      negotiationEventState(sent, isLast: false, isOpen: true),
+      VanepTimelineState.done,
     );
     expect(
-      negotiationEventTitle(
-        l10n,
-        AdjustmentRequestedEvent(
-          at: at,
-          field: ProposalAdjustmentField.price,
-          suggestedValue: 'R\$ 290',
-        ),
-      ),
-      'Ajuste pedido · R\$ 290',
+      negotiationEventState(sent, isLast: true, isOpen: false),
+      VanepTimelineState.done,
     );
     expect(
-      negotiationEventTitle(
-        l10n,
-        AdjustmentRequestedEvent(
-          at: at,
-          field: ProposalAdjustmentField.schedule,
-          suggestedValue: ' ',
-        ),
-      ),
-      'Ajuste pedido · Dias e horários',
-    );
-    expect(
-      negotiationEventTitle(l10n, ProposalAcceptedEvent(at: at, version: 2)),
-      'Proposta aceita',
-    );
-    expect(
-      negotiationEventTitle(l10n, ProposalDeclinedEvent(at: at, version: 2)),
-      'Proposta recusada',
-    );
-    expect(
-      negotiationEventTitle(
-        l10n,
-        ProposalKeptEvent(at: at, proposalToken: 'proposal-v2', version: 2),
-      ),
-      'Versão 2 mantida pelo motorista',
-    );
-    expect(
-      negotiationEventTitle(l10n, RequestDeclinedEvent(at: at)),
-      'Pedido recusado pelo motorista',
+      negotiationEventState(declined, isLast: true, isOpen: false),
+      VanepTimelineState.failed,
     );
   });
 

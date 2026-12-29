@@ -9,6 +9,7 @@ import 'package:vanep_mobile/modules/client_home/data/datasources/daily_overview
 import 'package:vanep_mobile/modules/client_home/data/datasources/driver_rating_remote_datasource.dart';
 import 'package:vanep_mobile/modules/client_home/data/repositories/driver_rating_repository_impl.dart';
 import 'package:vanep_mobile/modules/client_home/domain/repositories/driver_rating_repository.dart';
+import 'package:vanep_mobile/modules/client_home/domain/usecases/find_contracts_to_sign.dart';
 import 'package:vanep_mobile/modules/client_home/domain/usecases/find_driver_rating_availability.dart';
 import 'package:vanep_mobile/modules/client_home/domain/usecases/find_drivers_to_rate.dart';
 import 'package:vanep_mobile/modules/client_home/domain/usecases/rate_driver.dart';
@@ -23,6 +24,8 @@ import 'package:vanep_mobile/modules/client_home/domain/usecases/resolve_enabled
 import 'package:vanep_mobile/modules/client_home/domain/usecases/resolve_home_headline.dart';
 import 'package:vanep_mobile/modules/client_home/domain/usecases/resolve_section_without_van.dart';
 import 'package:vanep_mobile/modules/client_home/presentation/cubit/client_home_cubit.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/find_contract.dart';
+import 'package:vanep_mobile/modules/contracts/domain/usecases/list_my_contracts.dart';
 import 'package:vanep_mobile/modules/dependents/domain/usecases/find_my_dependents.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/list_client_service_requests.dart';
 
@@ -63,6 +66,12 @@ void registerClientHomeDependencies(GetIt getIt) {
         listServiceRequests: getIt<ListClientServiceRequests>(),
       ),
     )
+    ..registerFactory<FindContractsToSign>(
+      () => FindContractsToSign(
+        listMyContracts: getIt<ListMyContracts>(),
+        findContract: getIt<FindContract>(),
+      ),
+    )
     ..registerSingleton<DriverRatingRepository>(
       DriverRatingRepositoryImpl(
         remote: DriverRatingRemoteDataSource(
@@ -87,6 +96,7 @@ void registerClientHomeDependencies(GetIt getIt) {
         repository: getIt<ClientHomeRepository>(),
         resolveSectionWithoutVan: getIt<ResolveSectionWithoutVan>(),
         findNegotiationHighlights: getIt<FindNegotiationHighlights>(),
+        findContractsToSign: getIt<FindContractsToSign>(),
         findDriversToRate: getIt<FindDriversToRate>(),
         prioritizeNeedsYouItems: const PrioritizeNeedsYouItems(),
         resolveEnabledShortcuts: const ResolveEnabledShortcuts(),

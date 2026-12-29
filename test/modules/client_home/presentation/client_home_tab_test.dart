@@ -35,6 +35,7 @@ class HomeCallbacks {
   int proposals = 0;
   int contracts = 0;
   int driverInvite = 0;
+  final openedContracts = <String>[];
   final openedRequests = <String>[];
   final chats = <String>[];
 }
@@ -54,6 +55,7 @@ Widget clientHomeHarness(ClientHomeCubit cubit, HomeCallbacks callbacks) {
           onProposalsTapped: () => callbacks.proposals++,
           onContractsTapped: () => callbacks.contracts++,
           onDriverInviteTapped: () => callbacks.driverInvite++,
+          onContractTapped: callbacks.openedContracts.add,
           onProposalTapped: (request) =>
               callbacks.openedRequests.add(request.token),
           onNegotiationChatTapped: (request) =>
@@ -509,6 +511,50 @@ void main() {
         lessThan(topOf(tester, 'Mensalidade de Ana')),
       );
       expect(find.text('Ver tudo'), findsNothing);
+    });
+
+    testWidgets('the contract to sign tells the price and opens it', (
+      tester,
+    ) async {
+      await pumpReady(
+        tester,
+        testClientHome(needsYou: prioritized([testContractToSign])),
+      );
+
+      expect(
+        find.text('João Pedro Lima · 12x de R\$\u00a0300'),
+        findsOneWidget,
+      );
+      expect(find.text('Até sexta'), findsOneWidget);
+
+      await tester.tap(find.text('Revisar e assinar'));
+
+      expect(callbacks.openedContracts, ['contract-pedro']);
+    });
+
+    testWidgets('a second contract to sign is a row that opens it', (
+      tester,
+    ) async {
+      await pumpReady(
+        tester,
+        testClientHome(
+          needsYou: prioritized([
+            testContractToSign,
+            const ContractToSignItem(
+              contractToken: 'contract-ana',
+              childNames: ['Ana Souza', 'Bia Souza'],
+              driverName: 'Rita Alves',
+              installments: 10,
+              installmentAmountCents: 32000,
+              signBy: null,
+            ),
+          ]),
+        ),
+      );
+
+      await tester.tap(find.text('Contrato de Ana e Bia pronto'));
+
+      expect(callbacks.openedContracts, ['contract-ana']);
     });
 
     testWidgets('more than three items shows See all', (tester) async {

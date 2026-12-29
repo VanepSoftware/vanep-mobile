@@ -14,7 +14,6 @@ class ShiftSeats extends Equatable implements ShiftOccupancy {
     required this.passengers,
     required this.capacity,
     required this.requested,
-    this.van,
   });
 
   @override
@@ -25,9 +24,8 @@ class ShiftSeats extends Equatable implements ShiftOccupancy {
 
   final int capacity;
 
+  // Null when it could not be read who already rides the van.
   final int? requested;
-
-  final DriverVan? van;
 
   int get vacancies => vacanciesIn(capacity);
 
@@ -42,7 +40,7 @@ class ShiftSeats extends Equatable implements ShiftOccupancy {
   }
 
   @override
-  List<Object?> get props => [shift, passengers, capacity, requested, van];
+  List<Object?> get props => [shift, passengers, capacity, requested];
 }
 
 Set<OperationShift> requestedShiftsOf(RequestItem item) {
@@ -57,12 +55,12 @@ Set<OperationShift> requestedShiftsOf(RequestItem item) {
 }
 
 List<ShiftSeats> findRequestedShiftSeats({
-  required DriverVan? van,
+  required DriverVan van,
   required DriverOccupancy? occupancy,
   required List<RequestItem> items,
   required List<DriverStudent>? students,
 }) {
-  if (van == null || occupancy == null) return const [];
+  if (occupancy == null) return const [];
   final shiftsByItem = [for (final item in items) requestedShiftsOf(item)];
   int countStudentsIn(OperationShift shift) {
     return shiftsByItem.where((shifts) => shifts.contains(shift)).length;
@@ -89,7 +87,6 @@ List<ShiftSeats> findRequestedShiftSeats({
           passengers: occupancy.passengersIn(shift),
           capacity: van.capacity,
           requested: students == null ? null : countNewStudentsIn(shift),
-          van: van,
         ),
   ];
 }

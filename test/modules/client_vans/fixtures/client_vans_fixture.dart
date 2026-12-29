@@ -1,8 +1,3 @@
-import 'package:vanep_mobile/core/data/schedule_slot_dto.dart';
-import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
-import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
-import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
-import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/entities/contract_credentials.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
@@ -14,46 +9,6 @@ import '../../contracts/contracts_fixtures.dart';
 
 // A Wednesday, before the trips of the day.
 final testVansNow = DateTime(2026, 10, 7, 5);
-
-List<ScheduleSlotDto> testSlots({
-  List<Weekday> weekdays = weekdaysMondayToFriday,
-  ClockTime? outbound = const ClockTime(hour: 6, minute: 40),
-  ClockTime? homebound = const ClockTime(hour: 12, minute: 25),
-  OperationShift shift = OperationShift.morning,
-}) {
-  return [
-    for (final weekday in weekdays) ...[
-      if (outbound != null)
-        ScheduleSlotDto(
-          weekday: weekday,
-          leg: RouteLeg.outbound,
-          shift: shift,
-          pickupTime: outbound,
-        ),
-      if (homebound != null)
-        ScheduleSlotDto(
-          weekday: weekday,
-          leg: RouteLeg.homebound,
-          shift: shift,
-          pickupTime: homebound,
-        ),
-    ],
-  ];
-}
-
-TestContractItem testPassenger(
-  String name, {
-  String schoolName = 'Colégio Delta',
-  List<ScheduleSlotDto>? slots,
-}) {
-  return TestContractItem(
-    token: 'item-$name',
-    dependentToken: 'dep-$name',
-    dependentName: '$name Souza',
-    schoolName: schoolName,
-    slots: slots ?? testSlots(),
-  );
-}
 
 ClientVan testVan({
   String token = 'link-1',

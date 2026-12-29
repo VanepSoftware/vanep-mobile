@@ -4,7 +4,7 @@ import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/widgets/client_van_schedules_sheet.dart';
 
-import '../../fixtures/client_vans_fixture.dart';
+import '../../../contracts/contracts_fixtures.dart';
 import '../../support/client_vans_harness.dart';
 
 void main() {

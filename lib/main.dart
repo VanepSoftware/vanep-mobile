@@ -87,6 +87,8 @@ Future<void> main() async {
     await startPushNotifications(
       getIt,
       reportError: FirebaseCrashlytics.instance.recordError,
+      reachabilityChanges: watchReachability(Connectivity()),
+      foregroundChanges: foregroundChanges,
     );
   }
   registerMediaDependencies(getIt);
