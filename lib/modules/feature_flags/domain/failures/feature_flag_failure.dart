@@ -1,0 +1,1 @@
+enum FeatureFlagFailure { network, unexpected }

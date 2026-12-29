@@ -72,16 +72,30 @@ void main() {
       expect(await gateway.readToken(), pushToken);
     });
 
-    test('a Firebase error is reported and yields no token', () async {
+    test('reports a Firebase error and yields no token', () async {
       when(messaging.getToken).thenThrow(
         FirebaseException(
           plugin: 'firebase_messaging',
-          code: 'SERVICE_NOT_AVAILABLE',
+          code: 'unknown',
+          message: 'java.io.IOException: FCM Registration failed!',
         ),
       );
 
       expect(await gateway.readToken(), isNull);
       expect(reportedErrors, hasLength(1));
+    });
+
+    test('skips reporting when reportFailure is false', () async {
+      when(messaging.getToken).thenThrow(
+        FirebaseException(
+          plugin: 'firebase_messaging',
+          code: 'unknown',
+          message: 'java.io.IOException: FCM Registration failed!',
+        ),
+      );
+
+      expect(await gateway.readToken(reportFailure: false), isNull);
+      expect(reportedErrors, isEmpty);
     });
   });
 
