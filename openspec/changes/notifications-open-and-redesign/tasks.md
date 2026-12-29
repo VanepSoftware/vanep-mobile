@@ -3,13 +3,13 @@
 
 ## Phase 1 (branch name: [feat/VAN-142-notification-tap])
 
-- [ ] 1.1 Tests of `client_shell` and `driver_shell` for each row of D1, and of the last tap (D3)
-- [ ] 1.2 Tests of the proposal lookup: found, not found, no connection (D2)
-- [ ] 1.3 Route of the proposal detail by request token, reused by the existing callers
-- [ ] 1.4 Family: request, proposal and contract open the item
-- [ ] 1.5 Driver: request, proposal and contract open the item
-- [ ] 1.6 Run `make lint` and `make test`
-- [ ] 1.7 Code review, check on the simulator and open PR
+- [x] 1.1 Tests of `client_shell` and `driver_shell` for each row of D1, and of the last tap (D3)
+- [x] 1.2 Tests of the proposal lookup: found, not found, no connection (D2)
+- [x] 1.3 Route of the proposal detail by request token, reused by the existing callers
+- [x] 1.4 Family: request, proposal and contract open the item
+- [x] 1.5 Driver: request, proposal and contract open the item
+- [x] 1.6 Run `make lint` and `make test`
+- [x] 1.7 Code review, check on the simulator and open PR
 
 ## Phase 2 (branch name: [feat/VAN-162-notifications-screen])
 

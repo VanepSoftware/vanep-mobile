@@ -30,9 +30,11 @@ import 'package:vanep_mobile/modules/conversations/domain/entities/conversation.
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/conversations_inbox_cubit.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/cubit/driver_search_cubit.dart';
 import 'package:vanep_mobile/modules/driver_search/presentation/cubit/driver_search_state.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
 import 'package:vanep_mobile/modules/push_notifications/presentation/cubit/push_navigation_cubit.dart';
 import 'package:vanep_mobile/shell/client_shell.dart';
+import 'package:vanep_mobile/shell/push_proposal_opening.dart';
 
 import 'package:vanep_mobile/modules/notifications/presentation/pages/notifications_page.dart';
 
@@ -51,6 +53,8 @@ import '../modules/drivers/presentation/drivers_presentation_mocks.dart';
 import '../modules/profile/profile_mocks.dart';
 import '../modules/push_notifications/push_notifications_fixtures.dart';
 import '../modules/notifications/notifications_doubles.dart';
+import '../modules/negotiations/negotiations_fixtures.dart';
+import 'shell_mocks.dart';
 
 class MockDriverSearchCubit extends MockCubit<DriverSearchState>
     implements DriverSearchCubit {}
@@ -76,8 +80,9 @@ Widget _harness(
   Future<void> Function(BuildContext)? openDriverSearch,
   Future<void> Function(BuildContext, Conversation)? openConversationChat, {
   PushNavigationCubit? pushNavigationCubit,
-  Future<void> Function(BuildContext, ChatPushTarget)? openPushChat,
-  Future<void> Function(BuildContext, String)? openPushProposal,
+  OpenPushChat? openPushChat,
+  FindPushProposal? findProposal,
+  Future<void> Function(BuildContext, String)? openNegotiation,
   Future<void> Function(BuildContext)? openClientProposals,
   Future<void> Function(BuildContext)? openFamilyInvite,
   Future<void> Function(BuildContext)? openClientContracts,
@@ -117,11 +122,12 @@ Widget _harness(
         openFamilyInvite: openFamilyInvite ?? (_) async {},
         openProposalDetail: (_, _) async {},
         openNegotiationChat: (_, _) async {},
-        openPushChat: openPushChat ?? (_, _) async {},
+        openPushChat: openPushChat ?? (_, _, _) async {},
         openContract: openContract ?? (_, _) async {},
         openPersonalData: openPersonalData ?? (_) async {},
         openVanepSupport: openVanepSupport ?? (_) async {},
-        openPushProposal: openPushProposal ?? (_, _) async {},
+        findProposal: findProposal ?? (_) async => Ok(TestProposal()),
+        openNegotiation: openNegotiation ?? (_, _) async {},
       ),
     ),
   );
@@ -145,10 +151,11 @@ void main() {
     Future<void> Function(BuildContext)? openDriverSearch,
     Future<void> Function(BuildContext, Conversation)? openConversationChat,
     PushNavigationCubit? pushNavigationCubit,
-    Future<void> Function(BuildContext, ChatPushTarget)? openPushChat,
+    OpenPushChat? openPushChat,
     Future<void> Function(BuildContext)? openClientProposals,
     Future<void> Function(BuildContext)? openFamilyInvite,
-    Future<void> Function(BuildContext, String)? openPushProposal,
+    FindPushProposal? findProposal,
+    Future<void> Function(BuildContext, String)? openNegotiation,
     Future<void> Function(BuildContext, String)? openContract,
     Future<void> Function(BuildContext)? openPersonalData,
     Future<void> Function(BuildContext)? openVanepSupport,
@@ -167,7 +174,8 @@ void main() {
       openPushChat: openPushChat,
       openClientProposals: openClientProposals,
       openFamilyInvite: openFamilyInvite,
-      openPushProposal: openPushProposal,
+      findProposal: findProposal,
+      openNegotiation: openNegotiation,
       openContract: openContract,
       openPersonalData: openPersonalData,
       openVanepSupport: openVanepSupport,
@@ -557,7 +565,7 @@ void main() {
       await tester.pumpWidget(
         harness(
           pushNavigationCubit: pushNavigationCubit,
-          openPushChat: (_, target) async => openedChats.add(target),
+          openPushChat: (_, target, _) async => openedChats.add(target),
         ),
       );
 
@@ -584,27 +592,207 @@ void main() {
       expect(proposalsOpened, 1);
     });
 
-    testWidgets('a push about one proposal opens that proposal', (
+    testWidgets('a push about one proposal opens its negotiation', (
       tester,
     ) async {
       final pushNavigationCubit = PushNavigationCubit();
       addTearDown(pushNavigationCubit.close);
+      final lookups = PendingProposalLookups();
       final opened = <String>[];
-      when(clientHomeCubit.loadHome).thenAnswer((_) async {});
-      when(() => clientHomeCubit.isClosed).thenReturn(false);
       await tester.pumpWidget(
         harness(
           pushNavigationCubit: pushNavigationCubit,
-          openPushProposal: (_, token) async => opened.add(token),
+          findProposal: lookups.find,
+          openNegotiation: (_, requestToken) async => opened.add(requestToken),
         ),
       );
 
       pushNavigationCubit.openTarget(
         const ProposalPushTarget(proposalToken: 'proposal-1'),
       );
+      await tester.pump();
+      lookups.resolve('proposal-1', requestToken: 'request-9');
       await tester.pumpAndSettle();
 
-      expect(opened, ['proposal-1']);
+      expect(opened, ['request-9']);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    for (final (failure, message) in const [
+      (
+        NegotiationNotFoundFailure(),
+        'Esta negociação não está mais disponível.',
+      ),
+      (
+        NegotiationNetworkFailure(),
+        'Sem conexão. Confira a internet e tente de novo.',
+      ),
+    ]) {
+      testWidgets('a proposal lookup with ${failure.runtimeType} explains it', (
+        tester,
+      ) async {
+        final pushNavigationCubit = PushNavigationCubit();
+        addTearDown(pushNavigationCubit.close);
+        final lookups = PendingProposalLookups();
+        final opened = <String>[];
+        var proposalsOpened = 0;
+        await tester.pumpWidget(
+          harness(
+            pushNavigationCubit: pushNavigationCubit,
+            findProposal: lookups.find,
+            openNegotiation: (_, requestToken) async =>
+                opened.add(requestToken),
+            openClientProposals: (_) async => proposalsOpened++,
+          ),
+        );
+
+        pushNavigationCubit.openTarget(
+          const ProposalPushTarget(proposalToken: 'proposal-1'),
+        );
+        await tester.pump();
+        lookups.fail('proposal-1', failure);
+        await tester.pumpAndSettle();
+
+        expect(find.text(message), findsOneWidget);
+        expect(opened, isEmpty);
+        expect(proposalsOpened, 0);
+      });
+    }
+
+    testWidgets('a later proposal replaces the one still being looked up', (
+      tester,
+    ) async {
+      final pushNavigationCubit = PushNavigationCubit();
+      addTearDown(pushNavigationCubit.close);
+      final lookups = PendingProposalLookups();
+      final opened = <String>[];
+      await tester.pumpWidget(
+        harness(
+          pushNavigationCubit: pushNavigationCubit,
+          findProposal: lookups.find,
+          openNegotiation: (_, requestToken) async => opened.add(requestToken),
+        ),
+      );
+
+      pushNavigationCubit.openTarget(
+        const ProposalPushTarget(proposalToken: 'proposal-1'),
+      );
+      await tester.pump();
+      pushNavigationCubit.openTarget(
+        const ProposalPushTarget(proposalToken: 'proposal-2'),
+      );
+      await tester.pump();
+      lookups.resolve('proposal-2', requestToken: 'request-2');
+      lookups.resolve('proposal-1', requestToken: 'request-1');
+      await tester.pumpAndSettle();
+
+      expect(opened, ['request-2']);
+    });
+
+    for (final target in const [
+      chatPushTarget,
+      ContractPushTarget(contractToken: 'contract-1'),
+      ContractPushTarget(),
+      ServiceRequestPushTarget(requestToken: 'request-2'),
+      HomePushTarget(),
+    ]) {
+      testWidgets('a ${target.runtimeType} drops the pending proposal lookup '
+          '${target.props}', (tester) async {
+        final pushNavigationCubit = PushNavigationCubit();
+        addTearDown(pushNavigationCubit.close);
+        final lookups = PendingProposalLookups();
+        final opened = <String>[];
+        await tester.pumpWidget(
+          harness(
+            pushNavigationCubit: pushNavigationCubit,
+            findProposal: lookups.find,
+            openNegotiation: (_, requestToken) async =>
+                opened.add(requestToken),
+          ),
+        );
+
+        pushNavigationCubit.openTarget(
+          const ProposalPushTarget(proposalToken: 'proposal-1'),
+        );
+        await tester.pump();
+        pushNavigationCubit.openTarget(target);
+        await tester.pumpAndSettle();
+        lookups.resolve('proposal-1', requestToken: 'request-1');
+        await tester.pumpAndSettle();
+
+        expect(opened, isNot(contains('request-1')));
+        expect(find.byType(SnackBar), findsNothing);
+      });
+    }
+
+    testWidgets('a later target tells the chat still being looked up', (
+      tester,
+    ) async {
+      final pushNavigationCubit = PushNavigationCubit();
+      addTearDown(pushNavigationCubit.close);
+      final replacedChecks = <bool Function()>[];
+      await tester.pumpWidget(
+        harness(
+          pushNavigationCubit: pushNavigationCubit,
+          openPushChat: (_, _, isReplaced) async =>
+              replacedChecks.add(isReplaced),
+        ),
+      );
+
+      pushNavigationCubit.openTarget(chatPushTarget);
+      await tester.pumpAndSettle();
+      expect(replacedChecks.single(), isFalse);
+
+      pushNavigationCubit.openTarget(
+        const ContractPushTarget(contractToken: 'contract-1'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(replacedChecks.single(), isTrue);
+    });
+
+    testWidgets('a lookup that ends after the shell is gone does nothing', (
+      tester,
+    ) async {
+      final pushNavigationCubit = PushNavigationCubit();
+      addTearDown(pushNavigationCubit.close);
+      final lookups = PendingProposalLookups();
+      await tester.pumpWidget(
+        harness(
+          pushNavigationCubit: pushNavigationCubit,
+          findProposal: lookups.find,
+        ),
+      );
+
+      pushNavigationCubit.openTarget(
+        const ProposalPushTarget(proposalToken: 'proposal-1'),
+      );
+      await tester.pump();
+      await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+      lookups.fail('proposal-1', const NegotiationNetworkFailure());
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('a contract push opens that contract', (tester) async {
+      final pushNavigationCubit = PushNavigationCubit();
+      addTearDown(pushNavigationCubit.close);
+      final opened = <String>[];
+      await tester.pumpWidget(
+        harness(
+          pushNavigationCubit: pushNavigationCubit,
+          openContract: (_, contractToken) async => opened.add(contractToken),
+        ),
+      );
+
+      pushNavigationCubit.openTarget(
+        const ContractPushTarget(contractToken: 'contract-1'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(opened, ['contract-1']);
     });
 
     testWidgets('a contract push opens the Vans tab', (tester) async {
@@ -623,18 +811,18 @@ void main() {
       );
     });
 
-    testWidgets('a service request push opens the proposals list', (
+    testWidgets('a service request push opens that negotiation', (
       tester,
     ) async {
       final pushNavigationCubit = PushNavigationCubit();
       addTearDown(pushNavigationCubit.close);
+      final opened = <String>[];
       var proposalsOpened = 0;
-      var invitesOpened = 0;
       await tester.pumpWidget(
         harness(
           pushNavigationCubit: pushNavigationCubit,
+          openNegotiation: (_, requestToken) async => opened.add(requestToken),
           openClientProposals: (_) async => proposalsOpened++,
-          openFamilyInvite: (_) async => invitesOpened++,
         ),
       );
 
@@ -643,8 +831,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(proposalsOpened, 1);
-      expect(invitesOpened, 0);
+      expect(opened, ['req-1']);
+      expect(proposalsOpened, 0);
     });
 
     testWidgets('a family invite link opens the family invite', (tester) async {
@@ -704,7 +892,7 @@ void main() {
       await tester.pumpWidget(
         harness(
           pushNavigationCubit: pushNavigationCubit,
-          openPushChat: (_, target) async => openedChats.add(target),
+          openPushChat: (_, target, _) async => openedChats.add(target),
         ),
       );
       unawaited(
