@@ -8,12 +8,14 @@ import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/network/api_image_loader.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_state.dart';
+import 'package:vanep_mobile/modules/feature_flags/presentation/cubit/feature_flags_cubit.dart';
 import 'package:vanep_mobile/modules/push_notifications/presentation/cubit/push_navigation_cubit.dart';
 import 'package:vanep_mobile/modules/settings/domain/value_objects/theme_preference.dart';
 import 'package:vanep_mobile/modules/settings/presentation/cubit/theme_preference_cubit.dart';
 
 import 'core/media/media_mocks.dart';
 import 'modules/auth/presentation/auth_presentation_mocks.dart';
+import 'modules/feature_flags/feature_flags_mocks.dart';
 import 'modules/settings/settings_mocks.dart';
 
 void main() {
@@ -40,6 +42,7 @@ void main() {
           changeThemePreference: MockChangeThemePreference(),
         ),
       )
+      ..registerSingleton<FeatureFlagsCubit>(MockFeatureFlagsCubit())
       ..registerSingleton<PushNavigationCubit>(pushNavigationCubit);
 
     await tester.pumpWidget(
