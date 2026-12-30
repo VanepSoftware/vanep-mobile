@@ -17,6 +17,9 @@ const notificationIconSize = 24.0;
 // Centers the icon on the title and the first line of the body.
 const notificationIconSlotHeight = 40.0;
 
+// The dot takes the title's line, which leaves the time beside the body.
+const notificationTitleLineHeight = 21.0;
+
 class NotificationRow extends StatelessWidget {
   const NotificationRow({
     required this.notification,
@@ -77,23 +80,34 @@ class NotificationRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (!hasLargeText)
-                  Padding(padding: const EdgeInsets.only(top: 3), child: time),
-                if (isUnread)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 7),
-                    child: Semantics(
-                      label: l10n.notificationsUnread,
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: context.palette.action,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  spacing: 2,
+                  children: [
+                    if (isUnread)
+                      SizedBox(
+                        height: notificationTitleLineHeight,
+                        child: Center(
+                          child: Semantics(
+                            label: l10n.notificationsUnread,
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: context.palette.action,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                    if (!hasLargeText)
+                      Padding(
+                        padding: EdgeInsets.only(top: isUnread ? 0 : 3),
+                        child: time,
+                      ),
+                  ],
+                ),
               ],
             ),
           ),

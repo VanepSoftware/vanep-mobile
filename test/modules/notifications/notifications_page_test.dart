@@ -185,7 +185,7 @@ void main() {
       isSemantics(
         isButton: true,
         hasTapAction: true,
-        label: 'Nova proposta\nVocê recebeu uma proposta\n9:12\nNão lida',
+        label: 'Nova proposta\nVocê recebeu uma proposta\nNão lida\n9:12',
       ),
     );
     semantics.dispose();
