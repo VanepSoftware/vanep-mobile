@@ -5,17 +5,10 @@ import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/notifications/data/datasources/notification_remote_datasource.dart';
 import 'package:vanep_mobile/modules/notifications/domain/entities/app_notification.dart';
 import 'package:vanep_mobile/modules/notifications/domain/failures/notification_failure.dart';
-import 'package:vanep_mobile/modules/notifications/domain/usecases/list_my_notifications.dart';
-import 'package:vanep_mobile/modules/notifications/domain/usecases/mark_notification_read.dart';
 import 'package:vanep_mobile/modules/notifications/presentation/cubit/notifications_cubit.dart';
 import 'package:vanep_mobile/modules/notifications/presentation/cubit/notifications_state.dart';
 
-class MockListMyNotifications extends Mock implements ListMyNotifications {}
-
-class MockMarkNotificationRead extends Mock implements MarkNotificationRead {}
-
-class MockMarkAllNotificationsRead extends Mock
-    implements MarkAllNotificationsRead {}
+import 'notifications_doubles.dart';
 
 final now = DateTime(2026, 11, 23, 10);
 final unread = AppNotification(
@@ -151,6 +144,30 @@ void main() {
       'loadMore appends the next page',
       setUp: () => when(() => list(page: 1)).thenAnswer(
         (_) async => Ok(NotificationPage(items: [read], isLast: true)),
+      ),
+      build: build,
+      seed: () => NotificationsState(
+        status: NotificationsStatus.loaded,
+        items: [unread],
+        nextPage: 1,
+        hasMore: true,
+      ),
+      act: (cubit) => cubit.loadMore(),
+      skip: 1,
+      expect: () => [
+        NotificationsState(
+          status: NotificationsStatus.loaded,
+          items: [unread, read],
+          nextPage: 2,
+        ),
+      ],
+    );
+
+    // A notification that arrives in between shifts the pages by one.
+    blocTest<NotificationsCubit, NotificationsState>(
+      'loadMore does not repeat a notification already listed',
+      setUp: () => when(() => list(page: 1)).thenAnswer(
+        (_) async => Ok(NotificationPage(items: [unread, read], isLast: true)),
       ),
       build: build,
       seed: () => NotificationsState(

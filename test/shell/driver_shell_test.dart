@@ -28,6 +28,9 @@ import 'package:vanep_mobile/modules/profile/presentation/cubit/profile_summary_
 import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
 import 'package:vanep_mobile/modules/push_notifications/presentation/cubit/push_navigation_cubit.dart';
 import 'package:vanep_mobile/shell/driver_shell.dart';
+import 'package:vanep_mobile/shell/push_proposal_opening.dart';
+import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 
 import 'package:vanep_mobile/modules/notifications/presentation/pages/notifications_page.dart';
 
@@ -43,6 +46,8 @@ import '../modules/push_notifications/push_notifications_fixtures.dart';
 import '../modules/driver_van_central/driver_van_central_mocks.dart';
 import '../modules/driver_van_central/driver_van_central_fixtures.dart';
 import '../modules/notifications/notifications_doubles.dart';
+import '../modules/negotiations/negotiations_fixtures.dart';
+import 'shell_mocks.dart';
 
 class _StubHomeRepository implements DriverHomeRepository {
   _StubHomeRepository(this.data);
@@ -91,7 +96,10 @@ Widget harness(
   Future<void> Function(BuildContext)? openDocuments,
   Future<void> Function(BuildContext)? openVanRegistration,
   PushNavigationCubit? pushNavigationCubit,
-  Future<void> Function(BuildContext, ChatPushTarget)? openPushChat,
+  OpenPushChat? openPushChat,
+  FindPushProposal? findProposal,
+  Future<void> Function(BuildContext, String)? openNegotiation,
+  Future<void> Function(BuildContext, String)? openContract,
 }) {
   return MaterialApp(
     localizationsDelegates: const [
@@ -137,7 +145,10 @@ Widget harness(
           onOpenContract: (_) async {},
           onOpenContractGroup: (_) async {},
         ),
-        openPushChat: openPushChat ?? (_, _) async {},
+        openPushChat: openPushChat ?? (_, _, _) async {},
+        findProposal: findProposal ?? (_) async => Ok(TestProposal()),
+        openNegotiation: openNegotiation ?? (_, _) async {},
+        openContract: openContract ?? (_, _) async {},
       ),
     ),
   );
@@ -495,7 +506,7 @@ void main() {
           authCubit,
           profileSummaryCubit,
           pushNavigationCubit: pushNavigationCubit,
-          openPushChat: (_, target) async => openedChats.add(target),
+          openPushChat: (_, target, _) async => openedChats.add(target),
         ),
       );
       await tester.pumpAndSettle();
@@ -535,19 +546,19 @@ void main() {
       });
     }
 
-    testWidgets('a ServiceRequestPushTarget opens the Propostas tab', (
+    testWidgets('a service request push opens that negotiation', (
       tester,
     ) async {
       final pushNavigationCubit = PushNavigationCubit();
       addTearDown(pushNavigationCubit.close);
-      final negotiationsCubit = readyNegotiationsCubit();
+      final opened = <String>[];
       await tester.pumpWidget(
         harness(
           cubit,
           authCubit,
           profileSummaryCubit,
-          negotiationsCubit: negotiationsCubit,
           pushNavigationCubit: pushNavigationCubit,
+          openNegotiation: (_, requestToken) async => opened.add(requestToken),
         ),
       );
 
@@ -556,10 +567,121 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(
-        tester.widget<VanepBottomNav>(find.byType(VanepBottomNav)).currentIndex,
-        driverShellProposalsTabIndex,
+      expect(opened, ['req-1']);
+    });
+
+    testWidgets('a push about one proposal opens its negotiation', (
+      tester,
+    ) async {
+      final pushNavigationCubit = PushNavigationCubit();
+      addTearDown(pushNavigationCubit.close);
+      final lookups = PendingProposalLookups();
+      final opened = <String>[];
+      await tester.pumpWidget(
+        harness(
+          cubit,
+          authCubit,
+          profileSummaryCubit,
+          pushNavigationCubit: pushNavigationCubit,
+          findProposal: lookups.find,
+          openNegotiation: (_, requestToken) async => opened.add(requestToken),
+        ),
       );
+
+      pushNavigationCubit.openTarget(
+        const ProposalPushTarget(proposalToken: 'proposal-1'),
+      );
+      await tester.pump();
+      lookups.resolve('proposal-1', requestToken: 'request-9');
+      await tester.pumpAndSettle();
+
+      expect(opened, ['request-9']);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    for (final (failure, message) in const [
+      (
+        NegotiationNotFoundFailure(),
+        'Esta negociação não está mais disponível.',
+      ),
+      (
+        NegotiationNetworkFailure(),
+        'Sem conexão. Confira a internet e tente de novo.',
+      ),
+    ]) {
+      testWidgets('a proposal lookup with ${failure.runtimeType} explains it', (
+        tester,
+      ) async {
+        final pushNavigationCubit = PushNavigationCubit();
+        addTearDown(pushNavigationCubit.close);
+        final lookups = PendingProposalLookups();
+        final opened = <String>[];
+        await tester.pumpWidget(
+          harness(
+            cubit,
+            authCubit,
+            profileSummaryCubit,
+            pushNavigationCubit: pushNavigationCubit,
+            findProposal: lookups.find,
+            openNegotiation: (_, requestToken) async =>
+                opened.add(requestToken),
+          ),
+        );
+
+        pushNavigationCubit.openTarget(
+          const ProposalPushTarget(proposalToken: 'proposal-1'),
+        );
+        await tester.pump();
+        lookups.fail('proposal-1', failure);
+        await tester.pumpAndSettle();
+
+        expect(find.text(message), findsOneWidget);
+        expect(opened, isEmpty);
+        expect(
+          tester
+              .widget<VanepBottomNav>(find.byType(VanepBottomNav))
+              .currentIndex,
+          driverShellHomeTabIndex,
+        );
+      });
+    }
+
+    testWidgets('a later contract drops the pending proposal lookup', (
+      tester,
+    ) async {
+      final pushNavigationCubit = PushNavigationCubit();
+      addTearDown(pushNavigationCubit.close);
+      final lookups = PendingProposalLookups();
+      final negotiations = <String>[];
+      final contracts = <String>[];
+      await tester.pumpWidget(
+        harness(
+          cubit,
+          authCubit,
+          profileSummaryCubit,
+          pushNavigationCubit: pushNavigationCubit,
+          findProposal: lookups.find,
+          openNegotiation: (_, requestToken) async =>
+              negotiations.add(requestToken),
+          openContract: (_, contractToken) async =>
+              contracts.add(contractToken),
+        ),
+      );
+
+      pushNavigationCubit.openTarget(
+        const ProposalPushTarget(proposalToken: 'proposal-1'),
+      );
+      await tester.pump();
+      pushNavigationCubit.openTarget(
+        const ContractPushTarget(contractToken: 'contract-1'),
+      );
+      await tester.pumpAndSettle();
+      lookups.fail('proposal-1', const NegotiationNotFoundFailure());
+      await tester.pumpAndSettle();
+
+      expect(contracts, ['contract-1']);
+      expect(negotiations, isEmpty);
+      expect(find.byType(SnackBar), findsNothing);
     });
 
     // A driver has no family invite screen: the link lands on the home.
@@ -608,7 +730,7 @@ void main() {
           authCubit,
           profileSummaryCubit,
           pushNavigationCubit: pushNavigationCubit,
-          openPushChat: (_, target) async => openedChats.add(target),
+          openPushChat: (_, target, _) async => openedChats.add(target),
         ),
       );
       unawaited(

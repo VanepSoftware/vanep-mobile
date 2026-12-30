@@ -91,7 +91,7 @@ receives `now`:
 
 | Element | Unread | Read |
 | --- | --- | --- |
-| Icon bubble, 40 | blue on light blue | grey on light grey |
+| Icon, 24, with no background | blue | grey |
 | Title, 15 | weight 700 | weight 600 |
 | Body, 13 | secondary text | same |
 | Time, 12, right | secondary text | same |

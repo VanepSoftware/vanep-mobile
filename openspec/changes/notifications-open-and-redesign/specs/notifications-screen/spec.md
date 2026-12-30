@@ -38,7 +38,7 @@ Each row SHALL have the icon of its subject, given by the type's prefix, and a t
 - **THEN** it shows the bell icon and still opens by its link
 
 ### Requirement: Unread notifications stand out and can be cleared
-An unread row SHALL have a blue icon, a bold title and a dot on the right announced as "Não lida". While anything is unread, the app bar SHALL have an icon labelled "Marcar todas como lidas".
+An unread row SHALL have a blue icon, a bold title and a dot on the right announced as "Não lida", on the line of the title and with the time below it. On a read row the time takes the place of the dot. While anything is unread, the app bar SHALL have an icon labelled "Marcar todas como lidas".
 
 #### Scenario: Mark all as read
 - **WHEN** the user taps the icon

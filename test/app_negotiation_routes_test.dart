@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/app.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
+import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/quote_request_setup.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_state.dart';
@@ -23,13 +24,19 @@ import 'package:vanep_mobile/modules/conversations/presentation/pages/chat_page.
 import 'package:vanep_mobile/modules/drivers/presentation/cubit/driver_profile_cubit.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/cubit/driver_profile_state.dart';
 import 'package:vanep_mobile/modules/drivers/presentation/pages/driver_profile_page.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_client_proposal.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_driver_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_draft.dart';
 
 import 'core/ui/localized_harness.dart';
 import 'modules/auth/auth_fixtures.dart';
 import 'modules/auth/presentation/auth_presentation_mocks.dart';
 import 'modules/client_proposals/client_proposals_mocks.dart';
+import 'modules/driver_proposals/driver_proposals_mocks.dart'
+    show MockFindDriverProposal;
 import 'modules/conversations/conversations_mocks.dart';
 import 'modules/drivers/drivers_fixtures.dart';
 import 'modules/drivers/presentation/drivers_presentation_mocks.dart';
@@ -185,6 +192,70 @@ void main() {
 
     expect(find.byType(ChatPage<ClientServiceRequest>), findsNothing);
   });
+
+  testWidgets('the client opens a negotiation by its request token', (
+    tester,
+  ) async {
+    final detail = MockProposalDetailCubit();
+    whenListen(
+      detail,
+      const Stream<ProposalDetailState>.empty(),
+      initialState: const ProposalDetailState(
+        status: ProposalDetailStatus.loading,
+      ),
+    );
+    when(detail.load).thenAnswer((_) async {});
+    final openedTokens = <(String, String?)>[];
+    getIt.registerFactoryParam<ProposalDetailCubit, String, String?>((
+      requestToken,
+      proposalToken,
+    ) {
+      openedTokens.add((requestToken, proposalToken));
+      return detail;
+    });
+    await tester.pumpWidget(
+      negotiationRouteHarness(
+        UserType.client,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => openClientNegotiation(context, 'request-9'),
+            child: const Text('Abrir'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Abrir'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byType(ProposalDetailPage), findsOneWidget);
+    expect(openedTokens, [('request-9', null)]);
+    verify(detail.load).called(1);
+  });
+
+  test(
+    'each side looks a pushed proposal up in its own negotiations',
+    () async {
+      final findClientProposal = MockFindClientProposal();
+      final findDriverProposal = MockFindDriverProposal();
+      final clientProposal = Ok<NegotiationFailure, Proposal>(
+        TestProposal(serviceRequestToken: 'request-client'),
+      );
+      final driverProposal = Ok<NegotiationFailure, Proposal>(
+        TestProposal(serviceRequestToken: 'request-driver'),
+      );
+      when(() => findClientProposal('proposal-1'))
+          .thenAnswer((_) async => clientProposal);
+      when(() => findDriverProposal('proposal-1'))
+          .thenAnswer((_) async => driverProposal);
+      getIt
+        ..registerSingleton<FindClientProposal>(findClientProposal)
+        ..registerSingleton<FindDriverProposal>(findDriverProposal);
+
+      expect(await findClientPushProposal('proposal-1'), clientProposal);
+      expect(await findDriverPushProposal('proposal-1'), driverProposal);
+    },
+  );
 
   testWidgets('accepting from the chat opens the detail with the accept flow', (
     tester,
