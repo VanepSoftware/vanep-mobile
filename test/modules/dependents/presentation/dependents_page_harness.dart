@@ -7,6 +7,7 @@ import 'package:vanep_mobile/core/places/place_autocomplete_failure.dart';
 import 'package:vanep_mobile/core/places/place_suggestion.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
+import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
 import 'package:vanep_mobile/modules/dependents/domain/value_objects/school_week.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_detail_cubit.dart';
@@ -30,11 +31,16 @@ const String openLabel = 'abrir';
 
 Widget dependentsHarness(
   DependentsCubit dependents,
-  void Function(BuildContext context) open,
-) {
+  void Function(BuildContext context) open, {
+  ClientVansCubit? clientVans,
+}) {
   return localizedHarness(
-    BlocProvider<DependentsCubit>.value(
-      value: dependents,
+    MultiBlocProvider(
+      providers: [
+        BlocProvider<DependentsCubit>.value(value: dependents),
+        if (clientVans != null)
+          BlocProvider<ClientVansCubit>.value(value: clientVans),
+      ],
       child: Builder(
         builder: (context) => Scaffold(
           body: Center(

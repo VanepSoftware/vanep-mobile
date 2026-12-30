@@ -1,7 +1,9 @@
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_state.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/failures/contract_readiness_failure.dart';
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
@@ -11,6 +13,7 @@ import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependents_cu
 import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_detail_page.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_wizard_page.dart';
 
+import '../../client_vans/mocks/client_vans_mocks.dart';
 import '../dependents_fixtures.dart';
 import '../dependents_mocks.dart';
 import 'dependents_page_harness.dart';
@@ -119,6 +122,30 @@ void main() {
       await tapBack(tester);
 
       expect(find.text(openLabel), findsOneWidget);
+    });
+
+    testWidgets('the new detail knows the vans already loaded', (tester) async {
+      final clientVans = MockClientVansCubit();
+      whenListen(
+        clientVans,
+        const Stream<ClientVansState>.empty(),
+        initialState: const ClientVansState(status: ClientVansStatus.loaded),
+      );
+      createReturns(const Ok(pedro));
+      await pumpAndOpen(
+        tester,
+        dependentsHarness(
+          dependents,
+          openDependentCreationWizard,
+          clientVans: clientVans,
+        ),
+      );
+
+      await createPedro(tester);
+      await tapBack(tester);
+
+      expect(find.byType(DependentDetailView), findsOneWidget);
+      expect(find.text('Sem van'), findsOneWidget);
     });
 
     testWidgets('a failed creation stays on personal data', (tester) async {
