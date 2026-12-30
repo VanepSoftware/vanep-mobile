@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/core/domain/cnpj.dart';
+import 'package:vanep_mobile/core/domain/digits.dart';
 import 'package:vanep_mobile/core/domain/driver_display_name.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
@@ -106,13 +108,13 @@ class _ProfessionalDataEditFormState extends State<ProfessionalDataEditForm> {
     return value.isEmpty || (int.tryParse(value) ?? -1) >= 0;
   }
 
-  String get _cnpjDigits => _cnpj.text.replaceAll(RegExp(r'\D'), '');
+  String get _cnpjDigits => extractDigits(_cnpj.text);
 
   bool get _valid {
     return _displayName.text.trim().isNotEmpty &&
         _validNumber(_experience.text) &&
         _validNumber(_wait.text) &&
-        (_cnpjDigits.isEmpty || _cnpjDigits.length == 14);
+        isBlankOrCompleteCnpj(_cnpjDigits);
   }
 
   void _submit() {
@@ -277,10 +279,7 @@ class _ProfessionalDataEditFormState extends State<ProfessionalDataEditForm> {
                 onChanged: (_) {},
                 enabled: enabled,
                 keyboardType: TextInputType.number,
-                errorText:
-                    _submitted &&
-                        _cnpjDigits.isNotEmpty &&
-                        _cnpjDigits.length != 14
+                errorText: _submitted && !isBlankOrCompleteCnpj(_cnpjDigits)
                     ? l10n.professionalEditCnpjInvalid
                     : null,
               ),

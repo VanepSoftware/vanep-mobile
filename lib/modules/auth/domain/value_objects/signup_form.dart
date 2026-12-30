@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:vanep_mobile/core/domain/cnpj.dart';
 import 'package:vanep_mobile/core/domain/cpf.dart';
+import 'package:vanep_mobile/core/domain/digits.dart';
 import 'package:vanep_mobile/core/domain/gender.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/account_field.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/password_policy.dart';
@@ -146,10 +148,10 @@ Map<AccountField, AccountFieldIssue> driverIssuesOf(SignupForm form) {
     if (form.experienceYears.trim().isNotEmpty &&
         (experienceYears == null || experienceYears < 0))
       AccountField.experienceYears: AccountFieldIssue.invalid,
+    if (!isBlankOrCompleteCnpj(form.cnpj))
+      AccountField.cnpj: AccountFieldIssue.invalid,
   };
 }
-
-String extractDigits(String raw) => raw.replaceAll(RegExp(r'\D'), '');
 
 final RegExp emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 

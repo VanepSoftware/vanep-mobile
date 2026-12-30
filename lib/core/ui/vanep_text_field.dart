@@ -145,6 +145,7 @@ InputDecoration vanepInputDecoration(
     ),
     counterText: '',
     helperText: supportText,
+    helperMaxLines: 5,
     helperStyle: context.typography.cardSubtitle.copyWith(fontSize: 12),
     errorText: errorText,
     errorStyle: context.typography.cardSubtitle.copyWith(
