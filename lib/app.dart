@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
+import 'package:vanep_mobile/core/design_system/vanep_scroll_behavior.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/domain/document_type.dart';
@@ -225,6 +226,7 @@ class VanepApp extends StatelessWidget {
                 onGenerateTitle: (context) =>
                     AppLocalizations.of(context)!.appTitle,
                 debugShowCheckedModeBanner: false,
+                scrollBehavior: const VanepScrollBehavior(),
                 theme: VanepTheme.light(),
                 darkTheme: VanepTheme.dark(),
                 themeMode: themeModeFor(themePreference),
