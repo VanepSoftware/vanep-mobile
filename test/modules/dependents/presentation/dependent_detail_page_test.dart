@@ -173,9 +173,9 @@ void main() {
         ],
         [
           ('Data de nascimento', VanepStepState.done),
-          ('Embarque', VanepStepState.done),
           ('Escola', VanepStepState.current),
           ('Dias e turnos', VanepStepState.pending),
+          ('Embarque', VanepStepState.done),
         ],
       );
     });

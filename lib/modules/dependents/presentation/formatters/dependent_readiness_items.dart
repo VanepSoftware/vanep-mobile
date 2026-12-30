@@ -6,13 +6,14 @@ import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_wizard_step.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/formatters/dependent_labels.dart';
 
-const Map<ContractReadinessField, DependentWizardStep>
-dependentReadinessChecklist = {
-  ContractReadinessField.birthDate: DependentWizardStep.personalData,
-  ContractReadinessField.address: DependentWizardStep.pickup,
-  ContractReadinessField.school: DependentWizardStep.school,
-  ContractReadinessField.schoolDays: DependentWizardStep.schoolDays,
-};
+ContractReadinessField readinessFieldOf(DependentWizardStep step) {
+  return switch (step) {
+    DependentWizardStep.personalData => ContractReadinessField.birthDate,
+    DependentWizardStep.school => ContractReadinessField.school,
+    DependentWizardStep.schoolDays => ContractReadinessField.schoolDays,
+    DependentWizardStep.pickup => ContractReadinessField.address,
+  };
+}
 
 class DependentReadinessItem extends Equatable {
   const DependentReadinessItem({required this.step, required this.isDone});
@@ -29,9 +30,11 @@ List<DependentReadinessItem> dependentReadinessItems(
   Set<ContractReadinessField> gaps,
 ) {
   return [
-    for (final MapEntry(key: field, value: step)
-        in dependentReadinessChecklist.entries)
-      DependentReadinessItem(step: step, isDone: !gaps.contains(field)),
+    for (final step in DependentWizardStep.values)
+      DependentReadinessItem(
+        step: step,
+        isDone: !gaps.contains(readinessFieldOf(step)),
+      ),
   ];
 }
 
@@ -60,12 +63,8 @@ List<VanepStep> dependentReadinessSteps(
 List<DependentWizardStep> dependentWizardStepsFor(
   Set<ContractReadinessField> gaps,
 ) {
-  final missing = {
+  return [
     for (final item in dependentReadinessItems(gaps))
       if (!item.isDone) item.step,
-  };
-  return [
-    for (final step in DependentWizardStep.values)
-      if (missing.contains(step)) step,
   ];
 }

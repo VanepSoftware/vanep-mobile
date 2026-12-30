@@ -23,8 +23,9 @@ The detail SHALL say that a dependent has no van only after the vans are loaded.
 
 ### Requirement: Steps of an incomplete profile
 
-The incomplete profile card SHALL mark each step as done, next or pending. The
-next step is the first one missing.
+The incomplete profile card SHALL mark each step as done, next or pending, in
+the same order as the wizard. The next step is the first one missing, which is
+also the first one the wizard opens.
 
 #### Scenario: Some steps done
 
