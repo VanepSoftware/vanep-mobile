@@ -4,10 +4,13 @@ import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/core/ui/vanep_illustration.dart';
 import 'package:vanep_mobile/core/ui/vanep_notice_sheet.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
+import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
 import 'package:vanep_mobile/modules/contracts/domain/entities/contract.dart';
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/formatters/dependent_labels.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_van_card.dart';
+
+const gapsEditableUnderContract = {ContractReadinessField.birthDate};
 
 // Null also while the vans are not loaded: the API still refuses the change.
 Contract? findContractInProgress(BuildContext context, Dependent dependent) {

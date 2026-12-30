@@ -31,10 +31,12 @@ import 'package:vanep_mobile/modules/client_vans/presentation/client_van_actions
 import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_state.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/pages/client_van_detail_page.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
+import 'package:vanep_mobile/modules/conversations/domain/usecases/watch_negotiation_changes.dart';
 import 'package:vanep_mobile/modules/schools/domain/entities/school.dart';
 
 import '../../client_vans/fixtures/client_vans_fixture.dart';
 import '../../client_vans/support/client_vans_harness.dart';
+import '../../conversations/conversations_mocks.dart';
 import '../dependents_fixtures.dart';
 import '../dependents_mocks.dart';
 import 'dependents_page_harness.dart';
@@ -618,6 +620,83 @@ void main() {
       verifyNever(() => dependents.removeDependent(any()));
     });
 
+    // The contract is closed on the server; the next read of the vans says so.
+    void registerContractClosedOnNextRead() {
+      final vansCubit = registerContractWith(ana);
+      final states = StreamController<ClientVansState>();
+      addTearDown(states.close);
+      whenListen(vansCubit, states.stream, initialState: vansCubit.state);
+      when(vansCubit.loadVans).thenAnswer(
+        (_) async =>
+            states.add(const ClientVansState(status: ClientVansStatus.loaded)),
+      );
+    }
+
+    Future<void> visitContractAndComeBack(WidgetTester tester) async {
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(builder: (_) => const Text('contrato')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      navigator.pop();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a contract refused meanwhile no longer blocks the removal', (
+      tester,
+    ) async {
+      registerContractClosedOnNextRead();
+      seed(readyWith([ana]));
+      await openDetail(tester, 'dep-Ana');
+
+      await tester.tap(find.text('Remover dependente'));
+      await expectContractNotice(
+        tester,
+        'Para remover Ana, primeiro cancele o contrato.',
+      );
+      await visitContractAndComeBack(tester);
+      await tester.tap(find.text('Remover dependente'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Remover Ana?'), findsOneWidget);
+    });
+
+    for (final row in ['Escola', 'Dias e turnos', 'Embarque']) {
+      testWidgets('a contract refused meanwhile unlocks $row', (tester) async {
+        registerContractClosedOnNextRead();
+        seed(readyWith([ana]));
+        await openDetail(tester, 'dep-Ana');
+
+        await visitContractAndComeBack(tester);
+        await tester.tap(find.text(row));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Salvar'), findsOneWidget);
+        expect(find.byIcon(Icons.lock_outline), findsNothing);
+      });
+    }
+
+    testWidgets('a contract closed by the driver unblocks the open screen', (
+      tester,
+    ) async {
+      final changes = StreamController<void>.broadcast();
+      addTearDown(changes.close);
+      getIt.unregister<WatchNegotiationChanges>();
+      registerNegotiationChanges(getIt, changes.stream);
+      registerContractClosedOnNextRead();
+      seed(readyWith([ana]));
+      await openDetail(tester, 'dep-Ana');
+
+      changes.add(null);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remover dependente'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Remover Ana?'), findsOneWidget);
+    });
+
     testWidgets('without the vans it asks for confirmation as usual', (
       tester,
     ) async {
@@ -629,6 +708,44 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Remover Ana?'), findsOneWidget);
+    });
+  });
+
+  group('incomplete profile under contract', () {
+    Future<void> completeProfileWith(
+      WidgetTester tester,
+      Set<ContractReadinessField> gaps,
+    ) async {
+      registerContractWith(ana);
+      seed(readyWith([ana], readiness: {'dep-Ana': gaps}));
+      await openDetail(tester, 'dep-Ana');
+      await tester.tap(find.text('Completar cadastro'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('what the contract locks opens the notice', (tester) async {
+      await completeProfileWith(tester, {
+        ContractReadinessField.school,
+        ContractReadinessField.schoolDays,
+      });
+
+      await expectContractNotice(
+        tester,
+        'Para completar o cadastro, solicite uma alteração no contrato.',
+      );
+      expect(find.byType(DependentDetailView), findsOneWidget);
+    });
+
+    testWidgets('the birth date can still be filled, without the other steps', (
+      tester,
+    ) async {
+      await completeProfileWith(tester, {
+        ContractReadinessField.birthDate,
+        ContractReadinessField.school,
+      });
+
+      expect(find.text('Contrato em andamento'), findsNothing);
+      expect(find.text('Passo 1 de 1'), findsOneWidget);
     });
   });
 

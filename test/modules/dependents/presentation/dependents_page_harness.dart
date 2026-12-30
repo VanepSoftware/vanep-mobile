@@ -7,6 +7,7 @@ import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_failure.dart';
 import 'package:vanep_mobile/core/places/place_suggestion.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/core/ui/vanep_auto_refresh.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_state.dart';
@@ -25,6 +26,7 @@ import '../../auth/presentation/auth_presentation_mocks.dart';
 import '../../client_vans/fixtures/client_vans_fixture.dart';
 import '../../client_vans/mocks/client_vans_mocks.dart';
 import '../../contracts/contracts_fixtures.dart';
+import '../../conversations/conversations_mocks.dart';
 import '../../ibge_locations/ibge_locations_fixture.dart';
 import '../../ibge_locations/ibge_locations_mocks.dart';
 import '../dependents_mocks.dart';
@@ -40,6 +42,7 @@ Widget dependentsHarness(
   ClientVansCubit? clientVans,
 }) {
   return localizedHarness(
+    navigatorObservers: [pageRouteObserver],
     MultiBlocProvider(
       providers: [
         BlocProvider<DependentsCubit>.value(value: dependents),
@@ -91,8 +94,8 @@ MockClientVansCubit registerVans(ClientVansState state) {
   return vansCubit;
 }
 
-void registerContractWith(Dependent dependent) {
-  registerVans(
+MockClientVansCubit registerContractWith(Dependent dependent) {
+  return registerVans(
     ClientVansState(
       status: ClientVansStatus.loaded,
       vans: [
@@ -144,6 +147,7 @@ class DependentEditorDoubles {
       ),
     );
 
+    registerNegotiationChanges(getIt);
     getIt
       ..registerFactoryParam<DependentDetailCubit, String, void>(
         (token, _) => DependentDetailCubit(

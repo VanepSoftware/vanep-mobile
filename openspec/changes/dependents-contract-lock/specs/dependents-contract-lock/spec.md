@@ -36,6 +36,29 @@ while the dependent has a contract in progress.
 - **WHEN** the person taps "Solicitar alteração" on the notice
 - **THEN** the coming soon page opens
 
+### Requirement: Incomplete profile under contract
+
+"Completar cadastro" SHALL offer only what the contract does not lock.
+
+#### Scenario: Birth date missing
+
+- **WHEN** the birth date and the school are missing
+- **THEN** only the birth date is asked
+
+#### Scenario: Only locked data missing
+
+- **WHEN** everything missing is locked by the contract
+- **THEN** a notice explains that the contract has to change
+
+### Requirement: Contract closed meanwhile
+
+The detail SHALL read the vans again when it comes back into view.
+
+#### Scenario: Contract refused
+
+- **WHEN** the person refuses the contract opened from the dependent and goes back
+- **THEN** the removal asks for confirmation and the editors open unlocked
+
 ### Requirement: Contract not known
 
 The screens SHALL work as without a contract while the vans are not loaded. The

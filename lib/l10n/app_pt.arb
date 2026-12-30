@@ -720,6 +720,7 @@
   "dependentContractLocksSchool": "Para trocar de escola, solicite uma alteração no contrato.",
   "dependentContractLocksSchoolDays": "Para mudar os dias ou turnos, solicite uma alteração no contrato.",
   "dependentContractLocksPickup": "Para mudar o endereço, solicite uma alteração no contrato.",
+  "dependentContractLocksCompletion": "Para completar o cadastro, solicite uma alteração no contrato.",
   "dependentContractOpen": "Ir para o contrato",
   "dependentContractRequestChange": "Solicitar alteração",
   "dependentContractNotNow": "Agora não",
