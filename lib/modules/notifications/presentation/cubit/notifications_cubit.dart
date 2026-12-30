@@ -44,11 +44,15 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     emit(state.copyWith(isLoadingMore: true));
     final result = await listMyNotifications(page: state.nextPage);
     if (isClosed) return;
+    final listedTokens = {for (final item in state.items) item.token};
     emit(
       result.fold(
         (_) => state.copyWith(isLoadingMore: false),
         (page) => state.copyWith(
-          items: [...state.items, ...page.items],
+          items: [
+            ...state.items,
+            ...page.items.where((item) => !listedTokens.contains(item.token)),
+          ],
           nextPage: state.nextPage + 1,
           hasMore: !page.isLast,
           isLoadingMore: false,
