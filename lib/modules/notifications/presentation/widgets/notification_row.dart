@@ -12,7 +12,10 @@ const notificationRowPadding = EdgeInsets.symmetric(
   vertical: 14,
 );
 
-const notificationIconBubbleSize = 40.0;
+const notificationIconSize = 24.0;
+
+// Centers the icon on the title and the first line of the body.
+const notificationIconSlotHeight = 40.0;
 
 class NotificationRow extends StatelessWidget {
   const NotificationRow({
@@ -51,7 +54,7 @@ class NotificationRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 12,
               children: [
-                NotificationIconBubble(subject: subject, isUnread: isUnread),
+                NotificationSubjectIcon(subject: subject, isUnread: isUnread),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,8 +103,8 @@ class NotificationRow extends StatelessWidget {
   }
 }
 
-class NotificationIconBubble extends StatelessWidget {
-  const NotificationIconBubble({
+class NotificationSubjectIcon extends StatelessWidget {
+  const NotificationSubjectIcon({
     required this.subject,
     required this.isUnread,
     super.key,
@@ -113,16 +116,11 @@ class NotificationIconBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    return Container(
-      width: notificationIconBubbleSize,
-      height: notificationIconBubbleSize,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: isUnread ? palette.actionSurface : palette.avatarGraySurface,
-      ),
+    return SizedBox(
+      height: notificationIconSlotHeight,
       child: Icon(
         notificationSubjectIcon(subject),
-        size: 20,
+        size: notificationIconSize,
         color: isUnread ? palette.action : palette.avatarGrayText,
       ),
     );

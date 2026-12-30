@@ -39,7 +39,12 @@ class NotificationRowSkeleton extends StatelessWidget {
       child: Row(
         spacing: 12,
         children: [
-          Bone.circle(size: notificationIconBubbleSize),
+          SizedBox(
+            height: notificationIconSlotHeight,
+            child: Center(
+              child: Bone.square(size: notificationIconSize, uniRadius: 6),
+            ),
+          ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 6,
