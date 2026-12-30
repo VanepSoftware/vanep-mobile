@@ -5,18 +5,12 @@ import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_confirm_dialog.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
-import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/ui/vanep_menu_card.dart';
-import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_section.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
-import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
-import 'package:vanep_mobile/modules/client_vans/domain/value_objects/van_contract.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/client_van_actions.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
-import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_state.dart';
-import 'package:vanep_mobile/modules/client_vans/presentation/pages/client_van_detail_page.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/conversations_inbox_cubit.dart';
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_detail_cubit.dart';
@@ -32,6 +26,7 @@ import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_wiz
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_header_card.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_readiness_card.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_school_week_bar.dart';
+import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_van_card.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
 Future<void> openDependentDetail(
@@ -40,18 +35,8 @@ Future<void> openDependentDetail(
   ClientVanActions? vanActions,
 }) {
   final dependents = context.read<DependentsCubit>();
-  ClientVansCubit? vansCubit;
-  try {
-    vansCubit = context.read<ClientVansCubit>();
-  } catch (_) {
-    if (getIt.isRegistered<ClientVansCubit>()) {
-      vansCubit = getIt<ClientVansCubit>();
-    }
-  }
-  ConversationsInboxCubit? inboxCubit;
-  try {
-    inboxCubit = context.read<ConversationsInboxCubit>();
-  } catch (_) {}
+  final vansCubit = findClientVansCubit(context);
+  final inboxCubit = context.read<ConversationsInboxCubit?>();
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => buildDependentDetail(
@@ -145,7 +130,7 @@ class DependentDetailView extends StatelessWidget {
               ),
               VanepSection(
                 title: l10n.dependentDetailGroupVan,
-                child: _DependentVanSectionCard(
+                child: DependentVanCard(
                   dependent: dependent,
                   vanActions: vanActions,
                 ),
@@ -173,6 +158,7 @@ class DependentDetailView extends StatelessWidget {
               ),
               VanepSecondaryButton(
                 label: l10n.dependentRemove,
+                icon: Icons.person_remove_outlined,
                 isDestructive: true,
                 onPressed: () => confirmRemoval(context, dependent),
               ),
@@ -252,6 +238,18 @@ class DependentSchoolRoutineCard extends StatelessWidget {
     final week = state.week;
     final hasDays = week != null && !week.isEmpty;
 
+    if (state.status == DependentDetailStatus.loadFailed) {
+      return VanepMenuItem(
+        label: l10n.dependentRowSchoolDays,
+        icon: Icons.calendar_month_outlined,
+        content: Text(
+          l10n.loadFailedRetry,
+          style: context.typography.linkAction.copyWith(fontSize: 13),
+        ),
+        trailing: Icon(Icons.refresh, color: context.palette.action),
+        onTap: context.read<DependentDetailCubit>().loadSchoolWeek,
+      );
+    }
     return VanepMenuItem(
       label: l10n.dependentRowSchoolDays,
       icon: Icons.calendar_month_outlined,
@@ -263,22 +261,11 @@ class DependentSchoolRoutineCard extends StatelessWidget {
               l10n.dependentSchoolDayCount(week.dayCount),
             )
           : null,
-      content: switch (state.status) {
-        DependentDetailStatus.loading => const DependentSchoolWeekBarSkeleton(),
-        DependentDetailStatus.loadFailed => Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: context.read<DependentDetailCubit>().loadSchoolWeek,
-            style: TextButton.styleFrom(
-              padding: EdgeInsets.zero,
-              minimumSize: const Size(44, 32),
-            ),
-            child: Text(l10n.dependentsRetry),
-          ),
-        ),
-        DependentDetailStatus.loaded =>
-          hasDays ? DependentSchoolWeekBar(week: week) : null,
-      },
+      content: state.status == DependentDetailStatus.loading
+          ? const DependentSchoolWeekBarSkeleton()
+          : hasDays
+          ? DependentSchoolWeekBar(week: week)
+          : null,
       onTap: () => editSchoolDays(context, dependent),
     );
   }
@@ -314,146 +301,6 @@ Future<void> completeProfile(BuildContext context, Dependent dependent) async {
     gaps: gaps,
   );
   await detail.loadSchoolWeek();
-}
-
-class _DependentVanSectionCard extends StatelessWidget {
-  const _DependentVanSectionCard({
-    required this.dependent,
-    required this.vanActions,
-  });
-
-  final Dependent dependent;
-  final ClientVanActions? vanActions;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final vansCubit = _tryReadClientVansCubit(context);
-
-    Widget buildCard(ClientVan? linkedVan, {bool loaded = false}) {
-      final contract = linkedVan?.contract;
-      final contractInForce = contract?.status == ContractStatus.active
-          ? l10n.dependentContractActiveUntil(
-              formatNumericDate(l10n, contract!.endsOn),
-            )
-          : null;
-      return VanepMenuCard(
-        items: [
-          VanepMenuItem(
-            label: l10n.dependentRowVan,
-            icon: Icons.airport_shuttle_outlined,
-            subtitle: linkedVan == null && loaded
-                ? l10n.dependentNoLinkedVan
-                : null,
-            trailing: linkedVan == null
-                ? null
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.check_circle,
-                        size: 18,
-                        color: context.palette.success,
-                        semanticLabel: l10n.dependentHasVan,
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.chevron_right,
-                        color: context.palette.textMuted,
-                      ),
-                    ],
-                  ),
-            onTap: () =>
-                openLinkedVan(context, dependent, vanActions: vanActions),
-          ),
-          VanepMenuItem(
-            label: l10n.dependentRowContract,
-            icon: Icons.description_outlined,
-            subtitle: contractInForce,
-            onTap: switch ((contract, vanActions)) {
-              (final contract?, final actions?) => () => actions.onOpenContract(
-                contract.token,
-              ),
-              _ => () => openLinkedVan(
-                context,
-                dependent,
-                vanActions: vanActions,
-              ),
-            },
-          ),
-        ],
-      );
-    }
-
-    if (vansCubit == null) {
-      return buildCard(null);
-    }
-
-    return BlocBuilder<ClientVansCubit, ClientVansState>(
-      bloc: vansCubit,
-      builder: (context, state) {
-        return buildCard(
-          findVanForDependent(state.vans, dependent),
-          loaded: state.status == ClientVansStatus.loaded,
-        );
-      },
-    );
-  }
-}
-
-ClientVansCubit? _tryReadClientVansCubit(BuildContext context) {
-  try {
-    return context.read<ClientVansCubit>();
-  } catch (_) {
-    if (getIt.isRegistered<ClientVansCubit>()) {
-      return getIt<ClientVansCubit>();
-    }
-    return null;
-  }
-}
-
-ClientVan? findVanForDependent(List<ClientVan> vans, Dependent dependent) {
-  for (final van in vans) {
-    final contract = van.contract;
-    if (contract == null || !isContractInProgress(contract)) continue;
-    if (van.passengers.any((item) => item.dependentToken == dependent.token)) {
-      return van;
-    }
-  }
-  return null;
-}
-
-Future<void> openLinkedVan(
-  BuildContext context,
-  Dependent dependent, {
-  ClientVanActions? vanActions,
-}) async {
-  final vansCubit = _tryReadClientVansCubit(context);
-  if (vansCubit == null) return;
-
-  if (vansCubit.state.status != ClientVansStatus.loaded ||
-      findVanForDependent(vansCubit.state.vans, dependent) == null) {
-    await vansCubit.loadVans();
-  }
-  if (!context.mounted) return;
-
-  final matchingVan = findVanForDependent(vansCubit.state.vans, dependent);
-  if (matchingVan != null && vanActions != null) {
-    await openClientVanDetail(
-      context,
-      vansCubit: vansCubit,
-      vanToken: matchingVan.token,
-      actions: vanActions,
-    );
-    return;
-  }
-
-  final l10n = AppLocalizations.of(context)!;
-  if (vansCubit.state.failure != null) {
-    VanepFeedback.showError(context, l10n.clientVansLoadError);
-    return;
-  }
-  VanepFeedback.showInfo(context, l10n.dependentNoLinkedVan);
 }
 
 Future<void> confirmRemoval(BuildContext context, Dependent dependent) async {

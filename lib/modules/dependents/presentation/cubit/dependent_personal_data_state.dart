@@ -54,7 +54,7 @@ class DependentPersonalDataState extends Equatable
   }
 
   @override
-  bool get canSave => !isSaving && hasChanges;
+  bool get canSave => !isSaving && fieldErrors.isEmpty && hasChanges;
 
   DependentFieldError? errorOf(DependentField field) => fieldErrors[field];
 

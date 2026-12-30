@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
+import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
 import 'package:vanep_mobile/core/ui/vanep_brand_surface.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 
@@ -90,17 +91,7 @@ class VanepStepsCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            for (final (index, step) in steps.indexed)
-              VanepStepRow(
-                number: '${index + 1}',
-                step: step,
-                lineAbove: index == 0
-                    ? null
-                    : steps[index - 1].state == VanepStepState.done,
-                lineBelow: index == steps.length - 1
-                    ? null
-                    : step.state == VanepStepState.done,
-              ),
+            VanepStepTrack(steps: steps),
             const SizedBox(height: 12),
             SizedBox(
               height: 48,
@@ -139,10 +130,115 @@ class VanepStepsCard extends StatelessWidget {
   }
 }
 
+class VanepStepStyle {
+  const VanepStepStyle({
+    required this.done,
+    required this.doneCheck,
+    required this.doneTitle,
+    required this.doneTitleWeight,
+    required this.current,
+    required this.currentNumber,
+    required this.currentHalo,
+    required this.pending,
+    required this.pendingNumber,
+    required this.pendingLine,
+    required this.title,
+    required this.hint,
+    required this.markerSize,
+    required this.minHeight,
+    this.markerFill,
+  });
+
+  VanepStepStyle.warning(VanepPalette palette)
+    : this(
+        done: palette.success,
+        doneCheck: palette.card,
+        doneTitle: palette.textSecondary,
+        doneTitleWeight: FontWeight.w500,
+        current: palette.warning,
+        currentNumber: palette.warningText,
+        currentHalo: palette.warning.withValues(alpha: 0.2),
+        pending: palette.warning.withValues(alpha: 0.65),
+        pendingNumber: palette.warningText,
+        pendingLine: palette.warning.withValues(alpha: 0.4),
+        title: palette.textPrimary,
+        hint: palette.textSecondary,
+        markerSize: 26,
+        minHeight: 46,
+        markerFill: palette.card,
+      );
+
+  static const VanepStepStyle brand = VanepStepStyle(
+    done: VanepColors.brandMeter,
+    doneCheck: VanepColors.brandNavyDeep,
+    doneTitle: Color(0xBFFFFFFF),
+    doneTitleWeight: FontWeight.w600,
+    current: VanepColors.brandMeter,
+    currentNumber: VanepColors.brandMeter,
+    currentHalo: Color(0x478EC5FF),
+    pending: Color(0x59FFFFFF),
+    pendingNumber: Color(0xCCFFFFFF),
+    pendingLine: Color(0x33FFFFFF),
+    title: VanepColors.onBrand,
+    hint: Color(0xB8FFFFFF),
+    markerSize: 28,
+    minHeight: 52,
+  );
+
+  final Color done;
+  final Color doneCheck;
+  final Color doneTitle;
+  final FontWeight doneTitleWeight;
+  final Color current;
+  final Color currentNumber;
+  final Color currentHalo;
+  final Color pending;
+  final Color pendingNumber;
+  final Color pendingLine;
+  final Color title;
+  final Color hint;
+  final double markerSize;
+  final double minHeight;
+  final Color? markerFill;
+}
+
+class VanepStepTrack extends StatelessWidget {
+  const VanepStepTrack({
+    required this.steps,
+    this.style = VanepStepStyle.brand,
+    super.key,
+  });
+
+  final List<VanepStep> steps;
+  final VanepStepStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (index, step) in steps.indexed)
+          VanepStepRow(
+            number: '${index + 1}',
+            step: step,
+            style: style,
+            lineAbove: index == 0
+                ? null
+                : steps[index - 1].state == VanepStepState.done,
+            lineBelow: index == steps.length - 1
+                ? null
+                : step.state == VanepStepState.done,
+          ),
+      ],
+    );
+  }
+}
+
 class VanepStepRow extends StatelessWidget {
   const VanepStepRow({
     required this.number,
     required this.step,
+    required this.style,
     this.lineAbove,
     this.lineBelow,
     super.key,
@@ -150,19 +246,20 @@ class VanepStepRow extends StatelessWidget {
 
   final String number;
   final VanepStep step;
+  final VanepStepStyle style;
 
   /// Track segments linking this step to its neighbours, like a timeline:
   /// null for none, true when the stretch is already walked (lit).
   final bool? lineAbove;
   final bool? lineBelow;
 
-  static Widget segment(bool? walked) => Expanded(
+  Widget segment(bool? walked) => Expanded(
     child: walked == null
         ? const SizedBox.shrink()
         : Center(
             child: Container(
               width: 2,
-              color: walked ? VanepColors.brandMeter : const Color(0x33FFFFFF),
+              color: walked ? style.done : style.pendingLine,
             ),
           ),
   );
@@ -186,7 +283,7 @@ class VanepStepRow extends StatelessWidget {
         onTap: step.onTap,
         borderRadius: BorderRadius.circular(10),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
+          constraints: BoxConstraints(minHeight: style.minHeight),
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -200,6 +297,7 @@ class VanepStepRow extends StatelessWidget {
                         number: number,
                         done: done,
                         current: current,
+                        style: style,
                       ),
                       segment(lineBelow),
                     ],
@@ -216,20 +314,20 @@ class VanepStepRow extends StatelessWidget {
                         step.title,
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: done ? FontWeight.w600 : FontWeight.w700,
-                          color: done
-                              ? const Color(0xBFFFFFFF)
-                              : VanepColors.onBrand,
+                          fontWeight: done
+                              ? style.doneTitleWeight
+                              : FontWeight.w700,
+                          color: done ? style.doneTitle : style.title,
                         ),
                       ),
                       if (hint != null) ...[
                         const SizedBox(height: 2),
                         Text(
                           hint,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
-                            color: Color(0xB8FFFFFF),
+                            color: style.hint,
                           ),
                         ),
                       ],
@@ -251,46 +349,43 @@ class VanepStepMarker extends StatelessWidget {
     required this.number,
     required this.done,
     required this.current,
+    required this.style,
     super.key,
   });
 
   final String number;
   final bool done;
   final bool current;
+  final VanepStepStyle style;
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 28,
-    height: 28,
+    width: style.markerSize,
+    height: style.markerSize,
     alignment: Alignment.center,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: done ? VanepColors.brandMeter : null,
+      color: done ? style.done : style.markerFill,
       border: done
           ? null
           : Border.all(
-              color: current ? VanepColors.brandMeter : const Color(0x59FFFFFF),
+              color: current ? style.current : style.pending,
               width: 2,
             ),
       // The current step is marked by a halo, like VanepCurrentDot, not by
       // a word.
       boxShadow: current
-          ? [
-              BoxShadow(
-                color: VanepColors.brandMeter.withValues(alpha: 0.28),
-                spreadRadius: 4,
-              ),
-            ]
+          ? [BoxShadow(color: style.currentHalo, spreadRadius: 4)]
           : null,
     ),
     child: done
-        ? const Icon(Icons.check, size: 17, color: VanepColors.brandNavyDeep)
+        ? Icon(Icons.check, size: 17, color: style.doneCheck)
         : Text(
             number,
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: current ? VanepColors.brandMeter : const Color(0xCCFFFFFF),
+              color: current ? style.currentNumber : style.pendingNumber,
             ),
           ),
   );

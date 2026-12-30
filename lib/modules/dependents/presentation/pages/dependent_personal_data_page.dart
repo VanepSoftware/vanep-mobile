@@ -7,9 +7,11 @@ import 'package:vanep_mobile/core/domain/cpf.dart';
 import 'package:vanep_mobile/core/domain/iso_calendar_date.dart';
 import 'package:vanep_mobile/core/formatters/birth_date_input_formatter.dart';
 import 'package:vanep_mobile/core/formatters/cpf_input_formatter.dart';
+import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_gender_select.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
+import 'package:vanep_mobile/core/ui/vanep_section.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
@@ -95,13 +97,14 @@ class DependentPersonalDataBodyState extends State<DependentPersonalDataBody> {
 
   Future<void> pickBirthDate() async {
     final cubit = context.read<DependentPersonalDataCubit>();
+    final birthDate = cubit.state.draft.birthDate;
     final today = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: initialBirthDatePickerDay(
-        cubit.state.draft.birthDate,
-        today,
-      ),
+      initialDate: initialBirthDatePickerDay(birthDate, today),
+      initialDatePickerMode: parseIsoCalendarDate(birthDate) == null
+          ? DatePickerMode.year
+          : DatePickerMode.day,
       firstDate: DateTime(today.year - 120),
       lastDate: today,
     );
@@ -129,64 +132,103 @@ class DependentPersonalDataBodyState extends State<DependentPersonalDataBody> {
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: withSpacing([
-            ValidateOnLeave(
-              onLeave: () => cubit.validateField(DependentField.name),
-              child: VanepTextField(
-                label: l10n.dependentFieldName,
-                controller: nameController,
-                onChanged: cubit.changeName,
-                enabled: !state.isSaving,
-                maxLength: maxDependentNameLength,
-                textInputAction: TextInputAction.next,
-                errorText: errorOf(DependentField.name),
-              ),
-            ),
-            ValidateOnLeave(
-              onLeave: () => cubit.validateField(DependentField.birthDate),
-              child: VanepTextField(
-                label: l10n.dependentFieldBirthDate,
-                controller: birthDateController,
-                onChanged: (text) =>
-                    cubit.changeBirthDate(birthDateInputToIso(text)),
-                enabled: !state.isSaving,
-                hintText: l10n.dependentFieldBirthDateHint,
-                keyboardType: TextInputType.number,
-                inputFormatters: const [BirthDateInputFormatter()],
-                textInputAction: TextInputAction.next,
-                errorText: errorOf(DependentField.birthDate),
-                suffix: IconButton(
-                  tooltip: l10n.dependentFieldBirthDatePick,
-                  color: context.palette.textSecondary,
-                  icon: const Icon(Icons.calendar_today_outlined, size: 20),
-                  onPressed: state.isSaving ? null : pickBirthDate,
+          children: [
+            PersonalDataSection(
+              title: l10n.dependentPersonalDataNeeded,
+              fields: [
+                ValidateOnLeave(
+                  onLeave: () => cubit.validateField(DependentField.name),
+                  child: VanepTextField(
+                    label: l10n.dependentFieldName,
+                    isRequired: true,
+                    hintText: l10n.dependentFieldNameHint,
+                    controller: nameController,
+                    onChanged: cubit.changeName,
+                    enabled: !state.isSaving,
+                    maxLength: maxDependentNameLength,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
+                    errorText: errorOf(DependentField.name),
+                  ),
                 ),
-              ),
+                ValidateOnLeave(
+                  onLeave: () => cubit.validateField(DependentField.birthDate),
+                  child: VanepTextField(
+                    label: l10n.dependentFieldBirthDate,
+                    controller: birthDateController,
+                    onChanged: (text) =>
+                        cubit.changeBirthDate(birthDateInputToIso(text)),
+                    enabled: !state.isSaving,
+                    hintText: l10n.dependentFieldBirthDateHint,
+                    supportText: l10n.dependentFieldBirthDateSupport,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: const [BirthDateInputFormatter()],
+                    textInputAction: TextInputAction.next,
+                    errorText: errorOf(DependentField.birthDate),
+                    suffix: IconButton(
+                      tooltip: l10n.dependentFieldBirthDatePick,
+                      color: context.palette.textSecondary,
+                      icon: const Icon(Icons.calendar_today_outlined, size: 20),
+                      onPressed: state.isSaving ? null : pickBirthDate,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            VanepGenderSelect(
-              label: l10n.dependentFieldGender,
-              value: state.draft.gender,
-              onChanged: cubit.changeGender,
-              enabled: !state.isSaving,
+            const SizedBox(height: 24),
+            PersonalDataSection(
+              title: l10n.dependentPersonalDataOptional,
+              fields: [
+                VanepGenderSelect(
+                  label: l10n.dependentFieldGender,
+                  value: state.draft.gender,
+                  onChanged: cubit.changeGender,
+                  enabled: !state.isSaving,
+                ),
+                ValidateOnLeave(
+                  onLeave: () => cubit.validateField(DependentField.document),
+                  child: VanepTextField(
+                    label: l10n.dependentFieldDocument,
+                    controller: documentController,
+                    onChanged: cubit.changeDocument,
+                    enabled: !state.isSaving,
+                    hintText: l10n.dependentFieldDocumentHint,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: <TextInputFormatter>[
+                      const CpfInputFormatter(),
+                    ],
+                    errorText: errorOf(DependentField.document),
+                  ),
+                ),
+              ],
             ),
-            ValidateOnLeave(
-              onLeave: () => cubit.validateField(DependentField.document),
-              child: VanepTextField(
-                label: l10n.dependentFieldDocument,
-                controller: documentController,
-                onChanged: cubit.changeDocument,
-                enabled: !state.isSaving,
-                hintText: l10n.dependentFieldDocumentHint,
-                keyboardType: TextInputType.number,
-                inputFormatters: <TextInputFormatter>[
-                  const CpfInputFormatter(),
-                ],
-                errorText: errorOf(DependentField.document),
-              ),
-            ),
-          ], 20),
+          ],
         );
       },
+    );
+  }
+}
+
+class PersonalDataSection extends StatelessWidget {
+  const PersonalDataSection({
+    required this.title,
+    required this.fields,
+    super.key,
+  });
+
+  final String title;
+  final List<Widget> fields;
+
+  @override
+  Widget build(BuildContext context) {
+    return VanepSection(
+      title: title,
+      child: VanepCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: withSpacing(fields, 20),
+        ),
+      ),
     );
   }
 }

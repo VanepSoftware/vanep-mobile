@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/domain/gender.dart';
+import 'package:vanep_mobile/core/ui/vanep_load_failed_view.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
 import 'package:vanep_mobile/modules/dependents/domain/failures/dependent_failure.dart';
 import 'package:vanep_mobile/modules/dependents/domain/value_objects/school_week.dart';
@@ -132,6 +134,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Adicionar dependente'), findsOneWidget);
+    expect(find.byIcon(Icons.person_add_alt_1_outlined), findsOneWidget);
     expect(find.byType(DependentListRow), findsNothing);
   });
 
@@ -141,6 +144,7 @@ void main() {
     await tester.pumpWidget(listHarness(cubit));
 
     expect(find.byType(DependentListRowSkeleton), findsNWidgets(3));
+    expect(find.bySubtype<Bone>(), findsNWidgets(6));
     expect(find.byType(DependentListRow), findsNothing);
   });
 
@@ -155,10 +159,8 @@ void main() {
     await tester.pumpWidget(listHarness(cubit));
     await tester.tap(find.text('Tentar novamente'));
 
-    expect(
-      find.text('Não foi possível carregar seus dependentes.'),
-      findsOneWidget,
-    );
+    expect(find.byType(VanepLoadFailedView), findsOneWidget);
+    expect(find.byTooltip('Adicionar dependente'), findsOneWidget);
     verify(cubit.loadDependents).called(1);
   });
 

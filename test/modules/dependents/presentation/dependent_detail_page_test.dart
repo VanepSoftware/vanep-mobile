@@ -4,11 +4,14 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/domain/gender.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/places/place_suggestion.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/core/ui/vanep_contract_icon.dart';
+import 'package:vanep_mobile/core/ui/vanep_steps_card.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
 import 'package:vanep_mobile/modules/dependents/domain/failures/dependent_failure.dart';
 import 'package:vanep_mobile/modules/dependents/domain/value_objects/dependent_draft.dart';
@@ -22,6 +25,7 @@ import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_sch
 import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_school_page.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_readiness_card.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_school_week_bar.dart';
+import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_van_card.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/failures/client_vans_failure.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/client_van_actions.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
@@ -110,6 +114,18 @@ void main() {
     );
   }
 
+  MockClientVansCubit registerVans(ClientVansState state) {
+    final vansCubit = MockClientVansCubit();
+    whenListen(
+      vansCubit,
+      const Stream<ClientVansState>.empty(),
+      initialState: state,
+    );
+    when(vansCubit.loadVans).thenAnswer((_) async {});
+    getIt.registerSingleton<ClientVansCubit>(vansCubit);
+    return vansCubit;
+  }
+
   group('structure', () {
     testWidgets('the header shows the name and the age', (tester) async {
       seed(readyWith([testHelenaDependent, pedro]));
@@ -141,7 +157,27 @@ void main() {
 
       expect(find.byType(DependentReadinessCard), findsOneWidget);
       expect(find.text('2 de 4'), findsOneWidget);
+      expect(
+        tester
+            .widgetList<Icon>(find.byIcon(Icons.check))
+            .map((icon) => icon.color),
+        everyElement(VanepPalette.light.card),
+      );
       expect(find.text('Completar cadastro'), findsOneWidget);
+      expect(
+        [
+          for (final row in tester.widgetList<VanepStepRow>(
+            find.byType(VanepStepRow),
+          ))
+            (row.step.title, row.step.state),
+        ],
+        [
+          ('Data de nascimento', VanepStepState.done),
+          ('Escola', VanepStepState.current),
+          ('Dias e turnos', VanepStepState.pending),
+          ('Embarque', VanepStepState.done),
+        ],
+      );
     });
 
     testWidgets('a ready dependent has no readiness card', (tester) async {
@@ -172,16 +208,12 @@ void main() {
     testWidgets(
       'tapping Van menu item opens ClientVanDetailPage when van is linked',
       (tester) async {
-        final vansCubit = MockClientVansCubit();
-        whenListen(
-          vansCubit,
-          const Stream<ClientVansState>.empty(),
-          initialState: ClientVansState(
+        registerVans(
+          ClientVansState(
             status: ClientVansStatus.loaded,
             vans: [testClientVan],
           ),
         );
-        getIt.registerSingleton<ClientVansCubit>(vansCubit);
 
         seed(readyWith([ana]));
         await openDetail(
@@ -283,39 +315,21 @@ void main() {
       await openDetail(tester, 'dep-pedro');
       expect(find.byType(DependentSchoolWeekBar), findsNothing);
 
-      await tester.tap(find.text('Tentar novamente'));
+      expect(find.text('Tentar novamente'), findsOneWidget);
+      await tester.tap(find.text('Dias e turnos'));
       await tester.pumpAndSettle();
 
       expect(find.byType(DependentSchoolWeekBar), findsOneWidget);
+      expect(find.byType(DependentSchoolDaysPage), findsNothing);
     });
-  });
-
-  testWidgets('the van and contract rows do nothing', (tester) async {
-    seed(readyWith([pedro]));
-    await openDetail(tester, 'dep-pedro');
-
-    await tester.tap(find.text('Van'));
-    await tester.tap(find.text('Contrato'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(DependentDetailView), findsOneWidget);
-    expect(find.byType(SnackBar), findsNothing);
   });
 
   testWidgets('tapping Van redirects directly to the linked van detail', (
     tester,
   ) async {
-    final vansCubit = MockClientVansCubit();
-    whenListen(
-      vansCubit,
-      const Stream<ClientVansState>.empty(),
-      initialState: ClientVansState(
-        status: ClientVansStatus.loaded,
-        vans: [testClientVan],
-      ),
+    registerVans(
+      ClientVansState(status: ClientVansStatus.loaded, vans: [testClientVan]),
     );
-    when(() => vansCubit.loadVans()).thenAnswer((_) async {});
-    getIt.registerSingleton<ClientVansCubit>(vansCubit);
 
     seed(readyWith([ana]));
     await openDetail(
@@ -337,17 +351,9 @@ void main() {
   testWidgets('the contract of the linked van opens from the dependent', (
     tester,
   ) async {
-    final vansCubit = MockClientVansCubit();
-    whenListen(
-      vansCubit,
-      const Stream<ClientVansState>.empty(),
-      initialState: ClientVansState(
-        status: ClientVansStatus.loaded,
-        vans: [testClientVan],
-      ),
+    registerVans(
+      ClientVansState(status: ClientVansStatus.loaded, vans: [testClientVan]),
     );
-    when(() => vansCubit.loadVans()).thenAnswer((_) async {});
-    getIt.registerSingleton<ClientVansCubit>(vansCubit);
     final recorded = RecordedVanActions();
 
     seed(readyWith([ana]));
@@ -368,17 +374,9 @@ void main() {
   testWidgets('the contract row opens the contract detail directly', (
     tester,
   ) async {
-    final vansCubit = MockClientVansCubit();
-    whenListen(
-      vansCubit,
-      const Stream<ClientVansState>.empty(),
-      initialState: ClientVansState(
-        status: ClientVansStatus.loaded,
-        vans: [testClientVan],
-      ),
+    registerVans(
+      ClientVansState(status: ClientVansStatus.loaded, vans: [testClientVan]),
     );
-    when(() => vansCubit.loadVans()).thenAnswer((_) async {});
-    getIt.registerSingleton<ClientVansCubit>(vansCubit);
     final recorded = RecordedVanActions();
 
     seed(readyWith([ana]));
@@ -393,11 +391,8 @@ void main() {
   for (final hasOpenNegotiation in [false, true]) {
     testWidgets('a van with the contract closed no longer counts, '
         'new quote: $hasOpenNegotiation', (tester) async {
-      final vansCubit = MockClientVansCubit();
-      whenListen(
-        vansCubit,
-        const Stream<ClientVansState>.empty(),
-        initialState: ClientVansState(
+      registerVans(
+        ClientVansState(
           status: ClientVansStatus.loaded,
           vans: [
             testVan(
@@ -407,79 +402,115 @@ void main() {
           ],
         ),
       );
-      getIt.registerSingleton<ClientVansCubit>(vansCubit);
 
       seed(readyWith([ana]));
       await openDetail(tester, 'dep-Ana');
 
-      expect(
-        find.text('Este dependente ainda não está vinculado a uma van.'),
-        findsOneWidget,
-      );
+      expect(find.text('Sem van'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle), findsNothing);
     });
   }
 
-  testWidgets('vans that cannot be read are not a dependent without van', (
-    tester,
-  ) async {
-    final vansCubit = MockClientVansCubit();
-    whenListen(
-      vansCubit,
-      const Stream<ClientVansState>.empty(),
-      initialState: const ClientVansState(
+  for (final status in [
+    ClientVansStatus.loading,
+    ClientVansStatus.loadFailed,
+  ]) {
+    testWidgets('vans not known yet are not a dependent without van, '
+        '${status.name}', (tester) async {
+      registerVans(ClientVansState(status: status));
+
+      seed(readyWith([ana]));
+      await openDetail(tester, 'dep-Ana');
+
+      expect(find.text('Van'), findsOneWidget);
+      expect(find.text('Sem van'), findsNothing);
+      expect(find.text('Contrato'), findsNothing);
+    });
+  }
+
+  testWidgets('tapping Van loads again the vans that failed', (tester) async {
+    final vansCubit = registerVans(
+      const ClientVansState(
         status: ClientVansStatus.loadFailed,
         failure: ClientVansFailure.network,
       ),
     );
-    when(() => vansCubit.loadVans()).thenAnswer((_) async {});
-    getIt.registerSingleton<ClientVansCubit>(vansCubit);
 
     seed(readyWith([ana]));
     await openDetail(tester, 'dep-Ana');
     await tester.tap(find.text('Van'));
     await tester.pumpAndSettle();
 
-    Finder inFeedback(String text) =>
-        find.descendant(of: find.byType(SnackBar), matching: find.text(text));
-    expect(inFeedback('Não foi possível carregar suas vans.'), findsOneWidget);
-    expect(
-      inFeedback('Este dependente ainda não está vinculado a uma van.'),
-      findsNothing,
-    );
+    verify(vansCubit.loadVans).called(1);
+    expect(find.text('Não foi possível carregar suas vans.'), findsOneWidget);
   });
 
-  testWidgets('shows feedback when dependent has no linked van', (
-    tester,
-  ) async {
-    final vansCubit = MockClientVansCubit();
+  testWidgets('the van shows once the retry loads it', (tester) async {
+    final states = StreamController<ClientVansState>();
+    addTearDown(states.close);
+    final vansCubit = registerVans(
+      const ClientVansState(status: ClientVansStatus.loadFailed),
+    );
     whenListen(
       vansCubit,
-      const Stream<ClientVansState>.empty(),
-      initialState: ClientVansState(
-        status: ClientVansStatus.loaded,
-        vans: [testClientVan],
+      states.stream,
+      initialState: const ClientVansState(status: ClientVansStatus.loadFailed),
+    );
+    when(vansCubit.loadVans).thenAnswer(
+      (_) async => states.add(
+        ClientVansState(status: ClientVansStatus.loaded, vans: [testClientVan]),
       ),
     );
-    when(() => vansCubit.loadVans()).thenAnswer((_) async {});
-    getIt.registerSingleton<ClientVansCubit>(vansCubit);
 
-    seed(readyWith([pedro]));
-    await openDetail(tester, 'dep-pedro');
-
+    seed(readyWith([ana]));
+    await openDetail(tester, 'dep-Ana');
     await tester.tap(find.text('Van'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(ClientVanDetailPage), findsNothing);
-    expect(
-      find.descendant(
-        of: find.byType(SnackBar),
-        matching: find.text(
-          'Este dependente ainda não está vinculado a uma van.',
-        ),
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(find.text('Contrato'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('a contract awaiting signatures shows no end date', (
+    tester,
+  ) async {
+    registerVans(
+      ClientVansState(
+        status: ClientVansStatus.loaded,
+        vans: [testVan(status: ContractStatus.awaitingSignatures)],
       ),
-      findsOneWidget,
     );
+
+    seed(readyWith([ana]));
+    await openDetail(tester, 'dep-Ana');
+
+    expect(find.text('Contrato'), findsOneWidget);
+    expect(find.byType(VanepContractIcon), findsOneWidget);
+    expect(find.textContaining('Em vigor'), findsNothing);
+  });
+
+  testWidgets('a dependent without van only says so', (tester) async {
+    registerVans(
+      ClientVansState(status: ClientVansStatus.loaded, vans: [testClientVan]),
+    );
+    final recorded = RecordedVanActions();
+
+    seed(readyWith([pedro]));
+    await openDetail(tester, 'dep-pedro', vanActions: recorded.actions);
+
+    final vanCard = find.byType(DependentVanCard);
+    Finder inVanCard(IconData icon) =>
+        find.descendant(of: vanCard, matching: find.byIcon(icon));
+    expect(inVanCard(Icons.airport_shuttle_outlined), findsOneWidget);
+    expect(inVanCard(Icons.chevron_right), findsNothing);
+    expect(find.text('Contrato'), findsNothing);
+
+    await tester.tap(find.text('Sem van'));
+    await tester.pumpAndSettle();
+
+    expect(recorded.calls, isEmpty);
+    expect(find.byType(DependentDetailView), findsOneWidget);
   });
 
   group('removal', () {
@@ -552,6 +583,7 @@ void main() {
     testWidgets('cancelling changes nothing', (tester) async {
       seed(readyWith([pedro]));
       await openDetail(tester, 'dep-pedro');
+      expect(find.byIcon(Icons.person_remove_outlined), findsOneWidget);
 
       await tester.tap(find.text('Remover dependente'));
       await tester.pumpAndSettle();

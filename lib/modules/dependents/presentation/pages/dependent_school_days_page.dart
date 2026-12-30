@@ -5,8 +5,8 @@ import 'package:skeletonizer/skeletonizer.dart';
 import 'package:vanep_mobile/core/formatters/school_shift_label.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
-import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
+import 'package:vanep_mobile/core/ui/vanep_load_failed_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_section.dart';
 import 'package:vanep_mobile/core/ui/vanep_skeleton.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -81,11 +81,7 @@ class DependentSchoolDaysBody extends StatelessWidget {
       builder: (context, state) {
         if (state.isLoading) return const DependentSchoolDaysSkeleton();
         if (state.hasLoadFailed) {
-          return VanepErrorView(
-            message: l10n.dependentSchoolDaysLoadError,
-            retryLabel: l10n.dependentsRetry,
-            onRetry: cubit.load,
-          );
+          return VanepLoadFailedView(onRetry: cubit.load);
         }
         return VanepSection(
           title: l10n.dependentSchoolDaysWeek,
@@ -241,21 +237,35 @@ class DependentSchoolDaysSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return VanepSkeleton(
-      child: DependentsListCard(
-        rows: [
-          for (final _ in Weekday.values)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-              child: Row(
-                children: [
-                  Bone(width: 48, height: 28),
-                  SizedBox(width: 12),
-                  Expanded(child: Bone.text(words: 1, fontSize: 15)),
-                ],
+    return VanepSection(
+      title: AppLocalizations.of(context)!.dependentSchoolDaysWeek,
+      child: VanepSkeleton(
+        child: DependentsListCard(
+          rows: [
+            for (final _ in Weekday.values)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 16,
+                ),
+                child: Row(
+                  children: [
+                    Bone(
+                      width: 52,
+                      height: 32,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    const SizedBox(width: 12),
+                    Bone(
+                      width: 72,
+                      height: 14,
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                  ],
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
