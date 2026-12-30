@@ -153,4 +153,40 @@ void main() {
 
     expect(find.text('Usar o endereço do meu perfil'), findsNothing);
   });
+
+  group('under contract', () {
+    const notice = 'Para mudar o endereço, solicite uma alteração no contrato.';
+
+    for (final target in ['CEP', 'QNL 5 Conjunto A', 'Ajustar no mapa']) {
+      testWidgets('tapping $target opens the notice', (tester) async {
+        registerContractWith(anaWithAddress);
+        await openEditor(tester, anaWithAddress);
+
+        await tester.tap(find.text(target), warnIfMissed: false);
+        await expectContractNotice(tester, notice);
+
+        expect(find.text('QNL 5 Conjunto A'), findsOneWidget);
+        expect(tester.testTextInput.isVisible, isFalse);
+      });
+    }
+
+    testWidgets('the locked save explains why', (tester) async {
+      registerContractWith(anaWithAddress);
+      await openEditor(tester, anaWithAddress);
+
+      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+      await tester.tap(find.text('Salvar'));
+      await expectContractNotice(tester, notice);
+    });
+
+    testWidgets('does not offer the profile address', (tester) async {
+      registerContractWith(anaWithAddress);
+      when(() => doubles.findMyAddress())
+          .thenAnswer((_) async => Ok(fakePersonalAddress()));
+      await openEditor(tester, anaWithAddress);
+
+      expect(find.byType(DependentUseProfileAddressCard), findsNothing);
+      verifyNever(() => doubles.findMyAddress());
+    });
+  });
 }

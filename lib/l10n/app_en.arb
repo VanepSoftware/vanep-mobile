@@ -1449,6 +1449,21 @@
       }
     }
   },
+  "dependentContractInProgress": "Contract in progress",
+  "dependentContractBlocksRemoval": "To remove {name}, cancel the contract first.",
+  "@dependentContractBlocksRemoval": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dependentContractLocksSchool": "To change the school, request a change to the contract.",
+  "dependentContractLocksSchoolDays": "To change the days or shifts, request a change to the contract.",
+  "dependentContractLocksPickup": "To change the address, request a change to the contract.",
+  "dependentContractOpen": "Go to the contract",
+  "dependentContractRequestChange": "Request a change",
+  "dependentContractNotNow": "Not now",
   "dependentReadinessCount": "{done} of {total}",
   "@dependentReadinessCount": {
     "placeholders": {

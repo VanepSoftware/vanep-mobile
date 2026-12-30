@@ -177,4 +177,79 @@ void main() {
 
     expect(find.text('Segunda'), findsOneWidget);
   });
+
+  group('under contract', () {
+    const notice =
+        'Para mudar os dias ou turnos, solicite uma alteração no contrato.';
+
+    testWidgets('a day opens the notice and stays as it was', (tester) async {
+      registerContractWith(davi);
+      await openEditor(tester);
+
+      await tester.tap(find.byType(Switch).last, warnIfMissed: false);
+      await expectContractNotice(tester, notice);
+
+      expect(find.text('5 dias'), findsOneWidget);
+    });
+
+    testWidgets('a shift opens the notice instead of the options', (
+      tester,
+    ) async {
+      registerContractWith(davi);
+      await openEditor(tester);
+
+      await tester.tap(find.text('Tarde').first, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('Integral'), findsNothing);
+      await expectContractNotice(tester, notice);
+    });
+
+    testWidgets('the locked save explains why', (tester) async {
+      registerContractWith(davi);
+      await openEditor(tester);
+
+      expect(saveButton(tester).isLocked, isTrue);
+      await tester.tap(find.text('Salvar'));
+      await expectContractNotice(tester, notice);
+
+      verifyNever(
+        () => doubles.replaceSchoolDays(
+          dependentToken: any(named: 'dependentToken'),
+          week: any(named: 'week'),
+        ),
+      );
+    });
+
+    testWidgets('each day is still read out on its own', (tester) async {
+      final semantics = tester.ensureSemantics();
+      registerContractWith(davi);
+      await openEditor(tester);
+
+      expect(find.bySemanticsLabel('Segunda: tem aula'), findsOneWidget);
+      expect(find.bySemanticsLabel('Domingo: tem aula'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('a week that did not load can still be retried', (
+      tester,
+    ) async {
+      registerContractWith(davi);
+      when(() => doubles.findSchoolDays(any()))
+          .thenAnswer((_) async => const Err(DependentNetworkFailure()));
+      await openEditor(tester);
+      doubles.schoolDaysReturn(weekdaysAfternoon);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(VanepLoadFailedView),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is ButtonStyleButton,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('5 dias'), findsOneWidget);
+    });
+  });
 }

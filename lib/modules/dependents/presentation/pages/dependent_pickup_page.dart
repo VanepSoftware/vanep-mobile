@@ -15,38 +15,56 @@ import 'package:vanep_mobile/modules/dependents/domain/failures/dependent_failur
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_pickup_cubit.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_pickup_state.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/formatters/dependent_labels.dart';
+import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_contract_lock.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_editor_frame.dart';
 
 Future<Dependent?> openDependentPickup(
   BuildContext context, {
   required Dependent dependent,
 }) {
+  final isLocked = findContractInProgress(context, dependent) != null;
   return Navigator.of(context).push<Dependent>(
     MaterialPageRoute<Dependent>(
-      builder: (_) => DependentPickupPage(dependent: dependent),
+      builder: (_) =>
+          DependentPickupPage(dependent: dependent, isLocked: isLocked),
     ),
   );
 }
 
 class DependentPickupPage extends StatelessWidget {
-  const DependentPickupPage({required this.dependent, super.key});
+  const DependentPickupPage({
+    required this.dependent,
+    required this.isLocked,
+    super.key,
+  });
 
   final Dependent dependent;
+  final bool isLocked;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final onLockedTap = isLocked
+        ? () => showContractChangeNotice(
+            context,
+            text: l10n.dependentContractLocksPickup,
+          )
+        : null;
 
     return BlocProvider(
-      create: (_) =>
-          getIt<DependentPickupCubit>(param1: dependent)..loadProfileAddress(),
+      create: (_) {
+        final cubit = getIt<DependentPickupCubit>(param1: dependent);
+        if (!isLocked) cubit.loadProfileAddress();
+        return cubit;
+      },
       child: DependentEditorFrame(
         title: l10n.dependentRowPickup,
         caption: dependentFirstName(dependent.name),
-        body: const DependentPickupBody(),
+        body: DependentPickupBody(onLockedTap: onLockedTap),
         bottomBar:
             DependentEditorSaveBar<DependentPickupCubit, DependentPickupState>(
               label: l10n.dependentEditorSave,
+              onLockedTap: onLockedTap,
               onSaved: (state) => Navigator.of(context).pop(state.saved),
             ),
       ),
@@ -55,7 +73,9 @@ class DependentPickupPage extends StatelessWidget {
 }
 
 class DependentPickupBody extends StatelessWidget {
-  const DependentPickupBody({super.key});
+  const DependentPickupBody({this.onLockedTap, super.key});
+
+  final VoidCallback? onLockedTap;
 
   Future<void> openCityPicker(BuildContext context) async {
     final cubit = context.read<DependentPickupCubit>();
@@ -85,42 +105,47 @@ class DependentPickupBody extends StatelessWidget {
       builder: (context, state) {
         final cepFailure = state.cepFailure;
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            VanepMapPlaceholder(
-              pinIcon: Icons.location_on,
-              actionLabel: l10n.mapAdjustAction,
-            ),
-            const SizedBox(height: 20),
-            if (state.canUseProfileAddress) ...[
-              DependentUseProfileAddressCard(
-                address: state.profileAddress!,
-                onTap: cubit.useProfileAddress,
+        return DependentLockedArea(
+          onLockedTap: onLockedTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              VanepMapPlaceholder(
+                pinIcon: Icons.location_on,
+                actionLabel: l10n.mapAdjustAction,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
+              if (state.canUseProfileAddress) ...[
+                DependentUseProfileAddressCard(
+                  address: state.profileAddress!,
+                  onTap: cubit.useProfileAddress,
+                ),
+                const SizedBox(height: 16),
+              ],
+              VanepPostalAddressForm(
+                draft: state.draft.address,
+                ufOptions: [
+                  for (final option in state.catalogStates) option.uf,
+                ],
+                showErrors: state.showsAddressErrors,
+                isLookingUpCep: state.isLookingUpCep,
+                enabled: !state.isSaving,
+                zipErrorText: cepFailure == null
+                    ? null
+                    : dependentCepFailureLabel(l10n, cepFailure),
+                cityErrorText: state.failure is DependentCityNotFoundFailure
+                    ? l10n.dependentFailureCityNotFound
+                    : null,
+                onZipChanged: cubit.updateZipCode,
+                onStreetChanged: cubit.updateStreet,
+                onNumberChanged: cubit.updateNumber,
+                onComplementChanged: cubit.updateComplement,
+                onNeighborhoodChanged: cubit.updateNeighborhood,
+                onUfChanged: cubit.selectUf,
+                onCityTap: () => openCityPicker(context),
+              ),
             ],
-            VanepPostalAddressForm(
-              draft: state.draft.address,
-              ufOptions: [for (final option in state.catalogStates) option.uf],
-              showErrors: state.showsAddressErrors,
-              isLookingUpCep: state.isLookingUpCep,
-              enabled: !state.isSaving,
-              zipErrorText: cepFailure == null
-                  ? null
-                  : dependentCepFailureLabel(l10n, cepFailure),
-              cityErrorText: state.failure is DependentCityNotFoundFailure
-                  ? l10n.dependentFailureCityNotFound
-                  : null,
-              onZipChanged: cubit.updateZipCode,
-              onStreetChanged: cubit.updateStreet,
-              onNumberChanged: cubit.updateNumber,
-              onComplementChanged: cubit.updateComplement,
-              onNeighborhoodChanged: cubit.updateNeighborhood,
-              onUfChanged: cubit.selectUf,
-              onCityTap: () => openCityPicker(context),
-            ),
-          ],
+          ),
         );
       },
     );

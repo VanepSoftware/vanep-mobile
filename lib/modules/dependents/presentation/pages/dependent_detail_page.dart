@@ -23,6 +23,7 @@ import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_pic
 import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_school_days_page.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_school_page.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_wizard_page.dart';
+import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_contract_lock.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_header_card.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_readiness_card.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_school_week_bar.dart';
@@ -160,7 +161,8 @@ class DependentDetailView extends StatelessWidget {
                 label: l10n.dependentRemove,
                 icon: Icons.person_remove_outlined,
                 isDestructive: true,
-                onPressed: () => confirmRemoval(context, dependent),
+                onPressed: () =>
+                    removeDependent(context, dependent, vanActions: vanActions),
               ),
             ], 20),
           ),
@@ -301,6 +303,17 @@ Future<void> completeProfile(BuildContext context, Dependent dependent) async {
     gaps: gaps,
   );
   await detail.loadSchoolWeek();
+}
+
+Future<void> removeDependent(
+  BuildContext context,
+  Dependent dependent, {
+  required ClientVanActions? vanActions,
+}) async {
+  final contract = findContractInProgress(context, dependent);
+  if (contract == null) return confirmRemoval(context, dependent);
+  final opensContract = await showContractRemovalNotice(context, dependent);
+  if (opensContract) vanActions?.onOpenContract(contract.token);
 }
 
 Future<void> confirmRemoval(BuildContext context, Dependent dependent) async {

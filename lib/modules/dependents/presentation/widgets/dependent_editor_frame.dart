@@ -43,6 +43,7 @@ class DependentEditorSaveBar<
   const DependentEditorSaveBar({
     required this.label,
     required this.onSaved,
+    this.onLockedTap,
     this.skipLabel,
     this.onSkip,
     super.key,
@@ -50,6 +51,7 @@ class DependentEditorSaveBar<
 
   final String label;
   final ValueChanged<S> onSaved;
+  final VoidCallback? onLockedTap;
   final String? skipLabel;
   final VoidCallback? onSkip;
 
@@ -71,7 +73,8 @@ class DependentEditorSaveBar<
               VanepPrimaryButton(
                 label: label,
                 isLoading: state.isSaving,
-                onPressed: state.canSave ? editor.save : null,
+                isLocked: onLockedTap != null,
+                onPressed: onLockedTap ?? (state.canSave ? editor.save : null),
               ),
               if (skipLabel != null && onSkip != null) ...[
                 const SizedBox(height: 8),

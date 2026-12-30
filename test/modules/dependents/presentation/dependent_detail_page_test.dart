@@ -28,14 +28,12 @@ import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_s
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_van_card.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/failures/client_vans_failure.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/client_van_actions.dart';
-import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_state.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/pages/client_van_detail_page.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 import 'package:vanep_mobile/modules/schools/domain/entities/school.dart';
 
 import '../../client_vans/fixtures/client_vans_fixture.dart';
-import '../../client_vans/mocks/client_vans_mocks.dart';
 import '../../client_vans/support/client_vans_harness.dart';
 import '../dependents_fixtures.dart';
 import '../dependents_mocks.dart';
@@ -112,18 +110,6 @@ void main() {
             openDependentDetail(context, token, vanActions: vanActions),
       ),
     );
-  }
-
-  MockClientVansCubit registerVans(ClientVansState state) {
-    final vansCubit = MockClientVansCubit();
-    whenListen(
-      vansCubit,
-      const Stream<ClientVansState>.empty(),
-      initialState: state,
-    );
-    when(vansCubit.loadVans).thenAnswer((_) async {});
-    getIt.registerSingleton<ClientVansCubit>(vansCubit);
-    return vansCubit;
   }
 
   group('structure', () {
@@ -592,6 +578,57 @@ void main() {
 
       verifyNever(() => dependents.removeDependent(any()));
       expect(find.byType(DependentDetailView), findsOneWidget);
+    });
+  });
+
+  group('removal under contract', () {
+    testWidgets('the notice leads to the contract', (tester) async {
+      registerContractWith(ana);
+      final recorded = RecordedVanActions();
+      seed(readyWith([ana]));
+      await openDetail(tester, 'dep-Ana', vanActions: recorded.actions);
+
+      await tester.tap(find.text('Remover dependente'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Para remover Ana, primeiro cancele o contrato.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Ir para o contrato'));
+      await tester.pumpAndSettle();
+
+      expect(recorded.calls, ['contract contract-of-link-1']);
+      verifyNever(() => dependents.removeDependent(any()));
+    });
+
+    testWidgets('dismissing the notice changes nothing', (tester) async {
+      registerContractWith(ana);
+      final recorded = RecordedVanActions();
+      seed(readyWith([ana]));
+      await openDetail(tester, 'dep-Ana', vanActions: recorded.actions);
+
+      await tester.tap(find.text('Remover dependente'));
+      await expectContractNotice(
+        tester,
+        'Para remover Ana, primeiro cancele o contrato.',
+      );
+
+      expect(recorded.calls, isEmpty);
+      expect(find.byType(DependentDetailView), findsOneWidget);
+      verifyNever(() => dependents.removeDependent(any()));
+    });
+
+    testWidgets('without the vans it asks for confirmation as usual', (
+      tester,
+    ) async {
+      registerVans(const ClientVansState(status: ClientVansStatus.loadFailed));
+      seed(readyWith([ana]));
+      await openDetail(tester, 'dep-Ana');
+
+      await tester.tap(find.text('Remover dependente'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Remover Ana?'), findsOneWidget);
     });
   });
 

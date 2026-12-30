@@ -5,6 +5,7 @@ import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_failure.dart';
 import 'package:vanep_mobile/core/places/place_suggestion.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/core/ui/vanep_coming_soon_page.dart';
 import 'package:vanep_mobile/core/ui/vanep_map_placeholder.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
@@ -220,5 +221,60 @@ void main() {
 
     expect(find.text('Este local não é uma escola.'), findsOneWidget);
     expect(find.byType(DependentSchoolPage), findsOneWidget);
+  });
+
+  group('under contract', () {
+    const notice = 'Para trocar de escola, solicite uma alteração no contrato.';
+
+    testWidgets('another school opens the notice and is not selected', (
+      tester,
+    ) async {
+      registerContractWith(davi);
+      doubles.searchAnswers(const Ok([classe10, classe08]));
+      await openEditor(tester);
+
+      await search(tester, 'Escola Classe');
+      await tester.tap(find.text('Escola Classe 10'));
+      await expectContractNotice(tester, notice);
+
+      expect(find.text('Colégio Delta'), findsNWidgets(2));
+      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    });
+
+    testWidgets('the locked save explains why', (tester) async {
+      registerContractWith(davi);
+      await openEditor(tester);
+
+      expect(saveButton(tester).isLocked, isTrue);
+      await tester.tap(find.text('Salvar'));
+      await expectContractNotice(tester, notice);
+
+      expect(find.byType(DependentSchoolPage), findsOneWidget);
+    });
+
+    testWidgets('requesting a change opens the coming soon page', (
+      tester,
+    ) async {
+      registerContractWith(davi);
+      await openEditor(tester);
+
+      await tester.tap(find.text('Salvar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Solicitar alteração'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(VanepComingSoonPage), findsOneWidget);
+    });
+
+    testWidgets('the contract of another dependent does not lock', (
+      tester,
+    ) async {
+      registerContractWith(
+        const TestDependent(token: 'dep-ana', name: 'Ana Oliveira'),
+      );
+      await openEditor(tester);
+
+      expect(saveButton(tester).isLocked, isFalse);
+    });
   });
 }

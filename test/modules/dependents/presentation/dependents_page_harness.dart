@@ -1,3 +1,4 @@
+import 'package:bloc_test/bloc_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:vanep_mobile/core/places/place_suggestion.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
+import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_state.dart';
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
 import 'package:vanep_mobile/modules/dependents/domain/value_objects/school_week.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_detail_cubit.dart';
@@ -20,6 +22,9 @@ import 'package:vanep_mobile/modules/ibge_locations/domain/entities/brazilian_ci
 
 import '../../../core/ui/localized_harness.dart';
 import '../../auth/presentation/auth_presentation_mocks.dart';
+import '../../client_vans/fixtures/client_vans_fixture.dart';
+import '../../client_vans/mocks/client_vans_mocks.dart';
+import '../../contracts/contracts_fixtures.dart';
 import '../../ibge_locations/ibge_locations_fixture.dart';
 import '../../ibge_locations/ibge_locations_mocks.dart';
 import '../dependents_mocks.dart';
@@ -72,6 +77,40 @@ Future<void> pumpAndOpen(WidgetTester tester, Widget harness) async {
   await tester.pumpWidget(harness);
   await tester.tap(find.text(openLabel));
   await tester.pumpAndSettle();
+}
+
+MockClientVansCubit registerVans(ClientVansState state) {
+  final vansCubit = MockClientVansCubit();
+  whenListen(
+    vansCubit,
+    const Stream<ClientVansState>.empty(),
+    initialState: state,
+  );
+  when(vansCubit.loadVans).thenAnswer((_) async {});
+  getIt.registerSingleton<ClientVansCubit>(vansCubit);
+  return vansCubit;
+}
+
+void registerContractWith(Dependent dependent) {
+  registerVans(
+    ClientVansState(
+      status: ClientVansStatus.loaded,
+      vans: [
+        testVan(
+          passengers: [TestContractItem(dependentToken: dependent.token)],
+        ),
+      ],
+    ),
+  );
+}
+
+Future<void> expectContractNotice(WidgetTester tester, String text) async {
+  await tester.pumpAndSettle();
+  expect(find.text('Contrato em andamento'), findsOneWidget);
+  expect(find.text(text), findsOneWidget);
+  await tester.tap(find.text('Agora não'));
+  await tester.pumpAndSettle();
+  expect(find.text('Contrato em andamento'), findsNothing);
 }
 
 class DependentEditorDoubles {
