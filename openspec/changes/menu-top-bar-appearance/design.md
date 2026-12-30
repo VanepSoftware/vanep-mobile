@@ -31,8 +31,11 @@ Icons keep the outlined style of the app: `dark_mode_outlined` for Aparência an
 
 The version widget moves from the settings page to `lib/core/ui`, since `auth`
 cannot import `settings`. It stays below the list, outside the scroll, so it is
-visible without scrolling. It shows only the version (see the open question in
-`proposal.md`).
+visible without scrolling.
+
+It keeps the build number, as the settings page has today: "Versão 1.4.0 (build
+29)". Two test builds can have the same version, and the build tells which one
+the tester has. The canvas shows only the version.
 
 ### D3. The rating follows the language
 
@@ -92,8 +95,8 @@ button.
   received with the app open, only counts on the next read. The same happens when
   the user leaves the notifications page before the API records the last read.
 - **R2. Text conflicts.** #236, #257, #258 and #319 also change the ARB files.
-- **R3. The build number leaves the app.** See the open question in
-  `proposal.md`.
+- **R3. The foot of the menu differs from the canvas.** It keeps the build number
+  on purpose (D2), and the description of PR 2 says so.
 
 ## Phased delivery
 

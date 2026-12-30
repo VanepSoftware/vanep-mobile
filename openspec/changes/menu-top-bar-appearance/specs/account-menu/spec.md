@@ -27,8 +27,8 @@ The rating in the header SHALL have one decimal place with the separator of the 
 - **THEN** the header shows "4,9"
 
 ### Requirement: The version is at the foot of the menu
-The menu SHALL show the version of the installed app, centered at its foot and visible without scrolling, for every role.
+The menu SHALL show the version and the build number of the installed app, centered at its foot and visible without scrolling, for every role.
 
 #### Scenario: Version
-- **WHEN** the installed version is 1.4.0
-- **THEN** the foot of the menu shows "Versão 1.4.0"
+- **WHEN** the installed version is 1.4.0, build 29
+- **THEN** the foot of the menu shows "Versão 1.4.0 (build 29)"

@@ -40,14 +40,9 @@ To repeat in the description of the PR that delivers each one:
 
 - "Privacidade" and "Ajuda" are not in the menu (PR 2).
 - The badge has the same red in the light and dark themes (PR 3, D5).
+- The foot of the menu keeps the build number, "Versão 1.4.0 (build 29)", and the
+  canvas shows "Versão 1.4.0" (PR 2, D2).
 - Above 99 the badge shows "99+", which the canvas does not define (PR 3).
-
-## Open questions
-
-- **Keep the build number while the app is in testing?** The canvas shows
-  "Versão 1.4.0"; today the app shows "Versão 1.4.0 (build 29)", and testers use
-  the build to report problems. This change follows the canvas until Jão
-  answers.
 
 ## Capabilities
 

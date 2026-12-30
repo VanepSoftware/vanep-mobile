@@ -28,7 +28,6 @@
 
 ## Before the last merge
 
-- [ ] Jão's answer about the build number (open question in `proposal.md`)
 - [ ] Every difference from the canvas is in the description of its PR
 
 ## After the merge
