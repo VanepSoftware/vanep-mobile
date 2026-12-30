@@ -40,6 +40,32 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
+  testWidgets('a locked button is gray with a lock, and still answers taps', (
+    tester,
+  ) async {
+    var taps = 0;
+    await pumpButton(
+      tester,
+      VanepPrimaryButton(
+        label: 'Salvar',
+        onPressed: () => taps++,
+        isLocked: true,
+      ),
+    );
+
+    final style = styleOf(tester);
+    expect(
+      style.backgroundColor?.resolve({}),
+      VanepPalette.light.disabledSurface,
+    );
+    expect(style.foregroundColor?.resolve({}), VanepPalette.light.disabledText);
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+
+    await tester.tap(find.text('Salvar'));
+
+    expect(taps, 1);
+  });
+
   testWidgets('a disabled button keeps the faded action color by default', (
     tester,
   ) async {
