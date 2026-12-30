@@ -309,7 +309,10 @@
       }
     }
   },
+  "dependentPersonalDataNeeded": "Quem vai na van",
+  "dependentPersonalDataOptional": "Informações opcionais",
   "dependentFieldName": "Nome",
+  "dependentFieldNameHint": "Nome completo",
   "dependentFieldBirthDate": "Data de nascimento",
   "dependentFieldGender": "Sexo",
   "dependentErrorNameRequired": "Informe o nome do dependente.",
@@ -717,8 +720,9 @@
   "dependentReadinessAction": "Completar cadastro",
   "dependentEditorSave": "Salvar",
   "dependentFieldBirthDateHint": "dd/mm/aaaa",
+  "dependentFieldBirthDateSupport": "Necessária para pedir orçamento.",
   "dependentFieldBirthDatePick": "Escolher no calendário",
-  "dependentFieldDocument": "CPF (opcional)",
+  "dependentFieldDocument": "CPF",
   "dependentFieldDocumentHint": "000.000.000-00",
   "dependentSchoolSearchHint": "Buscar escola",
   "dependentSchoolSearchPrompt": "Busque a escola pelo nome.",

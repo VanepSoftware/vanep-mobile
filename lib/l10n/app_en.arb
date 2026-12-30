@@ -413,7 +413,10 @@
       }
     }
   },
+  "dependentPersonalDataNeeded": "Who rides the van",
+  "dependentPersonalDataOptional": "Optional information",
   "dependentFieldName": "Name",
+  "dependentFieldNameHint": "Full name",
   "dependentFieldBirthDate": "Date of birth",
   "dependentFieldGender": "Gender",
   "dependentErrorNameRequired": "Enter the dependent's name.",
@@ -1461,8 +1464,9 @@
   "dependentReadinessAction": "Complete profile",
   "dependentEditorSave": "Save",
   "dependentFieldBirthDateHint": "dd/mm/yyyy",
+  "dependentFieldBirthDateSupport": "Needed to request a quote.",
   "dependentFieldBirthDatePick": "Pick on the calendar",
-  "dependentFieldDocument": "CPF (optional)",
+  "dependentFieldDocument": "CPF",
   "dependentFieldDocumentHint": "000.000.000-00",
   "dependentSchoolSearchHint": "Search school",
   "dependentSchoolSearchPrompt": "Search for the school by its name.",

@@ -48,3 +48,14 @@ Personal data SHALL NOT be saved while a field shows an error.
 
 - **WHEN** a field has an error
 - **THEN** the save button is disabled until that field is edited
+
+### Requirement: Needed and optional personal data
+
+Personal data SHALL show the name and the birth date apart from the optional
+gender and CPF, and an empty name SHALL show a placeholder.
+
+#### Scenario: New dependent
+
+- **WHEN** the family opens the first step of the registration
+- **THEN** the name is marked as required and shows a placeholder
+- **AND** the birth date says it is needed to request a quote
