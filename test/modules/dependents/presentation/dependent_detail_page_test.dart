@@ -25,6 +25,7 @@ import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_sch
 import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_school_page.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_readiness_card.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_school_week_bar.dart';
+import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_van_card.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/failures/client_vans_failure.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/client_van_actions.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
@@ -489,7 +490,7 @@ void main() {
     expect(find.textContaining('Em vigor'), findsNothing);
   });
 
-  testWidgets('a dependent without van goes to the van search', (tester) async {
+  testWidgets('a dependent without van only says so', (tester) async {
     registerVans(
       ClientVansState(status: ClientVansStatus.loaded, vans: [testClientVan]),
     );
@@ -498,11 +499,18 @@ void main() {
     seed(readyWith([pedro]));
     await openDetail(tester, 'dep-pedro', vanActions: recorded.actions);
 
-    expect(find.byIcon(Icons.search), findsOneWidget);
+    final vanCard = find.byType(DependentVanCard);
+    Finder inVanCard(IconData icon) =>
+        find.descendant(of: vanCard, matching: find.byIcon(icon));
+    expect(inVanCard(Icons.airport_shuttle_outlined), findsOneWidget);
+    expect(inVanCard(Icons.chevron_right), findsNothing);
     expect(find.text('Contrato'), findsNothing);
-    await tester.tap(find.text('Sem van'));
 
-    expect(recorded.calls, ['search']);
+    await tester.tap(find.text('Sem van'));
+    await tester.pumpAndSettle();
+
+    expect(recorded.calls, isEmpty);
+    expect(find.byType(DependentDetailView), findsOneWidget);
   });
 
   group('removal', () {

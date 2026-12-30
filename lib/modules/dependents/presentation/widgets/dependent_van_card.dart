@@ -45,7 +45,7 @@ class DependentVanCard extends StatelessWidget {
               linkedVanItem(context, van, vansCubit),
               contractItem(context, van.contract!),
             ] else if (state.status == ClientVansStatus.loaded)
-              searchVanItem(context)
+              withoutVanItem(context)
             else
               unknownVanItem(
                 context,
@@ -109,14 +109,14 @@ class DependentVanCard extends StatelessWidget {
     );
   }
 
-  VanepMenuItem searchVanItem(BuildContext context) {
+  VanepMenuItem withoutVanItem(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
     return VanepMenuItem(
       label: l10n.dependentRowVan,
-      icon: Icons.search,
+      icon: Icons.airport_shuttle_outlined,
       subtitle: l10n.dependentWithoutVan,
-      onTap: vanActions?.onSearchVans,
+      trailing: const SizedBox.shrink(),
     );
   }
 

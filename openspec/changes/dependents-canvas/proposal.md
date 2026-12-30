@@ -10,7 +10,7 @@ field still shows an error.
 ## What changes
 
 - The incomplete profile card shows its steps on a track: done, next and pending.
-- A dependent without a van reads "Sem van", and the row opens the van search.
+- A dependent without a van reads "Sem van", and the row does not open anything.
   The contract row shows only with a van.
 - Failed loads of the list and of the school days use the shared failed view.
 - The school days row of the detail retries from the whole row.

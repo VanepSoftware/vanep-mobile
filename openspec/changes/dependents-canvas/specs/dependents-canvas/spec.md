@@ -12,7 +12,7 @@ The detail SHALL say that a dependent has no van only after the vans are loaded.
 #### Scenario: Without a van
 
 - **WHEN** the vans are loaded and none carries the dependent
-- **THEN** the van row reads "Sem van" and opens the van search
+- **THEN** the van row reads "Sem van" and does not respond to taps
 - **AND** there is no contract row
 
 #### Scenario: Vans unknown
