@@ -131,13 +131,8 @@ class VanepMenuTile extends StatelessWidget {
           child: Row(
             children: [
               item.leading ??
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: iconBackground,
-                      shape: BoxShape.circle,
-                    ),
+                  VanepMenuIconCircle(
+                    color: iconBackground,
                     child: Icon(item.icon, size: 20, color: iconColor),
                   ),
               const SizedBox(width: 12),
@@ -176,6 +171,27 @@ class VanepMenuTile extends StatelessWidget {
       onTap: enabled ? item.onTap : null,
       excludeSemantics: true,
       child: tile,
+    );
+  }
+}
+
+class VanepMenuIconCircle extends StatelessWidget {
+  const VanepMenuIconCircle({required this.child, this.color, super.key});
+
+  final Widget child;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 40,
+      height: 40,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color ?? context.palette.surface,
+        shape: BoxShape.circle,
+      ),
+      child: child,
     );
   }
 }
