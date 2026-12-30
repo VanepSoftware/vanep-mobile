@@ -31,4 +31,4 @@
 - [x] 5.2 Wire `FindSchoolSearchCenter` into `DependentSchoolCubit` and the container.
 - [x] 5.3 Add the distance formatter and ARB strings (pt + en); show the distance in the school suggestion row.
 - [ ] 5.4 Run `make lint` and `make test` (done; the only failure, `image_picker_photo_picker_test`, also fails on `main` under Windows); validate on an emulator: dependent with an address, client-only address, no address with permission allowed and denied.
-- [ ] 5.5 Open PR with screenshots and video (R13a)
+- [ ] 5.5 Open PR

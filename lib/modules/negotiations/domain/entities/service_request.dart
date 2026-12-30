@@ -1,7 +1,10 @@
+import 'package:vanep_mobile/core/domain/postal_address.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_summary.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 abstract class ServiceRequest {
   String get token;
@@ -16,7 +19,11 @@ abstract class ServiceRequest {
 
   String? get notes;
 
-  String? get declineReason;
+  RequestDeclineReason? get declineReason;
+
+  String? get declineNote;
+
+  ServiceRequestWithdrawalReason? get withdrawalReason;
 
   DateTime get expiresAt;
 
@@ -73,6 +80,9 @@ abstract class ClientRequestItem implements RequestItem {
 abstract class DriverServiceRequest implements ServiceRequest {
   String get clientFirstName;
 
+  // When the driver first opened the request; null while it is new.
+  DateTime? get openedAt;
+
   @override
   List<DriverRequestItem> get items;
 }
@@ -81,4 +91,6 @@ abstract class DriverRequestItem implements RequestItem {
   String get dependentFirstName;
 
   int? get dependentAge;
+
+  PostalAddress? get schoolAddress;
 }

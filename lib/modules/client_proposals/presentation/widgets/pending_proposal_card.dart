@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_installment_price.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
@@ -11,7 +12,6 @@ import 'package:vanep_mobile/modules/negotiations/domain/entities/service_reques
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_schools.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
-import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
 class PendingProposalCard extends StatelessWidget {
   const PendingProposalCard({
@@ -48,6 +48,8 @@ class PendingProposalCard extends StatelessWidget {
                   Icons.event_repeat_outlined,
                   formatRequestedDaysAndStart(l10n, request, proposal.startsOn),
                 ),
+              if (proposal?.keptAt != null)
+                (Icons.reply, l10n.clientProposalsKept),
             ],
           ),
           if (proposal != null) ...[

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_link_button.dart';
@@ -8,11 +8,7 @@ const proposalsSectionSpacing = 16.0;
 const proposalsCardSpacing = 12.0;
 
 class ProposalsSectionTitle extends StatelessWidget {
-  const ProposalsSectionTitle({
-    required this.title,
-    this.trailing,
-    super.key,
-  });
+  const ProposalsSectionTitle({required this.title, this.trailing, super.key});
 
   final String title;
   final String? trailing;
@@ -72,7 +68,9 @@ class ProposalPersonHeader extends StatelessWidget {
                   Flexible(
                     child: Text(
                       name,
-                      style: context.typography.cardTitle.copyWith(fontSize: 15),
+                      style: context.typography.cardTitle.copyWith(
+                        fontSize: 15,
+                      ),
                     ),
                   ),
                   if (nameTrailing != null) ...[
@@ -190,34 +188,37 @@ class ProposalChoiceOption extends StatelessWidget {
         onTap: onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: isEnabled
-                            ? context.palette.textPrimary
-                            : context.palette.textMuted,
-                      ),
-                    ),
-                    if (subtitle != null)
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        subtitle,
-                        style: context.typography.cardSubtitle.copyWith(
-                          color: context.palette.dangerText,
+                        label,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: isEnabled
+                              ? context.palette.textPrimary
+                              : context.palette.textMuted,
                         ),
                       ),
-                  ],
+                      if (subtitle != null)
+                        Text(
+                          subtitle,
+                          style: context.typography.cardSubtitle.copyWith(
+                            color: context.palette.dangerText,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              if (isEnabled) ProposalChoiceRadio(isSelected: isSelected),
-            ],
+                if (isEnabled) ProposalChoiceRadio(isSelected: isSelected),
+              ],
+            ),
           ),
         ),
       ),
@@ -235,24 +236,15 @@ class ProposalChoiceRadio extends StatelessWidget {
     return Container(
       width: 22,
       height: 22,
-      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
           color: isSelected
               ? context.palette.action
               : context.palette.textMuted,
-          width: 2,
+          width: isSelected ? 7 : 2,
         ),
       ),
-      child: isSelected
-          ? DecoratedBox(
-              decoration: BoxDecoration(
-                color: context.palette.action,
-                shape: BoxShape.circle,
-              ),
-            )
-          : null,
     );
   }
 }

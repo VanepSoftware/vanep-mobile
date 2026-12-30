@@ -17,19 +17,29 @@ class NegotiationTimelineCubit<R extends ServiceRequest>
 
   final FindConversationNegotiation<R> findNegotiation;
 
+  // Bumped by each read, so the answer of an older one is dropped.
+  int requestGeneration = 0;
+
+  // A conversation known to have no negotiation stays as it is while it is
+  // read again.
+  bool get keepsScreen =>
+      state.negotiation != null ||
+      state.status == NegotiationTimelineStatus.none;
+
   Future<void> load() async {
-    if (state.negotiation == null) {
+    final generation = ++requestGeneration;
+    if (!keepsScreen) {
       emit(
         NegotiationTimelineState<R>(status: NegotiationTimelineStatus.loading),
       );
     }
     final result = await findNegotiation(conversationToken);
-    if (isClosed) return;
+    if (isClosed || generation != requestGeneration) return;
     result.fold(showLoadFailure, showNegotiation);
   }
 
   void showLoadFailure(NegotiationFailure failure) {
-    if (state.negotiation != null) return;
+    if (keepsScreen) return;
     emit(
       NegotiationTimelineState<R>(status: NegotiationTimelineStatus.loadFailed),
     );

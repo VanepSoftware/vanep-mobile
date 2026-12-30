@@ -1,0 +1,20 @@
+import 'package:vanep_mobile/core/domain/weekday.dart';
+import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
+import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
+import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
+
+class LegTimes {
+  const LegTimes(this.byDay);
+
+  final Map<Weekday, ClockTime> byDay;
+}
+
+LegTimes timesOfLeg(Iterable<ScheduleSlot> slots, RouteLeg leg) {
+  final timesByDay = {
+    for (final slot in slots)
+      if (slot.leg == leg) slot.weekday: slot.pickupTime,
+  };
+  return LegTimes({
+    for (final weekday in Weekday.values) weekday: ?timesByDay[weekday],
+  });
+}

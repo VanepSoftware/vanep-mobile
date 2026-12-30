@@ -1,15 +1,15 @@
 import 'package:equatable/equatable.dart';
 
-import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/proposal_decline_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
-
-enum ProposalDeclineOutcome { declined, outdated }
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/decline_note.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/draft_text.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 
 class ProposalDeclineState extends Equatable {
   const ProposalDeclineState({
     this.reason,
-    this.message = '',
+    this.note = '',
     this.isSending = false,
     this.failure,
     this.declinedProposal,
@@ -17,7 +17,7 @@ class ProposalDeclineState extends Equatable {
 
   final ProposalDeclineReason? reason;
 
-  final String message;
+  final String note;
 
   final bool isSending;
 
@@ -25,19 +25,20 @@ class ProposalDeclineState extends Equatable {
 
   final Proposal? declinedProposal;
 
-  bool get canSend => reason != null && !isSending;
+  bool get canSend =>
+      reason != null && !isSending && !isLongerThan(note, declineNoteMaxLength);
 
   ProposalDeclineState copyWith({
     ProposalDeclineReason? reason,
-    String? message,
+    String? note,
     bool? isSending,
     NegotiationFailure? failure,
     Proposal? declinedProposal,
   }) {
     return ProposalDeclineState(
       reason: reason ?? this.reason,
-      message: message ?? this.message,
-      isSending: isSending ?? false,
+      note: note ?? this.note,
+      isSending: isSending ?? this.isSending,
       failure: failure,
       declinedProposal: declinedProposal,
     );
@@ -46,7 +47,7 @@ class ProposalDeclineState extends Equatable {
   @override
   List<Object?> get props => [
     reason,
-    message,
+    note,
     isSending,
     failure,
     declinedProposal,

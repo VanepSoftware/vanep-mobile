@@ -154,6 +154,7 @@ void main() {
     late MockClientHomeRepository repository;
     late MockResolveSectionWithoutVan resolveSectionWithoutVan;
     late MockFindNegotiationHighlights findNegotiationHighlights;
+    late MockFindContractsToSign findContractsToSign;
     late MockFindDriversToRate findDriversToRate;
 
     setUpAll(() => registerFallbackValue(NegotiationHighlights.none));
@@ -162,7 +163,9 @@ void main() {
       repository = MockClientHomeRepository();
       resolveSectionWithoutVan = MockResolveSectionWithoutVan();
       findNegotiationHighlights = MockFindNegotiationHighlights();
+      findContractsToSign = MockFindContractsToSign();
       findDriversToRate = MockFindDriversToRate();
+      when(findContractsToSign.call).thenAnswer((_) async => const []);
       when(findDriversToRate.call).thenAnswer((_) async => const []);
       when(findNegotiationHighlights.call)
           .thenAnswer((_) async => NegotiationHighlights.none);
@@ -172,6 +175,7 @@ void main() {
       repository: repository,
       resolveSectionWithoutVan: resolveSectionWithoutVan,
       findNegotiationHighlights: findNegotiationHighlights,
+      findContractsToSign: findContractsToSign,
       findDriversToRate: findDriversToRate,
       prioritizeNeedsYouItems: const PrioritizeNeedsYouItems(),
       resolveEnabledShortcuts: const ResolveEnabledShortcuts(),
@@ -192,6 +196,21 @@ void main() {
       final home = (await buildUseCase()()).valueOrNull!;
 
       expect(home.needsYou.visible, [testRateCarlos]);
+    });
+
+    test('the contracts to sign come first in needs-you', () async {
+      overviewReturns(
+        DailyOverview(
+          today: testNoRouteTodaySection,
+          needsYou: [testAnaMonthlyFee],
+        ),
+      );
+      when(findContractsToSign.call)
+          .thenAnswer((_) async => [testContractToSign]);
+
+      final home = (await buildUseCase()()).valueOrNull!;
+
+      expect(home.needsYou.visible, [testContractToSign, testAnaMonthlyFee]);
     });
 
     test('uses the section from the overview when there is one', () async {
@@ -227,7 +246,10 @@ void main() {
 
       expect(home.today, isA<FirstStepsSection>());
       expect(home.headline, HomeHeadline.hello);
-      expect(home.enabledShortcuts, {HomeShortcut.proposals});
+      expect(home.enabledShortcuts, {
+        HomeShortcut.proposals,
+        HomeShortcut.contracts,
+      });
     });
 
     test('prioritizes and caps the pending items', () async {

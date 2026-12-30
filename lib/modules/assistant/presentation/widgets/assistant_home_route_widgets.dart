@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
@@ -13,7 +13,6 @@ import 'package:vanep_mobile/modules/assistant/domain/value_objects/assistant_va
 import 'package:vanep_mobile/modules/assistant/domain/value_objects/boarding_status.dart';
 import 'package:vanep_mobile/modules/assistant/domain/value_objects/route_stop_kind.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/formatters/assistant_home_labels.dart';
-import 'package:vanep_mobile/modules/assistant/presentation/formatters/assistant_vans_labels.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/widgets/assistant_home_cards.dart';
 
 // TODO(VAN-67): "Ligar p/ motorista" waits on the driver phone being exposed
@@ -88,7 +87,7 @@ class _AssistantStopConfirmationCardState
         children: [
           Text(
             l10n.assistantHomeOnRouteSince(
-              firstNameOf(widget.link.van.driverName),
+              widget.link.van.driverName,
               tripLegLabel(l10n, leg),
               startedAt == null
                   ? ''

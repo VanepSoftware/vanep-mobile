@@ -3,7 +3,7 @@ import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/pus
 abstract class PushMessagingGateway {
   Future<bool> requestPermission();
 
-  Future<String?> readToken();
+  Future<String?> readToken({bool reportFailure = true});
 
   Stream<String> get tokenRefreshes;
 

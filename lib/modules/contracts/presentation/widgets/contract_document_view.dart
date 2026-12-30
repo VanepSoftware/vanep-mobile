@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
-import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
+import 'package:vanep_mobile/core/ui/vanep_load_failed_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_pdf_view.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/presentation/cubit/contract_document_cubit.dart';
@@ -35,10 +35,7 @@ class ContractDocumentView extends StatelessWidget {
           pagesBuilder: pagesBuilder,
           onPageChanged: onPageChanged,
         ),
-        ContractDocumentStatus.failed => VanepErrorView(
-          message: l10n.contractPdfError,
-          detail: l10n.contractPdfErrorHint,
-          retryLabel: l10n.contractRetry,
+        ContractDocumentStatus.failed => VanepLoadFailedView(
           onRetry: context.read<ContractDocumentCubit>().load,
         ),
         _ => Center(

@@ -1,4 +1,6 @@
+import 'package:vanep_mobile/core/domain/postal_address.dart';
 import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
+import 'package:vanep_mobile/modules/contracts/domain/entities/contract_signature.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_document_availability.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_status.dart';
 
@@ -7,11 +9,24 @@ abstract class Contract {
 
   ContractStatus? get status;
 
+  String get clientToken;
+
   String get clientName;
 
+  // Only the driver gets it, once both signed.
+  String? get clientPhone;
+
+  // The legal name, as in the signed document.
   String get driverName;
 
+  String get driverDisplayName;
+
+  String get driverToken;
+
   String? get vehicleToken;
+
+  // Null for the client until both signed, and when the driver has no van.
+  ContractVehicle? get vehicle;
 
   DateTime get startsOn;
 
@@ -29,15 +44,47 @@ abstract class Contract {
 
   List<ContractItem> get items;
 
+  int? get driverWaitToleranceMinutes;
+
   ContractDocumentInfo? get document;
+
+  // Null on a contract created by the admin, which is never signed in the app.
+  ContractSignature? get signature;
+
+  // When the contract reached a final status; null while it is in progress.
+  DateTime? get closedAt;
+
+  DateTime get createdAt;
+}
+
+abstract class ContractVehicle {
+  String get plate;
+
+  String get brand;
+
+  String get model;
+
+  int? get manufactureYear;
+
+  String get color;
+
+  String? get photoFrontUrl;
+
+  String? get photoSideUrl;
 }
 
 abstract class ContractItem {
+  String get token;
+
   String get dependentToken;
 
   String get dependentName;
 
+  int? get dependentAge;
+
   String get schoolName;
+
+  PostalAddress? get schoolAddress;
 
   String get pickupStreet;
 
@@ -48,6 +95,8 @@ abstract class ContractItem {
   String? get pickupNeighborhood;
 
   String get pickupCityName;
+
+  String? get pickupStateUf;
 
   String? get pickupZipCode;
 

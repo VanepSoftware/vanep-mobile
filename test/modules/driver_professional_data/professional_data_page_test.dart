@@ -1,7 +1,9 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
@@ -25,6 +27,7 @@ class MockProfessionalDataCubit extends MockCubit<ProfessionalDataState>
 
 const approvedDriver = DriverProfileSummaryDto(
   token: 'driver-1',
+  displayName: 'Trans Vans',
   rating: 4.9,
   ratingCount: 32,
   experienceYears: 8,
@@ -46,7 +49,7 @@ void main() {
     onOpenPersonalDocuments: () => opened.add('personal'),
     onOpenVanDocuments: () => opened.add('vans'),
     onOpenEdit: (token) async => opened.add('edit:$token'),
-    onOpenPublicProfile: (token) => opened.add('public:$token'),
+    onOpenPublicProfile: (token) async => opened.add('public:$token'),
   );
 
   Future<void> pump(
@@ -98,11 +101,20 @@ void main() {
       await pump(tester, ready(approvedDriver));
 
       expect(find.text('Dados profissionais'), findsOneWidget);
-      expect(find.text('Ana Motorista'), findsOneWidget);
+      expect(find.text('Trans Vans'), findsOneWidget);
       expect(find.byIcon(Icons.verified), findsOneWidget);
       expect(find.text('4,9 (32) · 8 anos de experiência'), findsOneWidget);
     },
   );
+
+  testWidgets('without a display name the header shows the legal name', (
+    tester,
+  ) async {
+    await pump(tester, ready(approvedDriver.copyWith(displayName: null)));
+
+    expect(find.text('Ana Motorista'), findsOneWidget);
+    expect(find.text('Trans Vans'), findsNothing);
+  });
 
   testWidgets('under review there is no seal', (tester) async {
     await pump(
@@ -152,7 +164,7 @@ void main() {
     expect(find.text('Preço "a partir de"'), findsNothing);
     expect(opened, ['areas', 'edit:driver-1', 'edit:driver-1']);
     verify(() => cubit.load()).called(2);
-    expect(find.text('Aceitando novos alunos'), findsOneWidget);
+    expect(find.text('Aceitar novos alunos'), findsOneWidget);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
   });
 
@@ -222,6 +234,18 @@ void main() {
     await tester.tap(find.text('Ver perfil público'));
 
     expect(opened, ['edit:driver-1', 'public:driver-1']);
+  });
+
+  testWidgets('coming back from the public profile reloads the data', (
+    tester,
+  ) async {
+    when(() => cubit.load()).thenAnswer((_) async {});
+    await pump(tester, ready(approvedDriver));
+
+    await tester.tap(find.text('Ver perfil público'));
+    await tester.pump();
+
+    verify(() => cubit.load()).called(1);
   });
 
   testWidgets('the CNPJ row is optional and opens the edit screen', (

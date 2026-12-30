@@ -1,8 +1,12 @@
+import 'dart:async';
+
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -129,8 +133,9 @@ Widget harness(
         openProfessionalData: openProfessionalData ?? (_) async {},
         openConversationChat: openConversationChat ?? (_, _) async {},
         proposalsActions: DriverProposalsTabActions(
-          onOpenRequest: (_) async {},
-          onOpenProposal: (_) async {},
+          onOpenNegotiation: (_) async {},
+          onOpenContract: (_) async {},
+          onOpenContractGroup: (_) async {},
         ),
         openPushChat: openPushChat ?? (_, _) async {},
       ),
@@ -147,9 +152,18 @@ VanCentralCubit readyVanCentralCubit() {
       status: VanCentralStatus.loaded,
       vans: [firstVan],
       occupancy: testOccupancy,
-      attendance: testAttendance,
-      serviceAreas: testServiceAreas,
     ),
+  );
+  when(() => cubit.refresh()).thenAnswer((_) async {});
+  return cubit;
+}
+
+VanCentralCubit centralCubitWithoutVans() {
+  final cubit = MockVanCentralCubit();
+  whenListen(
+    cubit,
+    const Stream<VanCentralState>.empty(),
+    initialState: const VanCentralState(status: VanCentralStatus.loaded),
   );
   when(() => cubit.refresh()).thenAnswer((_) async {});
   return cubit;
@@ -216,6 +230,7 @@ void main() {
         cubit,
         authCubit,
         profileSummaryCubit,
+        vanCentralCubit: centralCubitWithoutVans(),
         openServiceAreas: (_) async => opened = true,
       ),
     );
@@ -248,7 +263,7 @@ void main() {
 
     expect(find.byType(DriverProposalsTab), findsOneWidget);
     expect(find.text('Negociações'), findsOneWidget);
-    expect(find.text('Maria · Theo e Alice'), findsOneWidget);
+    expect(find.text('Theo e Alice'), findsOneWidget);
     expect(find.text('Em breve'), findsNothing);
     verify(() => negotiationsCubit.load()).called(1);
   });
@@ -298,9 +313,9 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('Vans'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Documentos da van'));
+      await tester.ensureVisible(find.text('Documentos'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Documentos da van'));
+      await tester.tap(find.text('Documentos'));
       await tester.pumpAndSettle();
 
       expect(opened, [firstVan]);
@@ -519,30 +534,210 @@ void main() {
         verify(() => negotiationsCubit.load()).called(1);
       });
     }
+
+    testWidgets('a ServiceRequestPushTarget opens the Propostas tab', (
+      tester,
+    ) async {
+      final pushNavigationCubit = PushNavigationCubit();
+      addTearDown(pushNavigationCubit.close);
+      final negotiationsCubit = readyNegotiationsCubit();
+      await tester.pumpWidget(
+        harness(
+          cubit,
+          authCubit,
+          profileSummaryCubit,
+          negotiationsCubit: negotiationsCubit,
+          pushNavigationCubit: pushNavigationCubit,
+        ),
+      );
+
+      pushNavigationCubit.openTarget(
+        const ServiceRequestPushTarget(requestToken: 'req-1'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<VanepBottomNav>(find.byType(VanepBottomNav)).currentIndex,
+        driverShellProposalsTabIndex,
+      );
+    });
+
+    // A driver has no family invite screen: the link lands on the home.
+    for (final target in const [
+      DriverStatusPushTarget(),
+      DriverDocumentsPushTarget(),
+      FamilyInvitePushTarget(code: 'ABCDEFGHJKMN'),
+      HomePushTarget(),
+    ]) {
+      testWidgets('a ${target.runtimeType} opens the home tab', (tester) async {
+        final pushNavigationCubit = PushNavigationCubit();
+        addTearDown(pushNavigationCubit.close);
+        await tester.pumpWidget(
+          harness(
+            cubit,
+            authCubit,
+            profileSummaryCubit,
+            negotiationsCubit: readyNegotiationsCubit(),
+            pushNavigationCubit: pushNavigationCubit,
+          ),
+        );
+        pushNavigationCubit.openTarget(const ProposalPushTarget());
+        await tester.pumpAndSettle();
+
+        pushNavigationCubit.openTarget(target);
+        await tester.pumpAndSettle();
+
+        expect(
+          tester
+              .widget<VanepBottomNav>(find.byType(VanepBottomNav))
+              .currentIndex,
+          driverShellHomeTabIndex,
+        );
+      });
+    }
+
+    testWidgets('a chat push opens from the root instead of stacking', (
+      tester,
+    ) async {
+      final pushNavigationCubit = PushNavigationCubit();
+      addTearDown(pushNavigationCubit.close);
+      final openedChats = <ChatPushTarget>[];
+      await tester.pumpWidget(
+        harness(
+          cubit,
+          authCubit,
+          profileSummaryCubit,
+          pushNavigationCubit: pushNavigationCubit,
+          openPushChat: (_, target) async => openedChats.add(target),
+        ),
+      );
+      unawaited(
+        Navigator.of(tester.element(find.byType(DriverShell))).push(
+          MaterialPageRoute<void>(builder: (_) => const Text('Open chat')),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      pushNavigationCubit.openTarget(chatPushTarget);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Open chat'), findsNothing);
+      expect(openedChats, [chatPushTarget]);
+    });
   });
 
   testWidgets(
-    'tapping Adicionar alunos on home opens Alunos coming soon page',
+    'the students entries on home open the list of the selected van',
     (tester) async {
-      final approvedCubit = DriverHomeCubit(
-        repository: _StubHomeRepository(
-          const DriverHomeData(registration: RegistrationStatus.approved),
-        ),
+      final repository = _CountingHomeRepository(
+        const DriverHomeData(registration: RegistrationStatus.approved),
       );
+      final approvedCubit = DriverHomeCubit(repository: repository);
       addTearDown(approvedCubit.close);
+      final centralCubit = readyVanCentralCubit();
+      final opened = <DriverVan>[];
 
       await tester.pumpWidget(
-        harness(approvedCubit, authCubit, profileSummaryCubit),
+        harness(
+          approvedCubit,
+          authCubit,
+          profileSummaryCubit,
+          vanCentralCubit: centralCubit,
+          openVanStudents: (_, van) async => opened.add(van),
+        ),
       );
       await tester.pumpAndSettle();
+      final loadsBefore = repository.loads;
 
-      await tester.ensureVisible(find.text('Adicionar alunos'));
-      await tester.tap(find.text('Adicionar alunos'));
-      await tester.pumpAndSettle();
+      for (final entry in ['Adicionar alunos', 'Alunos']) {
+        await tester.ensureVisible(find.text(entry));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(entry));
+        await tester.pumpAndSettle();
+      }
 
-      expect(find.byType(VanepComingSoonPage), findsOneWidget);
+      expect(opened, [firstVan, firstVan]);
+      expect(find.byType(VanepComingSoonPage), findsNothing);
+      expect(repository.loads, loadsBefore + 2);
+      verify(() => centralCubit.refresh()).called(2);
     },
   );
+
+  testWidgets('the students shortcut waits for vans that are not loaded yet', (
+    tester,
+  ) async {
+    final approvedCubit = DriverHomeCubit(
+      repository: _StubHomeRepository(
+        const DriverHomeData(registration: RegistrationStatus.approved),
+      ),
+    );
+    addTearDown(approvedCubit.close);
+    final centralCubit = MockVanCentralCubit();
+    whenListen(
+      centralCubit,
+      const Stream<VanCentralState>.empty(),
+      initialState: const VanCentralState(),
+    );
+    when(() => centralCubit.refresh()).thenAnswer((_) async {
+      when(() => centralCubit.state).thenReturn(
+        const VanCentralState(
+          status: VanCentralStatus.loaded,
+          vans: [firstVan],
+        ),
+      );
+    });
+    final opened = <DriverVan>[];
+
+    await tester.pumpWidget(
+      harness(
+        approvedCubit,
+        authCubit,
+        profileSummaryCubit,
+        vanCentralCubit: centralCubit,
+        openVanStudents: (_, van) async => opened.add(van),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.ensureVisible(find.text('Adicionar alunos'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Adicionar alunos'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(opened, [firstVan]);
+  });
+
+  testWidgets('without a van the students shortcut leads to the Vans tab', (
+    tester,
+  ) async {
+    final approvedCubit = DriverHomeCubit(
+      repository: _StubHomeRepository(
+        const DriverHomeData(registration: RegistrationStatus.approved),
+      ),
+    );
+    addTearDown(approvedCubit.close);
+    final opened = <DriverVan>[];
+
+    await tester.pumpWidget(
+      harness(
+        approvedCubit,
+        authCubit,
+        profileSummaryCubit,
+        vanCentralCubit: centralCubitWithoutVans(),
+        openVanStudents: (_, van) async => opened.add(van),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Adicionar alunos'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Adicionar alunos'));
+    await tester.pumpAndSettle();
+
+    expect(opened, isEmpty);
+    expect(find.text('Cadastre sua van'), findsOneWidget);
+  });
 
   testWidgets('the Auxiliares shortcut on home opens the assistant team', (
     tester,

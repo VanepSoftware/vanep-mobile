@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/auth/domain/failures/profile_edit_failure.dart';
@@ -35,6 +35,10 @@ void main() {
     expect(
       profileErrorCodeMessage(l10n, ProfileErrorCode.emailTooLong),
       'Email must be at most 255 characters.',
+    );
+    expect(
+      profileErrorCodeMessage(l10n, ProfileErrorCode.emailPlusNotAllowed),
+      'Emails containing "+" aren\'t accepted.',
     );
   });
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -88,6 +88,45 @@ void main() {
       expect(card.isError, phase == HomePhase.rejected);
     });
   }
+
+  testWidgets('shortcuts in the same row share height and icon position', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('pt'),
+        home: Scaffold(
+          body: ListView(
+            children: [
+              DriverHomeShortcuts(
+                data: driverHomeFixture(HomePhase.buildingRoute),
+                rules: const DriverHomeRules(),
+                onOpen: (_) {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final tiles = find.byType(DriverShortcutTileButton);
+    final rects = [for (var i = 0; i < 6; i++) tester.getRect(tiles.at(i))];
+    final icons = find.descendant(of: tiles, matching: find.byType(Icon));
+    final iconTops = [
+      for (var i = 0; i < 6; i++) tester.getRect(icons.at(i)).top,
+    ];
+    expect(iconTops.sublist(0, 3).toSet(), hasLength(1));
+    expect(iconTops.sublist(3).toSet(), hasLength(1));
+    for (final row in [rects.sublist(0, 3), rects.sublist(3)]) {
+      expect(row.map((rect) => rect.top).toSet(), hasLength(1));
+      expect(row.map((rect) => rect.height).toSet(), hasLength(1));
+      expect(row.map((rect) => rect.width.round()).toSet(), hasLength(1));
+    }
+  });
 
   testWidgets(
     'incomplete state keeps six shortcuts with only Documents enabled',

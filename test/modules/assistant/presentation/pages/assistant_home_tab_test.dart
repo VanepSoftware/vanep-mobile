@@ -1,7 +1,9 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
@@ -278,7 +280,7 @@ void main() {
     );
     await tester.pumpWidget(homeHarness(cubit));
 
-    expect(find.text('João pausou seu acesso'), findsOneWidget);
+    expect(find.text('João Motorista pausou seu acesso'), findsOneWidget);
     await tester.tap(find.text('Ver a rota desta van'));
 
     verify(() => cubit.selectVan(testAssistantVanSecondary.token)).called(1);

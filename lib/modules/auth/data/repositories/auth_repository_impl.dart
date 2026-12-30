@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 
 import 'package:vanep_mobile/core/result/result.dart';
@@ -31,7 +33,15 @@ class AuthRepositoryImpl implements AuthRepository {
   final AuthLocalDataSource local;
   final GoogleIdTokenSource googleIdTokens;
   final DateTime Function() _now;
+  final StreamController<void> _sessionExpiredController =
+      StreamController<void>.broadcast();
   Future<Result<AuthFailure, AuthSession?>>? _refreshInFlight;
+
+  @override
+  Stream<void> get onSessionExpired => _sessionExpiredController.stream;
+
+  @override
+  Future<String?> lastSignedInEmail() => local.readLastEmail();
 
   @override
   Future<Result<AuthFailure, AuthSession>> signInWithPassword({
@@ -87,6 +97,9 @@ class AuthRepositoryImpl implements AuthRepository {
       now: _now(),
     );
     await local.saveSession(session);
+    if (profile.email case final email?) {
+      await local.saveLastEmail(email);
+    }
     return session;
   }
 
@@ -105,6 +118,7 @@ class AuthRepositoryImpl implements AuthRepository {
           remote: remote,
           local: local,
           now: _now,
+          onExpired: () => _sessionExpiredController.add(null),
         ).whenComplete(() => _refreshInFlight = null);
   }
 
@@ -161,9 +175,15 @@ Future<Result<AuthFailure, AuthSession?>> exchangeStoredRefreshToken({
   required OAuthRemoteDataSource remote,
   required AuthLocalDataSource local,
   required DateTime Function() now,
+  void Function()? onExpired,
 }) async {
   final stored = await local.readSession();
   if (stored == null) return const Ok(null);
+  if (stored.refreshToken.isEmpty) {
+    await local.clearSession();
+    onExpired?.call();
+    return const Ok(null);
+  }
 
   try {
     final token = await remote.refresh(stored.refreshToken);
@@ -178,6 +198,7 @@ Future<Result<AuthFailure, AuthSession?>> exchangeStoredRefreshToken({
   } on DioException catch (error) {
     if (isDefinitiveAuthRejection(error)) {
       await local.clearSession();
+      onExpired?.call();
       return const Ok(null);
     }
     return Ok(stored);

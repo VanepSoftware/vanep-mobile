@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/money_formatter.dart';
+import 'package:vanep_mobile/core/ui/vanep_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
+import 'package:vanep_mobile/core/ui/vanep_expiry_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_installment_price.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
@@ -294,25 +296,10 @@ class NegotiationVersionCard extends StatelessWidget {
         ],
         if (onSeeProposal != null || onAccept != null) ...[
           const SizedBox(height: 10),
-          Row(
-            children: [
-              if (onSeeProposal != null)
-                Expanded(
-                  child: VanepSecondaryButton(
-                    label: l10n.clientProposalsSeeProposal,
-                    onPressed: onSeeProposal,
-                  ),
-                ),
-              if (onSeeProposal != null && onAccept != null)
-                const SizedBox(width: 8),
-              if (onAccept != null)
-                Expanded(
-                  child: VanepPrimaryButton(
-                    label: l10n.proposalDetailAccept,
-                    onPressed: proposal.canBeAccepted ? onAccept : null,
-                  ),
-                ),
-            ],
+          NegotiationProposalButtons(
+            proposal: proposal,
+            onSeeProposal: onSeeProposal,
+            onAccept: onAccept,
           ),
         ],
       ],
@@ -322,37 +309,164 @@ class NegotiationVersionCard extends StatelessWidget {
   }
 }
 
+class NegotiationProposalButtons extends StatelessWidget {
+  const NegotiationProposalButtons({
+    required this.proposal,
+    this.onSeeProposal,
+    this.onAccept,
+    super.key,
+  });
+
+  final Proposal proposal;
+  final VoidCallback? onSeeProposal;
+  final VoidCallback? onAccept;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Row(
+      children: [
+        if (onSeeProposal != null)
+          Expanded(
+            child: VanepSecondaryButton(
+              label: l10n.clientProposalsSeeProposal,
+              onPressed: onSeeProposal,
+            ),
+          ),
+        if (onSeeProposal != null && onAccept != null) const SizedBox(width: 8),
+        if (onAccept != null)
+          Expanded(
+            child: VanepPrimaryButton(
+              label: l10n.proposalDetailAccept,
+              onPressed: proposal.canBeAccepted ? onAccept : null,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class NegotiationKeptCard extends StatelessWidget {
+  const NegotiationKeptCard({
+    required this.proposal,
+    required this.at,
+    required this.today,
+    required this.sentByViewer,
+    this.onSeeProposal,
+    this.onAccept,
+    super.key,
+  });
+
+  final Proposal proposal;
+  final DateTime at;
+  final DateTime today;
+  final bool sentByViewer;
+  final VoidCallback? onSeeProposal;
+  final VoidCallback? onAccept;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final deadlineColor = isKeptProposalExpiryUrgent(today, proposal.validUntil)
+        ? context.palette.warningText
+        : context.palette.textSecondary;
+    return NegotiationChatCard(
+      icon: Icons.check_circle_outline,
+      title: sentByViewer
+          ? l10n.negotiationChatKeptByViewer(proposal.version)
+          : l10n.negotiationChatKept,
+      at: at,
+      sentByViewer: sentByViewer,
+      isHighlighted: !sentByViewer,
+      trailing: sentByViewer
+          ? null
+          : Text(
+              l10n.proposalDetailVersion(proposal.version),
+              style: context.typography.cardSubtitle,
+            ),
+      children: [
+        VanepInstallmentPrice(
+          amountCents: proposal.installmentAmountCents,
+          installments: proposal.installments,
+          amountStyle: context.typography.heading.copyWith(fontSize: 22),
+          countStyle: context.typography.cardSubtitle.copyWith(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        if (!sentByViewer)
+          NegotiationCardLine(
+            text: l10n.negotiationChatDueDay(proposal.dueDay),
+          ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Icon(Icons.schedule, size: 17, color: deadlineColor),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                l10n.proposalDetailExpiresOn(
+                  formatDayAndMonth(l10n, proposal.validUntil),
+                ),
+                style: context.typography.cardSubtitle.copyWith(
+                  color: deadlineColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (onSeeProposal != null || onAccept != null) ...[
+          const SizedBox(height: 10),
+          NegotiationProposalButtons(
+            proposal: proposal,
+            onSeeProposal: onSeeProposal,
+            onAccept: onAccept,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class NegotiationAdjustmentCard extends StatelessWidget {
   const NegotiationAdjustmentCard({
     required this.event,
+    required this.proposal,
     required this.sentByViewer,
+    this.onKeep,
     this.onNewVersion,
     super.key,
   });
 
   final AdjustmentRequestedEvent event;
+
+  // The version it wants to change.
+  final Proposal? proposal;
   final bool sentByViewer;
+  final VoidCallback? onKeep;
   final VoidCallback? onNewVersion;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final field = adjustmentFieldLabel(l10n, event.field);
-    final suggestion = event.suggestedValue?.trim() ?? '';
     final note = event.note?.trim() ?? '';
-    final onNewVersion = this.onNewVersion;
     return NegotiationChatCard(
       icon: Icons.tune,
       title: l10n.negotiationChatAdjustmentTitle,
       at: event.at,
       sentByViewer: sentByViewer,
+      trailing: event.isAnswered
+          ? VanepChip(
+              label: l10n.negotiationChatAnswered,
+              icon: Icons.check,
+              background: context.palette.avatarGraySurface,
+              foreground: context.palette.avatarGrayText,
+            )
+          : null,
       children: [
-        NegotiationCardLine(
-          text: suggestion.isEmpty
-              ? field
-              : l10n.negotiationChatSuggestion(field, suggestion),
-          isStrong: true,
-        ),
+        for (final line in formatAskedAdjustment(l10n, event, proposal))
+          NegotiationCardLine(text: line, isStrong: true),
         if (note.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -364,11 +478,24 @@ class NegotiationAdjustmentCard extends StatelessWidget {
               ),
             ),
           ),
-        if (onNewVersion != null) ...[
+        if (onKeep != null && onNewVersion != null) ...[
           const SizedBox(height: 10),
-          VanepPrimaryButton(
-            label: l10n.driverProposalsNewVersion,
-            onPressed: onNewVersion,
+          Row(
+            children: [
+              Expanded(
+                child: VanepSecondaryButton(
+                  label: l10n.negotiationChatKeepCurrent,
+                  onPressed: onKeep,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: VanepPrimaryButton(
+                  label: l10n.negotiationChatNewVersion,
+                  onPressed: onNewVersion,
+                ),
+              ),
+            ],
           ),
         ],
       ],

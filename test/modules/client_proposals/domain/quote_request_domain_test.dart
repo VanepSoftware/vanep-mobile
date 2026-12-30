@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/quote_request_setup.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
@@ -104,7 +105,118 @@ void main() {
       ],
     );
 
-    expect(students.keepReadyStudents(biaSelected).items, isEmpty);
+    expect(students.fitDraft(biaSelected).items, isEmpty);
+  });
+
+  group('contracted slots', () {
+    final endsOn = DateTime(2027, 12, 17);
+    final biaWithOutbound = QuoteStudent(
+      dependent: testBia,
+      week: testBiaWeek,
+      contractedSlots: testBiaContractedSlots(endsOn: endsOn),
+    );
+    final biaFullyContracted = QuoteStudent(
+      dependent: testBia,
+      week: testBiaWeek,
+      contractedSlots: testBiaContractedSlots(
+        endsOn: endsOn,
+        legs: RouteLeg.values.toSet(),
+      ),
+    );
+
+    test('lock a leg while the contract covers the start date', () {
+      expect(
+        biaWithOutbound.isLegLocked(
+          Weekday.monday,
+          RouteLeg.outbound,
+          DateTime(2027, 2, 1),
+        ),
+        isTrue,
+      );
+      expect(
+        biaWithOutbound.isLegLocked(Weekday.monday, RouteLeg.outbound, endsOn),
+        isTrue,
+      );
+      expect(
+        biaWithOutbound.isLegLocked(
+          Weekday.monday,
+          RouteLeg.outbound,
+          DateTime(2027, 12, 18),
+        ),
+        isFalse,
+      );
+      expect(
+        biaWithOutbound.isLegLocked(
+          Weekday.monday,
+          RouteLeg.homebound,
+          DateTime(2027, 2, 1),
+        ),
+        isFalse,
+      );
+      expect(biaWithOutbound.lockedLegKinds(DateTime(2027, 2, 1)), {
+        RouteLeg.outbound,
+      });
+    });
+
+    test('a student with every leg locked is not available', () {
+      final start = DateTime(2027, 2, 1);
+
+      expect(biaWithOutbound.isFullyContracted(start), isFalse);
+      expect(biaWithOutbound.isAvailable(start), isTrue);
+      expect(biaFullyContracted.isFullyContracted(start), isTrue);
+      expect(biaFullyContracted.isAvailable(start), isFalse);
+      expect(biaFullyContracted.isAvailable(DateTime(2028, 2, 1)), isTrue);
+    });
+
+    test('the draft drops the locked legs and the unavailable students', () {
+      final start = DateTime(2027, 2, 1);
+      final draft = biaSelected.withDesiredStartDate(start);
+
+      final withOutbound = QuoteStudents(students: [biaWithOutbound])
+          .fitDraft(draft);
+      expect(withOutbound.itemOf(testBia.token)!.daysToSend, {
+        for (final weekday in weekdaysMondayToFriday)
+          weekday: {RouteLeg.homebound},
+      });
+
+      expect(
+        QuoteStudents(students: [biaFullyContracted]).fitDraft(draft).items,
+        isEmpty,
+      );
+
+      final onlyOutbound =
+          ServiceRequestDraft(
+            driverToken: testQuoteDriver.token,
+            desiredStartDate: start,
+          ).withItems([
+            RequestDraftItem(
+              dependentToken: testBia.token,
+              legsByDay: {
+                Weekday.monday: {RouteLeg.outbound},
+              },
+            ),
+          ]);
+      expect(
+        QuoteStudents(students: [biaWithOutbound]).fitDraft(onlyOutbound).items,
+        isEmpty,
+      );
+    });
+
+    test('available students come first, each group by name', () {
+      final start = DateTime(2027, 2, 1);
+      final laura = QuoteStudent(dependent: testLaura, week: testBiaWeek);
+      final students = QuoteStudents(
+        students: [biaFullyContracted, davi, laura],
+      );
+
+      expect(
+        [
+          for (final student in students.orderedOn(start))
+            student.dependent.name,
+        ],
+        ['Laura Souza', 'Bia Souza', 'Davi Souza'],
+      );
+    });
   });
 
   test('finds the open request with the driver', () {

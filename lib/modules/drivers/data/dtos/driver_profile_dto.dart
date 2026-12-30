@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
+import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/drivers/domain/entities/driver_profile.dart';
 
 part 'driver_profile_dto.freezed.dart';
@@ -30,13 +32,9 @@ abstract class DriverShiftVacancyDto
     with _$DriverShiftVacancyDto
     implements DriverShiftVacancy {
   const factory DriverShiftVacancyDto({
-    required String shift,
-    int? spots,
-    String? status,
+    required OperationShift shift,
+    required int spots,
   }) = _DriverShiftVacancyDto;
-
-  factory DriverShiftVacancyDto.fromJson(Map<String, Object?> json) =>
-      _$DriverShiftVacancyDtoFromJson(json);
 }
 
 @freezed
@@ -58,9 +56,9 @@ abstract class DriverProfileRatingDto
     implements DriverProfileRating {
   const factory DriverProfileRatingDto({
     required String authorName,
-    required String dateLabel,
-    required int stars,
-    required String comment,
+    required double rating,
+    String? comment,
+    required DateTime createdAt,
   }) = _DriverProfileRatingDto;
 
   factory DriverProfileRatingDto.fromJson(Map<String, Object?> json) =>
@@ -84,19 +82,50 @@ abstract class DriverProfileDto
     @Default(false) bool verified,
     String? workStartTime,
     String? workEndTime,
-    String? workDays,
+    @JsonKey(fromJson: _weekdaysFromJson, toJson: _weekdaysToJson)
+    @Default(<Weekday>[])
+    List<Weekday> workDays,
     int? waitToleranceMinutes,
     @Default(<String>[]) List<String> serviceAreas,
     @Default(<DriverProfileVehicleDto>[])
     List<DriverProfileVehicleDto> vehicles,
+    @JsonKey(fromJson: _shiftVacanciesFromJson, toJson: _shiftVacanciesToJson)
     @Default(<DriverShiftVacancyDto>[])
     List<DriverShiftVacancyDto> shiftVacancies,
     @Default(<DriverRatingBreakdownDto>[])
     List<DriverRatingBreakdownDto> ratingBreakdown,
-    @Default(<DriverProfileRatingDto>[])
-    List<DriverProfileRatingDto> ratings,
+    @Default(<DriverProfileRatingDto>[]) List<DriverProfileRatingDto> ratings,
   }) = _DriverProfileDto;
 
   factory DriverProfileDto.fromJson(Map<String, Object?> json) =>
       _$DriverProfileDtoFromJson(json);
 }
+
+// Unknown day names are dropped rather than failing the whole profile.
+List<Weekday> _weekdaysFromJson(Object? raw) {
+  if (raw is! List) return const [];
+  return raw.map(Weekday.fromApi).whereType<Weekday>().toList();
+}
+
+List<String> _weekdaysToJson(List<Weekday> days) =>
+    days.map((day) => Weekday.toApi(day)!).toList();
+
+// A shift this version does not know is dropped rather than failing the profile.
+List<DriverShiftVacancyDto> _shiftVacanciesFromJson(Object? raw) {
+  if (raw is! List) return const [];
+  return [
+    for (final item in raw.whereType<Map<String, Object?>>())
+      if ((OperationShift.fromApi(item['shift']), item['spots']) case (
+        final shift?,
+        final num spots,
+      ))
+        DriverShiftVacancyDto(shift: shift, spots: spots.toInt()),
+  ];
+}
+
+List<Map<String, Object?>> _shiftVacanciesToJson(
+  List<DriverShiftVacancyDto> vacancies,
+) => [
+  for (final vacancy in vacancies)
+    {'shift': vacancy.shift.apiName, 'spots': vacancy.spots},
+];

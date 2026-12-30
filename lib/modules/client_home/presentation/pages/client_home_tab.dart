@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
@@ -29,7 +29,9 @@ class ClientHomeTab extends StatelessWidget {
     required this.onAddAddressTapped,
     required this.onAddDependentTapped,
     required this.onProposalsTapped,
+    required this.onContractsTapped,
     required this.onDriverInviteTapped,
+    required this.onContractTapped,
     required this.onProposalTapped,
     required this.onNegotiationChatTapped,
     super.key,
@@ -42,7 +44,9 @@ class ClientHomeTab extends StatelessWidget {
   final VoidCallback onAddAddressTapped;
   final VoidCallback onAddDependentTapped;
   final VoidCallback onProposalsTapped;
+  final VoidCallback onContractsTapped;
   final VoidCallback onDriverInviteTapped;
+  final ValueChanged<String> onContractTapped;
   final void Function(ClientServiceRequest request) onProposalTapped;
   final void Function(ClientServiceRequest request) onNegotiationChatTapped;
 
@@ -74,8 +78,10 @@ class ClientHomeTab extends StatelessWidget {
                     onAddAddressTapped: onAddAddressTapped,
                     onAddDependentTapped: onAddDependentTapped,
                     onProposalsTapped: onProposalsTapped,
+                    onContractsTapped: onContractsTapped,
                     onDriverInviteTapped: onDriverInviteTapped,
                     negotiationActions: HomeNegotiationActions(
+                      onContractTapped: onContractTapped,
                       onProposalTapped: onProposalTapped,
                       onChatTapped: onNegotiationChatTapped,
                       onFindVanTapped: onFindVanTapped,
@@ -131,6 +137,7 @@ class ClientHomeBlocks extends StatelessWidget {
     required this.onAddAddressTapped,
     required this.onAddDependentTapped,
     required this.onProposalsTapped,
+    required this.onContractsTapped,
     required this.onDriverInviteTapped,
     required this.negotiationActions,
     super.key,
@@ -141,6 +148,7 @@ class ClientHomeBlocks extends StatelessWidget {
   final VoidCallback onAddAddressTapped;
   final VoidCallback onAddDependentTapped;
   final VoidCallback onProposalsTapped;
+  final VoidCallback onContractsTapped;
   final VoidCallback onDriverInviteTapped;
   final HomeNegotiationActions negotiationActions;
 
@@ -171,9 +179,14 @@ class ClientHomeBlocks extends StatelessWidget {
         HomeSectionHeader(title: l10n.clientHomeShortcutsTitle),
         HomeShortcutsGrid(
           enabledShortcuts: home.enabledShortcuts,
-          onShortcutTapped: (shortcut) => shortcut == HomeShortcut.proposals
-              ? onProposalsTapped()
-              : openUnavailableFeature(context, formatShortcut(l10n, shortcut)),
+          onShortcutTapped: (shortcut) => switch (shortcut) {
+            HomeShortcut.proposals => onProposalsTapped(),
+            HomeShortcut.contracts => onContractsTapped(),
+            _ => openUnavailableFeature(
+              context,
+              formatShortcut(l10n, shortcut),
+            ),
+          },
         ),
         if (home.today is FirstStepsSection) ...[
           const SizedBox(height: homeBlockSpacing),

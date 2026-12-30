@@ -73,3 +73,6 @@ android/fastlane/report.xml
 android/fastlane/Preview.html
 android/fastlane/README.md
 android/fastlane/test_output/
+
+# Pacote de testes gerado na CI (scripts/ci-bundle-tests.sh)
+/test/_ci_bundle_test.dart

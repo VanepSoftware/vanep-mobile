@@ -1627,6 +1627,24 @@ void main() {
     );
 
     blocTest<PersonalDataCubit, PersonalDataState>(
+      'rejects email containing plus without calling the API',
+      build: buildCubit,
+      seed: readyState,
+      act: (cubit) => cubit.requestEmailChange('maria+vanep@gmail.com'),
+      expect: () => [
+        isA<PersonalDataState>()
+            .having((s) => s.status, 'status', PersonalDataStatus.ready)
+            .having((s) => s.fieldErrors, 'fieldErrors', {
+              'email': ProfileErrorCode.emailPlusNotAllowed,
+            }),
+      ],
+      verify: (_) {
+        verifyNever(() => requestEmailChange(any()));
+        expect(syncedProfiles, isEmpty);
+      },
+    );
+
+    blocTest<PersonalDataCubit, PersonalDataState>(
       'maps email field errors on failure',
       setUp: () {
         when(() => requestEmailChange(any())).thenAnswer(

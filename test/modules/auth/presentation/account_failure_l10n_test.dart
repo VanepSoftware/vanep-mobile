@@ -43,6 +43,14 @@ void main() {
     expect(
       accountFieldIssueMessage(
         l10n,
+        AccountField.email,
+        AccountFieldIssue.emailPlusNotAllowed,
+      ),
+      'E-mails com "+" não são aceitos.',
+    );
+    expect(
+      accountFieldIssueMessage(
+        l10n,
         AccountField.name,
         AccountFieldIssue.rejected,
       ),

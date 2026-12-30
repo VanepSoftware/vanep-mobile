@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
@@ -10,8 +10,11 @@ import 'package:vanep_mobile/modules/auth/domain/entities/user_profile.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/widgets/account_drawer.dart';
 import 'package:vanep_mobile/modules/notifications/presentation/cubit/notifications_cubit.dart';
+import 'package:vanep_mobile/modules/notifications/presentation/navigation/open_notification_target.dart';
 import 'package:vanep_mobile/modules/notifications/presentation/pages/notifications_page.dart';
 import 'package:vanep_mobile/modules/profile/presentation/cubit/profile_summary_cubit.dart';
+import 'package:vanep_mobile/modules/push_notifications/domain/usecases/deeplink_target_resolver.dart';
+import 'package:vanep_mobile/modules/push_notifications/presentation/cubit/push_navigation_cubit.dart';
 import 'package:vanep_mobile/modules/profile/presentation/formatters/assistant_status_label.dart';
 import 'package:vanep_mobile/modules/settings/presentation/pages/settings_page.dart';
 import 'package:vanep_mobile/shell/shell_personal_data_slots.dart';
@@ -134,7 +137,13 @@ Future<void> openNotifications(BuildContext context) {
     MaterialPageRoute<void>(
       builder: (_) => BlocProvider<NotificationsCubit>(
         create: (_) => getIt<NotificationsCubit>()..load(),
-        child: const NotificationsPage(),
+        child: NotificationsPage(
+          onOpen: (notification) => openNotificationTarget(
+            notification,
+            resolveTarget: getIt<DeeplinkTargetResolver>().targetFromData,
+            openTarget: getIt<PushNavigationCubit>().openTarget,
+          ),
+        ),
       ),
     ),
   );

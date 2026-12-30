@@ -1,11 +1,13 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:vanep_mobile/modules/assistant/presentation/guards/assistant_route_guard.dart';
 
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/conversations_inbox_cubit.dart';
@@ -112,8 +114,18 @@ void registerVanCentralCubit() {
 
 void main() {
   late MockAuthCubit cubit;
+  late StreamController<void> changes;
 
-  setUp(() => cubit = MockAuthCubit());
+  setUp(() {
+    cubit = MockAuthCubit();
+    changes = StreamController<void>.broadcast();
+    registerNegotiationChanges(getIt, changes.stream);
+  });
+
+  tearDown(() async {
+    await getIt.reset();
+    await changes.close();
+  });
 
   testWidgets('shows the splash while the session is unknown', (tester) async {
     when(() => cubit.state).thenReturn(const AuthUnknown());
@@ -138,7 +150,6 @@ void main() {
     getIt.registerFactoryParam<LoginCubit, StartSession, void>(
       (_, _) => loginCubit,
     );
-    addTearDown(getIt.reset);
     when(() => cubit.state).thenReturn(const AuthUnauthenticated());
     whenListen(
       cubit,
@@ -215,7 +226,6 @@ void main() {
         () => PlaceAutocompleteController(datasource: autocompleteDatasource),
       );
     registerVanCentralCubit();
-    addTearDown(getIt.reset);
 
     final state = AuthAuthenticated(
       FakeAuthSession(profile: const FakeUserProfile(type: UserType.client)),
@@ -228,6 +238,13 @@ void main() {
     expect(find.byType(ClientShell), findsOneWidget);
     expect(find.byType(DriverShell), findsNothing);
     expect(find.text('Nenhuma van vinculada'), findsOneWidget);
+
+    clearInteractions(clientHomeCubit);
+    clearInteractions(clientVansCubit);
+    changes.add(null);
+    await tester.pump();
+    verify(clientHomeCubit.loadHome).called(1);
+    verify(clientVansCubit.loadVans).called(1);
   });
 
   testWidgets('routes a driver session to the driver shell', (tester) async {
@@ -251,7 +268,6 @@ void main() {
         () => PlaceAutocompleteController(datasource: autocompleteDatasource),
       );
     registerVanCentralCubit();
-    addTearDown(getIt.reset);
 
     final state = AuthAuthenticated(
       FakeAuthSession(profile: const FakeUserProfile(type: UserType.driver)),
@@ -285,7 +301,6 @@ void main() {
       ..registerFactory<AssistantVanSelectorCubit>(() => assistantCubit)
       ..registerFactory<ProfileSummaryCubit>(() => profileSummaryCubit);
     registerFakeAssistantTabs(getIt);
-    addTearDown(getIt.reset);
 
     final state = AuthAuthenticated(
       FakeAuthSession(profile: const FakeUserProfile(type: UserType.assistant)),
@@ -334,7 +349,6 @@ void main() {
       )
       ..registerFactory<DriverNegotiationsCubit>(readyNegotiationsCubit);
     registerVanCentralCubit();
-    addTearDown(getIt.reset);
     final authenticated = AuthAuthenticated(
       FakeAuthSession(profile: const FakeUserProfile(type: UserType.driver)),
     );
@@ -360,5 +374,59 @@ void main() {
 
     expect(find.text('código'), findsNothing);
     expect(find.byType(DriverShell), findsOneWidget);
+  });
+
+  testWidgets('losing the session pops pushed routes and shows login', (
+    tester,
+  ) async {
+    final loginCubit = MockLoginCubit();
+    whenListen(
+      loginCubit,
+      const Stream<LoginState>.empty(),
+      initialState: const LoginState(),
+    );
+    final profileSummaryCubit = MockProfileSummaryCubit();
+    whenListen(
+      profileSummaryCubit,
+      const Stream<ProfileSummaryState>.empty(),
+      initialState: const ProfileSummaryState(),
+    );
+    getIt
+      ..registerFactoryParam<LoginCubit, StartSession, void>(
+        (_, _) => loginCubit,
+      )
+      ..registerFactory<DriverHomeCubit>(DriverHomeCubit.new)
+      ..registerFactory<ProfileSummaryCubit>(() => profileSummaryCubit)
+      ..registerFactory<ConversationsInboxCubit>(
+        () => readyConversationsCubit(),
+      )
+      ..registerFactory<DriverNegotiationsCubit>(readyNegotiationsCubit);
+    registerVanCentralCubit();
+
+    final authenticated = AuthAuthenticated(
+      FakeAuthSession(profile: const FakeUserProfile(type: UserType.driver)),
+    );
+    final states = StreamController<AuthState>();
+    addTearDown(states.close);
+    when(() => cubit.state).thenReturn(authenticated);
+    whenListen(cubit, states.stream, initialState: authenticated);
+
+    await tester.pumpWidget(_harness(cubit));
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('detalhes')),
+          ),
+        );
+    await tester.pumpAndSettle();
+    expect(find.text('detalhes'), findsOneWidget);
+
+    when(() => cubit.state).thenReturn(const AuthUnauthenticated());
+    states.add(const AuthUnauthenticated());
+    await tester.pumpAndSettle();
+
+    expect(find.text('detalhes'), findsNothing);
+    expect(find.byType(LoginPage), findsOneWidget);
   });
 }

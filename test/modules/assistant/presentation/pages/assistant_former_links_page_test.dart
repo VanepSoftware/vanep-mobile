@@ -1,6 +1,8 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
@@ -75,7 +77,7 @@ void main() {
         localizedApp(AssistantFormerLinksBody(links: links)),
       );
 
-      expect(find.text('Renata · Master JKL3M45'), findsOneWidget);
+      expect(find.text('Renata Alves · Master JKL3M45'), findsOneWidget);
       expect(find.textContaining('03/02/2026 – 31/07/2026'), findsOneWidget);
     });
 

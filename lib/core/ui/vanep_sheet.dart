@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
@@ -7,10 +7,12 @@ import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 Future<T?> showVanepSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
+  bool enableDrag = true,
 }) {
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
+    enableDrag: enableDrag,
     backgroundColor: context.palette.card,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -27,17 +29,25 @@ class VanepSheetLayout extends StatelessWidget {
     required this.onSecondary,
     required this.primaryLabel,
     required this.onPrimary,
+    this.subtitle,
+    this.primaryIcon,
     this.isPrimaryLoading = false,
+    this.isPrimaryDestructive = false,
+    this.showsClose = false,
     super.key,
   });
 
   final String title;
+  final String? subtitle;
   final List<Widget> children;
   final String secondaryLabel;
   final VoidCallback onSecondary;
   final String primaryLabel;
   final VoidCallback? onPrimary;
+  final IconData? primaryIcon;
   final bool isPrimaryLoading;
+  final bool isPrimaryDestructive;
+  final bool showsClose;
 
   @override
   Widget build(BuildContext context) {
@@ -54,9 +64,24 @@ class VanepSheetLayout extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const VanepSheetHandle(),
-            const SizedBox(height: 16),
-            Text(title, style: context.typography.sheetTitle),
-            const SizedBox(height: 14),
+            if (showsClose) ...[
+              const SizedBox(height: 8),
+              VanepSheetHeader(title: title),
+            ] else ...[
+              const SizedBox(height: 16),
+              Text(title, style: context.typography.sheetTitle),
+              if (subtitle case final subtitle?) ...[
+                const SizedBox(height: 6),
+                Text(
+                  subtitle,
+                  style: context.typography.cardSubtitle.copyWith(
+                    fontSize: 14,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
+            ],
             ...children,
             const SizedBox(height: 20),
             Row(
@@ -71,7 +96,10 @@ class VanepSheetLayout extends StatelessWidget {
                 Expanded(
                   child: VanepPrimaryButton(
                     label: primaryLabel,
+                    leadingIcon: primaryIcon,
                     isLoading: isPrimaryLoading,
+                    isDestructive: isPrimaryDestructive,
+                    neutralWhenDisabled: isPrimaryDestructive,
                     onPressed: onPrimary,
                   ),
                 ),
@@ -80,6 +108,24 @@ class VanepSheetLayout extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class VanepSheetHeader extends StatelessWidget {
+  const VanepSheetHeader({required this.title, this.action, super.key});
+
+  final String title;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: Text(title, style: context.typography.sheetTitle)),
+        ?action,
+        const CloseButton(),
+      ],
     );
   }
 }

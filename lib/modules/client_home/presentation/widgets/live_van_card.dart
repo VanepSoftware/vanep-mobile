@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/ui/vanep_brand_surface.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';

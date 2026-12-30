@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
-import 'package:vanep_mobile/modules/driver_service_areas/domain/entities/service_area.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/entities/driver_compliance.dart';
+import 'package:vanep_mobile/modules/driver_documents/domain/usecases/summarize_documents.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_attendance.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/driver_occupancy.dart';
 import 'package:vanep_mobile/modules/driver_van_central/domain/entities/van_assistant.dart';
@@ -8,45 +9,38 @@ import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart
 
 enum VanCentralStatus { loading, loaded, loadFailed }
 
-sealed class VanCentralNotice extends Equatable {
-  const VanCentralNotice();
-
-  @override
-  List<Object?> get props => [];
-}
-
-class AttendanceChangeFailedNotice extends VanCentralNotice {
-  const AttendanceChangeFailedNotice();
-}
-
 class VanCentralState extends Equatable {
   const VanCentralState({
     this.status = VanCentralStatus.loading,
     this.vans = const [],
     this.selectedVanToken,
     this.occupancy,
-    this.attendance,
+    this.vanOccupancies = const {},
     this.assistants,
-    this.serviceAreas,
+    this.compliance,
+    this.attendance,
     this.isChangingAttendance = false,
-    this.notice,
+    this.attendanceChangeFailed = false,
   });
 
   final VanCentralStatus status;
   final List<DriverVan> vans;
   final String? selectedVanToken;
   final DriverOccupancy? occupancy;
-  final DriverAttendance? attendance;
+  final Map<String, DriverOccupancy> vanOccupancies;
   final List<VanAssistant>? assistants;
-  final List<ServiceArea>? serviceAreas;
+  final DriverCompliance? compliance;
+  final DriverAttendance? attendance;
   final bool isChangingAttendance;
-  final VanCentralNotice? notice;
+  final bool attendanceChangeFailed;
 
   bool get hasVans => vans.isNotEmpty;
 
-  // The API reports totals for the driver, not for an individual vehicle.
   DriverOccupancy? get selectedVanOccupancy =>
-      vans.length == 1 ? occupancy : null;
+      vans.length == 1 ? occupancy : vanOccupancies[selectedVan?.token];
+
+  DocumentsSummary? get selectedVanDocuments =>
+      vehicleSummaryOf(compliance, selectedVan?.token);
 
   DriverVan? get selectedVan {
     if (vans.isEmpty) return null;
@@ -56,29 +50,30 @@ class VanCentralState extends Equatable {
     return vans.first;
   }
 
-  bool get hasWorkingAssistant => (assistants ?? const []).working.isNotEmpty;
-
   VanCentralState copyWith({
     VanCentralStatus? status,
     List<DriverVan>? vans,
     String? selectedVanToken,
     DriverOccupancy? occupancy,
-    DriverAttendance? attendance,
+    Map<String, DriverOccupancy>? vanOccupancies,
     List<VanAssistant>? assistants,
-    List<ServiceArea>? serviceAreas,
+    DriverCompliance? compliance,
+    DriverAttendance? attendance,
     bool? isChangingAttendance,
-    VanCentralNotice? notice,
+    bool? attendanceChangeFailed,
   }) {
     return VanCentralState(
       status: status ?? this.status,
       vans: vans ?? this.vans,
       selectedVanToken: selectedVanToken ?? this.selectedVanToken,
       occupancy: occupancy ?? this.occupancy,
-      attendance: attendance ?? this.attendance,
+      vanOccupancies: vanOccupancies ?? this.vanOccupancies,
       assistants: assistants ?? this.assistants,
-      serviceAreas: serviceAreas ?? this.serviceAreas,
-      isChangingAttendance: isChangingAttendance ?? false,
-      notice: notice,
+      compliance: compliance ?? this.compliance,
+      attendance: attendance ?? this.attendance,
+      isChangingAttendance: isChangingAttendance ?? this.isChangingAttendance,
+      attendanceChangeFailed:
+          attendanceChangeFailed ?? this.attendanceChangeFailed,
     );
   }
 
@@ -88,10 +83,11 @@ class VanCentralState extends Equatable {
     vans,
     selectedVanToken,
     occupancy,
-    attendance,
+    vanOccupancies,
     assistants,
-    serviceAreas,
+    compliance,
+    attendance,
     isChangingAttendance,
-    notice,
+    attendanceChangeFailed,
   ];
 }

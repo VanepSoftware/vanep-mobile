@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
@@ -61,13 +61,7 @@ class AssistantVanDetailPage extends StatelessWidget {
           backgroundColor: context.palette.surface,
           appBar: AppBar(
             backgroundColor: context.palette.surface,
-            title: Text(
-              detail == null
-                  ? ''
-                  : l10n.assistantVansVanTitle(
-                      firstNameOf(detail.van.driverName),
-                    ),
-            ),
+            title: Text(detail == null ? '' : detail.van.driverName),
           ),
           body: switch (state.status) {
             AssistantVanDetailStatus.loading => const Center(
@@ -161,9 +155,7 @@ class AssistantVanDetailBody extends StatelessWidget {
                   // TODO(VAN-69): the driver phone is not exposed to the
                   // assistant yet (backend B6); enable the call when it is.
                   IconButton(
-                    tooltip: l10n.assistantHomeCallDriverNamed(
-                      firstNameOf(van.driverName),
-                    ),
+                    tooltip: l10n.assistantHomeCallDriverNamed(van.driverName),
                     onPressed: null,
                     icon: const Icon(Icons.call),
                   ),
@@ -206,9 +198,7 @@ class AssistantVanDetailBody extends StatelessWidget {
             l10n.assistantHomeCapabilityNoShow,
             l10n.assistantVanDetailCapabilityStops,
           ],
-          restriction: l10n.assistantVanDetailOnlyDriverOrders(
-            firstNameOf(van.driverName),
-          ),
+          restriction: l10n.assistantVanDetailOnlyDriverOrders(van.driverName),
           restrictionIcon: Icons.lock_outline,
         ),
         const SizedBox(height: assistantHomeSectionSpacing),
@@ -280,9 +270,7 @@ class AssistantVanDetailBody extends StatelessWidget {
     final confirmed = await showVanepConfirmDialog(
       context: context,
       title: l10n.assistantVanDetailLeaveTitle,
-      message: l10n.assistantVanDetailLeaveMessage(
-        firstNameOf(detail.van.driverName),
-      ),
+      message: l10n.assistantVanDetailLeaveMessage(detail.van.driverName),
       confirmLabel: l10n.assistantVanDetailLeave,
       cancelLabel: l10n.assistantVanDetailKeep,
     );

@@ -15,6 +15,8 @@ void main() {
 
   setUp(() {
     listRequests = MockListDriverServiceRequests();
+    when(() => listRequests(statuses: driverClosedServiceRequestStatuses))
+        .thenAnswer((_) async => Ok(driverPage(const [])));
   });
 
   DriverNegotiationsCubit build() => DriverNegotiationsCubit(
@@ -106,6 +108,122 @@ void main() {
       ]);
       verify(() => listRequests(statuses: openServiceRequestStatuses, page: 1))
           .called(1);
+    },
+  );
+
+  blocTest<DriverNegotiationsCubit, DriverNegotiationsState>(
+    'a reload reads again every page on screen',
+    setUp: () {
+      when(() => listRequests(statuses: openServiceRequestStatuses)).thenAnswer(
+        (_) async => Ok(
+          driverPage([newRequestForSiblings], isLast: false, totalElements: 2),
+        ),
+      );
+      when(() => listRequests(statuses: openServiceRequestStatuses, page: 1))
+          .thenAnswer(
+            (_) async => Ok(driverPage([awaitingRequest], totalElements: 2)),
+          );
+    },
+    build: build,
+    act: (cubit) async {
+      await cubit.load();
+      await cubit.loadMore();
+      await cubit.load(isSilent: true);
+    },
+    verify: (cubit) => expect(cubit.state.negotiations!.requests, [
+      newRequestForSiblings,
+      awaitingRequest,
+    ]),
+  );
+
+  blocTest<DriverNegotiationsCubit, DriverNegotiationsState>(
+    'a silent reload that fails gives no warning',
+    setUp: () =>
+        when(() => listRequests(statuses: openServiceRequestStatuses))
+            .thenAnswer((_) async => const Err(NegotiationNetworkFailure())),
+    build: build,
+    seed: () => DriverNegotiationsState(
+      status: DriverNegotiationsStatus.ready,
+      negotiations: driverNegotiationsOf([newRequestForSiblings]),
+    ),
+    act: (cubit) => cubit.load(isSilent: true),
+    expect: () => const <DriverNegotiationsState>[],
+  );
+
+  blocTest<DriverNegotiationsCubit, DriverNegotiationsState>(
+    'loads the requests the family withdrew apart from the open ones',
+    setUp: () {
+      when(() => listRequests(statuses: openServiceRequestStatuses))
+          .thenAnswer((_) async => Ok(driverPage([awaitingRequest])));
+      when(
+        () => listRequests(statuses: driverClosedServiceRequestStatuses),
+      ).thenAnswer((_) async => Ok(driverPage([contractedElsewhereRequest])));
+    },
+    build: build,
+    act: (cubit) => cubit.load(),
+    verify: (cubit) {
+      final negotiations = cubit.state.negotiations!;
+      expect(negotiations.awaiting, [awaitingRequest]);
+      expect(negotiations.closed, [contractedElsewhereRequest]);
+      expect(negotiations.totalCount, 1);
+    },
+  );
+
+  blocTest<DriverNegotiationsCubit, DriverNegotiationsState>(
+    'a failure on the withdrawn requests fails the first load',
+    setUp: () {
+      when(() => listRequests(statuses: openServiceRequestStatuses))
+          .thenAnswer((_) async => Ok(driverPage([awaitingRequest])));
+      when(() => listRequests(statuses: driverClosedServiceRequestStatuses))
+          .thenAnswer((_) async => const Err(NegotiationNetworkFailure()));
+    },
+    build: build,
+    act: (cubit) => cubit.load(),
+    verify: (cubit) =>
+        expect(cubit.state.status, DriverNegotiationsStatus.loadFailed),
+  );
+
+  blocTest<DriverNegotiationsCubit, DriverNegotiationsState>(
+    'pages the withdrawn requests after the open ones',
+    setUp: () {
+      when(() => listRequests(statuses: openServiceRequestStatuses))
+          .thenAnswer((_) async => Ok(driverPage([awaitingRequest])));
+      when(() => listRequests(statuses: driverClosedServiceRequestStatuses))
+          .thenAnswer(
+            (_) async => Ok(
+              driverPage(
+                [contractedElsewhereRequest],
+                isLast: false,
+                totalElements: 2,
+              ),
+            ),
+          );
+      when(
+        () =>
+            listRequests(statuses: driverClosedServiceRequestStatuses, page: 1),
+      ).thenAnswer(
+        (_) async =>
+            Ok(driverPage([cancelledByFamilyRequest], totalElements: 2)),
+      );
+    },
+    build: build,
+    act: (cubit) async {
+      await cubit.load();
+      await cubit.loadMoreClosed();
+      await cubit.loadMoreClosed();
+    },
+    verify: (cubit) {
+      expect(cubit.state.negotiations!.closed, [
+        contractedElsewhereRequest,
+        cancelledByFamilyRequest,
+      ]);
+      verify(
+        () =>
+            listRequests(statuses: driverClosedServiceRequestStatuses, page: 1),
+      ).called(1);
+      verifyNever(
+        () => listRequests(statuses: openServiceRequestStatuses, page: 1),
+      );
     },
   );
 

@@ -13,8 +13,9 @@ DateTime dayAt(DateTime day, int hour, [int minute = 0]) =>
 // TODO(VAN-41): mocked data for development only. Every overview below is
 // fake and must be replaced by the remote data source as each endpoint lands
 // (see tasks 6.1–6.4); delete this class, ClientHomeScenario and
-// CLIENT_HOME_SCENARIO once all of them are wired. Proposals, expired requests
-// and the open negotiations already come from the API (VAN-78).
+// CLIENT_HOME_SCENARIO once all of them are wired. Proposals, expired requests,
+// the open negotiations (VAN-78) and the contracts to sign (VAN-158) already
+// come from the API.
 class ScenarioDailyOverviewDataSource implements DailyOverviewDataSource {
   const ScenarioDailyOverviewDataSource({
     required this.scenario,
@@ -41,8 +42,8 @@ class ScenarioDailyOverviewDataSource implements DailyOverviewDataSource {
 
   DailyOverview negotiatingOverview(DateTime now) => const DailyOverview();
 
-  // TODO(VAN-41): mocked route, live trip, payment and contract; replace with
-  // the daily route, payments (#17) and contract (#31/#32) endpoints.
+  // TODO(VAN-41): mocked route, live trip and payment; replace with the daily
+  // route and payments (#17) endpoints.
   DailyOverview everythingAtOnceOverview(DateTime now) {
     return DailyOverview(
       today: VanDaySection(
@@ -59,12 +60,6 @@ class ScenarioDailyOverviewDataSource implements DailyOverviewDataSource {
           amountCents: 35000,
           dueAt: now.add(const Duration(days: 1)),
           childName: 'Ana',
-        ),
-        ContractToSignItem(
-          childName: 'Pedro',
-          driverName: 'João Pedro Lima',
-          monthlyFeeCents: 30000,
-          signBy: now.add(const Duration(days: 2)),
         ),
       ],
     );

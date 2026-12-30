@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -86,8 +86,8 @@ void main() {
               DriverListRow(
                 leading: const DriverIconBubble(
                   icon: Icons.autorenew_outlined,
-                  backgroundColor: DriverHomeTokens.actionSoft,
-                  iconColor: DriverHomeTokens.action,
+                  backgroundColor: Colors.white,
+                  iconColor: Colors.blue,
                 ),
                 title: 'Renovação para 2027',
                 subtitle: 'Envie proposta de renovação aos pais atuais.',

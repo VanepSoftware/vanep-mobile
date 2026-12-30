@@ -3,11 +3,13 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:vanep_mobile/modules/negotiations/data/dtos/negotiation_json.dart';
 import 'package:vanep_mobile/modules/negotiations/data/dtos/pending_credential_dto.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_policy.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_cancellation_policy.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
+import 'package:vanep_mobile/core/data/postal_address_dto.dart';
 import 'package:vanep_mobile/core/data/schedule_slot_dto.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/data/dtos/proposal_adjustment_dto.dart';
 
 part 'proposal_dto.freezed.dart';
 part 'proposal_dto.g.dart';
@@ -18,6 +20,13 @@ abstract class ProposalItemDto with _$ProposalItemDto implements ProposalItem {
     @JsonKey(fromJson: readToken) required String dependentToken,
     String? dependentName,
     @Default('') String dependentFirstName,
+    int? dependentAge,
+    String? schoolName,
+    PostalAddressDto? schoolAddress,
+    String? pickupNeighborhood,
+    String? pickupCityName,
+    String? pickupStateUf,
+    PostalAddressDto? pickupAddress,
     @Default([]) List<ScheduleSlotDto> slots,
   }) = _ProposalItemDto;
 
@@ -41,22 +50,6 @@ abstract class ProposalVehicleDto
 
   factory ProposalVehicleDto.fromJson(Map<String, Object?> json) =>
       _$ProposalVehicleDtoFromJson(json);
-}
-
-@Freezed(toJson: false)
-abstract class ProposalAdjustmentDto
-    with _$ProposalAdjustmentDto
-    implements ProposalAdjustment {
-  const factory ProposalAdjustmentDto({
-    @JsonKey(fromJson: readAdjustmentField)
-    required ProposalAdjustmentField field,
-    String? suggestedValue,
-    String? note,
-    @JsonKey(fromJson: readInstant) required DateTime createdAt,
-  }) = _ProposalAdjustmentDto;
-
-  factory ProposalAdjustmentDto.fromJson(Map<String, Object?> json) =>
-      _$ProposalAdjustmentDtoFromJson(json);
 }
 
 @Freezed(toJson: false)
@@ -86,7 +79,9 @@ abstract class ProposalDto with _$ProposalDto implements Proposal {
     required ProposalCancellationPolicy cancellationPolicy,
     ProposalVehicleDto? vehicle,
     String? message,
-    String? declineReason,
+    @JsonKey(fromJson: ProposalDeclineReason.fromApi)
+    ProposalDeclineReason? declineReason,
+    String? declineNote,
     @JsonKey(fromJson: readOptionalInstant) DateTime? acceptedAt,
     String? contractToken,
     @Default(false) bool awaitingCredentials,
@@ -94,6 +89,7 @@ abstract class ProposalDto with _$ProposalDto implements Proposal {
     List<PendingCredentialDto>? pendingCredentials,
     @Default([]) List<ProposalItemDto> items,
     @Default([]) List<ProposalAdjustmentDto> adjustments,
+    int? driverWaitToleranceMinutes,
     @JsonKey(fromJson: readInstant) required DateTime createdAt,
     @JsonKey(fromJson: readInstant) required DateTime updatedAt,
   }) = _ProposalDto;

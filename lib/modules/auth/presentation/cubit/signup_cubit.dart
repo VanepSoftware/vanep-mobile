@@ -68,6 +68,11 @@ class SignupCubit extends Cubit<SignupState> {
     AccountField.acceptTerms,
   );
 
+  void updateDisplayName(String value) => updateForm(
+    state.form.copyWith(displayName: value),
+    AccountField.displayName,
+  );
+
   void updateCnpj(String value) =>
       updateForm(state.form.copyWith(cnpj: value), AccountField.cnpj);
 
@@ -134,6 +139,13 @@ class SignupCubit extends Cubit<SignupState> {
   void previousStep() {
     if (state.isFirstStep || state.isBusy) return;
     emit(state.copyWith(stepIndex: state.stepIndex - 1));
+  }
+
+  void jumpToStep(SignupStep step) {
+    if (state.isBusy) return;
+    final index = state.steps.indexOf(step);
+    if (index < 0 || index == state.stepIndex) return;
+    emit(state.copyWith(stepIndex: index));
   }
 
   Future<void> submit() async {

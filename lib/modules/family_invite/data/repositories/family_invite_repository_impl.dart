@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import 'package:vanep_mobile/core/network/api_error_codes.dart';
+import 'package:vanep_mobile/core/network/api_problem.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/family_invite/data/datasources/family_invite_remote_datasource.dart';
 import 'package:vanep_mobile/modules/family_invite/domain/entities/family_invite_preview.dart';
@@ -35,10 +37,16 @@ class FamilyInviteRepositoryImpl implements FamilyInviteRepository {
   }
 }
 
+const Map<String, FamilyInviteFailure> _familyInviteFailuresByCode = {
+  ApiErrorCodes.familyInviteNotFound: FamilyInviteFailure.notFound,
+  ApiErrorCodes.familyInviteAlreadyLinked: FamilyInviteFailure.conflict,
+  ApiErrorCodes.familyInviteLinkBlocked: FamilyInviteFailure.conflict,
+  ApiErrorCodes.familyInviteConcurrentRequest: FamilyInviteFailure.conflict,
+};
+
 FamilyInviteFailure familyInviteFailureFrom(DioException error) {
-  return switch (error.response?.statusCode) {
-    404 => FamilyInviteFailure.notFound,
-    409 => FamilyInviteFailure.conflict,
-    _ => FamilyInviteFailure.network,
-  };
+  final problem = ApiProblem.fromDioException(error);
+  if (problem.isNetworkFailure) return FamilyInviteFailure.network;
+  return _familyInviteFailuresByCode[problem.code] ??
+      FamilyInviteFailure.unexpected;
 }

@@ -1,31 +1,32 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/formatters/calendar_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
-import 'package:vanep_mobile/core/formatters/postal_address_display.dart';
-import 'package:vanep_mobile/core/formatters/school_shift_label.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_chip.dart';
-import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
+import 'package:vanep_mobile/core/ui/vanep_load_failed_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_person_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
+import 'package:vanep_mobile/core/ui/vanep_initial_avatar.dart';
+import 'package:vanep_mobile/core/ui/vanep_menu_card.dart';
+import 'package:vanep_mobile/core/ui/vanep_student_detail.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
-import 'package:vanep_mobile/core/ui/vanep_week_legs_grid.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/client_proposals.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/quote_request_setup.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/quote_request_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/formatters/client_proposals_labels.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/formatters/quote_student_content.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/detail_skeleton.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
 import 'package:vanep_mobile/modules/drivers/domain/entities/driver_profile.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
-import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/formatters/negotiation_labels.dart';
 import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
@@ -70,23 +71,6 @@ String clientGapLabel(AppLocalizations l10n, ContractReadinessField field) {
 bool canCompleteClientField(ContractReadinessField field) {
   return field == ContractReadinessField.phone ||
       field == ContractReadinessField.address;
-}
-
-List<VanepWeekLegsRow<RouteLeg>> weekLegsRowsOfDraft(
-  AppLocalizations l10n,
-  RequestDraftItem item,
-) {
-  return [
-    for (final leg in RouteLeg.values)
-      VanepWeekLegsRow(
-        leg: leg,
-        label: routeLegLabel(l10n, leg),
-        cells: {
-          for (final weekday in item.legsByDay.keys)
-            weekday: VanepWeekLegCell(isSelected: item.hasLeg(weekday, leg)),
-        },
-      ),
-  ];
 }
 
 Future<void> completeAndRefresh(
@@ -141,14 +125,10 @@ class QuoteRequestPage extends StatelessWidget {
                 draft: draft,
                 actions: actions,
               ),
-            QuoteRequestStatus.loadFailed => VanepErrorView(
-              message: l10n.quoteRequestLoadError,
-              retryLabel: l10n.clientProposalsRetry,
+            QuoteRequestStatus.loadFailed => VanepLoadFailedView(
               onRetry: cubit.load,
             ),
-            _ => Center(
-              child: CircularProgressIndicator(color: context.palette.action),
-            ),
+            _ => const DetailSkeleton(sectionHeights: [120, 52, 76]),
           },
           bottomNavigationBar: state.status == QuoteRequestStatus.ready
               ? QuoteRequestFooter(state: state, actions: actions)
@@ -176,13 +156,9 @@ class QuoteRequestBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final selected = [
-      for (final student in state.students)
-        if (draft.isSelected(student.dependent.token)) student,
-    ];
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       children: [
         QuoteDriverHeader(driver: driver),
         const SizedBox(height: detailSectionSpacing),
@@ -195,11 +171,20 @@ class QuoteRequestBody extends StatelessWidget {
                 )
               : Column(
                   children: [
-                    for (final student in state.students)
+                    for (final student in state.orderedStudents)
                       QuoteStudentOption(
                         student: student,
+                        startDate: draft.desiredStartDate,
                         isSelected: draft.isSelected(student.dependent.token),
-                        today: state.today,
+                        showsCheckboxColumn: state.students.any(
+                          (student) =>
+                              student.isAvailable(draft.desiredStartDate),
+                        ),
+                        onOpen: () => openQuoteStudent(
+                          context,
+                          student: student,
+                          driverName: driver.name,
+                        ),
                         onComplete: () => completeAndRefresh(
                           context,
                           () => actions.onCompleteStudent(
@@ -211,17 +196,6 @@ class QuoteRequestBody extends StatelessWidget {
                   ],
                 ),
         ),
-        for (final item in draft.items) ...[
-          const SizedBox(height: detailSectionSpacing),
-          QuoteStudentLegs(
-            item: item,
-            name: state.studentWithToken(item.dependentToken)?.dependent.name,
-          ),
-        ],
-        if (selected.isNotEmpty) ...[
-          const SizedBox(height: detailSectionSpacing),
-          QuoteRouteSection(students: selected),
-        ],
         const SizedBox(height: detailSectionSpacing),
         QuoteStartDateField(date: draft.desiredStartDate, today: state.today!),
         const SizedBox(height: detailSectionSpacing),
@@ -240,14 +214,15 @@ class QuoteDriverHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final rating = driver.rating;
-    final van = driver.vehicles.isEmpty ? null : driver.vehicles.first;
-    final ratingLabel = rating == null
-        ? null
-        : formatProposalRating(l10n, rating);
-    final vanLabel = van == null
-        ? null
-        : l10n.negotiationVehicle(van.model, van.manufactureYear, van.capacity);
-    final subtitle = [?ratingLabel, ?vanLabel].join(' · ');
+    // With large text the chip would squeeze the name.
+    final hasLargeText = MediaQuery.textScalerOf(context).scale(1) > 1.1;
+    final availability = driver.available
+        ? VanepChip(
+            label: l10n.findVanSpotsAvailable,
+            background: context.palette.successSurface,
+            foreground: context.palette.success,
+          )
+        : null;
 
     return VanepCard(
       child: Column(
@@ -259,7 +234,9 @@ class QuoteDriverHeader extends StatelessWidget {
             nameTrailing: driver.verified
                 ? Icon(Icons.verified, size: 16, color: context.palette.action)
                 : null,
-            subtitle: subtitle.isEmpty ? null : subtitle,
+            subtitle: rating == null
+                ? null
+                : formatProposalRating(l10n, rating),
             subtitleLeading: rating == null
                 ? null
                 : const Icon(
@@ -267,14 +244,12 @@ class QuoteDriverHeader extends StatelessWidget {
                     size: 15,
                     color: VanepColors.ratingStar,
                   ),
-            trailing: driver.available
-                ? VanepChip(
-                    label: l10n.findVanSpotsAvailable,
-                    background: context.palette.successSurface,
-                    foreground: context.palette.success,
-                  )
-                : null,
+            trailing: hasLargeText ? null : availability,
           ),
+          if (hasLargeText && availability != null) ...[
+            const SizedBox(height: 10),
+            Align(alignment: Alignment.centerLeft, child: availability),
+          ],
           if (!driver.available) ...[
             const SizedBox(height: 10),
             DetailNotice(text: l10n.quoteRequestDriverUnavailable),
@@ -288,16 +263,22 @@ class QuoteDriverHeader extends StatelessWidget {
 class QuoteStudentOption extends StatelessWidget {
   const QuoteStudentOption({
     required this.student,
+    required this.startDate,
     required this.isSelected,
+    required this.showsCheckboxColumn,
+    required this.onOpen,
     required this.onComplete,
-    this.today,
     super.key,
   });
 
   final QuoteStudent student;
+  final DateTime? startDate;
   final bool isSelected;
+
+  // Without any student to choose there is no checkbox to align with.
+  final bool showsCheckboxColumn;
+  final VoidCallback onOpen;
   final VoidCallback onComplete;
-  final DateTime? today;
 
   @override
   Widget build(BuildContext context) {
@@ -305,270 +286,122 @@ class QuoteStudentOption extends StatelessWidget {
     final cubit = context.read<QuoteRequestCubit>();
     final dependent = student.dependent;
     final isReady = student.isReady;
-    final ageLabel = today == null
-        ? null
-        : formatChildAge(l10n, dependent, today!);
-    final title = ageLabel == null
-        ? dependent.name
-        : '${dependent.name}, $ageLabel';
-    final schoolName = dependent.school?.name.trim();
-    final uniqueShifts = {
-      for (final day in student.week.days) day.shift,
-    };
-    final shiftLabel = uniqueShifts.length == 1
-        ? formatShift(l10n, uniqueShifts.first)
+    final isAvailable = student.isAvailable(startDate);
+    final onToggle = isAvailable
+        ? () => cubit.toggleStudent(dependent.token)
         : null;
-    final readySubtitle = [
-      if (schoolName != null && schoolName.isNotEmpty) schoolName,
-      ?shiftLabel,
-    ].join(' · ');
+    final onTap = switch ((isReady, isAvailable, isSelected)) {
+      (false, _, _) => onComplete,
+      (true, false, _) => null,
+      (true, true, true) => onOpen,
+      (true, true, false) => onToggle,
+    };
+    final showsChevron = !isReady || isSelected;
 
-    return Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            checked: isSelected,
-            enabled: isReady,
-            child: InkWell(
-              onTap: isReady
-                  ? () => cubit.toggleStudent(dependent.token)
-                  : null,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 56),
-                child: Row(
-                  children: [
-                    ExcludeSemantics(
-                      child: Checkbox(
-                        value: isSelected,
-                        onChanged: isReady
-                            ? (_) => cubit.toggleStudent(dependent.token)
-                            : null,
-                      ),
-                    ),
-                    VanepPersonAvatar(
-                      name: dependent.name,
-                      size: 36,
-                      dimmed: !isReady,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: context.typography.cardTitle.copyWith(
-                              color: isReady
-                                  ? context.palette.textPrimary
-                                  : context.palette.textMuted,
-                            ),
-                          ),
-                          if (!isReady)
-                            Text(
-                              l10n.quoteRequestIncomplete,
-                              style: context.typography.cardSubtitle.copyWith(
-                                color: context.palette.warning,
-                              ),
-                            )
-                          else if (readySubtitle.isNotEmpty)
-                            Text(
-                              readySubtitle,
-                              style: context.typography.cardSubtitle,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        if (!isReady)
-          ProposalLinkButton(
-            label: l10n.quoteRequestComplete,
-            onPressed: onComplete,
-          ),
-      ],
-    );
-  }
-}
-
-class QuoteStudentLegs extends StatelessWidget {
-  const QuoteStudentLegs({required this.item, this.name, super.key});
-
-  final RequestDraftItem item;
-  final String? name;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final cubit = context.read<QuoteRequestCubit>();
-    final name = this.name;
-    return DetailSection(
-      title: l10n.proposalDetailDaysTitle,
-      trailing: name == null ? null : joinFirstNames(l10n, [name]),
-      child: VanepWeekLegsGrid<RouteLeg>(
-        rows: weekLegsRowsOfDraft(l10n, item),
-        onToggled: (leg, weekday) =>
-            cubit.toggleLeg(item.dependentToken, weekday, leg),
-      ),
-    );
-  }
-}
-
-class QuoteRouteSection extends StatelessWidget {
-  const QuoteRouteSection({required this.students, super.key});
-
-  final List<QuoteStudent> students;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final showsNames = students.length > 1;
-    return DetailSection(
-      title: l10n.quoteRequestRouteTitle,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (index, student) in students.indexed) ...[
-            if (index > 0) const SizedBox(height: 20),
-            if (showsNames)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  joinFirstNames(l10n, [student.dependent.name]),
-                  style: context.typography.fieldLabel,
-                ),
-              ),
-            ...buildStops(l10n, student.dependent),
-          ],
-          const SizedBox(height: 14),
-          DetailNotice(
-            icon: Icons.visibility_off_outlined,
-            text: l10n.quoteRequestPrivacyNotice,
-          ),
-        ],
-      ),
-    );
-  }
-
-  List<Widget> buildStops(AppLocalizations l10n, Dependent dependent) {
-    final pickup = dependent.address;
-    final school = dependent.school;
-    return [
-      if (pickup != null)
-        QuoteRouteStop(
-          icon: Icons.home_outlined,
-          label: l10n.quoteRequestPickup,
-          title: pickupNeighborhoodTitle(pickup),
-          details: '',
-          isLast: school == null,
-        ),
-      if (school != null)
-        QuoteRouteStop(
-          icon: Icons.school_outlined,
-          label: l10n.quoteRequestDestination,
-          title: school.name,
-          details: switch (school.address) {
-            final address? => displayAddress(address).details,
-            null => '',
-          },
-          isLast: true,
-        ),
-    ];
-  }
-
-  String pickupNeighborhoodTitle(DependentAddress address) {
-    final neighborhood = address.neighborhood?.trim();
-    if (neighborhood != null && neighborhood.isNotEmpty) {
-      return '$neighborhood, ${address.cityName}';
-    }
-    return address.cityName;
-  }
-
-  PostalAddressDisplayFields displayAddress(DependentAddress address) {
-    return postalAddressDisplayFields(
-      street: address.street,
-      number: address.number,
-      complement: address.complement,
-      neighborhood: address.neighborhood,
-      cityName: address.cityName,
-      uf: address.stateUf,
-    );
-  }
-}
-
-class QuoteRouteStop extends StatelessWidget {
-  const QuoteRouteStop({
-    required this.icon,
-    required this.label,
-    required this.title,
-    required this.details,
-    required this.isLast,
-    super.key,
-  });
-
-  final IconData icon;
-  final String label;
-  final String title;
-  final String details;
-  final bool isLast;
-
-  @override
-  Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Column(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: context.palette.actionSurface,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 18, color: context.palette.action),
-              ),
-              if (!isLast)
-                Expanded(
-                  child: Container(
-                    width: 2,
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    color: context.palette.divider,
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Row(
+          children: [
+            // An unavailable student keeps the column, so names stay aligned.
+            if (onToggle == null)
+              SizedBox(
+                width: showsCheckboxColumn ? kMinInteractiveDimension : 0,
+              )
+            else
+              Semantics(
+                checked: isSelected,
+                label: dependent.name,
+                onTap: onToggle,
+                child: ExcludeSemantics(
+                  child: Checkbox(
+                    value: isSelected,
+                    onChanged: (_) => onToggle(),
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: isLast ? 0 : 16),
+              ),
+            VanepInitialAvatar(name: dependent.name, seed: dependent.token),
+            const SizedBox(width: 12),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    label,
-                    style: context.typography.cardSubtitle.copyWith(
-                      color: context.palette.textMuted,
+                    dependent.name,
+                    style: context.typography.cardTitle.copyWith(
+                      color: isAvailable
+                          ? context.palette.textPrimary
+                          : context.palette.textMuted,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(title, style: context.typography.fieldLabel),
-                  if (details.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(details, style: context.typography.cardSubtitle),
+                  if (!isReady) ...[
+                    const SizedBox(height: 3),
+                    VanepMenuWarningSubtitle(text: l10n.quoteRequestIncomplete),
+                  ] else if (!isAvailable) ...[
+                    const SizedBox(height: 3),
+                    VanepMenuIconSubtitle(
+                      text: l10n.quoteRequestContracted,
+                      icon: Icons.event_busy_outlined,
+                      color: context.palette.textSecondary,
+                    ),
                   ],
                 ],
               ),
             ),
-          ),
-        ],
+            if (showsChevron)
+              Icon(Icons.chevron_right, color: context.palette.textMuted),
+          ],
+        ),
       ),
     );
   }
+}
+
+Future<void> openQuoteStudent(
+  BuildContext context, {
+  required QuoteStudent student,
+  required String driverName,
+}) {
+  final l10n = AppLocalizations.of(context)!;
+  final cubit = context.read<QuoteRequestCubit>();
+  final token = student.dependent.token;
+  return Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => BlocProvider.value(
+        value: cubit,
+        child: VanepStudentDetailPage(
+          title: firstNameOf(student.dependent.name),
+          caption: l10n.studentDetailRequestTo(driverName),
+          body: BlocBuilder<QuoteRequestCubit, QuoteRequestState>(
+            builder: (context, state) {
+              final item = state.draft?.itemOf(token);
+              final current = state.studentWithToken(token) ?? student;
+              return VanepStudentDetailBody(
+                content: quoteStudentContent(
+                  l10n,
+                  current,
+                  item,
+                  state.startDate,
+                ),
+                onLegToggled: (weekday, leg) =>
+                    cubit.toggleLeg(token, weekday, leg),
+              );
+            },
+          ),
+          bottomBar: SafeArea(
+            minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            child: Builder(
+              builder: (context) => VanepPrimaryButton(
+                label: l10n.studentDetailDone,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class QuoteStartDateField extends StatefulWidget {
@@ -686,47 +519,57 @@ class QuoteRequestFooter extends StatelessWidget {
   final QuoteRequestState state;
   final QuoteRequestActions actions;
 
+  String footerNote(AppLocalizations l10n) {
+    if (state.hasReachedLimit) {
+      return l10n.quoteRequestLimitReached(openRequestsLimit);
+    }
+    if (state.areAllStudentsContracted) {
+      return l10n.quoteRequestAllContracted(
+        joinFirstNames(l10n, [
+          for (final student in state.orderedStudents) student.dependent.name,
+        ]),
+      );
+    }
+    return l10n.quoteRequestOpenCountFooter(state.openCount, openRequestsLimit);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<QuoteRequestCubit>();
     final existing = state.existingNegotiation;
-    final failure = state.failure;
     final clientGaps = [
       for (final field in clientGapOrder)
         if (state.clientGaps.contains(field)) field,
     ];
 
-    return SafeArea(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-        decoration: BoxDecoration(
-          color: context.palette.card,
-          border: Border(top: BorderSide(color: context.palette.divider)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (existing != null && failure != null) ...[
-              DetailNotice(text: negotiationFailureMessage(l10n, failure)),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: ProposalLinkButton(
-                  label: l10n.quoteRequestSeeNegotiation,
-                  showsChevron: true,
-                  onPressed: () => actions.onOpenNegotiation(existing),
-                ),
+    return VanepBottomBar(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (existing != null) ...[
+            DetailNotice(text: l10n.quoteRequestAlreadyOpen),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ProposalLinkButton(
+                label: l10n.quoteRequestSeeNegotiation,
+                showsChevron: true,
+                onPressed: () => actions.onOpenNegotiation(existing),
               ),
-              const SizedBox(height: 8),
-            ],
-            if (clientGaps.isNotEmpty) ...[
-              DetailNotice(
-                icon: Icons.warning_amber_rounded,
-                text: l10n.quoteRequestClientGapsTitle,
-              ),
-              Wrap(
-                spacing: 12,
+            ),
+            const SizedBox(height: 4),
+          ],
+          if (clientGaps.isNotEmpty) ...[
+            DetailNotice(
+              icon: Icons.warning_amber_rounded,
+              text: l10n.quoteRequestClientGapsTitle,
+            ),
+            Padding(
+              padding: const EdgeInsets.only(left: 26),
+              child: Wrap(
+                spacing: 20,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   for (final field in clientGaps)
                     canCompleteClientField(field)
@@ -737,41 +580,34 @@ class QuoteRequestFooter extends StatelessWidget {
                               () => actions.onCompleteClientField(field),
                             ),
                           )
-                        : Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            child: Text(
-                              clientGapLabel(l10n, field),
-                              style: context.typography.cardSubtitle.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
+                        : Text(
+                            clientGapLabel(l10n, field),
+                            style: context.typography.cardSubtitle.copyWith(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                 ],
               ),
-              const SizedBox(height: 8),
-            ],
-            Text(
-              state.hasReachedLimit
-                  ? l10n.quoteRequestLimitReached(openRequestsLimit)
-                  : l10n.quoteRequestOpenCountFooter(
-                      state.openCount,
-                      openRequestsLimit,
-                    ),
-              textAlign: TextAlign.center,
-              style: context.typography.cardSubtitle.copyWith(
-                color: state.hasReachedLimit
-                    ? context.palette.warning
-                    : context.palette.textSecondary,
-              ),
             ),
-            const SizedBox(height: 8),
-            VanepPrimaryButton(
-              label: l10n.quoteRequestSend,
-              isLoading: state.isSending,
-              onPressed: state.canSend ? cubit.send : null,
-            ),
+            const SizedBox(height: 4),
           ],
-        ),
+          Text(
+            footerNote(l10n),
+            textAlign: TextAlign.center,
+            style: context.typography.cardSubtitle.copyWith(
+              color: state.hasReachedLimit
+                  ? context.palette.warning
+                  : context.palette.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          VanepPrimaryButton(
+            label: l10n.quoteRequestSend,
+            isLoading: state.isSending,
+            onPressed: state.canSend ? cubit.send : null,
+          ),
+        ],
       ),
     );
   }

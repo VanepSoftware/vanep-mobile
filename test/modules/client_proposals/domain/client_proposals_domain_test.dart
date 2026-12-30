@@ -78,18 +78,6 @@ void main() {
 
       expect(proposals.openRequestsCount, 4);
       expect(proposals.feedFor(testLucas.token).openCount, 1);
-      expect(proposals.hasReachedOpenRequestsLimit, isFalse);
-    });
-
-    test('five open negotiations reach the limit', () {
-      final proposals = testClientProposals(
-        open: [
-          ...testOpenRequests,
-          TestClientServiceRequest(token: 'fifth'),
-        ],
-      );
-
-      expect(proposals.hasReachedOpenRequestsLimit, isTrue);
     });
   });
 

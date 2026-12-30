@@ -1,8 +1,7 @@
 enum AssistantFailure {
-  invalidInviteCode,
+  inviteNotFound,
   expiredInvite,
   alreadyUsedInvite,
-  revokedInvite,
   unauthorized,
   invalidPersonalData,
   routeUnavailable,

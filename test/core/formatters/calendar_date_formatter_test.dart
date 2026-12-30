@@ -16,6 +16,17 @@ void main() {
     expect(formatCalendarDate(l10n, DateTime(2027, 2, 15)), '15 fev 2027');
   });
 
+  test('shows the day with its month, in full or short', () {
+    expect(formatDayOfMonth(l10n, DateTime(2027, 2)), '1º de fevereiro');
+    expect(formatDayOfMonth(l10n, DateTime(2026, 12, 17)), '17 de dezembro');
+    expect(formatDayAndShortMonth(l10n, DateTime(2027, 2)), '1º fev');
+    expect(formatDayAndShortMonth(l10n, DateTime(2026, 12, 17)), '17 dez');
+  });
+
+  test('shows the short month without the abbreviation dot', () {
+    expect(formatShortMonth(l10n, DateTime(2027, 2)), 'fev');
+  });
+
   test('shows a calendar date in numbers for a date field', () {
     expect(formatNumericDate(l10n, DateTime(2027, 2, 1)), '01/02/2027');
   });
@@ -28,6 +39,10 @@ void main() {
     expect(
       formatCalendarRange(l10n, DateTime(2026, 11, 3), DateTime(2027, 6, 30)),
       '3 nov 2026 a 30 jun 2027',
+    );
+    expect(
+      formatCalendarRange(l10n, DateTime(2027, 2), DateTime(2027, 12, 17)),
+      '1º fev a 17 dez 2027',
     );
   });
 

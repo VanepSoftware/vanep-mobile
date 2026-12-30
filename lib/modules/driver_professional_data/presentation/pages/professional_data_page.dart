@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
+import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_avatar.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
@@ -17,6 +18,7 @@ import 'package:vanep_mobile/modules/driver_documents/presentation/formatters/do
 import 'package:vanep_mobile/modules/driver_documents/presentation/cubit/driver_compliance_cubit.dart';
 import 'package:vanep_mobile/modules/driver_professional_data/presentation/cubit/professional_data_cubit.dart';
 import 'package:vanep_mobile/modules/driver_professional_data/presentation/formatters/professional_data_labels.dart';
+import 'package:vanep_mobile/modules/driver_van_central/presentation/widgets/accepting_students_item.dart';
 import 'package:vanep_mobile/modules/profile/domain/entities/profile_summary.dart';
 import 'package:vanep_mobile/modules/profile/domain/value_objects/driver_approval_status.dart';
 
@@ -33,7 +35,7 @@ class ProfessionalDataActions {
   final VoidCallback onOpenPersonalDocuments;
   final VoidCallback onOpenVanDocuments;
   final Future<void> Function(String driverToken) onOpenEdit;
-  final ValueChanged<String> onOpenPublicProfile;
+  final Future<void> Function(String driverToken) onOpenPublicProfile;
 }
 
 class ProfessionalDataPage extends StatelessWidget {
@@ -100,6 +102,11 @@ class ProfessionalDataContent extends StatelessWidget {
       if (context.mounted) await cubit.load();
     }
 
+    Future<void> openPublicProfile() async {
+      await actions.onOpenPublicProfile(summary.token);
+      if (context.mounted) await cubit.load();
+    }
+
     VanepMenuItem editItem(String label, IconData icon, {String? subtitle}) {
       return VanepMenuItem(
         label: label,
@@ -115,7 +122,7 @@ class ProfessionalDataContent extends StatelessWidget {
         ProfessionalHeaderCard(
           summary: summary,
           onEdit: edit,
-          onPublicProfile: () => actions.onOpenPublicProfile(summary.token),
+          onPublicProfile: openPublicProfile,
         ),
         const SizedBox(height: 22),
         ProfessionalSection(
@@ -128,23 +135,12 @@ class ProfessionalDataContent extends StatelessWidget {
             ),
             editItem(l10n.professionalDataWorkHours, Icons.schedule),
             editItem(l10n.professionalDataWaitTime, Icons.timer_outlined),
-            if (attendance != null && attendance.approved)
-              VanepMenuItem(
-                label: l10n.vanCentralAccepting,
-                icon: Icons.how_to_reg_outlined,
-                onTap: state.isChangingAttendance
-                    ? null
-                    : () => cubit.setAcceptingStudents(
-                        !attendance.acceptingStudents,
-                      ),
-                trailing: Switch(
-                  value: attendance.acceptingStudents,
-                  activeTrackColor: context.palette.action,
-                  onChanged: state.isChangingAttendance
-                      ? null
-                      : cubit.setAcceptingStudents,
-                ),
-              ),
+            ?acceptingStudentsItem(
+              context,
+              attendance: attendance,
+              isChanging: state.isChangingAttendance,
+              onChanged: cubit.setAcceptingStudents,
+            ),
           ],
         ),
         const SizedBox(height: 22),
@@ -203,7 +199,7 @@ class ProfessionalHeaderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final palette = context.palette;
-    final name = summary.user?.name ?? '';
+    final name = summary.displayName ?? summary.user?.name ?? '';
     final line = professionalHeaderLine(l10n, summary);
     final verified = summary.approvalStatus == DriverApprovalStatus.approved;
     return VanepCard(
@@ -261,11 +257,11 @@ class ProfessionalHeaderCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          TextButton.icon(
+          const SizedBox(height: 14),
+          VanepPrimaryButton(
+            label: l10n.professionalDataPublicProfile,
+            leadingIcon: Icons.visibility_outlined,
             onPressed: onPublicProfile,
-            icon: const Icon(Icons.visibility_outlined),
-            label: Text(l10n.professionalDataPublicProfile),
           ),
         ],
       ),

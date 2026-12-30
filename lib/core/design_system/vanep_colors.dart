@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class VanepColors {
   const VanepColors._();
@@ -14,8 +14,15 @@ class VanepColors {
   static const Color brandSheen = Color(0xFF5AA0FF);
   static const Color onBrand = Color(0xFFFFFFFF);
   static const Color brandMeter = Color(0xFF8EC5FF);
-  static const Color successOnBrand = Color(0xFF9BE3BE);
-  static const Color successDotOnBrand = Color(0xFF5FD39A);
+  static const Color onBrandMuted = Color(0xFFB9CBE0);
+  static const Color onBrandLabel = Color(0xFFC5D4E6);
+  static const Color brandTrack = Color(0xFF425F82);
+  static const Color brandTrackEnd = Color(0xFF8DA3C0);
+  static const Color brandTag = Color(0xFFCFE3FB);
+  static const Color brandMutedCard = Color(0xFF46566C);
+
+  static const Color plateInk = Color(0xFF0B2038);
+  static const Color plateStrip = Color(0xFF0B3C99);
 
   static const Color vanWindow = Color(0xFF0E3F7E);
   static const Color vanHeadlight = Color(0xFFFFD45A);

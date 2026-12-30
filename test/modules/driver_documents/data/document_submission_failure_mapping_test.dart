@@ -48,11 +48,17 @@ void main() {
     );
   });
 
-  test('without a code, 413 is too large and 400 a file type refused', () {
+  test('without a code, gateway 413 is still too large and unknown codes are unexpected', () {
     expect(map(413), const FileTooLargeFailure());
     expect(
+      map(413, {'code': 'unknown.code', 'detail': 'Grande demais.'}),
+      const UnexpectedSubmissionFailure(detail: 'Grande demais.'),
+    );
+    expect(
       map(400, {'detail': 'Este tipo de arquivo não é aceito aqui.'}),
-      const UnsupportedFileFailure(),
+      const UnexpectedSubmissionFailure(
+        detail: 'Este tipo de arquivo não é aceito aqui.',
+      ),
     );
   });
 

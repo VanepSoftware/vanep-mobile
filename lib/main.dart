@@ -3,12 +3,13 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 
 import 'package:vanep_mobile/app.dart';
+import 'package:vanep_mobile/core/app_lifecycle/app_foreground.dart';
 import 'package:vanep_mobile/core/app_update/min_app_version.dart';
 import 'package:vanep_mobile/core/crash_reporting/crash_reporting.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
@@ -42,6 +43,7 @@ import 'package:vanep_mobile/modules/notifications/notifications_container.dart'
 import 'package:vanep_mobile/modules/drivers/drivers_container.dart';
 import 'package:vanep_mobile/modules/driver_proposals/driver_proposals_container.dart';
 import 'package:vanep_mobile/modules/driver_search/driver_search_container.dart';
+import 'package:vanep_mobile/modules/feature_flags/feature_flags_container.dart';
 import 'package:vanep_mobile/modules/ibge_locations/ibge_locations_container.dart';
 import 'package:vanep_mobile/modules/negotiations/negotiations_container.dart';
 import 'package:vanep_mobile/modules/profile/profile_container.dart';
@@ -77,11 +79,16 @@ Future<void> main() async {
     settingsBox: await Hive.openBox<String>(SettingsLocalDataSource.boxName),
   );
   registerAuthDependencies(getIt, secureStorage: const FlutterSecureStorage());
+  final foregroundChanges = watchAppForeground();
+  registerFeatureFlagsDependencies(getIt, foregroundChanges: foregroundChanges);
   registerPushNavigationDependencies(getIt);
+  startAppLinks(getIt);
   if (firebaseEnabled) {
     await startPushNotifications(
       getIt,
       reportError: FirebaseCrashlytics.instance.recordError,
+      reachabilityChanges: watchReachability(Connectivity()),
+      foregroundChanges: foregroundChanges,
     );
   }
   registerMediaDependencies(getIt);
@@ -116,7 +123,7 @@ Future<void> main() async {
     reportError: (error, stackTrace) => firebaseEnabled
         ? FirebaseCrashlytics.instance.recordError(error, stackTrace)
         : debugPrint('$error\n$stackTrace'),
-    foregroundChanges: watchAppForeground(),
+    foregroundChanges: foregroundChanges,
     reachabilityChanges: watchReachability(Connectivity()),
   );
   registerClientHomeDependencies(getIt);

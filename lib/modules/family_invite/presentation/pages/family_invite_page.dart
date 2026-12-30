@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
@@ -133,5 +133,6 @@ String _failureMessage(AppLocalizations l10n, FamilyInviteFailure failure) {
     FamilyInviteFailure.notFound => l10n.familyInviteNotFound,
     FamilyInviteFailure.conflict => l10n.familyInviteConflict,
     FamilyInviteFailure.network => l10n.familyInviteNetwork,
+    FamilyInviteFailure.unexpected => l10n.familyInviteUnexpected,
   };
 }

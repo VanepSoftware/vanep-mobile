@@ -330,6 +330,11 @@ class DriverSearchCubit extends Cubit<DriverSearchState> {
     emit(state.copyWith(selectedDependentTokens: next));
   }
 
+  /// Volta a buscar para todos os dependentes, como antes de filtrar.
+  void clearDependentFilter() {
+    emit(state.copyWith(selectedDependentTokens: const {}));
+  }
+
   void setSortOrder(DriverSearchSortOrder order) {
     emit(state.copyWith(sortOrder: order));
   }

@@ -41,6 +41,7 @@ void main() {
       display: display,
       openTarget: openedTargets.add,
       readOpenConversationToken: () => openConversationToken,
+      resolveTarget: deeplinkTargetResolver.targetFromData,
     );
   });
 
@@ -150,6 +151,34 @@ void main() {
 
     expect(openedTargets, isEmpty);
   });
+
+  test('opens the deeplink of a push sent by the API', () async {
+    await router.start();
+
+    tappedData.add(chatPushDataWithDeeplink);
+    await pumpEventQueue();
+
+    expect(openedTargets, [chatPushTarget]);
+  });
+
+  test(
+    'does not show a deeplinked chat push for the conversation on screen',
+    () async {
+      openConversationToken = 'conv-1';
+      await router.start();
+
+      foregroundMessages.add(
+        const PushMessage(
+          title: 'Carlos',
+          body: 'Oi',
+          data: chatPushDataWithDeeplink,
+        ),
+      );
+      await pumpEventQueue();
+
+      verifyNever(() => display.show(any()));
+    },
+  );
 
   test('stops listening after stop', () async {
     await router.start();

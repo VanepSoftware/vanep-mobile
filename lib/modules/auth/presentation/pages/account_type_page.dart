@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
@@ -13,7 +13,7 @@ typedef AccountTypeSelected = Future<void> Function(
 
 Future<void> openAccountTypeChoice(
   BuildContext context, {
-  AccountTypeSelected onTypeSelected = openPasswordSignup,
+  AccountTypeSelected onTypeSelected = openSignup,
 }) {
   return Navigator.of(context).push(
     MaterialPageRoute<void>(

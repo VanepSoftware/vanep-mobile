@@ -13,7 +13,7 @@ class DriverProfileCubit extends Cubit<DriverProfileState> {
   final String driverToken;
 
   Future<void> loadProfile() async {
-    emit(const DriverProfileState());
+    if (state.profile == null) emit(const DriverProfileState());
     final result = await findDriverProfile(driverToken);
     emit(
       result.fold(

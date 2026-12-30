@@ -1,5 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -76,14 +76,16 @@ void main() {
     expect(find.textContaining('Enviamos um código'), findsNothing);
   });
 
-  testWidgets('Confirmar verifies once six digits are typed', (tester) async {
-    givenState(initial.copyWith(code: '123456'));
-    when(() => cubit.verify()).thenAnswer((_) async {});
+  testWidgets('shows each entered digit inside the six OTP boxes', (
+    tester,
+  ) async {
+    givenState(initial.copyWith(code: '482'));
 
     await tester.pumpWidget(authTestApp(page()));
-    await tester.tap(find.widgetWithText(FilledButton, 'Confirmar'));
 
-    verify(() => cubit.verify()).called(1);
+    expect(find.text('4'), findsOneWidget);
+    expect(find.text('8'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
   });
 
   testWidgets('resend shows the countdown while cooling down', (tester) async {
@@ -107,14 +109,14 @@ void main() {
     verify(() => cubit.resend()).called(1);
   });
 
-  testWidgets('an invalid code is reported', (tester) async {
+  testWidgets('an invalid code is shown inline below the OTP boxes', (
+    tester,
+  ) async {
     givenState(
-      initial,
-      changes: Stream.value(
-        initial.copyWith(
-          feedback: const AccountFailureCodeFeedback(
-            InvalidCodeAccountFailure(),
-          ),
+      initial.copyWith(
+        code: '482910',
+        feedback: const AccountFailureCodeFeedback(
+          InvalidCodeAccountFailure(),
         ),
       ),
     );
@@ -123,7 +125,57 @@ void main() {
     await tester.pump();
 
     expect(find.text('Código inválido ou expirado.'), findsOneWidget);
-    verify(() => cubit.clearFeedback()).called(1);
+    expect(find.text('Tentar novamente'), findsNothing);
+    verifyNever(() => cubit.clearFeedback());
+  });
+
+  testWidgets('a network failure offers Tentar novamente without retyping', (
+    tester,
+  ) async {
+    givenState(
+      initial.copyWith(
+        code: '482910',
+        feedback: const AccountFailureCodeFeedback(NetworkAccountFailure()),
+      ),
+    );
+    when(() => cubit.verify()).thenAnswer((_) async {});
+
+    await tester.pumpWidget(authTestApp(page()));
+    await tester.pump();
+
+    expect(
+      find.text('Sem conexão com o servidor. Tente novamente.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Tentar novamente'));
+    verify(() => cubit.verify()).called(1);
+  });
+
+  testWidgets('OTP field stays accessible and regains focus after error', (
+    tester,
+  ) async {
+    final verifying = initial.copyWith(
+      code: '482910',
+      status: EmailCodeVerificationStatus.verifying,
+    );
+    final failed = initial.copyWith(
+      code: '482910',
+      feedback: const AccountFailureCodeFeedback(InvalidCodeAccountFailure()),
+    );
+    givenState(verifying, changes: Stream.value(failed));
+
+    final handle = tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(authTestApp(page()));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.bySemanticsLabel('Código'), findsOneWidget);
+      final textField = tester.widget<TextField>(find.byType(TextField));
+      expect(textField.focusNode?.hasFocus, isTrue);
+    } finally {
+      handle.dispose();
+    }
   });
 
   testWidgets('a verified e-mail without session returns to login', (

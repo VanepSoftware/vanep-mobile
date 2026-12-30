@@ -1,3 +1,11 @@
+import 'package:vanep_mobile/modules/driver_documents/domain/entities/driver_compliance.dart';
+import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/proposal_composer_setup.dart';
+import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_week.dart';
+import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
+import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
@@ -7,9 +15,10 @@ import 'package:vanep_mobile/modules/driver_proposals/domain/value_objects/shift
 import 'package:vanep_mobile/modules/driver_vans/data/dtos/driver_van_dto.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 
+import '../driver_documents/driver_documents_fixture.dart';
 import '../driver_van_central/driver_van_central_fixtures.dart';
 import '../negotiations/negotiations_fixtures.dart';
 
@@ -60,8 +69,23 @@ final newRequestForSiblings = TestDriverServiceRequest(
 final adjustmentRequest = TestDriverServiceRequest(
   token: 'request-adjust',
   status: ServiceRequestStatus.answered,
-  currentProposal: TestProposalSummary(hasPendingAdjustment: true),
+  currentProposal: TestProposalSummary(
+    pendingAdjustments: [pendingPriceAdjustment],
+  ),
   clientFirstName: 'Joana',
+);
+
+final contractedElsewhereRequest = TestDriverServiceRequest(
+  token: 'request-elsewhere',
+  status: ServiceRequestStatus.withdrawn,
+  withdrawalReason: ServiceRequestWithdrawalReason.contractedElsewhere,
+  clientFirstName: 'Maria',
+);
+
+final cancelledByFamilyRequest = TestDriverServiceRequest(
+  token: 'request-cancelled',
+  status: ServiceRequestStatus.withdrawn,
+  clientFirstName: 'Bianca',
 );
 
 final awaitingRequest = TestDriverServiceRequest(
@@ -104,7 +128,82 @@ final versionWithAdjustment = TestProposal(
   ],
 );
 
-final supersededVersion = TestProposal(status: ProposalStatus.superseded);
+final keptVersion = TestProposal(
+  serviceRequestToken: 'request-adjust',
+  adjustments: [
+    TestProposalAdjustment(
+      createdAt: DateTime.utc(2026, 10, 3, 10),
+      answeredAt: DateTime.utc(2026, 10, 3, 12),
+    ),
+  ],
+);
+
+// The draft of a first proposal with everything the driver has to choose.
+ProposalDraft filledDraftOf(DriverServiceRequest request) {
+  final draft = ProposalDraft.fromRequest(request)
+      .withInstallments(12)
+      .withTotalAmount(408000)
+      .withDueDay(10)
+      .withEndsOn(DateTime(2027, 12, 17))
+      .withVehicle('van-master');
+  return draft.copyWith(
+    items: [
+      for (final item in draft.items)
+        item
+            .withMainTime(
+              RouteLeg.outbound,
+              const ClockTime(hour: 12, minute: 10),
+            )
+            .withMainTime(
+              RouteLeg.homebound,
+              const ClockTime(hour: 18, minute: 15),
+            ),
+    ],
+  );
+}
+
+ProposalComposerSetup composerSetupOf({
+  DriverServiceRequest? request,
+  Proposal? previousVersion,
+  ProposalDraft? draft,
+  List<DriverVan> vans = const [masterVan],
+  DriverCompliance? compliance,
+  PersonalAddressStatus personalAddress = PersonalAddressStatus.present,
+  Map<String, List<ShiftSeats>> seatsByVan = const {},
+  bool hasDefaultConditions = false,
+}) {
+  final requested = request ?? newRequestForSiblings;
+  return ProposalComposerSetup(
+    request: requested,
+    previousVersion: previousVersion,
+    vans: vans,
+    draft:
+        draft ??
+        (previousVersion == null
+            ? filledDraftOf(requested)
+            : ProposalDraft.fromProposal(previousVersion, requested)),
+    compliance: compliance,
+    personalAddress: personalAddress,
+    seatsByVan: seatsByVan,
+    hasDefaultConditions: hasDefaultConditions,
+  ).withOfferableVehicle();
+}
+
+// A van without any document problem.
+TestVehicle approvedVehicle(DriverVan van) => TestVehicle(
+  token: van.token,
+  plate: van.plate,
+  model: van.model,
+  requirements: const [],
+);
+
+TestVehicle vehicleWith(DriverVan van, List<TestRequirement> requirements) =>
+    TestVehicle(
+      token: van.token,
+      plate: van.plate,
+      model: van.model,
+      requirements: requirements,
+    );
 
 final wednesdayOutboundOnly = [
   for (final weekday in [Weekday.monday, Weekday.tuesday])
@@ -150,7 +249,6 @@ const afternoonSeats = ShiftSeats(
   passengers: 12,
   capacity: 15,
   requested: 2,
-  van: masterVan,
 );
 
 const afternoonDays = [

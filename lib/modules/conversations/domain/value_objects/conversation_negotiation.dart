@@ -8,7 +8,8 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 bool isShownInConversation(NegotiationEvent event) {
   return event is RequestSentEvent ||
       event is ProposalSentEvent ||
-      event is AdjustmentRequestedEvent;
+      event is AdjustmentRequestedEvent ||
+      event is ProposalKeptEvent;
 }
 
 class ConversationNegotiation<R extends ServiceRequest> extends Equatable {
@@ -34,6 +35,19 @@ class ConversationNegotiation<R extends ServiceRequest> extends Equatable {
   Proposal? versionWithToken(String proposalToken) {
     for (final proposal in versions) {
       if (proposal.token == proposalToken) return proposal;
+    }
+    return null;
+  }
+
+  // The version the family wanted to change.
+  Proposal? versionAdjustedBy(AdjustmentRequestedEvent event) {
+    for (final proposal in versions) {
+      final isAdjusted = proposal.adjustments.any(
+        (adjustment) =>
+            adjustment.createdAt == event.at &&
+            adjustment.suggestion == event.suggestion,
+      );
+      if (isAdjusted) return proposal;
     }
     return null;
   }

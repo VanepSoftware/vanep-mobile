@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/formatters/installments_formatter.dart';
 import 'package:vanep_mobile/core/formatters/names_formatter.dart';
 import 'package:vanep_mobile/core/domain/calendar_days.dart';
 import 'package:vanep_mobile/core/formatters/money_formatter.dart';
+import 'package:vanep_mobile/core/ui/vanep_status_text.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_expiry_chip.dart';
 import 'package:vanep_mobile/core/ui/vanep_installment_price.dart';
@@ -22,21 +23,7 @@ import 'package:vanep_mobile/modules/client_home/presentation/widgets/home_build
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
-const hoursLeftThreshold = 48;
-
 const rateStarsCount = 5;
-
-String signatureDeadlineLabel(
-  AppLocalizations l10n,
-  DateTime signBy,
-  DateTime now,
-) {
-  final hoursLeft = signBy.difference(now).inHours;
-  if (hoursLeft < hoursLeftThreshold) {
-    return l10n.clientHomeHoursLeft(hoursLeft.clamp(0, hoursLeftThreshold));
-  }
-  return l10n.clientHomeUntilDate(formatDayMonth(l10n, signBy));
-}
 
 class NeedsYouSection extends StatelessWidget {
   const NeedsYouSection({
@@ -66,7 +53,7 @@ class NeedsYouSection extends StatelessWidget {
               openUnavailableFeature(context, l10n.clientHomeNeedsYouTitle),
         ),
         if (featured is ContractToSignItem)
-          ContractToSignCard(item: featured, now: now),
+          ContractToSignCard(item: featured, now: now, actions: actions),
         if (featured is NewProposalItem)
           FeaturedProposalCard(item: featured, now: now, actions: actions),
         if (featured != null && rows.isNotEmpty)
@@ -84,16 +71,22 @@ class NeedsYouSection extends StatelessWidget {
 }
 
 class ContractToSignCard extends StatelessWidget {
-  const ContractToSignCard({required this.item, required this.now, super.key});
+  const ContractToSignCard({
+    required this.item,
+    required this.now,
+    required this.actions,
+    super.key,
+  });
 
   final ContractToSignItem item;
   final DateTime now;
+  final HomeNegotiationActions actions;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return VanepCard(
-      highlighted: true,
+      borderColor: context.palette.actionBorder,
       child: Column(
         children: [
           Row(
@@ -106,22 +99,20 @@ class ContractToSignCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      l10n.clientHomeContractReady(item.childName),
+                      l10n.clientHomeContractReady(
+                        joinFirstNames(l10n, item.childNames),
+                      ),
                       style: context.typography.cardTitle,
                     ),
                     Text(
-                      l10n.clientHomeDriverAndMonthlyFee(
-                        item.driverName,
-                        formatMoney(l10n, item.monthlyFeeCents),
-                      ),
+                      formatContractToSign(l10n, item),
                       style: context.typography.cardSubtitle,
                     ),
                   ],
                 ),
               ),
-              HomeBadgeText(
-                text: signatureDeadlineLabel(l10n, item.signBy, now),
-              ),
+              if (item.signBy case final signBy?)
+                VanepStatusText(text: formatSignBy(l10n, signBy, now)),
             ],
           ),
           const SizedBox(height: 14),
@@ -137,10 +128,8 @@ class ContractToSignCard extends StatelessWidget {
           const SizedBox(height: 14),
           VanepPrimaryButton(
             label: l10n.clientHomeReviewAndSign,
-            onPressed: () => openUnavailableFeature(
-              context,
-              l10n.clientHomeShortcutContracts,
-            ),
+            leadingIcon: Icons.draw_outlined,
+            onPressed: () => actions.onContractTapped(item.contractToken),
           ),
         ],
       ),
@@ -257,7 +246,10 @@ class FeaturedProposalCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  l10n.clientHomeNewProposal.toUpperCase(),
+                  (item.isKept
+                          ? l10n.clientHomeKeptProposal
+                          : l10n.clientHomeNewProposal)
+                      .toUpperCase(),
                   style: context.typography.overline,
                 ),
               ),
@@ -266,7 +258,9 @@ class FeaturedProposalCard extends StatelessWidget {
                   label: l10n.clientHomeExpiresIn(
                     calendarDaysBetween(now, expiresAt.toLocal()),
                   ),
-                  isUrgent: isExpiryUrgent(now, expiresAt),
+                  isUrgent: item.isKept
+                      ? isKeptProposalExpiryUrgent(now, expiresAt)
+                      : isExpiryUrgent(now, expiresAt),
                 ),
             ],
           ),
@@ -303,6 +297,13 @@ class FeaturedProposalCard extends StatelessWidget {
               ),
             ],
           ),
+          if (item.isKept) ...[
+            const SizedBox(height: 10),
+            Text(
+              l10n.clientHomeKeptProposalNotice,
+              style: context.typography.cardSubtitle,
+            ),
+          ],
           const SizedBox(height: 14),
           Row(
             children: [
@@ -350,22 +351,26 @@ class NeedsYouRow extends StatelessWidget {
     return switch (item) {
       ContractToSignItem() => HomeRowTile(
         leading: const HomeIconBubble(icon: Icons.draw_outlined),
-        title: l10n.clientHomeContractReady(item.childName),
-        subtitle: l10n.clientHomeDriverAndMonthlyFee(
-          item.driverName,
-          formatMoney(l10n, item.monthlyFeeCents),
+        title: l10n.clientHomeContractReady(
+          joinFirstNames(l10n, item.childNames),
         ),
-        trailing: HomeBadgeText(
-          text: signatureDeadlineLabel(l10n, item.signBy, now),
-        ),
-        onTap: () =>
-            openUnavailableFeature(context, l10n.clientHomeShortcutContracts),
+        subtitle: formatContractToSign(l10n, item),
+        trailing: switch (item.signBy) {
+          null => null,
+          final signBy => VanepStatusText(
+            text: formatSignBy(l10n, signBy, now),
+          ),
+        },
+        onTap: () => actions.onContractTapped(item.contractToken),
       ),
       NewProposalItem() => HomeRowTile(
         leading: VanepPersonAvatar(name: item.driverName),
-        title: l10n.clientHomeNewProposalFor(
-          joinFirstNames(l10n, item.childNames),
-        ),
+        title:
+            (item.isKept
+            ? l10n.clientHomeKeptProposalFor
+            : l10n.clientHomeNewProposalFor)(
+              joinFirstNames(l10n, item.childNames),
+            ),
         subtitle: l10n.clientHomeDriverAndInstallments(
           item.driverName,
           formatInstallments(
@@ -378,7 +383,7 @@ class NeedsYouRow extends StatelessWidget {
       ),
       ExpiredRequestItem() => HomeRowTile(
         leading: VanepPersonAvatar(name: item.driverName),
-        title: l10n.clientHomeRequestExpired(firstNameOf(item.driverName)),
+        title: l10n.clientHomeRequestExpired(item.driverName),
         subtitle: l10n.clientHomeSearchVans,
         onTap: actions.onFindVanTapped,
       ),
@@ -406,7 +411,7 @@ class NeedsYouRow extends StatelessWidget {
       ),
       RateDriverItem() => HomeRowTile(
         leading: VanepPersonAvatar(name: item.driverName),
-        title: l10n.clientHomeRateVan(firstNameOf(item.driverName)),
+        title: l10n.clientHomeRateVan(item.driverName),
         subtitle: l10n.clientHomeRatingIsAnonymous,
         footer: RateStars(
           driverToken: item.driverToken,
@@ -445,7 +450,7 @@ class PaymentRow extends StatelessWidget {
           : amount,
       trailing: confirmingDriver != null
           ? null
-          : HomeBadgeText(
+          : VanepStatusText(
               text: daysLeft < 0
                   ? l10n.clientHomeOverdue
                   : l10n.clientHomeDueIn(daysLeft),
@@ -505,10 +510,9 @@ Future<void> confirmRating(
   final l10n = AppLocalizations.of(context)!;
   final cubit = context.read<ClientHomeCubit>();
   final messengerContext = Navigator.of(context).context;
-  final name = firstNameOf(driverName);
   final confirmed = await showVanepConfirmDialog(
     context: context,
-    title: l10n.clientHomeRateConfirmTitle(name),
+    title: l10n.clientHomeRateConfirmTitle(driverName),
     message: l10n.clientHomeRateConfirmMessage(l10n.clientHomeRateStars(stars)),
     confirmLabel: l10n.clientHomeRateConfirmSend,
     cancelLabel: l10n.clientHomeRateConfirmCancel,

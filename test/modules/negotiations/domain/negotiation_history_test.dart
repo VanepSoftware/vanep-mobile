@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_history.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_turn.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 
 import '../negotiations_fixtures.dart';
 
@@ -53,31 +56,56 @@ void main() {
         at: versionOneSentAt,
         proposalToken: 'proposal-v1',
         version: 1,
+        installmentAmountCents: 34000,
         isOpen: false,
       ),
       AdjustmentRequestedEvent(
         at: adjustmentAt,
-        field: ProposalAdjustmentField.price,
-        suggestedValue: 'R\$ 290',
+        suggestion: const PriceSuggestion(installmentAmountCents: 29000),
+        isAnswered: true,
       ),
       ProposalSentEvent(
         at: versionTwoSentAt,
         proposalToken: 'proposal-v2',
         version: 2,
+        installmentAmountCents: 30000,
         isOpen: true,
       ),
     ]);
   });
 
-  test('an adjustment without a value keeps its subject', () {
+  test('a kept version shows once after the adjustments it answered', () {
+    final keptAt = DateTime.utc(2026, 10, 2, 18);
+    final history = buildNegotiationHistory(TestDriverServiceRequest(), [
+      TestProposal(
+        createdAt: versionOneSentAt,
+        adjustments: [
+          TestProposalAdjustment(createdAt: adjustmentAt, answeredAt: keptAt),
+          TestProposalAdjustment(
+            createdAt: adjustmentAt.add(const Duration(hours: 1)),
+            answeredAt: keptAt,
+          ),
+        ],
+      ),
+    ]);
+
+    expect(history.whereType<ProposalKeptEvent>(), [
+      ProposalKeptEvent(at: keptAt, proposalToken: 'proposal-v1', version: 1),
+    ]);
+    expect(
+      history.last,
+      ProposalKeptEvent(at: keptAt, proposalToken: 'proposal-v1', version: 1),
+    );
+  });
+
+  test('an adjustment without a suggestion keeps its message', () {
     final history = buildNegotiationHistory(TestDriverServiceRequest(), [
       TestProposal(
         createdAt: versionOneSentAt,
         adjustments: [
           TestProposalAdjustment(
             createdAt: adjustmentAt,
-            field: ProposalAdjustmentField.schedule,
-            suggestedValue: null,
+            suggestion: null,
             note: 'Pode buscar 10 min antes?',
           ),
         ],
@@ -88,7 +116,6 @@ void main() {
       history.last,
       AdjustmentRequestedEvent(
         at: adjustmentAt,
-        field: ProposalAdjustmentField.schedule,
         note: 'Pode buscar 10 min antes?',
       ),
     );
@@ -113,10 +140,40 @@ void main() {
 
     final history = buildNegotiationHistory(
       TestDriverServiceRequest(status: ServiceRequestStatus.withdrawn),
-      [versionTwo(status: ProposalStatus.declined, updatedAt: declinedAt)],
+      [
+        TestProposal(
+          version: 2,
+          status: ProposalStatus.declined,
+          declineReason: ProposalDeclineReason.priceTooHigh,
+          updatedAt: declinedAt,
+        ),
+      ],
     );
 
     expect(history.last, ProposalDeclinedEvent(at: declinedAt, version: 2));
+  });
+
+  // The API closes the open proposal as declined, without a reason.
+  test('ends with the family cancelling while it had a proposal', () {
+    final closedAt = DateTime.utc(2026, 10, 4, 8);
+
+    final history = buildNegotiationHistory(
+      TestDriverServiceRequest(
+        status: ServiceRequestStatus.withdrawn,
+        updatedAt: closedAt,
+      ),
+      [versionTwo(status: ProposalStatus.declined, updatedAt: closedAt)],
+    );
+
+    expect(history.whereType<ProposalDeclinedEvent>(), isEmpty);
+    expect(
+      history.last,
+      NegotiationClosedEvent(
+        at: closedAt,
+        closure: RequestClosure.cancelledByFamily,
+        hadProposal: true,
+      ),
+    );
   });
 
   test('ends with the driver declining the request', () {
@@ -131,6 +188,40 @@ void main() {
     );
 
     expect(history.last, RequestDeclinedEvent(at: declinedAt));
+  });
+
+  test('ends with the family cancelling or signing with another driver', () {
+    final closedAt = DateTime.utc(2026, 10, 4, 8);
+
+    expect(
+      buildNegotiationHistory(
+        TestDriverServiceRequest(
+          status: ServiceRequestStatus.withdrawn,
+          updatedAt: closedAt,
+        ),
+        [],
+      ).last,
+      NegotiationClosedEvent(
+        at: closedAt,
+        closure: RequestClosure.cancelledByFamily,
+        hadProposal: false,
+      ),
+    );
+    expect(
+      buildNegotiationHistory(
+        TestDriverServiceRequest(
+          status: ServiceRequestStatus.withdrawn,
+          withdrawalReason: ServiceRequestWithdrawalReason.contractedElsewhere,
+          updatedAt: closedAt,
+        ),
+        [versionTwo(status: ProposalStatus.withdrawn)],
+      ).last,
+      NegotiationClosedEvent(
+        at: closedAt,
+        closure: RequestClosure.contractedElsewhere,
+        hadProposal: true,
+      ),
+    );
   });
 
   test('events at the same moment keep the negotiation order', () {

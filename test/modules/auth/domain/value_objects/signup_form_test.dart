@@ -11,8 +11,16 @@ void main() {
   group('isValidEmail', () {
     test('accepts a common address and rejects malformed ones', () {
       expect(isValidEmail('ana@vanep.com.br'), isTrue);
+      expect(isValidEmail('ana+legacy@vanep.com.br'), isTrue);
       expect(isValidEmail('ana@vanep'), isFalse);
       expect(isValidEmail('ana vanep.com'), isFalse);
+    });
+  });
+
+  group('hasUnsupportedEmailPlus', () {
+    test('detects plus addressing in account emails', () {
+      expect(hasUnsupportedEmailPlus('ana+vanep@gmail.com'), isTrue);
+      expect(hasUnsupportedEmailPlus('ana@gmail.com'), isFalse);
     });
   });
 
@@ -43,6 +51,7 @@ void main() {
         AccountField.password: AccountFieldIssue.required,
         AccountField.passwordConfirmation: AccountFieldIssue.required,
         AccountField.document: AccountFieldIssue.required,
+        AccountField.displayName: AccountFieldIssue.required,
         AccountField.acceptTerms: AccountFieldIssue.notAccepted,
       });
     });
@@ -61,6 +70,14 @@ void main() {
         AccountField.password: AccountFieldIssue.tooShort,
         AccountField.document: AccountFieldIssue.invalid,
         AccountField.experienceYears: AccountFieldIssue.invalid,
+      });
+    });
+
+    test('rejects signup email containing plus sign', () {
+      final form = validClientSignupForm.copyWith(email: 'ana+vanep@gmail.com');
+
+      expect(form.validate(), {
+        AccountField.email: AccountFieldIssue.emailPlusNotAllowed,
       });
     });
 
@@ -88,6 +105,14 @@ void main() {
       final form = validClientSignupForm.copyWith(cnpj: '123');
 
       expect(form.validate(), isEmpty);
+    });
+
+    test('a driver needs a display name even when coming from Google', () {
+      final form = validDriverSignupForm.copyWith(displayName: '   ');
+
+      expect(form.validate(includeCredentials: false), {
+        AccountField.displayName: AccountFieldIssue.required,
+      });
     });
 
     test('credentials are skipped when the account comes from Google', () {

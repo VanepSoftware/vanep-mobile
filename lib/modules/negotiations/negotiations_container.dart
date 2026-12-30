@@ -20,9 +20,11 @@ import 'package:vanep_mobile/modules/negotiations/domain/usecases/list_client_pr
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/list_client_service_requests.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/list_driver_proposal_versions.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/list_driver_service_requests.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/open_service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/request_proposal_adjustment.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/send_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/send_service_request.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/keep_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/withdraw_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/withdraw_service_request.dart';
 
@@ -83,6 +85,9 @@ void registerNegotiationsDependencies(GetIt getIt) {
     ..registerFactory<FindDriverServiceRequest>(
       () => FindDriverServiceRequest(getIt<DriverNegotiationRepository>()),
     )
+    ..registerFactory<OpenServiceRequest>(
+      () => OpenServiceRequest(getIt<DriverNegotiationRepository>()),
+    )
     ..registerFactory<DeclineServiceRequest>(
       () => DeclineServiceRequest(getIt<DriverNegotiationRepository>()),
     )
@@ -94,6 +99,9 @@ void registerNegotiationsDependencies(GetIt getIt) {
     )
     ..registerFactory<FindDriverProposal>(
       () => FindDriverProposal(getIt<DriverNegotiationRepository>()),
+    )
+    ..registerFactory<KeepProposal>(
+      () => KeepProposal(getIt<DriverNegotiationRepository>()),
     )
     ..registerFactory<WithdrawProposal>(
       () => WithdrawProposal(getIt<DriverNegotiationRepository>()),

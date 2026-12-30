@@ -1,5 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -56,9 +56,7 @@ void main() {
     );
   }
 
-  testWidgets('rows show only the first name', (
-    tester,
-  ) async {
+  testWidgets('rows show the full name', (tester) async {
     seed(
       const DependentsState(
         status: DependentsStatus.ready,
@@ -69,11 +67,11 @@ void main() {
     await tester.pumpWidget(listHarness(cubit));
 
     expect(find.byType(DependentListRow), findsNWidgets(2));
-    expect(find.text('Helena'), findsOneWidget);
-    expect(find.text('Miguel'), findsOneWidget);
+    expect(find.text('Helena Souza'), findsOneWidget);
+    expect(find.text('Miguel Souza'), findsOneWidget);
   });
 
-  testWidgets('the subtitle shows the age and the school', (tester) async {
+  testWidgets('a row shows neither the age nor the school', (tester) async {
     seed(
       const DependentsState(
         status: DependentsStatus.ready,
@@ -83,14 +81,11 @@ void main() {
 
     await tester.pumpWidget(listHarness(cubit));
 
-    expect(
-      find.textContaining(RegExp(r'^\d+ anos · Colégio Delta$')),
-      findsOneWidget,
-    );
-    expect(find.textContaining('ano'), findsOneWidget);
+    expect(find.textContaining('Colégio Delta'), findsNothing);
+    expect(find.textContaining('ano'), findsNothing);
   });
 
-  testWidgets('an incomplete dependent shows the flag instead of the subtitle', (
+  testWidgets('an incomplete dependent shows the flag under the name', (
     tester,
   ) async {
     seed(
@@ -107,7 +102,7 @@ void main() {
     await tester.pumpWidget(listHarness(cubit));
 
     expect(find.text('Cadastro incompleto'), findsOneWidget);
-    expect(find.textContaining(RegExp(r'^\d+ anos$')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^\d+ anos$')), findsNothing);
   });
 
   testWidgets('an unavailable readiness shows no incomplete row', (
@@ -209,7 +204,7 @@ void main() {
     testWidgets('tapping a row opens its detail', (tester) async {
       await tester.pumpWidget(listHarness(cubit));
 
-      await tester.tap(find.text('Miguel'));
+      await tester.tap(find.text('Miguel Souza'));
       await tester.pumpAndSettle();
 
       expect(find.byType(DependentDetailView), findsOneWidget);

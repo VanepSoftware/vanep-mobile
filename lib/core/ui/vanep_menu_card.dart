@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
@@ -6,24 +6,28 @@ import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 class VanepMenuItem {
   const VanepMenuItem({
     required this.label,
-    required this.icon,
+    this.icon,
+    this.leading,
     this.enabled = true,
     this.isDestructive = false,
     this.subtitle,
     this.warningSubtitle,
+    this.detail,
     this.trailing,
     this.trailingIcon = Icons.chevron_right,
     this.content,
     this.semanticsLabel,
     this.onTap,
-  });
+  }) : assert(icon != null || leading != null, 'A menu item needs a leading');
 
   final String label;
-  final IconData icon;
+  final IconData? icon;
+  final Widget? leading;
   final bool enabled;
   final bool isDestructive;
   final String? subtitle;
   final String? warningSubtitle;
+  final Widget? detail;
   final Widget? trailing;
   final IconData trailingIcon;
   final Widget? content;
@@ -32,9 +36,10 @@ class VanepMenuItem {
 }
 
 class VanepMenuCard extends StatelessWidget {
-  const VanepMenuCard({required this.items, super.key});
+  const VanepMenuCard({required this.items, this.footer, super.key});
 
   final List<VanepMenuItem> items;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +63,10 @@ class VanepMenuCard extends StatelessWidget {
                 color: context.palette.divider,
               ),
             VanepMenuTile(item: items[index]),
+          ],
+          if (footer case final footer?) ...[
+            Divider(height: 1, thickness: 1, color: context.palette.divider),
+            footer,
           ],
         ],
       ),
@@ -88,8 +97,29 @@ class VanepMenuTile extends StatelessWidget {
         : context.palette.surface;
     final subtitle = item.subtitle;
     final warningSubtitle = item.warningSubtitle;
+    final detail = item.detail;
     final trailing = item.trailing;
     final content = item.content;
+
+    final texts = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          item.label,
+          style: context.typography.cardTitle.copyWith(color: foreground),
+        ),
+        if (subtitle != null) ...[
+          const SizedBox(height: 2),
+          Text(subtitle, style: context.typography.cardSubtitle),
+        ],
+        if (warningSubtitle != null) ...[
+          const SizedBox(height: 3),
+          VanepMenuWarningSubtitle(text: warningSubtitle),
+        ],
+        if (content != null) ...[const SizedBox(height: 6), content],
+      ],
+    );
 
     final tile = InkWell(
       onTap: enabled ? item.onTap : null,
@@ -100,42 +130,29 @@ class VanepMenuTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           child: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: iconBackground,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(item.icon, size: 20, color: iconColor),
-              ),
+              item.leading ??
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: iconBackground,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(item.icon, size: 20, color: iconColor),
+                  ),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      item.label,
-                      style: context.typography.cardTitle.copyWith(
-                        color: foreground,
+                child: detail == null
+                    ? texts
+                    : Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 2,
+                        children: [texts, detail],
                       ),
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 2),
-                      Text(subtitle, style: context.typography.cardSubtitle),
-                    ],
-                    if (warningSubtitle != null) ...[
-                      const SizedBox(height: 3),
-                      VanepMenuWarningSubtitle(text: warningSubtitle),
-                    ],
-                    if (content != null) ...[
-                      const SizedBox(height: 6),
-                      content,
-                    ],
-                  ],
-                ),
               ),
+              if (detail != null) const SizedBox(width: 4),
               if (trailing != null)
                 trailing
               else if (!item.isDestructive)
@@ -163,6 +180,22 @@ class VanepMenuTile extends StatelessWidget {
   }
 }
 
+// The leading of an item whose icon has no circle behind it, as wide as the
+// avatars of the items around it.
+class VanepMenuPlainIcon extends StatelessWidget {
+  const VanepMenuPlainIcon(this.icon, {super.key});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 40,
+      child: Icon(icon, size: 22, color: context.palette.textSecondary),
+    );
+  }
+}
+
 class VanepMenuWarningSubtitle extends StatelessWidget {
   const VanepMenuWarningSubtitle({required this.text, super.key});
 
@@ -170,10 +203,32 @@ class VanepMenuWarningSubtitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return VanepMenuIconSubtitle(
+      text: text,
+      icon: Icons.error_outline,
+      color: context.palette.warning,
+    );
+  }
+}
+
+class VanepMenuIconSubtitle extends StatelessWidget {
+  const VanepMenuIconSubtitle({
+    required this.text,
+    required this.icon,
+    required this.color,
+    super.key,
+  });
+
+  final String text;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.error_outline, size: 13, color: context.palette.warning),
+        Icon(icon, size: 13, color: color),
         const SizedBox(width: 4),
         Flexible(
           child: Text(
@@ -181,7 +236,7 @@ class VanepMenuWarningSubtitle extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.typography.cardSubtitle.copyWith(
-              color: context.palette.warning,
+              color: color,
               fontSize: 12,
             ),
           ),

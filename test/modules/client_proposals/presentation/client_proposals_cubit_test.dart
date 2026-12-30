@@ -109,6 +109,34 @@ void main() {
     );
 
     blocTest<ClientProposalsCubit, ClientProposalsState>(
+      'a reload during a cancellation keeps it under way',
+      setUp: () => loadReturns(Ok(testClientProposals())),
+      build: buildCubit,
+      seed: () =>
+          readyWith(testClientProposals())
+              .copyWith(cancellingRequestToken: testRequestForLucas.token),
+      act: (cubit) => cubit.loadProposals(),
+      verify: (cubit) =>
+          expect(cubit.state.cancellingRequestToken, testRequestForLucas.token),
+    );
+
+    test('an older read that arrives late is dropped', () async {
+      final late = Completer<Result<ClientProposalsFailure, ClientProposals>>();
+      final fresh = testClientProposals(children: const [testPedro]);
+      when(loadClientProposals.call).thenAnswer((_) => late.future);
+      final cubit = buildCubit();
+      addTearDown(cubit.close);
+      final older = cubit.loadProposals();
+      loadReturns(Ok(fresh));
+      await cubit.loadProposals();
+
+      late.complete(Ok(testClientProposals()));
+      await older;
+
+      expect(cubit.state.proposals, fresh);
+    });
+
+    blocTest<ClientProposalsCubit, ClientProposalsState>(
       'a reload drops the filter of a child that was removed',
       setUp: () => loadReturns(
         Ok(testClientProposals(children: const [testPedro, testLucas])),
@@ -151,6 +179,7 @@ void main() {
       when(
         () => listServiceRequests(
           statuses: closedServiceRequestStatuses,
+          awaitingSignature: false,
           page: 1,
         ),
       ).thenAnswer(
@@ -165,6 +194,7 @@ void main() {
       when(
         () => listServiceRequests(
           statuses: closedServiceRequestStatuses,
+          awaitingSignature: false,
           page: 2,
         ),
       ).thenAnswer(
@@ -211,6 +241,7 @@ void main() {
       setUp: () => when(
         () => listServiceRequests(
           statuses: closedServiceRequestStatuses,
+          awaitingSignature: false,
           page: 1,
         ),
       ).thenAnswer((_) async => const Err(NegotiationNetworkFailure())),
@@ -222,6 +253,7 @@ void main() {
         verify(
           () => listServiceRequests(
             statuses: closedServiceRequestStatuses,
+            awaitingSignature: false,
             page: 1,
           ),
         ).called(1);
@@ -236,6 +268,7 @@ void main() {
           when(
             () => listServiceRequests(
               statuses: closedServiceRequestStatuses,
+              awaitingSignature: false,
               page: 1,
             ),
           ).thenAnswer(
@@ -281,6 +314,7 @@ void main() {
       setUp: () => when(
         () => listServiceRequests(
           statuses: closedServiceRequestStatuses,
+          awaitingSignature: false,
           page: 1,
         ),
       ).thenAnswer((_) async => const Err(NegotiationNetworkFailure())),
@@ -306,6 +340,7 @@ void main() {
         when(
           () => listServiceRequests(
             statuses: closedServiceRequestStatuses,
+            awaitingSignature: false,
             page: 1,
           ),
         ).thenAnswer((_) => page.future);
@@ -340,6 +375,7 @@ void main() {
           when(
             () => listServiceRequests(
               statuses: closedServiceRequestStatuses,
+              awaitingSignature: false,
               page: 1,
             ),
           ).thenAnswer(

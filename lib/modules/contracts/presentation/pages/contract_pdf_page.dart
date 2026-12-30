@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
@@ -6,6 +6,7 @@ import 'package:vanep_mobile/core/media/file_saver.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/core/ui/vanep_pdf_view.dart';
+import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contracts/domain/value_objects/contract_pdf.dart';
@@ -71,28 +72,25 @@ class ContractPdfPage extends StatelessWidget {
             ),
           ),
           bottomNavigationBar: isReady && pdf != null
-              ? SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: VanepSecondaryButton(
-                            label: l10n.contractShare,
-                            icon: Icons.share_outlined,
-                            onPressed: () => share(context, pdf),
-                          ),
+              ? VanepBottomBar(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: VanepSecondaryButton(
+                          label: l10n.contractShare,
+                          icon: Icons.share_outlined,
+                          onPressed: () => share(context, pdf),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: VanepSecondaryButton(
-                            label: l10n.contractDownload,
-                            icon: Icons.download_outlined,
-                            onPressed: () => save(context, pdf),
-                          ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: VanepPrimaryButton(
+                          label: l10n.contractDownload,
+                          leadingIcon: Icons.download_outlined,
+                          onPressed: () => save(context, pdf),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 )
               : null,

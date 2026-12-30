@@ -38,6 +38,21 @@ void main() {
     expect(result.valueOrNull, testOccupancy);
   });
 
+  test('finds the seats held on a chosen day', () async {
+    final day = DateTime(2027, 2, 1);
+    when(() => repository.findOccupancy(day: day)).thenAnswer(
+      (_) async => const Ok<VanCentralFailure, DriverOccupancy>(testOccupancy),
+    );
+    when(() => repository.findVanOccupancy('van-1', day: day)).thenAnswer(
+      (_) async => const Ok<VanCentralFailure, DriverOccupancy>(testOccupancy),
+    );
+
+    final useCase = FindDriverOccupancy(repository);
+
+    expect((await useCase(day: day)).valueOrNull, testOccupancy);
+    expect((await useCase.ofVan('van-1', day: day)).valueOrNull, testOccupancy);
+  });
+
   test('finds whether the driver accepts new students', () async {
     when(() => repository.findAttendance()).thenAnswer(
       (_) async =>

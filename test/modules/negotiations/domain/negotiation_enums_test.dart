@@ -6,6 +6,8 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 void expectApiMapping<T>({
   required Map<String, T> valuesByApiName,
@@ -53,6 +55,34 @@ void main() {
       },
       fromApi: ProposalStatus.fromApi,
       toApi: ProposalStatus.toApi,
+    );
+  });
+
+  test('ProposalDeclineReason maps every API value both ways', () {
+    expectApiMapping(
+      valuesByApiName: const {
+        'PRICE_TOO_HIGH': ProposalDeclineReason.priceTooHigh,
+        'SCHEDULE_MISMATCH': ProposalDeclineReason.scheduleMismatch,
+        'CHOSE_ANOTHER_DRIVER': ProposalDeclineReason.choseAnotherDriver,
+        'NO_LONGER_NEEDED': ProposalDeclineReason.noLongerNeeded,
+        'OTHER': ProposalDeclineReason.other,
+      },
+      fromApi: ProposalDeclineReason.fromApi,
+      toApi: ProposalDeclineReason.toApi,
+    );
+  });
+
+  test('RequestDeclineReason maps every API value both ways', () {
+    expectApiMapping(
+      valuesByApiName: const {
+        'NO_SEATS': RequestDeclineReason.noSeats,
+        'OUT_OF_ROUTE': RequestDeclineReason.outOfRoute,
+        'SCHEDULE_MISMATCH': RequestDeclineReason.scheduleMismatch,
+        'CANNOT_MEET_PRICE': RequestDeclineReason.cannotMeetPrice,
+        'OTHER': RequestDeclineReason.other,
+      },
+      fromApi: RequestDeclineReason.fromApi,
+      toApi: RequestDeclineReason.toApi,
     );
   });
 

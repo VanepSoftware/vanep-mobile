@@ -72,7 +72,7 @@ List<VehicleInspectionExpiredItem> expiredInspectionsFromJson(
     if (expiredOn == null) continue;
     items.add(
       VehicleInspectionExpiredItem(
-        driverName: firstName(inspection['driverName'] as String? ?? ''),
+        driverName: inspection['driverName'] as String? ?? '',
         expiredOn: expiredOn,
       ),
     );
@@ -126,7 +126,7 @@ VanDay? vanDayFromJson(Map<String, dynamic> json, DateTime date) {
   if (shift == null || departureAt == null) return null;
   final riders = json['riders'];
   return VanDay(
-    driverName: firstName(json['driverName'] as String? ?? ''),
+    driverName: json['driverName'] as String? ?? '',
     vehicleModel: json['vehicleModel'] as String?,
     plate: json['plate'] as String?,
     shift: shift,

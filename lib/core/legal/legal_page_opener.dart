@@ -1,25 +1,15 @@
-import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
-
+import 'package:vanep_mobile/core/browser/in_app_browser_opener.dart';
 import 'package:vanep_mobile/core/legal/legal_page.dart';
-
-typedef LegalPageLaunchFn = Future<bool> Function(Uri url, {LaunchMode mode});
 
 abstract class LegalPageOpener {
   Future<bool> openLegalPage(LegalPage page);
 }
 
 class UrlLauncherLegalPageOpener implements LegalPageOpener {
-  const UrlLauncherLegalPageOpener({this.launch = launchUrl});
+  const UrlLauncherLegalPageOpener({this.browser = const InAppBrowserOpener()});
 
-  final LegalPageLaunchFn launch;
+  final InAppBrowserOpener browser;
 
   @override
-  Future<bool> openLegalPage(LegalPage page) async {
-    try {
-      return await launch(page.url, mode: LaunchMode.inAppBrowserView);
-    } on PlatformException {
-      return false;
-    }
-  }
+  Future<bool> openLegalPage(LegalPage page) => browser.open(page.url);
 }

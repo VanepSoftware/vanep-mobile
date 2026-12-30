@@ -9,11 +9,14 @@ import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_driver_pr
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_driver_service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/list_driver_proposal_versions.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/list_driver_service_requests.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/open_service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/send_proposal.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/keep_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/withdraw_proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 import '../negotiations_mocks.dart';
 
@@ -55,8 +58,11 @@ void main() {
       when(() => repository.findServiceRequest('request-1'))
           .thenAnswer((_) async => requestOk);
       when(
-        () =>
-            repository.declineServiceRequest('request-1', reason: 'Sem vaga.'),
+        () => repository.declineServiceRequest(
+          'request-1',
+          RequestDeclineReason.noSeats,
+          note: 'Lotou.',
+        ),
       ).thenAnswer((_) async => requestOk);
 
       expect(
@@ -66,12 +72,21 @@ void main() {
       expect(
         await DeclineServiceRequest(repository)(
           'request-1',
-          reason: 'Sem vaga.',
+          RequestDeclineReason.noSeats,
+          note: 'Lotou.',
         ),
         requestOk,
       );
     },
   );
+
+  test('OpenServiceRequest forwards the token', () async {
+    const opened = Ok<NegotiationFailure, void>(null);
+    when(() => repository.openServiceRequest('request-1'))
+        .thenAnswer((_) async => opened);
+
+    expect(await OpenServiceRequest(repository)('request-1'), opened);
+  });
 
   test('SendProposal sends the draft', () async {
     const draft = ProposalDraft(serviceRequestToken: 'request-1');
@@ -93,5 +108,12 @@ void main() {
     expect(await ListDriverProposalVersions(repository)('request-1'), chainOk);
     expect(await FindDriverProposal(repository)('proposal-v2'), proposalOk);
     expect(await WithdrawProposal(repository)('proposal-v2'), proposalOk);
+  });
+
+  test('KeepProposal forwards the token', () async {
+    when(() => repository.keepProposal('proposal-v2'))
+        .thenAnswer((_) async => proposalOk);
+
+    expect(await KeepProposal(repository)('proposal-v2'), proposalOk);
   });
 }

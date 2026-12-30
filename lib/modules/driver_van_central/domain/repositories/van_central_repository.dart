@@ -5,11 +5,15 @@ import 'package:vanep_mobile/modules/driver_van_central/domain/entities/van_assi
 import 'package:vanep_mobile/modules/driver_van_central/domain/failures/van_central_failure.dart';
 
 abstract class VanCentralRepository {
-  Future<Result<VanCentralFailure, DriverOccupancy>> findOccupancy();
+  /// Without [day], counts today's active contracts; with it, every seat held on that day.
+  Future<Result<VanCentralFailure, DriverOccupancy>> findOccupancy({
+    DateTime? day,
+  });
 
   Future<Result<VanCentralFailure, DriverOccupancy>> findVanOccupancy(
-    String vehicleToken,
-  );
+    String vehicleToken, {
+    DateTime? day,
+  });
 
   Future<Result<VanCentralFailure, DriverAttendance>> findAttendance();
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
@@ -51,6 +51,26 @@ void main() {
     expect(
       styleOf(tester).backgroundColor?.resolve({WidgetState.disabled}),
       VanepPalette.light.action.withValues(alpha: 0.45),
+    );
+  });
+
+  testWidgets('a destructive button is red, and faded red when disabled', (
+    tester,
+  ) async {
+    await pumpButton(
+      tester,
+      VanepPrimaryButton(
+        label: 'Recusar contrato',
+        onPressed: () {},
+        isDestructive: true,
+      ),
+    );
+
+    final style = styleOf(tester);
+    expect(style.backgroundColor?.resolve({}), VanepPalette.light.danger);
+    expect(
+      style.backgroundColor?.resolve({WidgetState.disabled}),
+      VanepPalette.light.danger.withValues(alpha: 0.45),
     );
   });
 }

@@ -1,6 +1,6 @@
+import 'package:vanep_mobile/core/domain/digits.dart';
+
 const int cnpjDigitCount = 14;
 
-String extractCnpjDigits(String raw) => raw.replaceAll(RegExp(r'\D'), '');
-
 bool isBlankOrCompleteCnpj(String raw) =>
-    raw.trim().isEmpty || extractCnpjDigits(raw).length == cnpjDigitCount;
+    raw.trim().isEmpty || extractDigits(raw).length == cnpjDigitCount;

@@ -37,4 +37,10 @@ abstract class DriverStudent {
   DateTime? get invitedAt;
 
   FamilyMatch? get familyMatch;
+
+  // The start of the student's contract; null for a student without one, or
+  // when the API does not send it.
+  DateTime? get startsOn;
+
+  String? get contractToken;
 }

@@ -1,66 +1,62 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
-import 'package:vanep_mobile/core/ui/vanep_chip.dart';
-import 'package:vanep_mobile/core/ui/vanep_current_dot.dart';
-import 'package:vanep_mobile/core/ui/vanep_expiry_chip.dart';
+import 'package:vanep_mobile/core/ui/vanep_load_failed_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
-import 'package:vanep_mobile/core/ui/vanep_week_legs_grid.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_detail_state.dart';
-import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_comparison_page.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/pages/proposal_detail_page.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/detail_skeleton.dart';
+import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_offer_card.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
-import 'package:vanep_mobile/core/domain/schedule/clock_time.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/accept_rejection.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_data_consent.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
-import 'package:vanep_mobile/modules/negotiations/presentation/widgets/negotiation_blocks.dart';
-import 'package:vanep_mobile/modules/negotiations/presentation/widgets/proposal_sections.dart';
-import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 
+import '../../../core/domain/postal_address_fixture.dart';
 import '../../../core/ui/localized_harness.dart';
 import '../../negotiations/negotiations_fixtures.dart';
 import '../../negotiations/negotiations_mocks.dart';
 import '../client_proposals_fixtures.dart';
 import '../client_proposals_mocks.dart';
+import 'proposal_detail_harness.dart';
 
-const nbsp = ' ';
+const nbsp = '\u00a0';
 
 void main() {
   late MockProposalDetailCubit cubit;
   late List<String> calls;
-  late ProposalDeclineOutcome? declineOutcome;
 
   setUpAll(registerNegotiationFallbackValues);
 
   setUp(() {
-    cubit = MockProposalDetailCubit();
+    cubit = buildDetailCubitMock();
     calls = [];
-    declineOutcome = null;
-    when(cubit.load).thenAnswer((_) async {});
-    when(cubit.requestAccept).thenAnswer((_) async {});
-    when(() => cubit.accept(any())).thenAnswer((_) async {});
-    when(cubit.cancelRequest).thenAnswer((_) async {});
-    when(() => cubit.showVersion(any())).thenAnswer((_) async {});
   });
 
   ProposalDetailState proposalState(
     Proposal proposal, {
+    ClientServiceRequest? request,
     List<Proposal>? versions,
+    List<ClientServiceRequest> otherProposals = const [],
   }) {
     return ProposalDetailState(
       status: ProposalDetailStatus.ready,
       proposalToken: proposal.token,
-      request: testProposalForSiblings,
+      request: request ?? testProposalForSiblings,
       proposal: proposal,
       versions: versions ?? [testVersion1, testVersion2],
+      otherProposals: otherProposals,
     );
   }
 
@@ -68,148 +64,126 @@ void main() {
     WidgetTester tester,
     ProposalDetailState state, {
     Stream<ProposalDetailState> changes = const Stream.empty(),
-  }) async {
-    tester.view.physicalSize = const Size(430, 4000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    whenListen(cubit, changes, initialState: state);
-    await tester.pumpWidget(
-      localizedHarness(
-        BlocProvider<ProposalDetailCubit>.value(
-          value: cubit,
-          child: ProposalDetailPage(
-            clock: () => testProposalsNow,
-            actions: ProposalDetailActions(
-              onChat: (request) => calls.add('chat'),
-              onAskAdjustment: (request, proposal) async {
-                calls.add('adjust ${proposal.version}');
-                return true;
-              },
-              onDecline: (request, proposal) async {
-                calls.add('decline ${proposal.version}');
-                return declineOutcome;
-              },
-              onAccepted: (request, proposal) => calls.add('accepted'),
-              onOpenPersonalAddress: () async => calls.add('address'),
-              onOpenContract: (token) => calls.add('contract $token'),
-            ),
-          ),
-        ),
-      ),
+    bool declines = false,
+  }) {
+    return pumpProposalDetail(
+      tester,
+      cubit: cubit,
+      state: state,
+      changes: changes,
+      actions: recordedDetailActions(calls, declines: declines),
     );
   }
 
   group('an open proposal', () {
-    testWidgets('shows the header, the driver and the price', (tester) async {
-      await pumpDetail(tester, proposalState(testVersion2));
+    testWidgets(
+      'shows the driver without the van, the price and the deadline',
+      (tester) async {
+        await pumpDetail(tester, proposalState(testVersion2));
 
-      expect(find.text('Proposta'), findsOneWidget);
-      expect(find.text('Para Ana e Pedro'), findsOneWidget);
-      expect(find.text('Carlos Souza'), findsOneWidget);
-      expect(find.text('4,8 · Master 2019 · 15 lugares'), findsOneWidget);
-      expect(find.text('VERSÃO 2'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(VanepChip),
-          matching: find.text('Expira em 31/10'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.text('R\$${nbsp}300/mês · 12x', findRichText: true),
-        findsOneWidget,
-      );
-      expect(find.text('R\$${nbsp}3.600 no total'), findsOneWidget);
-      expect(find.byIcon(Icons.verified), findsOneWidget);
-    });
+        expect(find.text('Proposta'), findsOneWidget);
+        expect(find.text('Para Ana e Pedro'), findsOneWidget);
+        expect(find.text('Carlos Souza'), findsOneWidget);
+        expect(find.text('4,8'), findsOneWidget);
+        expect(find.byIcon(Icons.verified), findsOneWidget);
+        expect(
+          find.text('R\$${nbsp}300/mês · 12x', findRichText: true),
+          findsOneWidget,
+        );
+        expect(find.text('Responda até 31/10'), findsOneWidget);
+      },
+    );
 
-    testWidgets('shows each student with the school and privacy notice', (
+    testWidgets('says how much the month changed and compares the versions', (
       tester,
     ) async {
       await pumpDetail(tester, proposalState(testVersion2));
 
-      expect(find.text('Alunos'), findsOneWidget);
-      expect(find.text('Ana Souza, 8 anos'), findsOneWidget);
-      expect(find.text('Colégio Delta, tarde'), findsNWidgets(2));
-      expect(find.text('Pedro Souza, 11 anos'), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_downward), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('40 a menos')), findsOneWidget);
+
+      await tester.tap(find.text('Comparar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('O que mudou'), findsOneWidget);
+    });
+
+    testWidgets('a first version has nothing to compare', (tester) async {
+      final first = TestProposal(token: 'proposal-first');
+
+      await pumpDetail(tester, proposalState(first, versions: [first]));
+
+      expect(find.text('Comparar'), findsNothing);
+      expect(find.byType(MonthlyPriceChange), findsNothing);
+    });
+
+    testWidgets('shows each student by the full name only', (tester) async {
+      await pumpDetail(tester, proposalState(testVersion2));
+
+      expect(find.text('Ana Souza'), findsOneWidget);
+      expect(find.text('Pedro Souza'), findsOneWidget);
+      expect(find.textContaining('anos'), findsNothing);
+      expect(find.text('Dias e trechos'), findsNothing);
+    });
+
+    testWidgets('shows the terms and the message', (tester) async {
+      await pumpDetail(tester, proposalState(testVersion2));
+
+      expect(find.text('15 fev a 17 dez'), findsOneWidget);
+      expect(find.text('Todo dia 10'), findsOneWidget);
+      expect(find.text('IPCA na renovação'), findsOneWidget);
+      expect(find.text('Aviso de 30 dias + 10% do saldo'), findsOneWidget);
+      expect(find.text('Taxa de reserva'), findsNothing);
+      expect(find.text('Recado do motorista'), findsOneWidget);
+      expect(find.text('“Consigo buscar 10 minutos antes.”'), findsOneWidget);
+      expect(find.text('Histórico'), findsOneWidget);
+    });
+
+    testWidgets('a student opens the detail with the school, days and times', (
+      tester,
+    ) async {
+      final proposal = TestProposal(
+        token: testVersion2.token,
+        version: 2,
+        validUntil: testVersion2.validUntil,
+        driverWaitToleranceMinutes: 5,
+        items: [
+          TestProposalItem(
+            dependentToken: testAna.token,
+            dependentName: testAna.name,
+            dependentFirstName: 'Ana',
+            schoolName: 'Colégio Delta',
+            pickupAddress: const TestPostalAddress(),
+            slots: roundTripSlotsOn([Weekday.monday, Weekday.tuesday]),
+          ),
+        ],
+      );
+
+      await pumpDetail(tester, proposalState(proposal, versions: [proposal]));
+      await tester.tap(find.text('Ana Souza'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ana'), findsOneWidget);
+      expect(find.text('Proposta de Carlos Souza'), findsOneWidget);
+      expect(find.text('Colégio Delta'), findsOneWidget);
+      expect(find.text('QNL 22'), findsOneWidget);
       expect(
         find.text('O motorista vê apenas o bairro até o aceite.'),
         findsOneWidget,
       );
-    });
-
-    testWidgets('shows the days, the times and the terms', (tester) async {
-      await pumpDetail(tester, proposalState(testVersion2));
-
       expect(find.text('Dias e trechos'), findsOneWidget);
-      expect(find.byType(VanepWeekLegsGrid<RouteLeg>), findsWidgets);
-      final schedule = find.byType(DetailScheduleSection);
-      Finder inSchedule(String text) =>
-          find.descendant(of: schedule, matching: find.text(text));
-      expect(find.byType(ScheduleLegTile), findsNWidgets(2));
-      expect(inSchedule('Ida'), findsOneWidget);
-      expect(inSchedule('Embarque em casa'), findsOneWidget);
-      expect(inSchedule('12:05'), findsOneWidget);
-      expect(inSchedule('Volta'), findsOneWidget);
-      expect(inSchedule('Saída da escola'), findsOneWidget);
-      expect(inSchedule('18:00'), findsOneWidget);
-      expect(find.text('15 fev a 17 dez 2027'), findsOneWidget);
-      expect(find.text('Dia 10'), findsOneWidget);
-      expect(find.text('IPCA na renovação'), findsOneWidget);
-      expect(find.text('Aviso de 30 dias + 10%'), findsOneWidget);
-      expect(find.text('Taxa de reserva'), findsNothing);
-      expect(find.text('Chegada à escola'), findsNothing);
-      expect(find.text('Espera no ponto'), findsNothing);
-      expect(find.text('Consigo buscar 10 minutos antes.'), findsOneWidget);
-      expect(
-        find.text(
-          'Em caso de aceite, o contrato é gerado para revisão e assinatura.',
-        ),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('times that change between the days show per day', (
-      tester,
-    ) async {
-      final slots = [
-        ...roundTripSlotsOn([Weekday.monday, Weekday.tuesday]),
-        const TestScheduleSlot(
-          weekday: Weekday.wednesday,
-          leg: RouteLeg.outbound,
-        ),
-        const TestScheduleSlot(
-          weekday: Weekday.wednesday,
-          leg: RouteLeg.homebound,
-          pickupTime: ClockTime(hour: 12, minute: 30),
-        ),
-      ];
-      final proposal = TestProposal(
-        token: testVersion2.token,
-        version: 2,
-        items: [TestProposalItem(dependentToken: testAna.token, slots: slots)],
-      );
-
-      await pumpDetail(tester, proposalState(proposal, versions: [proposal]));
-
-      final homebound = find.byWidgetPredicate(
-        (widget) =>
-            widget is ScheduleLegTile && widget.leg == RouteLeg.homebound,
-      );
-      Finder inHomebound(String text) =>
-          find.descendant(of: homebound, matching: find.text(text));
-      expect(find.text('12:05'), findsOneWidget);
-      expect(inHomebound('Seg'), findsOneWidget);
-      expect(inHomebound('Ter'), findsOneWidget);
-      expect(inHomebound('Qua'), findsOneWidget);
-      expect(inHomebound('18:00'), findsNWidgets(2));
-      expect(inHomebound('12:30'), findsOneWidget);
+      expect(find.text('Horários'), findsNothing);
+      expect(find.text('12:05'), findsWidgets);
+      expect(find.text('18:00'), findsWidgets);
+      expect(find.text('Espera no ponto'), findsOneWidget);
+      expect(find.text('até 5 min'), findsOneWidget);
     });
 
     testWidgets('a reservation fee shows only its amount', (tester) async {
       final proposal = TestProposal(
         token: testVersion2.token,
         version: 2,
+        validUntil: testVersion2.validUntil,
         enrollmentFeeCents: 15000,
       );
 
@@ -219,251 +193,27 @@ void main() {
       expect(find.text('R\$${nbsp}150'), findsOneWidget);
     });
 
-    testWidgets('a second version shows the difference and the comparison', (
+    testWidgets('only a deadline within two days is highlighted', (
       tester,
     ) async {
+      bool isUrgent() => tester
+          .widget<ProposalAnswerDeadline>(find.byType(ProposalAnswerDeadline))
+          .isUrgent;
       await pumpDetail(tester, proposalState(testVersion2));
+      expect(isUrgent(), isFalse);
 
-      final value = find.byType(ProposalValueCard);
-      expect(
-        find.descendant(of: value, matching: find.text('R\$${nbsp}480')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: value, matching: find.byIcon(Icons.arrow_downward)),
-        findsOneWidget,
-      );
-      expect(
-        find.bySemanticsLabel(RegExp('R\\\$${nbsp}480 a menos no total')),
-        findsOneWidget,
-      );
-      expect(find.textContaining('versão 1'), findsNothing);
-      final compare = find.widgetWithText(ProposalLinkButton, 'Comparar');
-      expect(
-        find.descendant(
-          of: compare,
-          matching: find.byIcon(Icons.compare_arrows),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: compare,
-          matching: find.byIcon(Icons.chevron_right),
-        ),
-        findsNothing,
-      );
-
-      await tester.tap(find.text('Comparar'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(ProposalComparisonPage), findsOneWidget);
-      expect(find.text('R\$${nbsp}340/mês · 12x'), findsOneWidget);
-    });
-
-    testWidgets('the value card has the same space above and below', (
-      tester,
-    ) async {
-      await pumpDetail(tester, proposalState(testVersion2));
-
-      final card = tester.getRect(find.byType(ProposalValueCard));
-      final chip = tester.getRect(find.byType(VanepChip));
-      final compare = tester.getRect(find.text('Comparar'));
-      final total = tester.getRect(find.text('R\$${nbsp}3.600 no total'));
-      final divider = tester.getRect(
-        find.descendant(
-          of: find.byType(ProposalValueCard),
-          matching: find.byType(Divider),
-        ),
-      );
-
-      final topGap = chip.top - card.top;
-      final bottomGap = card.bottom - compare.bottom;
-      expect((bottomGap - topGap).abs(), lessThanOrEqualTo(1));
-      final aboveDivider = divider.top - total.bottom;
-      final belowDivider = compare.top - divider.bottom;
-      expect((aboveDivider - belowDivider).abs(), lessThanOrEqualTo(2));
-    });
-
-    testWidgets('a higher total shows the increase without green', (
-      tester,
-    ) async {
-      final pricier = TestProposal(
-        token: 'proposal-carlos-v2-pricier',
-        serviceRequestToken: testProposalForSiblings.token,
-        version: 2,
-        installmentAmountCents: 36000,
-        totalAmountCents: 432000,
-      );
+      await tester.pumpWidget(const SizedBox());
       await pumpDetail(
         tester,
-        proposalState(pricier, versions: [testVersion1, pricier]),
-      );
-
-      expect(
-        find.bySemanticsLabel(RegExp('R\\\$${nbsp}240 a mais no total')),
-        findsOneWidget,
-      );
-      expect(find.byIcon(Icons.arrow_upward), findsOneWidget);
-    });
-
-    testWidgets('more installments with the same total is not a discount', (
-      tester,
-    ) async {
-      final previous = TestProposal(
-        token: testVersion1.token,
-        serviceRequestToken: testProposalForSiblings.token,
-        installments: 10,
-        installmentAmountCents: 40800,
-        totalAmountCents: 408000,
-      );
-      final current = TestProposal(
-        token: 'proposal-carlos-v2-installments',
-        serviceRequestToken: testProposalForSiblings.token,
-        version: 2,
-        installments: 12,
-        installmentAmountCents: 34000,
-        totalAmountCents: 408000,
-      );
-      await pumpDetail(
-        tester,
-        proposalState(current, versions: [previous, current]),
-      );
-
-      final summary = find.byType(PriceChangeSummary);
-      expect(find.byIcon(Icons.arrow_downward), findsNothing);
-      expect(find.byIcon(Icons.arrow_upward), findsNothing);
-      expect(
-        find.descendant(of: summary, matching: find.text('10x')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: summary, matching: find.text('12x')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: summary,
-          matching: find.byIcon(Icons.arrow_forward),
+        proposalState(
+          TestProposal(
+            token: 'proposal-expiring',
+            version: 2,
+            validUntil: testProposalsNow.add(const Duration(days: 1)),
+          ),
         ),
-        findsOneWidget,
       );
-      expect(
-        find.bySemanticsLabel(RegExp('De 10 para 12 parcelas')),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('a new total and new installments show both', (tester) async {
-      final previous = TestProposal(
-        token: testVersion1.token,
-        serviceRequestToken: testProposalForSiblings.token,
-        installments: 10,
-        installmentAmountCents: 40800,
-        totalAmountCents: 408000,
-      );
-      final current = TestProposal(
-        token: 'proposal-carlos-v2-both',
-        serviceRequestToken: testProposalForSiblings.token,
-        version: 2,
-        installments: 12,
-        installmentAmountCents: 29000,
-        totalAmountCents: 348000,
-      );
-      await pumpDetail(
-        tester,
-        proposalState(current, versions: [previous, current]),
-      );
-
-      final summary = find.byType(PriceChangeSummary);
-      expect(
-        find.descendant(of: summary, matching: find.text('R\$${nbsp}600')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: summary,
-          matching: find.byIcon(Icons.arrow_downward),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: summary, matching: find.text('10x')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: summary, matching: find.text('12x')),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('a proposal that expires within two days shows it in amber', (
-      tester,
-    ) async {
-      final expiring = TestProposal(
-        token: 'proposal-expiring',
-        serviceRequestToken: testProposalForSiblings.token,
-        version: 2,
-        installmentAmountCents: 30000,
-        validUntil: testProposalsNow.add(const Duration(days: 1)),
-      );
-      await pumpDetail(
-        tester,
-        proposalState(expiring, versions: [testVersion1, expiring]),
-      );
-
-      expect(
-        tester.widget<VanepExpiryChip>(find.byType(VanepExpiryChip)).isUrgent,
-        isTrue,
-      );
-    });
-
-    testWidgets('a proposal with days left keeps the expiry gray', (
-      tester,
-    ) async {
-      await pumpDetail(tester, proposalState(testVersion2));
-
-      expect(
-        tester.widget<VanepExpiryChip>(find.byType(VanepExpiryChip)).isUrgent,
-        isFalse,
-      );
-    });
-
-    testWidgets('a first version has no comparison', (tester) async {
-      await pumpDetail(
-        tester,
-        proposalState(testVersion2, versions: [testVersion2]),
-      );
-
-      expect(find.text('Comparar'), findsNothing);
-      expect(find.byIcon(Icons.arrow_downward), findsNothing);
-    });
-
-    testWidgets('the history lists the events with the open version', (
-      tester,
-    ) async {
-      await pumpDetail(tester, proposalState(testVersion2));
-
-      expect(find.text('Histórico'), findsOneWidget);
-      expect(find.text('Pedido de orçamento'), findsOneWidget);
-      expect(find.text('Versão 1'), findsOneWidget);
-      expect(find.text('Ajuste pedido · R\$ 290'), findsOneWidget);
-      expect(find.text('Versão 2'), findsOneWidget);
-      expect(find.text('Atual'), findsNothing);
-      final dots = tester.widgetList<VanepCurrentDot>(
-        find.byType(VanepCurrentDot),
-      );
-      expect(
-        [for (final dot in dots) dot.isCurrent],
-        [false, false, false, true],
-      );
-      final entries = tester.widgetList<NegotiationHistoryEntry>(
-        find.byType(NegotiationHistoryEntry),
-      );
-      expect(
-        [for (final entry in entries) entry.showsConnector],
-        [true, true, true, false],
-      );
+      expect(isUrgent(), isTrue);
     });
 
     testWidgets('the footer asks for a change and starts the accept', (
@@ -490,6 +240,22 @@ void main() {
       verify(cubit.requestAccept).called(1);
       verify(cubit.load).called(1);
       verifyNever(() => cubit.accept(any()));
+    });
+
+    testWidgets('nothing else is offered while the accept is on its way', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        proposalState(testVersion2).copyWith(isAccepting: true),
+      );
+
+      await tester.tap(find.text('Recusar proposta'));
+      await tester.pump();
+      await tester.tap(find.text('Pedir ajuste'));
+      await tester.pump();
+
+      expect(calls, isEmpty);
     });
 
     Future<StreamController<ProposalDetailState>> pumpWithChanges(
@@ -522,8 +288,7 @@ void main() {
       final changes = await pumpWithChanges(tester);
       await prompt(tester, changes, const AcceptConsentPrompt());
 
-      expect(find.text('Aceitar proposta'), findsOneWidget);
-      expect(find.text('Carlos Souza'), findsWidgets);
+      expect(find.text('Aceitar a proposta?'), findsOneWidget);
       await tester.tap(find.byType(Checkbox));
       await tester.pump();
       await tester.tap(find.text('Aceitar').last);
@@ -539,16 +304,16 @@ void main() {
       await tester.tap(find.text('Voltar'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Aceitar proposta'), findsNothing);
+      expect(find.text('Aceitar a proposta?'), findsNothing);
       verifyNever(() => cubit.accept(any()));
     });
 
     for (final (rejection, actionLabel, call) in [
       (AcceptRejection.slotTaken, 'Pedir ajuste', 'adjust 2'),
-      (AcceptRejection.stale, 'Pedir ajuste', 'adjust 2'),
-      (AcceptRejection.expired, 'Abrir conversa', 'chat'),
-      (AcceptRejection.clientAddressRequired, 'Cadastrar', 'address'),
-      (AcceptRejection.driverPending, 'Abrir conversa', 'chat'),
+      (AcceptRejection.stale, 'Pedir nova versão', 'adjust 2'),
+      (AcceptRejection.expired, 'Buscar outro motorista', 'search'),
+      (AcceptRejection.clientAddressRequired, 'Completar endereço', 'address'),
+      (AcceptRejection.driverPending, 'Conversar', 'chat'),
     ]) {
       testWidgets('the ${rejection.name} sheet runs its action and reloads', (
         tester,
@@ -571,10 +336,10 @@ void main() {
       await prompt(
         tester,
         changes,
-        const AcceptRejectionPrompt(AcceptRejection.expired),
+        const AcceptRejectionPrompt(AcceptRejection.stale),
       );
 
-      await tester.tap(find.text('Fechar'));
+      await tester.tap(find.text('Agora não'));
       await tester.pumpAndSettle();
 
       expect(calls, isEmpty);
@@ -619,17 +384,26 @@ void main() {
       expect(find.text('Aguardando liberação'), findsNothing);
     });
 
-    testWidgets('a decline that finds the negotiation changed reloads it', (
+    testWidgets('a declined proposal is read again on the same page', (
       tester,
     ) async {
-      declineOutcome = ProposalDeclineOutcome.outdated;
-      await pumpDetail(tester, proposalState(testVersion2));
+      await pumpDetail(tester, proposalState(testVersion2), declines: true);
 
       await tester.tap(find.text('Recusar proposta'));
       await tester.pumpAndSettle();
 
       verify(cubit.load).called(1);
       expect(find.byType(ProposalDetailPage), findsOneWidget);
+    });
+
+    testWidgets('giving up on declining reads nothing', (tester) async {
+      await pumpDetail(tester, proposalState(testVersion2));
+
+      await tester.tap(find.text('Recusar proposta'));
+      await tester.pumpAndSettle();
+
+      expect(calls, ['decline 2']);
+      verifyNever(cubit.load);
     });
 
     testWidgets('an accepted proposal opens the accepted screen', (
@@ -658,49 +432,191 @@ void main() {
     });
   });
 
-  testWidgets('a replaced version is read-only with a link to the current', (
+  testWidgets('an old version is read-only and leads to the current one', (
     tester,
   ) async {
     await pumpDetail(tester, proposalState(testVersion1));
 
-    expect(find.text('Aceitar'), findsNothing);
-    expect(find.text('Recusar proposta'), findsNothing);
+    expect(find.text('Versão antiga'), findsOneWidget);
     expect(
-      find.text('Esta versão foi substituída por uma mais nova.'),
+      find.text('O motorista já mandou a versão 2, por R\$${nbsp}300.'),
       findsOneWidget,
     );
+    expect(find.text('Aceitar'), findsNothing);
+    expect(find.text('Recusar proposta'), findsNothing);
+    expect(find.textContaining('Responda até'), findsNothing);
 
     await tester.tap(find.text('Ver a versão atual'));
 
     verify(() => cubit.showVersion(testVersion2.token)).called(1);
   });
 
-  testWidgets('a closed proposal is read-only with the outcome', (
+  group('an expired proposal', () {
+    Proposal expiredWith(ProposalStatus status) => TestProposal(
+      status: status,
+      installmentAmountCents: 30000,
+      totalAmountCents: 360000,
+      validUntil: DateTime(2026, 10, 21, 12),
+    );
+
+    Future<void> pumpExpired(
+      WidgetTester tester, {
+      required ServiceRequestStatus requestStatus,
+      ProposalStatus status = ProposalStatus.expired,
+      String? conversationToken = 'conversation-carlos',
+    }) {
+      final proposal = expiredWith(status);
+      return pumpDetail(
+        tester,
+        proposalState(
+          proposal,
+          versions: [proposal],
+          request: TestClientServiceRequest(
+            status: requestStatus,
+            conversationToken: conversationToken,
+            expiresAt: DateTime(2026, 10, 28, 12),
+          ),
+        ),
+      );
+    }
+
+    Future<void> expectNoNewRequest(WidgetTester tester) async {
+      expect(find.text('A proposta venceu'), findsOneWidget);
+      expect(find.text('Resumo da proposta'), findsOneWidget);
+      expect(find.text('Pedir nova proposta'), findsNothing);
+      expect(find.text('Aceitar'), findsNothing);
+      expect(find.text('Recusar proposta'), findsNothing);
+      expect(
+        find.widgetWithText(VanepPrimaryButton, 'Buscar outro motorista'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Buscar outro motorista'));
+      await tester.tap(find.text('Conversar'));
+
+      expect(calls, ['search', 'chat']);
+    }
+
+    testWidgets('that reopened the request waits for the same driver', (
+      tester,
+    ) async {
+      await pumpExpired(tester, requestStatus: ServiceRequestStatus.open);
+
+      expect(
+        find.text(
+          'Ela valia até 21/10. O motorista já pode mandar outra, até 28/10.',
+        ),
+        findsOneWidget,
+      );
+      await expectNoNewRequest(tester);
+    });
+
+    testWidgets('the API has not closed yet has no new deadline', (
+      tester,
+    ) async {
+      await pumpExpired(
+        tester,
+        requestStatus: ServiceRequestStatus.answered,
+        status: ProposalStatus.sent,
+      );
+
+      expect(
+        find.text('Ela valia até 21/10. O motorista já pode mandar outra.'),
+        findsOneWidget,
+      );
+      await expectNoNewRequest(tester);
+    });
+
+    testWidgets('without a conversation only looks for another driver', (
+      tester,
+    ) async {
+      await pumpExpired(
+        tester,
+        requestStatus: ServiceRequestStatus.open,
+        conversationToken: null,
+      );
+
+      expect(find.text('Buscar outro motorista'), findsOneWidget);
+      expect(find.text('Conversar'), findsNothing);
+    });
+
+    testWidgets('of a closed request asks the same driver for another', (
+      tester,
+    ) async {
+      await pumpExpired(tester, requestStatus: ServiceRequestStatus.expired);
+
+      expect(
+        find.text('Ela valia até 21/10. Peça outra com os mesmos dados.'),
+        findsOneWidget,
+      );
+      expect(find.text('R\$${nbsp}3.600'), findsOneWidget);
+      expect(find.text('1º fev a 17 dez 2027'), findsOneWidget);
+      expect(find.text('Todo dia 10'), findsOneWidget);
+
+      await tester.tap(find.text('Pedir nova proposta'));
+      await tester.tap(find.text('Buscar outro motorista'));
+
+      expect(calls, ['ask driver-carlos', 'search']);
+    });
+  });
+
+  testWidgets('a request that ended unanswered keeps the proposal it had', (
+    tester,
+  ) async {
+    final withdrawn = TestProposal(status: ProposalStatus.withdrawn);
+    await pumpDetail(
+      tester,
+      proposalState(
+        withdrawn,
+        versions: [withdrawn],
+        request: TestClientServiceRequest(status: ServiceRequestStatus.expired),
+      ),
+    );
+
+    expect(find.text('Pedido expirado'), findsOneWidget);
+    expect(find.text('Resumo da proposta'), findsOneWidget);
+    await tester.tap(find.text('Pedir de novo'));
+
+    expect(calls, ['ask driver-carlos']);
+  });
+
+  testWidgets('a declined proposal shows the reason and message given', (
     tester,
   ) async {
     final declined = TestProposal(
-      token: testVersion2.token,
-      version: 2,
       status: ProposalStatus.declined,
+      declineReason: ProposalDeclineReason.choseAnotherDriver,
+      declineNote: 'Obrigada pela proposta.',
+      updatedAt: DateTime(2026, 10, 13, 12),
+    );
+    await pumpDetail(
+      tester,
+      proposalState(
+        declined,
+        versions: [declined],
+        request: TestClientServiceRequest(
+          status: ServiceRequestStatus.withdrawn,
+        ),
+      ),
     );
 
-    await pumpDetail(tester, proposalState(declined, versions: [declined]));
-
+    expect(find.text('Proposta recusada'), findsOneWidget);
+    expect(find.text('Você recusou em 13/10.'), findsOneWidget);
+    expect(find.text('Escolhi outra van'), findsOneWidget);
+    expect(find.text('“Obrigada pela proposta.”'), findsOneWidget);
+    expect(find.text('Pedir nova proposta'), findsOneWidget);
     expect(find.text('Aceitar'), findsNothing);
-    expect(find.text('Situação: Recusada'), findsOneWidget);
   });
 
-  testWidgets('an accepted proposal with its contract offers to see it', (
-    tester,
-  ) async {
+  testWidgets('an accepted proposal leads to its contract', (tester) async {
     final accepted = TestProposal(
-      token: testVersion2.token,
-      version: 2,
       status: ProposalStatus.accepted,
       contractToken: 'contract-1',
     );
-
     await pumpDetail(tester, proposalState(accepted, versions: [accepted]));
+
+    expect(find.text('Proposta aceita'), findsOneWidget);
+    expect(find.text('O contrato já está pronto.'), findsOneWidget);
     await tester.tap(find.text('Ver contrato'));
 
     expect(calls, ['contract contract-1']);
@@ -709,51 +625,109 @@ void main() {
   testWidgets('an accepted proposal without a contract has no link', (
     tester,
   ) async {
-    final accepted = TestProposal(
-      token: testVersion2.token,
-      version: 2,
-      status: ProposalStatus.accepted,
-    );
+    final accepted = TestProposal(status: ProposalStatus.accepted);
 
     await pumpDetail(tester, proposalState(accepted, versions: [accepted]));
 
+    expect(find.text('Proposta aceita'), findsOneWidget);
+    expect(find.text('O contrato já está pronto.'), findsNothing);
     expect(find.text('Ver contrato'), findsNothing);
   });
 
-  group('a request without a proposal', () {
-    final requestState = ProposalDetailState(
-      status: ProposalDetailStatus.ready,
-      request: TestClientServiceRequest(
-        token: testRequestForLucas.token,
-        driverName: 'João Lima',
-        notes: 'Lucas sai às 11h30.',
-        items: testRequestForLucas.items,
-        expiresAt: DateTime(2026, 10, 27, 14),
-      ),
-    );
+  group('a proposal the request took down', () {
+    final withdrawn = TestProposal(status: ProposalStatus.withdrawn);
 
-    testWidgets('shows what was asked and offers to cancel it', (tester) async {
-      await pumpDetail(tester, requestState);
+    testWidgets('by a contract with another driver leads to the contracts', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        proposalState(
+          withdrawn,
+          versions: [withdrawn],
+          request: TestClientServiceRequest(
+            status: ServiceRequestStatus.withdrawn,
+            withdrawalReason:
+                ServiceRequestWithdrawalReason.contractedElsewhere,
+          ),
+        ),
+      );
 
-      expect(find.text('Pedido'), findsOneWidget);
-      expect(find.text('João Lima'), findsOneWidget);
-      expect(find.text('Lucas Souza, 6 anos'), findsOneWidget);
-      expect(find.text('Dias e trechos'), findsOneWidget);
-      expect(find.text('Início desejado'), findsOneWidget);
-      expect(find.text('1 fev 2027'), findsOneWidget);
-      expect(find.text('Lucas sai às 11h30.'), findsOneWidget);
-      expect(find.text('Prazo de resposta'), findsOneWidget);
-      expect(find.text('27/10 14:00'), findsOneWidget);
-      expect(find.text('Pedido de orçamento'), findsOneWidget);
-      expect(find.text('Aceitar'), findsNothing);
+      expect(
+        find.text('Contrato assinado com outro motorista'),
+        findsOneWidget,
+      );
+      expect(find.text('Esta proposta foi encerrada.'), findsOneWidget);
+      expect(find.text('Condições'), findsOneWidget);
+      expect(find.text('Proposta encerrada'), findsOneWidget);
 
-      await tester.tap(find.text('Cancelar pedido'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancelar pedido').last);
-      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ver contrato'));
 
-      verify(cubit.cancelRequest).called(1);
+      expect(calls, ['contracts']);
     });
+
+    // The API closes the open proposal as declined, without a reason.
+    testWidgets('by the family says it was cancelled', (tester) async {
+      final closed = TestProposal(status: ProposalStatus.declined);
+      await pumpDetail(
+        tester,
+        proposalState(
+          closed,
+          versions: [closed],
+          request: TestClientServiceRequest(
+            status: ServiceRequestStatus.withdrawn,
+          ),
+        ),
+      );
+
+      expect(find.text('Pedido cancelado'), findsOneWidget);
+      expect(find.text('Proposta recusada'), findsNothing);
+      expect(find.text('Resumo da proposta'), findsOneWidget);
+    });
+
+    testWidgets('by the driver shows why and the other proposals', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        proposalState(
+          withdrawn,
+          versions: [withdrawn],
+          otherProposals: [testProposalForSiblings],
+          request: TestClientServiceRequest(
+            status: ServiceRequestStatus.declined,
+            declineReason: RequestDeclineReason.cannotMeetPrice,
+          ),
+        ),
+      );
+
+      expect(find.text('Negociação encerrada'), findsOneWidget);
+      expect(
+        find.text('O motorista não consegue fazer esse valor'),
+        findsOneWidget,
+      );
+      expect(find.text('Você ainda tem 1 proposta'), findsOneWidget);
+    });
+  });
+
+  testWidgets('loading draws the blocks and a failure offers to try again', (
+    tester,
+  ) async {
+    await pumpDetail(
+      tester,
+      const ProposalDetailState(status: ProposalDetailStatus.loading),
+    );
+    expect(find.byType(DetailSkeleton), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpDetail(
+      tester,
+      const ProposalDetailState(status: ProposalDetailStatus.loadFailed),
+    );
+    expect(find.byType(VanepLoadFailedView), findsOneWidget);
+    await tester.tap(find.text('Tentar novamente'));
+
+    verify(cubit.load).called(1);
   });
 
   testWidgets('a negotiation that no longer exists says so and leaves', (
@@ -771,14 +745,7 @@ void main() {
                   builder: (_) => BlocProvider<ProposalDetailCubit>.value(
                     value: cubit,
                     child: ProposalDetailPage(
-                      actions: ProposalDetailActions(
-                        onChat: (_) {},
-                        onAskAdjustment: (_, _) async => false,
-                        onDecline: (_, _) async => null,
-                        onAccepted: (_, _) {},
-                        onOpenPersonalAddress: () async {},
-                        onOpenContract: (_) {},
-                      ),
+                      actions: recordedDetailActions(calls),
                     ),
                   ),
                 ),
@@ -807,53 +774,5 @@ void main() {
       find.text('Esta negociação não está mais disponível.'),
       findsOneWidget,
     );
-  });
-
-  testWidgets('a declined proposal leaves the detail', (tester) async {
-    tester.view.physicalSize = const Size(430, 4000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    whenListen(
-      cubit,
-      const Stream<ProposalDetailState>.empty(),
-      initialState: proposalState(testVersion2),
-    );
-    await tester.pumpWidget(
-      localizedHarness(
-        Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => BlocProvider<ProposalDetailCubit>.value(
-                    value: cubit,
-                    child: ProposalDetailPage(
-                      actions: ProposalDetailActions(
-                        onChat: (_) {},
-                        onAskAdjustment: (_, _) async => false,
-                        onDecline: (_, _) async =>
-                            ProposalDeclineOutcome.declined,
-                        onAccepted: (_, _) {},
-                        onOpenPersonalAddress: () async {},
-                        onOpenContract: (_) {},
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              child: const Text('abrir'),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('abrir'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Recusar proposta'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(ProposalDetailPage), findsNothing);
-    verifyNever(cubit.load);
   });
 }

@@ -55,5 +55,19 @@ AppNotification? appNotificationFromJson(Map<String, dynamic> json) {
     body: json['body'] as String? ?? '',
     createdAt: createdAt.toLocal(),
     readAt: readAt is String ? DateTime.tryParse(readAt)?.toLocal() : null,
+    data: notificationDataFromJson(json),
   );
+}
+
+/// The `data` keys as they are, plus the notification's `type` when `data`
+/// lacks it: the type is the fallback route of notifications without a
+/// `deeplink`.
+Map<String, Object?> notificationDataFromJson(Map<String, dynamic> json) {
+  final data = json['data'];
+  final type = json['type'];
+  return {
+    if (type is String) 'type': type,
+    if (data is Map)
+      for (final entry in data.entries) '${entry.key}': entry.value,
+  };
 }

@@ -40,6 +40,8 @@ String accountFieldIssueMessage(
     (_, AccountFieldIssue.required) => l10n.accountIssueRequired,
     (AccountField.email, AccountFieldIssue.invalid) =>
       l10n.accountIssueEmailInvalid,
+    (_, AccountFieldIssue.emailPlusNotAllowed) =>
+      l10n.accountIssueEmailPlusNotAllowed,
     (AccountField.document, AccountFieldIssue.invalid) =>
       l10n.accountIssueDocumentInvalid,
     (AccountField.code, AccountFieldIssue.invalid) =>

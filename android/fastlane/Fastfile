@@ -7,7 +7,10 @@ skip_docs
 default_platform(:android)
 
 REPO_ROOT = File.expand_path("../..", __dir__)
-AAB_PATH = File.join(REPO_ROOT, "build/app/outputs/bundle/release/app-release.aab")
+# Flavor do Gradle que vai para o Play; o pacote correspondente está no Appfile.
+APP_FLAVORS = %w[production staging].freeze
+APP_FLAVOR = ENV.fetch("APP_FLAVOR", "production")
+AAB_PATH = File.join(REPO_ROOT, "build/app/outputs/bundle/#{APP_FLAVOR}Release/app-#{APP_FLAVOR}-release.aab")
 KEY_PROPERTIES_PATH = File.join(REPO_ROOT, "android/key.properties")
 ENV_FILE_PATH = File.join(REPO_ROOT, ".env")
 
@@ -44,6 +47,10 @@ def validate_release_signing
   UI.user_error!("keystore apontado por storeFile em android/key.properties não existe") unless File.file?(read_store_file_path)
 end
 
+def validate_app_flavor
+  UI.user_error!("APP_FLAVOR inválido: #{APP_FLAVOR} (use #{APP_FLAVORS.join(', ')})") unless APP_FLAVORS.include?(APP_FLAVOR)
+end
+
 def validate_service_account_json
   json_path = ENV["PLAY_SERVICE_ACCOUNT_JSON_PATH"].to_s
   UI.user_error!("PLAY_SERVICE_ACCOUNT_JSON_PATH não definido") if json_path.empty?
@@ -56,6 +63,7 @@ rescue JSON::ParserError
 end
 
 def validate_deploy_inputs(release_status:)
+  validate_app_flavor
   validate_release_signing
   validate_service_account_json
   UI.user_error!(".env não encontrado na raiz do repo (asset obrigatório do flutter_dotenv)") unless File.file?(ENV_FILE_PATH)
@@ -72,6 +80,7 @@ def closed_release_status
 end
 
 def validate_promote_inputs
+  validate_app_flavor
   validate_service_account_json
   status = closed_release_status
   UI.user_error!("PLAY_CLOSED_RELEASE_STATUS inválido: #{status} (use #{RELEASE_STATUSES.join(', ')})") unless RELEASE_STATUSES.include?(status)
@@ -170,7 +179,7 @@ platform :android do
   end
 
   private_lane :build_release_bundle do |options|
-    build_command = ["flutter", "build", "appbundle", "--release", "--build-number=#{options[:version_code]}"]
+    build_command = ["flutter", "build", "appbundle", "--release", "--flavor=#{APP_FLAVOR}", "--build-number=#{options[:version_code]}"]
     build_command << "--build-name=#{options[:version_name]}" if options[:version_name]
 
     Dir.chdir(REPO_ROOT) { sh(*build_command) }

@@ -24,6 +24,10 @@ const openServiceRequestStatuses = {
   ServiceRequestStatus.answered,
 };
 
+// The driver lists only the requests the family withdrew, by contracting
+// elsewhere or cancelling.
+const driverClosedServiceRequestStatuses = {ServiceRequestStatus.withdrawn};
+
 const closedServiceRequestStatuses = {
   ServiceRequestStatus.converted,
   ServiceRequestStatus.declined,

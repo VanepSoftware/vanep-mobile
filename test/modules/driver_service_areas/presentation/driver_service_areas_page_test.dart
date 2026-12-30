@@ -1,7 +1,9 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
@@ -116,6 +118,22 @@ void main() {
 
     expect(find.byType(VanepSkeletonList), findsOneWidget);
     expect(find.text('Nenhuma região cadastrada ainda.'), findsNothing);
+  });
+
+  testWidgets('never shows placeholder text while loading', (tester) async {
+    seed(
+      const DriverServiceAreasState(status: DriverServiceAreasStatus.loading),
+    );
+
+    await tester.pumpWidget(harness(cubit, autocomplete));
+
+    expect(
+      find.descendant(
+        of: find.byType(VanepSkeletonList),
+        matching: find.byType(Text),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('lists the regions with the count', (tester) async {

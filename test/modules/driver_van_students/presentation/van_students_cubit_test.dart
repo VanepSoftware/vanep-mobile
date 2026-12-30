@@ -8,8 +8,7 @@ import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/driver_student.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/entities/family_invite.dart';
 import 'package:vanep_mobile/modules/driver_van_students/domain/failures/driver_student_failure.dart';
-import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/student_family_filter.dart';
-import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/van_student_list.dart';
+import 'package:vanep_mobile/modules/driver_van_students/domain/value_objects/van_student_filter.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_cubit.dart';
 import 'package:vanep_mobile/modules/driver_van_students/presentation/cubit/van_students_state.dart';
 
@@ -57,7 +56,7 @@ void main() {
     'loads the students of the van',
     build: buildCubit,
     act: (cubit) => cubit.load(),
-    expect: () => [VanStudentsState(), loaded],
+    expect: () => [const VanStudentsState(), loaded],
   );
 
   blocTest<VanStudentsCubit, VanStudentsState>(
@@ -66,8 +65,8 @@ void main() {
     build: buildCubit,
     act: (cubit) => cubit.load(),
     expect: () => [
-      VanStudentsState(),
-      VanStudentsState(status: VanStudentsStatus.loaded),
+      const VanStudentsState(),
+      const VanStudentsState(status: VanStudentsStatus.loaded),
     ],
   );
 
@@ -79,8 +78,8 @@ void main() {
     build: buildCubit,
     act: (cubit) => cubit.load(),
     expect: () => [
-      VanStudentsState(),
-      VanStudentsState(status: VanStudentsStatus.loadFailed),
+      const VanStudentsState(),
+      const VanStudentsState(status: VanStudentsStatus.loadFailed),
     ],
   );
 
@@ -96,17 +95,15 @@ void main() {
   );
 
   blocTest<VanStudentsCubit, VanStudentsState>(
-    'filters by family, shift and search',
+    'filters by shift and search',
     build: buildCubit,
     seed: () => loaded,
     act: (cubit) => cubit
-      ..selectFamilyFilter(StudentFamilyFilter.withoutFamily)
-      ..toggleShift(OperationShift.morning)
+      ..applyFilter(const VanStudentFilter(shifts: {OperationShift.afternoon}))
       ..openSearch()
       ..changeQuery('miguel'),
     verify: (cubit) {
       expect(cubit.state.visibleStudents, [afternoonMiguel]);
-      expect(cubit.state.enabledShifts, {OperationShift.afternoon});
     },
   );
 
@@ -238,12 +235,25 @@ void main() {
       expect(cubit.state.shareRequest, isNull);
     },
   );
-  test('progress comes from the students of this van', () {
-    expect(loaded.progress, familyProgressOf(vanStudents));
-    expect(loaded.progress.withFamily, 1);
-    expect(loaded.progress.total, 5);
-    expect(loaded.copyWith(query: 'nobody').progress, loaded.progress);
-  });
+
+  blocTest<VanStudentsCubit, VanStudentsState>(
+    'a reload keeps the open tab',
+    build: buildCubit,
+    seed: () => loaded,
+    act: (cubit) async {
+      cubit.selectTab(VanStudentsTab.pending);
+      await cubit.refresh();
+    },
+    verify: (cubit) {
+      expect(cubit.state.tab, VanStudentsTab.pending);
+      expect(cubit.state.visiblePending, [
+        uninvitedLaura,
+        invitedSofia,
+        joinedRafael,
+        afternoonMiguel,
+      ]);
+    },
+  );
 
   for (final action in ['merge', 'dismiss', 'group']) {
     blocTest<VanStudentsCubit, VanStudentsState>(
@@ -277,16 +287,16 @@ void main() {
   }
 
   blocTest<VanStudentsCubit, VanStudentsState>(
-    'a refresh turns every shift back on when the ones left are all off',
+    'a refresh drops the filter options that are gone',
     setUp: () => answerStudents([afternoonMiguel]),
     build: buildCubit,
     seed: () => loaded.copyWith(
-      disabledShifts: {OperationShift.morning, OperationShift.afternoon},
+      filter: const VanStudentFilter(shifts: {OperationShift.morning}),
     ),
     act: (cubit) => cubit.refresh(),
     verify: (cubit) {
       expect(cubit.state.students, [afternoonMiguel]);
-      expect(cubit.state.disabledShifts, isEmpty);
+      expect(cubit.state.filter, const VanStudentFilter());
       expect(cubit.state.visibleStudents, [afternoonMiguel]);
     },
   );

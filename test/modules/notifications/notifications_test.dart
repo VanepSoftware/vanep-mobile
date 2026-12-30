@@ -54,6 +54,48 @@ void main() {
       expect(page.items.single.isUnread, isTrue);
       expect(page.isLast, isFalse);
     });
+
+    test('keeps the push data and adds the type when data lacks it', () {
+      final page = notificationPageFromJson({
+        'content': [
+          {
+            'token': 'abc',
+            'type': 'CONTRACT_SIGNED',
+            'title': 'T',
+            'body': 'B',
+            'createdAt': '2026-11-22T10:00:00Z',
+            'data': {
+              'deeplink': 'https://www.vanep.com.br/deeplink/contratos/c-1',
+              'contractToken': 'c-1',
+            },
+          },
+          {
+            'token': 'old',
+            'type': 'PROPOSAL_RECEIVED',
+            'title': 'T',
+            'body': 'B',
+            'createdAt': '2026-11-21T10:00:00Z',
+            'data': {'type': 'PROPOSAL_RECEIVED', 'proposalToken': 'p-1'},
+          },
+          {
+            'token': 'bare',
+            'title': 'T',
+            'body': 'B',
+            'createdAt': '2026-11-20T10:00:00Z',
+          },
+        ],
+      });
+
+      expect(page.items.map((item) => item.data), [
+        {
+          'type': 'CONTRACT_SIGNED',
+          'deeplink': 'https://www.vanep.com.br/deeplink/contratos/c-1',
+          'contractToken': 'c-1',
+        },
+        {'type': 'PROPOSAL_RECEIVED', 'proposalToken': 'p-1'},
+        <String, Object?>{},
+      ]);
+    });
   });
 
   group('NotificationsCubit', () {

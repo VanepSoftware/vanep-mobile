@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -6,6 +6,7 @@ import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/domain/iso_calendar_date.dart';
 import 'package:vanep_mobile/core/formatters/birth_date_formatter.dart';
 import 'package:vanep_mobile/core/formatters/cpf_input_formatter.dart';
+import 'package:vanep_mobile/core/formatters/gender_label.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_gender_select.dart';
 import 'package:vanep_mobile/core/ui/vanep_legal_consent_text.dart';
@@ -25,18 +26,10 @@ import 'package:vanep_mobile/modules/auth/presentation/mappers/account_failure_l
 import 'package:vanep_mobile/modules/auth/presentation/widgets/account_text_field.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/modules/auth/presentation/widgets/password_requirements_checklist.dart';
-import 'package:vanep_mobile/modules/auth/presentation/pages/account_type_page.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/email_code_verification_page.dart';
 
-import 'package:vanep_mobile/modules/assistant/presentation/pages/assistant_invite_code_page.dart';
+import 'package:vanep_mobile/core/domain/driver_display_name.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
-
-Future<void> openPasswordSignup(BuildContext context, UserType type) {
-  if (type == UserType.assistant) {
-    return openAssistantInvite(context);
-  }
-  return openSignup(context, type);
-}
 
 Future<void> openSignup(
   BuildContext context,
@@ -401,6 +394,18 @@ class SignupProfessionalFields extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: withSpacing([
         AccountTextField(
+          label: l10n.driverDisplayNameLabel,
+          initialValue: form.displayName,
+          onChanged: cubit.updateDisplayName,
+          errorText: issueOf(AccountField.displayName),
+          hintText: l10n.driverDisplayNameHint,
+          supportText: l10n.driverDisplayNameSupport,
+          prefixIcon: Icons.airport_shuttle_outlined,
+          inputFormatters: [
+            LengthLimitingTextInputFormatter(driverDisplayNameMaxLength),
+          ],
+        ),
+        AccountTextField(
           label: l10n.signupFieldExperienceYears,
           initialValue: form.experienceYears,
           onChanged: cubit.updateExperienceYears,
@@ -434,19 +439,89 @@ class SignupConfirmation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final cubit = context.read<SignupCubit>();
+    final form = state.form;
     final googleTicket = state.googleTicket;
+    final locale = Localizations.localeOf(context);
+    final birthDateText = form.birthDate == null
+        ? l10n.signupReviewNotInformed
+        : formatBirthDate(
+            formatIsoCalendarDate(form.birthDate!),
+            locale,
+            l10n.signupReviewNotInformed,
+          );
+    String valueOrFallback(String value) {
+      final trimmed = value.trim();
+      return trimmed.isEmpty ? l10n.signupReviewNotInformed : trimmed;
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SignupAccountSummary(
-          name: googleTicket?.name ?? state.form.name.trim(),
-          email: googleTicket?.email ?? state.form.email.trim(),
-          type: state.form.type,
+        SignupReviewSection(
+          title: l10n.signupSectionAccess,
+          onEdit: state.isGoogleSignup
+              ? null
+              : () => cubit.jumpToStep(SignupStep.access),
+          items: [
+            SignupReviewItem(
+              label: l10n.signupFieldName,
+              value: valueOrFallback(googleTicket?.name ?? form.name),
+            ),
+            SignupReviewItem(
+              label: l10n.loginEmailLabel,
+              value: valueOrFallback(googleTicket?.email ?? form.email),
+            ),
+          ],
         ),
+        const SizedBox(height: 12),
+        SignupReviewSection(
+          title: l10n.signupSectionPersonal,
+          onEdit: () => cubit.jumpToStep(SignupStep.personal),
+          items: [
+            SignupReviewItem(
+              label: l10n.signupFieldDocument,
+              value: valueOrFallback(form.document),
+            ),
+            SignupReviewItem(
+              label: l10n.signupFieldPhone,
+              value: valueOrFallback(form.phone),
+            ),
+            SignupReviewItem(
+              label: l10n.signupFieldBirthDate,
+              value: birthDateText,
+            ),
+            SignupReviewItem(
+              label: l10n.signupFieldGender,
+              value: genderLabel(form.gender, l10n),
+            ),
+          ],
+        ),
+        if (form.isDriver) ...[
+          const SizedBox(height: 12),
+          SignupReviewSection(
+            title: l10n.signupSectionProfessional,
+            onEdit: () => cubit.jumpToStep(SignupStep.professional),
+            items: [
+              SignupReviewItem(
+                label: l10n.driverDisplayNameLabel,
+                value: valueOrFallback(form.displayName),
+              ),
+              SignupReviewItem(
+                label: l10n.signupFieldExperienceYears,
+                value: valueOrFallback(form.experienceYears),
+              ),
+              SignupReviewItem(
+                label: l10n.signupFieldCnpj,
+                value: valueOrFallback(form.cnpj),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 16),
         SignupTermsField(
-          accepted: state.form.acceptTerms,
-          onChanged: context.read<SignupCubit>().updateAcceptTerms,
+          accepted: form.acceptTerms,
+          onChanged: cubit.updateAcceptTerms,
           errorText: accountFieldIssueMessageOrNull(
             l10n,
             state.issues,
@@ -458,44 +533,73 @@ class SignupConfirmation extends StatelessWidget {
   }
 }
 
-class SignupAccountSummary extends StatelessWidget {
-  const SignupAccountSummary({
-    required this.name,
-    required this.email,
-    required this.type,
+class SignupReviewItem {
+  const SignupReviewItem({required this.label, required this.value});
+
+  final String label;
+  final String value;
+}
+
+class SignupReviewSection extends StatelessWidget {
+  const SignupReviewSection({
+    required this.title,
+    required this.items,
+    this.onEdit,
     super.key,
   });
 
-  final String name;
-  final String email;
-  final UserType type;
+  final String title;
+  final List<SignupReviewItem> items;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return VanepOutlinedPanel(
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          VanepIconBadge(icon: accountTypeIcon(type)),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(name, style: context.typography.cardTitle),
-                const SizedBox(height: 2),
-                Text(email, style: context.typography.cardSubtitle),
-                const SizedBox(height: 6),
-                Text(
-                  accountTypeLabel(l10n, type),
-                  style: context.typography.cardSubtitle.copyWith(
-                    color: context.palette.action,
-                    fontWeight: FontWeight.w600,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: context.typography.cardTitle.copyWith(fontSize: 15),
+                ),
+              ),
+              if (onEdit != null)
+                TextButton(
+                  onPressed: onEdit,
+                  style: TextButton.styleFrom(
+                    foregroundColor: context.palette.action,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    l10n.signupReviewEdit,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ],
-            ),
+            ],
           ),
+          for (final item in items) ...[
+            const SizedBox(height: 10),
+            Text(
+              item.label,
+              style: context.typography.cardSubtitle.copyWith(fontSize: 12),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              item.value,
+              style: context.typography.fieldValue.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ],
       ),
     );

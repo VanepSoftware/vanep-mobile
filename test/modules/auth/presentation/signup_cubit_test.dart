@@ -96,6 +96,7 @@ void main() {
       ..updateBirthDate(DateTime(1990, 5, 15))
       ..updateGender(Gender.female)
       ..updateAcceptTerms(true)
+      ..updateDisplayName('Trans Vans')
       ..updateCnpj('11222333000181')
       ..updateExperienceYears('3'),
     verify: (cubit) => expect(
@@ -110,6 +111,7 @@ void main() {
         birthDate: DateTime(1990, 5, 15),
         gender: Gender.female,
         acceptTerms: true,
+        displayName: 'Trans Vans',
         cnpj: '11222333000181',
         experienceYears: '3',
       ),
@@ -400,6 +402,22 @@ void main() {
         ..previousStep()
         ..previousStep(),
       expect: () => [SignupState(form: validClientSignupForm)],
+    );
+
+    blocTest<SignupCubit, SignupState>(
+      'jumpToStep navigates directly to an existing step',
+      build: buildCubit,
+      seed: () => SignupState(form: validClientSignupForm, stepIndex: 2),
+      act: (cubit) => cubit.jumpToStep(SignupStep.access),
+      expect: () => [SignupState(form: validClientSignupForm, stepIndex: 0)],
+    );
+
+    blocTest<SignupCubit, SignupState>(
+      'jumpToStep ignores steps outside the flow and while busy',
+      build: buildCubit,
+      seed: () => SignupState(form: validClientSignupForm, stepIndex: 2),
+      act: (cubit) => cubit.jumpToStep(SignupStep.professional),
+      expect: () => <SignupState>[],
     );
 
     blocTest<SignupCubit, SignupState>(

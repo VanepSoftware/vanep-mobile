@@ -107,6 +107,43 @@ void main() {
     expect: () => [filled],
   );
 
+  blocTest<LoginCubit, LoginState>(
+    'submitPassword trims surrounding whitespace from the email',
+    setUp: () => stubSignIn(Ok(session)),
+    build: buildCubit,
+    seed: () =>
+        const LoginState(email: '  ana@vanep.com.br  ', password: 'secret1'),
+    act: (cubit) => cubit.submitPassword(),
+    verify: (_) => verify(
+      () => signInWithPassword(email: 'ana@vanep.com.br', password: 'secret1'),
+    ).called(1),
+  );
+
+  blocTest<LoginCubit, LoginState>(
+    'loadLastEmail fills the email when the field is still empty',
+    build: () => LoginCubit(
+      signInWithPassword: signInWithPassword,
+      signInWithGoogle: signInWithGoogle,
+      startSession: startedSessions.add,
+      readLastEmail: () async => 'maria@email.com',
+    ),
+    act: (cubit) => cubit.loadLastEmail(),
+    expect: () => [const LoginState(email: 'maria@email.com')],
+  );
+
+  blocTest<LoginCubit, LoginState>(
+    'loadLastEmail does not overwrite an email the user already typed',
+    build: () => LoginCubit(
+      signInWithPassword: signInWithPassword,
+      signInWithGoogle: signInWithGoogle,
+      startSession: startedSessions.add,
+      readLastEmail: () async => 'maria@email.com',
+    ),
+    seed: () => const LoginState(email: 'digitado@email.com'),
+    act: (cubit) => cubit.loadLastEmail(),
+    expect: () => <LoginState>[],
+  );
+
   group('signInWithGoogle', () {
     blocTest<LoginCubit, LoginState>(
       'hands the session to the app on success',

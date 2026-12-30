@@ -1,7 +1,9 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
@@ -163,7 +165,10 @@ void main() {
       expect(find.text('Você está ativo'), findsOneWidget);
       expect(find.text('Carlos Mendes'), findsOneWidget);
       expect(find.text('O que você pode fazer aqui'), findsOneWidget);
-      expect(find.text('Só Carlos muda a ordem das paradas'), findsOneWidget);
+      expect(
+        find.text('Só Carlos Mendes muda a ordem das paradas'),
+        findsOneWidget,
+      );
       expect(find.text('8 paradas no total'), findsOneWidget);
       expect(find.text('Sair desta van'), findsOneWidget);
     });

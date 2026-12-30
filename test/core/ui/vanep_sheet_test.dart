@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_sheet.dart';
@@ -112,5 +112,34 @@ void main() {
           .onPressed,
       isNull,
     );
+  });
+
+  testWidgets('a sheet without drag does not close when dragged down', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      localizedHarness(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showVanepSheet<void>(
+              context: context,
+              enableDrag: false,
+              builder: (_) => const SizedBox(
+                height: 300,
+                child: Center(child: Text('Enviando a recusa')),
+              ),
+            ),
+            child: const Text('Abrir'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.text('Enviando a recusa'), const Offset(0, 500));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enviando a recusa'), findsOneWidget);
   });
 }

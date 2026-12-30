@@ -79,6 +79,14 @@ class DriverSearchState extends Equatable {
 
   final bool routeSwapped;
 
+  int get appliedFiltersCount {
+    final narrowed =
+        dependents.length > 1 &&
+        selectedDependentTokens.isNotEmpty &&
+        selectedDependentTokens.length < dependents.length;
+    return narrowed ? selectedDependentTokens.length : 0;
+  }
+
   bool get hasNoResults =>
       status == DriverSearchStatus.loaded && displayedResults.isEmpty;
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/ui/vanep_chip.dart';
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
@@ -33,6 +33,23 @@ void main() {
       (box.decoration! as BoxDecoration).color,
       VanepPalette.light.avatarGraySurface,
     );
+  });
+
+  testWidgets('a dot takes the color given for it', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: VanepChip(
+            label: 'Em vigor',
+            background: Colors.white,
+            foreground: Colors.black,
+            dotColor: Colors.green,
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.widget<Icon>(find.byIcon(Icons.circle)).color, Colors.green);
   });
 
   testWidgets('a label wider than the space is cut with an ellipsis', (

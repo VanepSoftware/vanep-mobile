@@ -1,7 +1,10 @@
 import 'package:intl/intl.dart';
 
+import 'package:vanep_mobile/core/domain/calendar_days.dart';
+import 'package:vanep_mobile/core/formatters/money_formatter.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/client_home/domain/value_objects/client_home.dart';
+import 'package:vanep_mobile/modules/client_home/domain/value_objects/needs_you_item.dart';
 import 'package:vanep_mobile/modules/client_home/domain/value_objects/van_day.dart';
 
 String formatWeekday(AppLocalizations l10n, DateTime date) {
@@ -67,6 +70,29 @@ String formatOptionalTimeWindow(
 
 String formatDayMonth(AppLocalizations l10n, DateTime date) =>
     DateFormat.Md(l10n.localeName).format(date);
+
+// The client has 48 hours to sign, so the weekday alone tells the day.
+String formatSignBy(AppLocalizations l10n, DateTime signBy, DateTime now) {
+  final localSignBy = signBy.toLocal();
+  final daysLeft = calendarDaysBetween(now, localSignBy);
+  if (daysLeft == 0) return l10n.clientHomeUntilToday;
+  return l10n.clientHomeUntilDate(
+    daysLeft < DateTime.daysPerWeek
+        ? formatWeekday(l10n, localSignBy).toLowerCase()
+        : formatDayMonth(l10n, localSignBy),
+  );
+}
+
+// "João Pedro Lima · 12x de R$ 300".
+String formatContractToSign(AppLocalizations l10n, ContractToSignItem item) {
+  return l10n.clientHomeDriverAndInstallments(
+    item.driverName,
+    l10n.contractInstallmentsOf(
+      item.installments,
+      formatMoney(l10n, item.installmentAmountCents),
+    ),
+  );
+}
 
 String formatMonthName(AppLocalizations l10n, DateTime date) {
   return DateFormat.MMMM(l10n.localeName).format(date);

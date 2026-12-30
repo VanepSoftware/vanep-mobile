@@ -1,12 +1,18 @@
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
+
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/proposal_adjustment_form.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_adjustment_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_adjustment_state.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_suggestion.dart';
 
 import '../client_proposals_fixtures.dart';
 import '../client_proposals_mocks.dart';
@@ -14,9 +20,23 @@ import '../client_proposals_mocks.dart';
 void main() {
   late MockRequestProposalAdjustment requestAdjustment;
 
-  const scheduleWithNote = ProposalAdjustmentDraft(
-    field: ProposalAdjustmentField.schedule,
-    note: 'Pode buscar 10 min antes?',
+  final emptyForm = ProposalAdjustmentForm.of(
+    testVersion2,
+    testProposalForSiblings,
+  );
+  final priceForm = emptyForm.copyWith(
+    field: ProposalAdjustmentField.price,
+    installmentAmountCents: () => 29000,
+    note: 'Fica melhor assim.',
+  );
+  final ready = ProposalAdjustmentState(
+    form: priceForm,
+    today: testProposalsNow,
+  );
+  const priceDraft = ProposalAdjustmentDraft(
+    field: ProposalAdjustmentField.price,
+    suggestion: PriceSuggestion(installmentAmountCents: 29000),
+    note: 'Fica melhor assim.',
   );
 
   setUpAll(() => registerFallbackValue(const ProposalAdjustmentDraft()));
@@ -24,75 +44,33 @@ void main() {
   setUp(() => requestAdjustment = MockRequestProposalAdjustment());
 
   ProposalAdjustmentCubit buildCubit() => ProposalAdjustmentCubit(
-    proposalToken: testVersion2.token,
+    form: emptyForm,
     requestAdjustment: requestAdjustment,
+    clock: () => testProposalsNow,
   );
 
-  test('starts without a subject and cannot be sent', () {
-    final cubit = buildCubit();
-
-    expect(cubit.state.draft, const ProposalAdjustmentDraft());
-    expect(cubit.state.canSend, isFalse);
-  });
-
   blocTest<ProposalAdjustmentCubit, ProposalAdjustmentState>(
-    'a subject with only a message can be sent',
+    'starts without a subject and can be sent once it is filled in',
     build: buildCubit,
-    act: (cubit) => cubit
-      ..selectField(ProposalAdjustmentField.schedule)
-      ..changeNote('Pode buscar 10 min antes?'),
+    act: (cubit) {
+      expect(cubit.state.canSend, isFalse);
+      cubit.changeForm(priceForm);
+    },
+    expect: () => [ready],
     verify: (cubit) => expect(cubit.state.canSend, isTrue),
-  );
-
-  blocTest<ProposalAdjustmentCubit, ProposalAdjustmentState>(
-    'a subject with only a suggested value can be sent',
-    build: buildCubit,
-    act: (cubit) => cubit
-      ..selectField(ProposalAdjustmentField.price)
-      ..changeSuggestedValue('R\$ 290'),
-    verify: (cubit) => expect(cubit.state.canSend, isTrue),
-  );
-
-  blocTest<ProposalAdjustmentCubit, ProposalAdjustmentState>(
-    'a subject without a value or a message cannot be sent',
-    build: buildCubit,
-    act: (cubit) => cubit
-      ..selectField(ProposalAdjustmentField.other)
-      ..changeNote('   '),
-    verify: (cubit) => expect(cubit.state.canSend, isFalse),
-  );
-
-  blocTest<ProposalAdjustmentCubit, ProposalAdjustmentState>(
-    'choosing another subject clears the suggested value',
-    build: buildCubit,
-    act: (cubit) => cubit
-      ..selectField(ProposalAdjustmentField.price)
-      ..changeSuggestedValue('R\$ 290')
-      ..changeNote('Fica melhor assim.')
-      ..selectField(ProposalAdjustmentField.installments),
-    verify: (cubit) => expect(
-      cubit.state.draft,
-      const ProposalAdjustmentDraft(
-        field: ProposalAdjustmentField.installments,
-        note: 'Fica melhor assim.',
-      ),
-    ),
   );
 
   blocTest<ProposalAdjustmentCubit, ProposalAdjustmentState>(
     'sends the adjustment of the open version',
     setUp: () =>
-        when(() => requestAdjustment(testVersion2.token, scheduleWithNote))
+        when(() => requestAdjustment(testVersion2.token, priceDraft))
             .thenAnswer((_) async => Ok(testVersion2)),
     build: buildCubit,
-    seed: () => const ProposalAdjustmentState(draft: scheduleWithNote),
+    seed: () => ready,
     act: (cubit) => cubit.send(),
     expect: () => [
-      const ProposalAdjustmentState(draft: scheduleWithNote, isSending: true),
-      ProposalAdjustmentState(
-        draft: scheduleWithNote,
-        sentProposal: testVersion2,
-      ),
+      ready.copyWith(isSending: true),
+      ready.copyWith(sentProposal: testVersion2),
     ],
   );
 
@@ -103,22 +81,39 @@ void main() {
           const Err(NegotiationRejectedFailure(detail: 'Ajuste vazio.')),
     ),
     build: buildCubit,
-    seed: () => const ProposalAdjustmentState(draft: scheduleWithNote),
+    seed: () => ready,
     act: (cubit) => cubit.send(),
     skip: 1,
     expect: () => [
-      const ProposalAdjustmentState(
-        draft: scheduleWithNote,
-        failure: NegotiationRejectedFailure(detail: 'Ajuste vazio.'),
+      ready.copyWith(
+        failure: const NegotiationRejectedFailure(detail: 'Ajuste vazio.'),
       ),
     ],
   );
 
+  test('a change made while sending does not allow a second send', () async {
+    final answer = Completer<Result<NegotiationFailure, Proposal>>();
+    when(() => requestAdjustment(any(), any()))
+        .thenAnswer((_) => answer.future);
+    final cubit = buildCubit()..changeForm(priceForm);
+
+    final sending = cubit.send();
+    cubit.changeForm(priceForm.copyWith(note: 'Obrigada.'));
+
+    expect(cubit.state.isSending, isTrue);
+    await cubit.send();
+    verify(() => requestAdjustment(any(), any())).called(1);
+
+    answer.complete(Ok(testVersion2));
+    await sending;
+    expect(cubit.state.isSending, isFalse);
+    expect(cubit.state.sentProposal, testVersion2);
+  });
+
   blocTest<ProposalAdjustmentCubit, ProposalAdjustmentState>(
-    'cannot send twice nor send an empty adjustment',
+    'does not send twice',
     build: buildCubit,
-    seed: () =>
-        const ProposalAdjustmentState(draft: scheduleWithNote, isSending: true),
+    seed: () => ready.copyWith(isSending: true),
     act: (cubit) => cubit.send(),
     expect: () => <ProposalAdjustmentState>[],
     verify: (_) => verifyNever(() => requestAdjustment(any(), any())),

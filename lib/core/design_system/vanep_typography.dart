@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
 
@@ -39,6 +39,14 @@ class VanepTypography {
   TextStyle get pageTitle => TextStyle(
     fontSize: 26,
     fontWeight: FontWeight.w800,
+    color: palette.textPrimary,
+  );
+
+  TextStyle get heroTitle => TextStyle(
+    fontSize: 24,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.5,
+    height: 1.22,
     color: palette.textPrimary,
   );
 

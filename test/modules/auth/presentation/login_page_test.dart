@@ -1,11 +1,15 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/auth/domain/failures/auth_failure.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_form.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_state.dart';
@@ -16,19 +20,16 @@ import 'package:vanep_mobile/modules/auth/presentation/cubit/password_reset_cubi
 import 'package:vanep_mobile/modules/auth/presentation/cubit/password_reset_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/login_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/start_session.dart';
+import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_cubit.dart';
+import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/account_type_page.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/email_code_verification_page.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/password_reset_page.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/login_page.dart';
-import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_invite_cubit.dart';
-import 'package:vanep_mobile/modules/assistant/presentation/cubit/assistant_invite_state.dart';
-import 'package:vanep_mobile/modules/assistant/presentation/pages/assistant_invite_code_page.dart';
+import 'package:vanep_mobile/modules/auth/presentation/pages/signup_page.dart';
 
 import '../account_fixtures.dart';
 import 'auth_presentation_mocks.dart';
-
-class MockAssistantInviteCubit extends MockCubit<AssistantInviteState>
-    implements AssistantInviteCubit {}
 
 Widget loginHarness(LoginCubit cubit, {AuthCubit? authCubit}) {
   return BlocProvider<AuthCubit>.value(
@@ -106,31 +107,45 @@ void main() {
     verify(() => cubit.submitPassword()).called(1);
   });
 
-  final messages = <AuthFailure, String>{
+  final inlineMessages = <AuthFailure, String>{
     const InvalidCredentialsAuthFailure(): 'E-mail ou senha incorretos.',
     const AccountLockedAuthFailure():
         'Muitas tentativas sem sucesso. Tente de novo em alguns minutos.',
     const TooManyRequestsAuthFailure():
         'Muitas requisições. Aguarde um instante e tente de novo.',
-    const NetworkAuthFailure(): 'Não foi possível entrar. Tente novamente.',
   };
 
-  for (final entry in messages.entries) {
-    testWidgets('shows the message for ${entry.key.runtimeType}', (
+  for (final entry in inlineMessages.entries) {
+    testWidgets('shows inline message for ${entry.key.runtimeType}', (
       tester,
     ) async {
-      givenState(
-        filled,
-        changes: Stream.value(filled.copyWith(failure: entry.key)),
-      );
+      givenState(filled.copyWith(failure: entry.key));
 
       await tester.pumpWidget(loginHarness(cubit));
       await tester.pump();
 
       expect(find.text(entry.value), findsOneWidget);
-      verify(() => cubit.clearFailure()).called(1);
+      verifyNever(() => cubit.clearFailure());
     });
   }
+
+  testWidgets('shows feedback message for NetworkAuthFailure', (tester) async {
+    givenState(
+      filled,
+      changes: Stream.value(
+        filled.copyWith(failure: const NetworkAuthFailure()),
+      ),
+    );
+
+    await tester.pumpWidget(loginHarness(cubit));
+    await tester.pump();
+
+    expect(
+      find.text('Não foi possível entrar. Tente novamente.'),
+      findsOneWidget,
+    );
+    verify(() => cubit.clearFailure()).called(1);
+  });
 
   testWidgets('Criar conta opens the account type choice', (tester) async {
     givenState(const LoginState());
@@ -253,27 +268,36 @@ void main() {
     expect(initialEmails, ['ana@vanep.com.br']);
   });
 
-  testWidgets('Entrar como assistente button opens the assistant invite page', (
+  testWidgets('an assistant signs up with the same form as everyone else', (
     tester,
   ) async {
-    final inviteCubit = MockAssistantInviteCubit();
-    whenListen(
-      inviteCubit,
-      const Stream<AssistantInviteState>.empty(),
-      initialState: const AssistantInviteState(),
-    );
-    getIt.registerFactoryParam<AssistantInviteCubit, String?, void>(
-      (code, _) => inviteCubit,
-    );
+    final entries = <SignupEntry>[];
+    getIt.registerFactoryParam<SignupCubit, SignupEntry, StartSession>((
+      entry,
+      _,
+    ) {
+      entries.add(entry);
+      final signupCubit = MockSignupCubit();
+      whenListen(
+        signupCubit,
+        const Stream<SignupState>.empty(),
+        initialState: SignupState(form: SignupForm(type: entry.type)),
+      );
+      return signupCubit;
+    });
     addTearDown(getIt.reset);
-    givenState(filled);
+    givenState(const LoginState());
 
     await tester.pumpWidget(loginHarness(cubit));
-    await tester.ensureVisible(find.text('Entrar como assistente'));
+    await tester.ensureVisible(find.text('Criar conta'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Entrar como assistente'));
+    await tester.tap(find.text('Criar conta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sou assistente'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(AssistantInviteCodePage), findsOneWidget);
+    expect(find.byType(SignupPage), findsOneWidget);
+    expect(find.text('Cadastro de assistente'), findsOneWidget);
+    expect(entries.single.type, UserType.assistant);
   });
 }

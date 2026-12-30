@@ -10,6 +10,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiati
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 
 class ClientNegotiationRepositoryImpl implements ClientNegotiationRepository {
   const ClientNegotiationRepositoryImpl({required this.remote});
@@ -28,12 +29,14 @@ class ClientNegotiationRepositoryImpl implements ClientNegotiationRepository {
   listMyServiceRequests({
     required Set<ServiceRequestStatus> statuses,
     String? conversationToken,
+    bool? awaitingSignature,
     int page = 0,
   }) {
     return guardNegotiationCall(
       () => remote.listMyServiceRequests(
         statuses: statuses,
         conversationToken: conversationToken,
+        awaitingSignature: awaitingSignature,
         page: page,
       ),
     );
@@ -76,11 +79,12 @@ class ClientNegotiationRepositoryImpl implements ClientNegotiationRepository {
 
   @override
   Future<Result<NegotiationFailure, Proposal>> declineProposal(
-    String token, {
-    String? reason,
+    String token,
+    ProposalDeclineReason reason, {
+    String note = '',
   }) {
     return guardNegotiationCall(
-      () => remote.declineProposal(token, reason: reason),
+      () => remote.declineProposal(token, reason, note: note),
     );
   }
 

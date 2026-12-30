@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // The four-colour "G" from Google's sign-in branding guidelines, drawn from
 // its 48x48 SVG so it stays sharp at any size without an image asset.

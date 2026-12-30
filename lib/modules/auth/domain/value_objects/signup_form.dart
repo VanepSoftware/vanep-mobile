@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import 'package:vanep_mobile/core/domain/cnpj.dart';
 import 'package:vanep_mobile/core/domain/cpf.dart';
+import 'package:vanep_mobile/core/domain/digits.dart';
 import 'package:vanep_mobile/core/domain/gender.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/account_field.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/password_policy.dart';
@@ -19,6 +20,7 @@ class SignupForm extends Equatable {
     this.birthDate,
     this.gender,
     this.acceptTerms = false,
+    this.displayName = '',
     this.cnpj = '',
     this.experienceYears = '',
   });
@@ -33,6 +35,7 @@ class SignupForm extends Equatable {
   final DateTime? birthDate;
   final Gender? gender;
   final bool acceptTerms;
+  final String displayName;
   final String cnpj;
   final String experienceYears;
 
@@ -42,7 +45,7 @@ class SignupForm extends Equatable {
 
   String get phoneDigits => extractDigits(phone);
 
-  String get cnpjDigits => extractCnpjDigits(cnpj);
+  String get cnpjDigits => extractDigits(cnpj);
 
   int? get experienceYearsValue => int.tryParse(experienceYears.trim());
 
@@ -69,6 +72,7 @@ class SignupForm extends Equatable {
     Gender? gender,
     bool clearGender = false,
     bool? acceptTerms,
+    String? displayName,
     String? cnpj,
     String? experienceYears,
   }) {
@@ -83,6 +87,7 @@ class SignupForm extends Equatable {
       birthDate: clearBirthDate ? null : (birthDate ?? this.birthDate),
       gender: clearGender ? null : (gender ?? this.gender),
       acceptTerms: acceptTerms ?? this.acceptTerms,
+      displayName: displayName ?? this.displayName,
       cnpj: cnpj ?? this.cnpj,
       experienceYears: experienceYears ?? this.experienceYears,
     );
@@ -100,6 +105,7 @@ class SignupForm extends Equatable {
     birthDate,
     gender,
     acceptTerms,
+    displayName,
     cnpj,
     experienceYears,
   ];
@@ -112,7 +118,9 @@ Map<AccountField, AccountFieldIssue> credentialIssuesOf(SignupForm form) {
     if (email.isEmpty)
       AccountField.email: AccountFieldIssue.required
     else if (!isValidEmail(email))
-      AccountField.email: AccountFieldIssue.invalid,
+      AccountField.email: AccountFieldIssue.invalid
+    else if (hasUnsupportedEmailPlus(email))
+      AccountField.email: AccountFieldIssue.emailPlusNotAllowed,
     AccountField.password: ?passwordIssueOf(form.password),
     AccountField.passwordConfirmation: ?passwordConfirmationIssueOf(
       password: form.password,
@@ -135,6 +143,8 @@ Map<AccountField, AccountFieldIssue> profileIssuesOf(SignupForm form) {
 Map<AccountField, AccountFieldIssue> driverIssuesOf(SignupForm form) {
   final experienceYears = form.experienceYearsValue;
   return {
+    if (form.displayName.trim().isEmpty)
+      AccountField.displayName: AccountFieldIssue.required,
     if (form.experienceYears.trim().isNotEmpty &&
         (experienceYears == null || experienceYears < 0))
       AccountField.experienceYears: AccountFieldIssue.invalid,
@@ -143,8 +153,8 @@ Map<AccountField, AccountFieldIssue> driverIssuesOf(SignupForm form) {
   };
 }
 
-String extractDigits(String raw) => raw.replaceAll(RegExp(r'\D'), '');
-
 final RegExp emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
 bool isValidEmail(String email) => emailPattern.hasMatch(email.trim());
+
+bool hasUnsupportedEmailPlus(String email) => email.contains('+');

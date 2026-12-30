@@ -10,6 +10,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/entities/service_reques
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 class DriverNegotiationRemoteDataSource {
   const DriverNegotiationRemoteDataSource({
@@ -47,13 +48,18 @@ class DriverNegotiationRemoteDataSource {
     return readOne(response.data, DriverServiceRequestDto.fromJson);
   }
 
+  Future<void> openServiceRequest(String token) async {
+    await dio.post<void>(negotiationPath(requestsEndpoint, token, 'open'));
+  }
+
   Future<DriverServiceRequest> declineServiceRequest(
-    String token, {
-    String? reason,
+    String token,
+    RequestDeclineReason reason, {
+    String note = '',
   }) async {
     final response = await dio.post<Map<String, dynamic>>(
       negotiationPath(requestsEndpoint, token, 'decline'),
-      data: declineToJson(reason),
+      data: requestDeclineToJson(reason, note),
     );
     return readOne(response.data, DriverServiceRequestDto.fromJson);
   }
@@ -85,6 +91,13 @@ class DriverNegotiationRemoteDataSource {
   Future<Proposal> withdrawProposal(String token) async {
     final response = await dio.post<Map<String, dynamic>>(
       negotiationPath(proposalsEndpoint, token, 'withdraw'),
+    );
+    return readOne(response.data, ProposalDto.fromJson);
+  }
+
+  Future<Proposal> keepProposal(String token) async {
+    final response = await dio.post<Map<String, dynamic>>(
+      negotiationPath(proposalsEndpoint, token, 'keep'),
     );
     return readOne(response.data, ProposalDto.fromJson);
   }

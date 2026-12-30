@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
@@ -179,24 +179,6 @@ class HomeRowsCard extends StatelessWidget {
             row,
           ],
         ],
-      ),
-    );
-  }
-}
-
-class HomeBadgeText extends StatelessWidget {
-  const HomeBadgeText({required this.text, this.color, super.key});
-
-  final String text;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: context.typography.cardSubtitle.copyWith(
-        color: color ?? context.palette.warning,
-        fontWeight: FontWeight.w700,
       ),
     );
   }

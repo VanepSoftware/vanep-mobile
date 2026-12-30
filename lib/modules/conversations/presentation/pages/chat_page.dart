@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
+import 'package:vanep_mobile/core/ui/vanep_load_failed_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -21,6 +21,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart'
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_history.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_turn.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
 const olderMessagesTriggerExtent = 300.0;
@@ -30,12 +31,14 @@ class NegotiationChatActions<R extends ServiceRequest> {
     required this.onSeeProposal,
     this.onAccept,
     this.onAskAdjustment,
+    this.onKeep,
     this.onNewVersion,
   });
 
   final Future<void> Function(R request) onSeeProposal;
   final Future<void> Function(R request, Proposal proposal)? onAccept;
   final Future<void> Function(R request, Proposal proposal)? onAskAdjustment;
+  final Future<void> Function(R request, Proposal proposal)? onKeep;
   final Future<void> Function(R request, Proposal proposal)? onNewVersion;
 }
 
@@ -46,6 +49,17 @@ Future<void> runNegotiationAction<R extends ServiceRequest>(
   final timeline = context.read<NegotiationTimelineCubit<R>>();
   await action();
   await timeline.load();
+}
+
+// Keeping the proposal can send a message outside the chat cubit, so the
+// conversation is read again.
+Future<void> respondToAdjustment<R extends ServiceRequest>(
+  BuildContext context,
+  Future<void> Function() answer,
+) async {
+  final chat = context.read<ChatCubit>();
+  await runNegotiationAction<R>(context, answer);
+  if (!chat.isClosed) await chat.syncMissedMessages();
 }
 
 class ChatPage<R extends ServiceRequest> extends StatelessWidget {
@@ -148,10 +162,9 @@ class ChatBody<R extends ServiceRequest> extends StatelessWidget {
     final actions = this.actions;
     final openProposal = negotiation?.openProposal;
     final onAskAdjustment = actions?.onAskAdjustment;
-    final onNewVersion = actions?.onNewVersion;
     final respondsToAdjustment =
         negotiation != null &&
-        onNewVersion != null &&
+        viewerSide == ConversationParticipant.driver &&
         isAdjustmentPending(negotiation.request);
 
     if (state.isLoading) {
@@ -160,14 +173,7 @@ class ChatBody<R extends ServiceRequest> extends StatelessWidget {
       );
     }
     if (state.hasLoadFailed) {
-      final failure = state.failure;
-      return VanepErrorView(
-        message: failure == null
-            ? l10n.conversationLoadError
-            : conversationFailureLabel(l10n, failure),
-        retryLabel: l10n.conversationRetry,
-        onRetry: cubit.start,
-      );
+      return VanepLoadFailedView(onRetry: cubit.start);
     }
     return Column(
       children: [
@@ -176,13 +182,13 @@ class ChatBody<R extends ServiceRequest> extends StatelessWidget {
             onRetry: context.read<NegotiationTimelineCubit<R>>().load,
           ),
         if (negotiation != null &&
-            onNewVersion != null &&
+            actions != null &&
             openProposal != null &&
             respondsToAdjustment)
           AdjustmentRequestedBanner(
-            onRespond: () => runNegotiationAction<R>(
+            onRespond: () => respondToAdjustment<R>(
               context,
-              () => onNewVersion(negotiation.request, openProposal),
+              () => actions.onSeeProposal(negotiation.request),
             ),
           )
         else if (negotiation != null && actions != null && openProposal != null)
@@ -280,8 +286,7 @@ class ChatMessageList<R extends ServiceRequest> extends StatelessWidget {
     final actions = this.actions;
     final viewerIsClient = viewerSide == ConversationParticipant.client;
     final onAccept = actions?.onAccept;
-    final onNewVersion = actions?.onNewVersion;
-    final openProposal = negotiation.openProposal;
+    final keptEvents = negotiation.events.whereType<ProposalKeptEvent>();
     return switch (event) {
       RequestSentEvent() when viewerIsClient => NegotiationRequestCard(
         request: negotiation.request,
@@ -311,13 +316,26 @@ class ChatMessageList<R extends ServiceRequest> extends StatelessWidget {
                 proposal: proposal,
                 at: event.at,
                 sentByViewer: !viewerIsClient,
-                onSeeProposal: isOpen && viewerIsClient && actions != null
+                // Once kept, the buttons move to the kept card below.
+                onSeeProposal:
+                    isOpen &&
+                        viewerIsClient &&
+                        actions != null &&
+                        !keptEvents.any(
+                          (kept) => kept.proposalToken == proposalToken,
+                        )
                     ? () => runNegotiationAction<R>(
                         context,
                         () => actions.onSeeProposal(negotiation.request),
                       )
                     : null,
-                onAccept: isOpen && viewerIsClient && onAccept != null
+                onAccept:
+                    isOpen &&
+                        viewerIsClient &&
+                        onAccept != null &&
+                        !keptEvents.any(
+                          (kept) => kept.proposalToken == proposalToken,
+                        )
                     ? () => runNegotiationAction<R>(
                         context,
                         () => onAccept(negotiation.request, proposal),
@@ -334,23 +352,89 @@ class ChatMessageList<R extends ServiceRequest> extends StatelessWidget {
         },
       AdjustmentRequestedEvent() => NegotiationAdjustmentCard(
         event: event,
+        proposal: negotiation.versionAdjustedBy(event),
         sentByViewer: viewerIsClient,
-        onNewVersion:
-            onNewVersion != null &&
-                openProposal != null &&
-                isAdjustmentPending(negotiation.request) &&
-                event ==
-                    negotiation.events
-                        .whereType<AdjustmentRequestedEvent>()
-                        .lastOrNull
-            ? () => runNegotiationAction<R>(
-                context,
-                () => onNewVersion(negotiation.request, openProposal),
-              )
-            : null,
+        onKeep: answerTo(context, event, actions?.onKeep),
+        onNewVersion: answerTo(context, event, actions?.onNewVersion),
       ),
-      _ => const SizedBox.shrink(),
+      ProposalKeptEvent(:final proposalToken) => switch (negotiation
+          .versionWithToken(proposalToken)) {
+        final proposal? => buildKeptCard(
+          context,
+          event,
+          proposal,
+          isLatest: event == keptEvents.lastOrNull,
+        ),
+        null => const SizedBox.shrink(),
+      },
+      // Not shown in the conversation, see isShownInConversation.
+      ProposalAcceptedEvent() ||
+      ProposalDeclinedEvent() ||
+      RequestDeclinedEvent() ||
+      NegotiationClosedEvent() => const SizedBox.shrink(),
     };
+  }
+
+  VoidCallback? answerTo(
+    BuildContext context,
+    AdjustmentRequestedEvent event,
+    Future<void> Function(R request, Proposal proposal)? answer,
+  ) {
+    final negotiation = this.negotiation!;
+    final proposal = negotiation.openProposal;
+    if (answer == null ||
+        proposal == null ||
+        viewerSide == ConversationParticipant.client ||
+        !isWaitingForDriver(negotiation, event)) {
+      return null;
+    }
+    return () => respondToAdjustment<R>(
+      context,
+      () => answer(negotiation.request, proposal),
+    );
+  }
+
+  // One answer covers every pending adjustment, so only the last card has it.
+  bool isWaitingForDriver(
+    ConversationNegotiation<R> negotiation,
+    AdjustmentRequestedEvent event,
+  ) {
+    return !event.isAnswered &&
+        isAdjustmentPending(negotiation.request) &&
+        event ==
+            negotiation.events.whereType<AdjustmentRequestedEvent>().lastOrNull;
+  }
+
+  Widget buildKeptCard(
+    BuildContext context,
+    NegotiationEvent event,
+    Proposal proposal, {
+    required bool isLatest,
+  }) {
+    final negotiation = this.negotiation!;
+    final actions = this.actions;
+    final onAccept = actions?.onAccept;
+    final viewerIsClient = viewerSide == ConversationParticipant.client;
+    final showsActions =
+        isLatest && viewerIsClient && proposal.status == ProposalStatus.sent;
+    return NegotiationKeptCard(
+      proposal: proposal,
+      at: event.at,
+      today: today,
+      sentByViewer: !viewerIsClient,
+      onSeeProposal: showsActions && actions != null
+          ? () => runNegotiationAction<R>(
+              context,
+              () => actions.onSeeProposal(negotiation.request),
+            )
+          : null,
+      onAccept: showsActions && onAccept != null
+          ? () => runNegotiationAction<R>(
+              context,
+              () => onAccept(negotiation.request, proposal),
+            )
+          : null,
+    );
   }
 
   @override

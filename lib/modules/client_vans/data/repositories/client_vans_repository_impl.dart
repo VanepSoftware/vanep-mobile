@@ -1,12 +1,20 @@
 import 'package:dio/dio.dart';
 
+import 'package:vanep_mobile/core/network/api_error_codes.dart';
+import 'package:vanep_mobile/core/network/api_problem.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/client_vans/data/datasources/client_vans_datasource.dart';
 import 'package:vanep_mobile/modules/client_vans/data/datasources/client_vans_remote_datasource.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/entities/client_van.dart';
+import 'package:vanep_mobile/modules/client_vans/domain/entities/contract_credentials.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/failures/client_vans_failure.dart';
 import 'package:vanep_mobile/modules/client_vans/domain/repositories/client_vans_repository.dart';
 import 'package:vanep_mobile/modules/contracts/domain/failures/contract_failure.dart';
+
+const Map<String, ClientVansFailure> _failuresByCode = {
+  ApiErrorCodes.authUnauthenticated: ClientVansFailure.unauthenticated,
+  ApiErrorCodes.authForbidden: ClientVansFailure.unauthenticated,
+};
 
 class ClientVansRepositoryImpl implements ClientVansRepository {
   const ClientVansRepositoryImpl({required this.dataSource});
@@ -21,13 +29,28 @@ class ClientVansRepositoryImpl implements ClientVansRepository {
     } on ContractsOfLinkUnavailable catch (e) {
       return Err(clientVansFailureOfContracts(e.failure));
     } on DioException catch (e) {
-      if (e.response?.statusCode == 401 || e.response?.statusCode == 403) {
-        return const Err(ClientVansFailure.unauthenticated);
-      }
-      return const Err(ClientVansFailure.network);
+      return Err(_failureOf(e));
     } catch (_) {
       return const Err(ClientVansFailure.unexpected);
     }
+  }
+
+  @override
+  Future<Result<ClientVansFailure, ContractCredentials>>
+  findContractCredentials(String contractToken) async {
+    try {
+      return Ok(await dataSource.fetchContractCredentials(contractToken));
+    } on DioException catch (e) {
+      return Err(_failureOf(e));
+    } catch (_) {
+      return const Err(ClientVansFailure.unexpected);
+    }
+  }
+
+  ClientVansFailure _failureOf(DioException e) {
+    final problem = ApiProblem.fromDioException(e);
+    if (problem.isNetworkFailure) return ClientVansFailure.network;
+    return _failuresByCode[problem.code] ?? ClientVansFailure.unexpected;
   }
 }
 

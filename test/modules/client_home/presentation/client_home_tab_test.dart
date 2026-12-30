@@ -1,5 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -33,7 +33,9 @@ class HomeCallbacks {
   int addAddress = 0;
   int addDependent = 0;
   int proposals = 0;
+  int contracts = 0;
   int driverInvite = 0;
+  final openedContracts = <String>[];
   final openedRequests = <String>[];
   final chats = <String>[];
 }
@@ -51,7 +53,9 @@ Widget clientHomeHarness(ClientHomeCubit cubit, HomeCallbacks callbacks) {
           onAddAddressTapped: () => callbacks.addAddress++,
           onAddDependentTapped: () => callbacks.addDependent++,
           onProposalsTapped: () => callbacks.proposals++,
+          onContractsTapped: () => callbacks.contracts++,
           onDriverInviteTapped: () => callbacks.driverInvite++,
+          onContractTapped: callbacks.openedContracts.add,
           onProposalTapped: (request) =>
               callbacks.openedRequests.add(request.token),
           onNegotiationChatTapped: (request) =>
@@ -265,7 +269,7 @@ void main() {
     );
     expect(card.highlighted, isFalse);
     expect(card.borderColor, VanepPalette.light.actionBorder);
-    expect(find.text('Pedido para Rita expirou'), findsOneWidget);
+    expect(find.text('Pedido para Rita Alves expirou'), findsOneWidget);
 
     await tester.tap(find.text('Ver propostas'));
     expect(callbacks.proposals, 1);
@@ -275,8 +279,22 @@ void main() {
     expect(callbacks.openedRequests, ['request-carlos']);
     expect(callbacks.chats, ['request-carlos']);
 
-    await tester.tap(find.text('Pedido para Rita expirou'));
+    await tester.tap(find.text('Pedido para Rita Alves expirou'));
     expect(callbacks.findVan, 1);
+  });
+
+  testWidgets('a kept proposal says so on the card', (tester) async {
+    await pumpReady(
+      tester,
+      testClientHome(
+        today: testNegotiatingSection,
+        needsYou: prioritized([testKeptProposal]),
+      ),
+    );
+
+    expect(find.text('PROPOSTA MANTIDA'), findsOneWidget);
+    expect(find.text('PROPOSTA NOVA'), findsNothing);
+    expect(find.text('O motorista manteve o valor proposto'), findsOneWidget);
   });
 
   testWidgets('a new proposal row shows the installments and opens it', (
@@ -339,12 +357,12 @@ void main() {
       ),
     );
 
-    expect(find.text('Van de Carlos · manhã'), findsOneWidget);
+    expect(find.text('Carlos · manhã'), findsOneWidget);
     expect(find.text('Sprinter SDF4E21 · sai às 6h20'), findsOneWidget);
     expect(find.text('Ana não vai hoje'), findsOneWidget);
     expect(find.text('Desfazer'), findsOneWidget);
     expect(find.text('Na volta, Pedro desce na casa da avó'), findsOneWidget);
-    expect(find.text('Van de Rita · tarde'), findsOneWidget);
+    expect(find.text('Rita · tarde'), findsOneWidget);
     expect(find.text('Lucas · embarque 11h40'), findsOneWidget);
     expect(find.text('Bia e Davi sem rota hoje'), findsOneWidget);
     expect(find.text('Bia vai com você · Davi ainda sem van'), findsOneWidget);
@@ -438,7 +456,10 @@ void main() {
     expect(find.text('Quarta: a volta é com você'), findsOneWidget);
     expect(find.text('Renovação para 2027'), findsOneWidget);
     expect(find.text('Vistoria da van venceu'), findsOneWidget);
-    expect(find.text('Como está a van de Carlos?'), findsOneWidget);
+    expect(
+      find.text('Como está o transporte com Carlos Souza?'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('no route today still lists the child without a van', (
@@ -492,6 +513,50 @@ void main() {
       expect(find.text('Ver tudo'), findsNothing);
     });
 
+    testWidgets('the contract to sign tells the price and opens it', (
+      tester,
+    ) async {
+      await pumpReady(
+        tester,
+        testClientHome(needsYou: prioritized([testContractToSign])),
+      );
+
+      expect(
+        find.text('João Pedro Lima · 12x de R\$\u00a0300'),
+        findsOneWidget,
+      );
+      expect(find.text('Até sexta'), findsOneWidget);
+
+      await tester.tap(find.text('Revisar e assinar'));
+
+      expect(callbacks.openedContracts, ['contract-pedro']);
+    });
+
+    testWidgets('a second contract to sign is a row that opens it', (
+      tester,
+    ) async {
+      await pumpReady(
+        tester,
+        testClientHome(
+          needsYou: prioritized([
+            testContractToSign,
+            const ContractToSignItem(
+              contractToken: 'contract-ana',
+              childNames: ['Ana Souza', 'Bia Souza'],
+              driverName: 'Rita Alves',
+              installments: 10,
+              installmentAmountCents: 32000,
+              signBy: null,
+            ),
+          ]),
+        ),
+      );
+
+      await tester.tap(find.text('Contrato de Ana e Bia pronto'));
+
+      expect(callbacks.openedContracts, ['contract-ana']);
+    });
+
     testWidgets('more than three items shows See all', (tester) async {
       await pumpReady(
         tester,
@@ -508,7 +573,10 @@ void main() {
       );
 
       expect(find.text('Ver tudo'), findsOneWidget);
-      expect(find.text('Como está a van de Carlos?'), findsNothing);
+      expect(
+        find.text('Como está o transporte com Carlos Souza?'),
+        findsNothing,
+      );
     });
   });
 
@@ -551,6 +619,21 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(callbacks.proposals, 1);
+      expect(find.byType(VanepComingSoonPage), findsNothing);
+    });
+
+    testWidgets('the contracts shortcut opens the contracts screen', (
+      tester,
+    ) async {
+      await pumpReady(
+        tester,
+        testClientHome(enabledShortcuts: {HomeShortcut.contracts}),
+      );
+
+      await tester.tap(find.text('Contratos'));
+      await tester.pumpAndSettle();
+
+      expect(callbacks.contracts, 1);
       expect(find.byType(VanepComingSoonPage), findsNothing);
     });
   });

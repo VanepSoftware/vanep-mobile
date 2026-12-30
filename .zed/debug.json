@@ -1,6 +1,22 @@
 [
   {
-    "label": "vanep-mobile: debug (device conectado)",
+    "label": "vanep-mobile: debug Android (production)",
+    "adapter": "Dart",
+    "request": "launch",
+    "program": "lib/main.dart",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "toolArgs": ["--flavor", "production"]
+  },
+  {
+    "label": "vanep-mobile: debug Android (staging)",
+    "adapter": "Dart",
+    "request": "launch",
+    "program": "lib/main.dart",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "toolArgs": ["--flavor", "staging"]
+  },
+  {
+    "label": "vanep-mobile: debug iOS / desktop (sem flavor)",
     "adapter": "Dart",
     "request": "launch",
     "program": "lib/main.dart",

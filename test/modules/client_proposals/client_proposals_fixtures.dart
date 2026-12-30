@@ -1,3 +1,4 @@
+import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/client_proposals.dart';
@@ -77,7 +78,7 @@ final testAdjustmentForPedro = TestClientServiceRequest(
   currentProposal: TestProposalSummary(
     token: 'proposal-rita-v1',
     validUntil: testProposalsNow.add(const Duration(days: 3)),
-    hasPendingAdjustment: true,
+    pendingAdjustments: [pendingPriceAdjustment],
   ),
 );
 
@@ -115,6 +116,17 @@ final testClosedForAna = TestClientServiceRequest(
   items: [testItemFor(testAna)],
 );
 
+final testAwaitingSignatureForPedro = TestClientServiceRequest(
+  token: 'request-awaiting-signature-pedro',
+  status: ServiceRequestStatus.converted,
+  driverName: 'Helena Prado',
+  items: [testItemFor(testPedro)],
+  currentProposal: TestProposalSummary(
+    status: ProposalStatus.accepted,
+    contract: const TestProposalContract(token: 'contract-rita'),
+  ),
+);
+
 final testOpenRequests = <ClientServiceRequest>[
   testProposalForSiblings,
   testAdjustmentForPedro,
@@ -125,6 +137,7 @@ final testOpenRequests = <ClientServiceRequest>[
 ClientProposals testClientProposals({
   List<Dependent> children = const [testPedro, testAna, testLucas],
   List<ClientServiceRequest>? open,
+  List<ClientServiceRequest> awaitingSignature = const [],
   List<ClientServiceRequest>? closed,
   int? closedCount,
   int closedPage = 0,
@@ -136,6 +149,7 @@ ClientProposals testClientProposals({
     children: children,
     feed: ProposalsFeed(
       open: open ?? testOpenRequests,
+      awaitingSignature: awaitingSignature,
       closed: closedRequests,
       closedCount: closedCount ?? closedRequests.length,
     ),
@@ -148,6 +162,7 @@ final testVersion1 = TestProposal(
   token: 'proposal-carlos-v1',
   serviceRequestToken: testProposalForSiblings.token,
   status: ProposalStatus.superseded,
+  vehicle: null,
   installmentAmountCents: 34000,
   totalAmountCents: 408000,
   items: [
@@ -172,6 +187,7 @@ final testVersion2 = TestProposal(
   token: 'proposal-carlos-v2',
   serviceRequestToken: testProposalForSiblings.token,
   version: 2,
+  vehicle: null,
   installmentAmountCents: 30000,
   totalAmountCents: 360000,
   validUntil: testProposalsNow.add(const Duration(days: 6)),
@@ -207,6 +223,14 @@ const testBia = TestDependent(
   school: TestDependentSchool(),
 );
 
+const testLaura = TestDependent(
+  token: 'dep-laura',
+  name: 'Laura Souza',
+  birthDate: '2018-03-12',
+  address: TestDependentAddress(),
+  school: TestDependentSchool(),
+);
+
 const testDavi = TestDependent(
   token: 'dep-davi',
   name: 'Davi Souza',
@@ -218,6 +242,23 @@ final testBiaWeek = SchoolWeek.fromDays([
   for (final weekday in weekdaysMondayToFriday)
     SchoolDay(weekday: weekday, shift: SchoolShift.afternoon),
 ]);
+
+// Bia's legs under a signed contract, Monday to Friday, until endsOn.
+List<ContractedSlot> testBiaContractedSlots({
+  required DateTime endsOn,
+  Set<RouteLeg> legs = const {RouteLeg.outbound},
+}) {
+  return [
+    for (final weekday in weekdaysMondayToFriday)
+      for (final leg in legs)
+        ContractedSlot(
+          dependentToken: testBia.token,
+          weekday: weekday,
+          leg: leg,
+          endsOn: endsOn,
+        ),
+  ];
+}
 
 const testDaviMissingSchool = ContractReadiness(
   ready: false,

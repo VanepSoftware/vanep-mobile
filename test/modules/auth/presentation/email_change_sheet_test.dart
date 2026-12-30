@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
@@ -116,4 +118,23 @@ void main() {
       expect(find.byType(EmailChangeSheet), findsNothing);
     },
   );
+
+  testWidgets('shows plus-email error inline without calling the API', (
+    tester,
+  ) async {
+    await tester.pumpWidget(harness());
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'maria+vanep@gmail.com');
+    await tester.pump();
+
+    await tester.tap(
+      find.widgetWithText(VanepPrimaryButton, 'Alterar e-mail'),
+    );
+    await tester.pump();
+
+    expect(find.text('E-mails com "+" não são aceitos.'), findsOneWidget);
+    verifyNever(() => requestEmailChange(any()));
+  });
 }

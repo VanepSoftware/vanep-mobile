@@ -1,9 +1,22 @@
 name: CD — teste interno (Google Play)
 
+# Merge de PR na staging publica no teste interno e no fechado: o código já passou
+# pela CI no PR. A main é a produção e, por enquanto, push nela não publica nada.
+# Commits que não mudam o app (docs, testes, configs do GitHub) não geram build;
+# mudanças neste arquivo geram, para o próprio CD ser exercitado. "[skip ci]" na
+# mensagem do commit é respeitado pelo GitHub.
 on:
   push:
     branches:
-      - main
+      - staging
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "!docs/**"
+      - "!openspec/**"
+      - "!test/**"
+      - "!.github/**"
+      - ".github/workflows/cd-internal.yml"
   workflow_dispatch:
     inputs:
       tracks:
@@ -22,33 +35,8 @@ permissions:
   contents: read
 
 jobs:
-  changes:
-    name: Detecta mudanças de código
-    if: ${{ github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip ci]') }}
-    runs-on: ubuntu-slim
-    outputs:
-      code: ${{ steps.filter.outputs.code }}
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Filtra caminhos
-        id: filter
-        uses: dorny/paths-filter@v4
-        with:
-          # Mesma regra do ci.yml: commits só de docs não publicam.
-          predicate-quantifier: "some-with-excludes"
-          filters: |
-            code:
-              - '**'
-              - '!**/*.md'
-              - '!docs/**'
-              - '!openspec/**'
-
   deploy:
     name: Publica no Google Play (interno / fechado)
-    needs: changes
-    # No push, respeita o filtro de caminhos; no dispatch, o filtro não se aplica.
-    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || (needs.changes.result == 'success' && needs.changes.outputs.code == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Um deploy no Play por vez (internal e produção compartilham o grupo),
@@ -57,6 +45,9 @@ jobs:
       group: play-android-deploy
       cancel-in-progress: false
     env:
+      # O app oficial: o teste fechado dele conta para liberar o acesso de produção na Play.
+      # O flavor staging ainda não existe no Play nem no Firebase.
+      APP_FLAVOR: production
       # Push usa o default (internal+closed).
       PLAY_TRACKS: ${{ inputs.tracks || 'internal+closed' }}
     steps:
@@ -100,7 +91,7 @@ jobs:
         if: ${{ env.PLAY_TRACKS != 'promote-closed' }}
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - uses: subosito/flutter-action@v2
         if: ${{ env.PLAY_TRACKS != 'promote-closed' }}
@@ -159,3 +150,47 @@ jobs:
           failure_category="$(grep -oE '\[failure_category:[a-z_]+\]' "$fastlane_log" | tail -n 1 | sed -E 's/^\[failure_category:([a-z_]+)\]$/\1/' || true)"
           echo "::error title=Deploy no Google Play falhou::categoria ${failure_category:-config} — veja o log deste passo"
           exit 1
+
+  notify:
+    name: Avisa no Slack
+    needs: [deploy]
+    if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: "Notifica #alertas-deploys"
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_DEPLOYS }}
+          AMBIENTE: teste interno (Google Play)
+          RESULTADO: ${{ contains(needs.*.result, 'failure') && 'failure' || 'cancelled' }}
+          VERSAO: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          WORKFLOW: ${{ github.workflow }}
+          ACTOR: ${{ github.actor }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SLACK_WEBHOOK_URL:-}" ]; then
+            echo "::warning title=Slack não configurado::Cadastre o secret SLACK_WEBHOOK_DEPLOYS para receber este aviso."
+            exit 0
+          fi
+          versao="$VERSAO"
+          if [[ "$versao" =~ ^[0-9a-f]{40}$ ]]; then versao="${versao:0:7}"; fi
+          case "$RESULTADO" in
+            success)   titulo=":white_check_mark: *Deploy em $AMBIENTE concluído*" ;;
+            cancelled) titulo=":warning: *CD cancelado ou estourou o tempo — $AMBIENTE*" ;;
+            *)         titulo=":x: *CD falhou — $AMBIENTE*" ;;
+          esac
+          texto="$titulo
+          *Repo:* \`${REPO#*/}\` · *Workflow:* $WORKFLOW
+          *Versão:* \`$versao\` · *Por:* $ACTOR
+          <$RUN_URL|Ver execução no GitHub>"
+          # Um aviso que não chega não deve deixar o deploy vermelho.
+          # <!here> só fora de success: falha, cancelamento e timeout acordam o canal.
+          jq -n --arg text "$texto" --arg resultado "$RESULTADO" '
+            if $resultado == "success" then {text: $text}
+            else {text: ("<!here> " + $text)}
+            end
+          ' \
+            | curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL" \
+            || echo "::warning title=Aviso no Slack falhou::Não foi possível enviar a notificação para o Slack."

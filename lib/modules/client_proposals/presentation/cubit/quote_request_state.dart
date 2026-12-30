@@ -41,6 +41,16 @@ class QuoteRequestState extends Equatable {
 
   List<QuoteStudent> get students => setup?.students.students ?? const [];
 
+  // The order shown on screen, which depends on the chosen start date.
+  List<QuoteStudent> get orderedStudents =>
+      setup?.students.orderedOn(draft?.desiredStartDate) ?? const [];
+
+  DateTime? get startDate => draft?.desiredStartDate;
+
+  bool get areAllStudentsContracted =>
+      students.isNotEmpty &&
+      students.every((student) => student.isFullyContracted(startDate));
+
   Set<ContractReadinessField> get clientGaps =>
       setup?.students.clientGaps ?? const {};
 
@@ -74,7 +84,7 @@ class QuoteRequestState extends Equatable {
       setup: setup ?? this.setup,
       draft: draft ?? this.draft,
       today: today,
-      isSending: isSending ?? false,
+      isSending: isSending ?? this.isSending,
       failure: failure,
       sentRequest: sentRequest,
       existingNegotiation: existingNegotiation,

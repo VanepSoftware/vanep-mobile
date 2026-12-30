@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 
 import 'package:vanep_mobile/core/media/photo_failure.dart';
+import 'package:vanep_mobile/core/network/api_error_codes.dart';
+import 'package:vanep_mobile/core/network/api_problem.dart';
 
 class FileUploader {
   const FileUploader({required this.dio});
@@ -47,11 +49,23 @@ class FileUploader {
   }
 }
 
+const Map<String, PhotoFailure> _photoFailuresByCode = {
+  ApiErrorCodes.mediaFileTooLarge: PhotoFailure.tooLarge,
+  ApiErrorCodes.requestPayloadTooLarge: PhotoFailure.tooLarge,
+  ApiErrorCodes.mediaMimeNotAllowed: PhotoFailure.unsupportedType,
+  ApiErrorCodes.mediaFileUnreadable: PhotoFailure.unsupportedType,
+  ApiErrorCodes.mediaFileRequired: PhotoFailure.unsupportedType,
+  ApiErrorCodes.authForbidden: PhotoFailure.permissionDenied,
+};
+
 PhotoFailure photoFailureFrom(DioException error) {
-  return switch (error.response?.statusCode) {
-    null => PhotoFailure.network,
-    413 => PhotoFailure.tooLarge,
-    400 => PhotoFailure.unsupportedType,
-    _ => PhotoFailure.unexpected,
-  };
+  final problem = ApiProblem.fromDioException(error);
+  if (problem.isNetworkFailure) return PhotoFailure.network;
+  final mapped = _photoFailuresByCode[problem.code];
+  if (mapped != null) return mapped;
+  // Nginx/gateway can reject an oversized upload before the API builds JSON.
+  if (problem.code == null && problem.status == 413) {
+    return PhotoFailure.tooLarge;
+  }
+  return PhotoFailure.unexpected;
 }

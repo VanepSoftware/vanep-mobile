@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/installment_preview.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/legs_summary.dart';
+import 'package:vanep_mobile/core/domain/schedule/legs_summary.dart';
 import 'package:vanep_mobile/core/domain/schedule/operation_shift.dart';
 import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
 
@@ -65,66 +65,6 @@ void main() {
 
     test('no installments has no preview', () {
       expect(previewInstallmentAmount(744000, 0), isNull);
-    });
-  });
-
-  group('summarizeLegs', () {
-    test('every day with both legs is a round trip', () {
-      expect(
-        summarizeLegs(roundTripOn(weekdaysMondayToFriday)),
-        LegsSummary.roundTrip,
-      );
-    });
-
-    test('only outbound legs', () {
-      expect(
-        summarizeLegs([
-          for (final weekday in weekdaysMondayToFriday)
-            TestRequestedDay(weekday: weekday, needsReturn: false),
-        ]),
-        LegsSummary.outboundOnly,
-      );
-    });
-
-    test('only return legs', () {
-      expect(
-        summarizeLegs([
-          for (final weekday in weekdaysMondayToFriday)
-            TestRequestedDay(weekday: weekday, needsOutbound: false),
-        ]),
-        LegsSummary.homeboundOnly,
-      );
-    });
-
-    test('a day with one leg among round trips is mixed', () {
-      expect(
-        summarizeLegs([
-          ...roundTripOn([Weekday.monday, Weekday.tuesday]),
-          const TestRequestedDay(
-            weekday: Weekday.wednesday,
-            needsReturn: false,
-          ),
-        ]),
-        LegsSummary.mixed,
-      );
-    });
-
-    test('days without legs are left out', () {
-      expect(
-        summarizeLegs([
-          ...roundTripOn([Weekday.monday]),
-          const TestRequestedDay(
-            weekday: Weekday.tuesday,
-            needsOutbound: false,
-            needsReturn: false,
-          ),
-        ]),
-        LegsSummary.roundTrip,
-      );
-    });
-
-    test('no leg at all has no summary', () {
-      expect(summarizeLegs([]), isNull);
     });
   });
 

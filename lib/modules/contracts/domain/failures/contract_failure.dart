@@ -3,5 +3,6 @@ enum ContractFailure {
   notFound,
   forbidden,
   documentNotReady,
+  signedDocumentNotReady,
   unexpected,
 }

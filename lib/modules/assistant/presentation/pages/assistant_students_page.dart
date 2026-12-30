@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
@@ -64,7 +64,7 @@ class AssistantStudentsBody extends StatelessWidget {
         if (roster != null)
           Text(
             l10n.assistantStudentsSubtitle(
-              firstNameOf(roster.van.driverName),
+              roster.van.driverName,
               assistantVansShiftLabel(l10n, roster.van.shift),
               roster.students.length,
             ),

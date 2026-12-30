@@ -1,0 +1,11 @@
+## Phase 1 (branch name: [VAN-144/student-detail-pattern])
+- [x] 1.1 Core: `PostalAddress`, `PostalAddressDto`, `LegTimes` in core, student detail screen, days card and rows, with tests
+- [x] 1.2 Data: new optional fields in request, proposal and contract DTOs and entities, with tests
+- [x] 1.3 Mappers from request item, proposal item, contract item and quote draft to the detail model, with tests
+- [x] 1.4 Client proposal (A1/D1) and client request without proposal (R9/R10)
+- [x] 1.5 Quote request rows (R2) and request detail (R2a)
+- [x] 1.6 Driver request (A5/D4), driver proposal and adjustment (A6)
+- [x] 1.7 Contract detail (A2/A8, D2/D5) and My van (A3)
+- [x] 1.8 Dependents list (A4) and dependent detail (D3)
+- [x] 1.9 Run `make lint` and `make test`
+- [ ] 1.10 Manual test on a device and open PR

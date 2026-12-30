@@ -1,5 +1,8 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:vanep_mobile/core/domain/schedule/route_leg.dart';
+import 'package:vanep_mobile/core/domain/weekday.dart';
+
 enum ContractReadinessSubject {
   client,
   dependent;
@@ -51,12 +54,46 @@ class ReadinessGap extends Equatable {
   List<Object?> get props => [subject, field, dependentToken];
 }
 
+// A day and leg the dependent already has in a signed contract, until endsOn.
+class ContractedSlot extends Equatable {
+  const ContractedSlot({
+    required this.dependentToken,
+    required this.weekday,
+    required this.leg,
+    required this.endsOn,
+  });
+
+  final String dependentToken;
+
+  final Weekday weekday;
+
+  final RouteLeg leg;
+
+  final DateTime endsOn;
+
+  @override
+  List<Object?> get props => [dependentToken, weekday, leg, endsOn];
+}
+
 class ContractReadiness extends Equatable {
-  const ContractReadiness({required this.ready, required this.gaps});
+  const ContractReadiness({
+    required this.ready,
+    required this.gaps,
+    this.contractedSlots = const [],
+  });
 
   final bool ready;
 
   final List<ReadinessGap> gaps;
+
+  final List<ContractedSlot> contractedSlots;
+
+  List<ContractedSlot> contractedSlotsOf(String dependentToken) {
+    return [
+      for (final slot in contractedSlots)
+        if (slot.dependentToken == dependentToken) slot,
+    ];
+  }
 
   Set<ContractReadinessField> gapsOfDependent(String dependentToken) {
     return {
@@ -75,5 +112,5 @@ class ContractReadiness extends Equatable {
   }
 
   @override
-  List<Object?> get props => [ready, gaps];
+  List<Object?> get props => [ready, gaps, contractedSlots];
 }

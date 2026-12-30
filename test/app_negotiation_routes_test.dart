@@ -1,5 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_cubit.dart';
@@ -52,6 +52,10 @@ Widget negotiationRouteHarness(UserType userType, Widget child) {
 }
 
 void main() {
+  setUp(() => registerNegotiationChanges(getIt));
+
+  tearDown(getIt.reset);
+
   setUpAll(registerNegotiationFallbackValues);
 
   testWidgets('opens the chat of the negotiation as the client', (
@@ -87,7 +91,6 @@ void main() {
       timelineTokens.add(conversationToken);
       return timeline;
     });
-    addTearDown(getIt.reset);
 
     await tester.pumpWidget(
       negotiationRouteHarness(
@@ -140,7 +143,6 @@ void main() {
       timelineTokens.add(conversationToken);
       return timeline;
     });
-    addTearDown(getIt.reset);
 
     await tester.pumpWidget(
       negotiationRouteHarness(
@@ -204,7 +206,6 @@ void main() {
       openedTokens.add(proposalToken);
       return detail;
     });
-    addTearDown(getIt.reset);
     await tester.pumpWidget(
       negotiationRouteHarness(
         UserType.client,
@@ -260,7 +261,6 @@ void main() {
       getIt.registerFactoryParam<QuoteRequestCubit, String, void>(
         (_, _) => quoteCubit,
       );
-      addTearDown(getIt.reset);
 
       await tester.pumpWidget(
         negotiationRouteHarness(
@@ -351,7 +351,6 @@ void main() {
         String,
         void
       >((_, _) => timeline);
-      addTearDown(getIt.reset);
 
       await tester.pumpWidget(
         negotiationRouteHarness(

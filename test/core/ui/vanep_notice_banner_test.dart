@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
 import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
@@ -127,5 +127,34 @@ void main() {
     await tester.tap(find.text('Atualizar'));
     expect(refreshed, 1);
     expect(find.byIcon(Icons.refresh), findsOneWidget);
+  });
+
+  testWidgets('a danger notice is red', (tester) async {
+    await pumpBanner(
+      tester,
+      const VanepNoticeBanner(
+        tone: VanepNoticeTone.danger,
+        icon: Icons.error_outline,
+        message: 'Não conseguimos registrar a recusa agora.',
+      ),
+    );
+
+    final card = tester.widget<Material>(
+      find.descendant(
+        of: find.byType(VanepNoticeBanner),
+        matching: find.byType(Material),
+      ),
+    );
+    expect(card.color, VanepPalette.light.dangerSurface);
+    expect(
+      (card.shape! as RoundedRectangleBorder).side.color,
+      VanepPalette.light.dangerBorder,
+    );
+    final message = tester.widget<Text>(
+      find.text('Não conseguimos registrar a recusa agora.'),
+    );
+    expect(message.style?.color, VanepPalette.light.dangerText);
+    final icon = tester.widget<Icon>(find.byIcon(Icons.error_outline));
+    expect(icon.color, VanepPalette.light.danger);
   });
 }

@@ -68,6 +68,7 @@ class ProfileSummaryCubit extends Cubit<ProfileSummaryState> {
       ),
     );
     final result = await getProfileSummary(summaryType);
+    if (isClosed) return;
     result.fold(
       (failure) => emit(
         ProfileSummaryState(

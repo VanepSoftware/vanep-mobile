@@ -1,7 +1,9 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
@@ -54,11 +56,7 @@ const sampleDependents = [
     birthDate: '2018-03-10',
     school: DependentSchoolDto(token: 'sch-1', name: 'Colégio Horizonte'),
   ),
-  DependentDto(
-    token: 'dep-2',
-    name: 'Pedro Silva',
-    birthDate: '2015-05-10',
-  ),
+  DependentDto(token: 'dep-2', name: 'Pedro Silva', birthDate: '2015-05-10'),
 ];
 
 Widget harness(
@@ -127,49 +125,55 @@ void main() {
 
     await tester.pumpWidget(harness(cubit, autocomplete));
 
-    expect(find.text('Vans'), findsOneWidget);
-    expect(find.text('Quem atende o trajeto do seu filho'), findsOneWidget);
-    expect(find.text('Tenho\nconvite'), findsOneWidget);
+    expect(find.text('Encontrar uma van'), findsOneWidget);
+    expect(find.text('Quem atende o trajeto do seu filho'), findsNothing);
+    expect(find.byTooltip('Tenho convite'), findsOneWidget);
     expect(find.text('Informar endereço de embarque'), findsOneWidget);
     expect(find.text('Buscar escola ou endereço'), findsOneWidget);
-    expect(find.text('Casa · QNL 5 Conjunto F, QNL 5, Taguatinga'), findsNothing);
+    expect(
+      find.text('Casa · QNL 5 Conjunto F, QNL 5, Taguatinga'),
+      findsNothing,
+    );
     expect(find.text('Colégio Horizonte'), findsNothing);
-    expect(find.text('Filtros'), findsOneWidget);
+    expect(find.text('Ordenar'), findsOneWidget);
+    expect(find.text('Filtrar'), findsOneWidget);
     expect(find.text('Manhã'), findsNothing);
     expect(find.text('Tarde'), findsNothing);
     expect(find.text('Integral'), findsNothing);
     expect(find.text('Com vaga'), findsNothing);
-    expect(find.text('4 motoristas atendem esse trajeto'), findsOneWidget);
+    expect(find.textContaining('motoristas atendem'), findsNothing);
+    expect(find.textContaining('o motorista vê só o bairro'), findsNothing);
   });
 
-  testWidgets('tapping Filtros opens modal with dependents and toggles choice', (
-    tester,
-  ) async {
-    seed(
-      const DriverSearchState(
-        status: DriverSearchStatus.loaded,
-        dependents: sampleDependents,
-        selectedDependentTokens: {'dep-1', 'dep-2'},
-      ),
-    );
-    when(() => cubit.toggleDependent('dep-2')).thenReturn(null);
+  testWidgets(
+    'tapping Filtrar opens modal with dependents and toggles choice',
+    (tester) async {
+      seed(
+        const DriverSearchState(
+          status: DriverSearchStatus.loaded,
+          dependents: sampleDependents,
+          selectedDependentTokens: {'dep-1', 'dep-2'},
+        ),
+      );
+      when(() => cubit.toggleDependent('dep-2')).thenReturn(null);
 
-    await tester.pumpWidget(harness(cubit, autocomplete));
-    await tester.tap(find.text('Filtros'));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(harness(cubit, autocomplete));
+      await tester.tap(find.text('Filtrar'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Dependentes'), findsOneWidget);
-    expect(find.text('Ana Silva'), findsOneWidget);
-    expect(find.text('Pedro Silva'), findsOneWidget);
+      expect(find.text('Dependentes'), findsOneWidget);
+      expect(find.text('Ana Silva'), findsOneWidget);
+      expect(find.text('Pedro Silva'), findsOneWidget);
 
-    await tester.tap(find.text('Pedro Silva'));
-    await tester.pump();
-    verify(() => cubit.toggleDependent('dep-2')).called(1);
+      await tester.tap(find.text('Pedro Silva'));
+      await tester.pump();
+      verify(() => cubit.toggleDependent('dep-2')).called(1);
 
-    await tester.tap(find.text('Aplicar'));
-    await tester.pumpAndSettle();
-    expect(find.text('Dependentes'), findsNothing);
-  });
+      await tester.tap(find.text('Aplicar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dependentes'), findsNothing);
+    },
+  );
 
   testWidgets('tapping Embarque with custom origin offers Usar meu endereço', (
     tester,
@@ -271,9 +275,7 @@ void main() {
     expect(selected, ['d2']);
   });
 
-  testWidgets('a result shows no price, vehicle or seat count', (
-    tester,
-  ) async {
+  testWidgets('a result shows no price, vehicle or seat count', (tester) async {
     seed(
       const DriverSearchState(
         status: DriverSearchStatus.loaded,
@@ -422,13 +424,15 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Tentar novamente'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Tentar novamente'));
     await tester.pumpAndSettle();
 
     verify(() => cubit.retryLoadMore()).called(1);
   });
 
-  testWidgets('hides service areas clutter and shows rating count when present', (
+  testWidgets('shows the rating count and a short list of service areas', (
     tester,
   ) async {
     seed(
@@ -450,6 +454,10 @@ void main() {
     await tester.pumpWidget(harness(cubit, autocomplete));
 
     expect(find.text('Brasília · Taguatinga Norte · QNL 5'), findsNothing);
+    expect(
+      find.text('Brasília, Taguatinga Norte e\u00a0mais\u00a01'),
+      findsOneWidget,
+    );
     expect(find.text('4,9'), findsOneWidget);
     expect(find.text('(32)'), findsOneWidget);
     expect(find.byIcon(Icons.verified), findsOneWidget);
@@ -468,7 +476,7 @@ void main() {
         .thenReturn(null);
 
     await tester.pumpWidget(harness(cubit, autocomplete));
-    await tester.tap(find.text('Mais próximos'));
+    await tester.tap(find.text('Ordenar'));
     await tester.pumpAndSettle();
 
     expect(find.text('Ordenar motoristas'), findsOneWidget);
@@ -492,13 +500,13 @@ void main() {
     when(() => cubit.swapRoute()).thenReturn(null);
 
     await tester.pumpWidget(harness(cubit, autocomplete));
-    await tester.tap(find.byIcon(Icons.swap_vert_rounded));
+    await tester.tap(find.byTooltip('Inverter embarque e destino'));
     await tester.pump();
 
     verify(() => cubit.swapRoute()).called(1);
   });
 
-  testWidgets('orders available vans first and shows unavailable in red', (
+  testWidgets('orders available vans first and shows only an icon for spots', (
     tester,
   ) async {
     seed(
@@ -521,19 +529,129 @@ void main() {
 
     await tester.pumpWidget(harness(cubit, autocomplete));
 
-    final openLabel = find.text('Com vaga disponível');
-    final fullLabel = find.text('Sem vaga disponível');
-    expect(openLabel, findsOneWidget);
-    expect(fullLabel, findsOneWidget);
+    final openIcon = find.byIcon(Icons.event_seat_rounded);
+    final fullIcon = find.byIcon(Icons.event_busy_rounded);
+    expect(openIcon, findsOneWidget);
+    expect(fullIcon, findsOneWidget);
+    expect(find.text('Com vaga disponível'), findsNothing);
+    expect(find.text('Sem vaga disponível'), findsNothing);
     expect(
-      tester.getTopLeft(openLabel).dy,
-      lessThan(tester.getTopLeft(fullLabel).dy),
+      tester.getTopLeft(openIcon).dy,
+      lessThan(tester.getTopLeft(fullIcon).dy),
+    );
+    expect(tester.widget<Icon>(openIcon).semanticLabel, 'Com vaga disponível');
+    expect(tester.widget<Icon>(fullIcon).semanticLabel, 'Sem vaga disponível');
+    expect(
+      tester.widget<Icon>(fullIcon).color,
+      isNot(equals(tester.widget<Icon>(openIcon).color)),
+    );
+  });
+
+  testWidgets('the card lists experience and marks a driver new on Vanep', (
+    tester,
+  ) async {
+    seed(
+      const DriverSearchState(
+        status: DriverSearchStatus.loaded,
+        results: [
+          DriverSearchResult(
+            token: 'd-exp',
+            name: 'Carlos Souza',
+            rating: 4.9,
+            experienceYears: 6,
+            available: true,
+            serviceAreas: ['Taguatinga', 'Ceilândia'],
+          ),
+          DriverSearchResult(
+            token: 'd-new',
+            name: 'Rita Alves',
+            available: true,
+          ),
+        ],
+      ),
     );
 
-    final fullText = tester.widget<Text>(fullLabel);
-    expect(fullText.style?.color, isNotNull);
-    final openText = tester.widget<Text>(openLabel);
-    expect(fullText.style?.color, isNot(equals(openText.style?.color)));
+    await tester.pumpWidget(harness(cubit, autocomplete));
+
+    expect(find.text('6 anos de experiência'), findsOneWidget);
+    expect(find.text('Taguatinga e Ceilândia'), findsOneWidget);
+    expect(find.text('Novo na Vanep'), findsOneWidget);
+  });
+
+  testWidgets('the filter button counts the dependents it narrows to', (
+    tester,
+  ) async {
+    seed(
+      const DriverSearchState(
+        status: DriverSearchStatus.loaded,
+        dependents: sampleDependents,
+        selectedDependentTokens: {'dep-1'},
+      ),
+    );
+
+    await tester.pumpWidget(harness(cubit, autocomplete));
+
+    final semantics = tester.ensureSemantics();
+    await tester.pump();
+    expect(find.text('1'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('1 filtro aplicado')), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('a narrowed filter can be cleared from the filter sheet', (
+    tester,
+  ) async {
+    seed(
+      const DriverSearchState(
+        status: DriverSearchStatus.loaded,
+        dependents: sampleDependents,
+        selectedDependentTokens: {'dep-1'},
+      ),
+    );
+    when(() => cubit.clearDependentFilter()).thenReturn(null);
+
+    await tester.pumpWidget(harness(cubit, autocomplete));
+    await tester.tap(find.text('Filtrar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Limpar'));
+    await tester.pump();
+
+    verify(() => cubit.clearDependentFilter()).called(1);
+  });
+
+  testWidgets('the filter sheet offers no clear without a filter', (
+    tester,
+  ) async {
+    seed(
+      const DriverSearchState(
+        status: DriverSearchStatus.loaded,
+        dependents: sampleDependents,
+      ),
+    );
+
+    await tester.pumpWidget(harness(cubit, autocomplete));
+    await tester.tap(find.text('Filtrar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Filtros'), findsOneWidget);
+    expect(find.text('Limpar'), findsNothing);
+  });
+
+  testWidgets('the filter button shows no count when nothing is narrowed', (
+    tester,
+  ) async {
+    seed(
+      const DriverSearchState(
+        status: DriverSearchStatus.loaded,
+        dependents: sampleDependents,
+        selectedDependentTokens: {'dep-1', 'dep-2'},
+      ),
+    );
+
+    await tester.pumpWidget(harness(cubit, autocomplete));
+
+    expect(find.text('1'), findsNothing);
+    expect(find.text('2'), findsNothing);
   });
 
   testWidgets('empty state provides clear search button', (tester) async {
@@ -549,7 +667,10 @@ void main() {
 
     await tester.pumpWidget(harness(cubit, autocomplete));
 
-    expect(find.text('Nenhum motorista atende este local ainda.'), findsOneWidget);
+    expect(
+      find.text('Nenhum motorista atende este local ainda.'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Limpar busca'));
     await tester.pump();
 
@@ -568,20 +689,21 @@ void main() {
 
     await tester.pumpWidget(
       MediaQuery(
-        data: const MediaQueryData(padding: EdgeInsets.only(top: 24, bottom: 32)),
+        data: const MediaQueryData(
+          padding: EdgeInsets.only(top: 24, bottom: 32),
+        ),
         child: harness(cubit, autocomplete),
       ),
     );
 
     final pageSafeArea = tester.widget<SafeArea>(
-      find.descendant(
-        of: find.byType(DriverSearchPage),
-        matching: find.byType(SafeArea),
-      ),
+      find
+          .ancestor(of: find.text('Ordenar'), matching: find.byType(SafeArea))
+          .first,
     );
     expect(pageSafeArea.bottom, isTrue);
 
-    await tester.tap(find.byIcon(Icons.qr_code_2_rounded));
+    await tester.tap(find.byTooltip('Tenho convite'));
     await tester.pumpAndSettle();
 
     final sheetSafeArea = tester.widget<SafeArea>(
@@ -639,52 +761,50 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Colégio Estadual Horizonte Unidade 5'),
-        findsOneWidget,
-      );
+      expect(find.text('Colégio Estadual Horizonte Unidade 5'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('driver card footer wraps without overflow on narrow large-text view', (
-    tester,
-  ) async {
-    seed(
-      const DriverSearchState(
-        status: DriverSearchStatus.loaded,
-        results: [
-          DriverSearchResult(
-            token: 'd-tight',
-            name: 'Carlos Souza',
-            rating: 4.9,
-            experienceYears: 8,
-            available: true,
-            serviceAreas: ['Taguatinga'],
-          ),
-        ],
-      ),
-    );
-
-    tester.view.physicalSize = const Size(320, 1200);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    });
-
-    await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(
-          size: Size(320, 1200),
-          textScaler: TextScaler.linear(1.5),
+  testWidgets(
+    'driver card footer wraps without overflow on narrow large-text view',
+    (tester) async {
+      seed(
+        const DriverSearchState(
+          status: DriverSearchStatus.loaded,
+          results: [
+            DriverSearchResult(
+              token: 'd-tight',
+              name: 'Carlos Souza',
+              rating: 4.9,
+              experienceYears: 8,
+              available: true,
+              serviceAreas: ['Taguatinga'],
+            ),
+          ],
         ),
-        child: harness(cubit, autocomplete),
-      ),
-    );
+      );
 
-    expect(find.text('Perfil'), findsOneWidget);
-    expect(find.text('Pedir orçamento'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      tester.view.physicalSize = const Size(320, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 1200),
+            textScaler: TextScaler.linear(1.5),
+          ),
+          child: harness(cubit, autocomplete),
+        ),
+      );
+
+      expect(find.text('Perfil'), findsOneWidget);
+      expect(find.text('Pedir orçamento'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110">
+  <ellipse cx="80" cy="101" rx="52" ry="4" fill="#022856" opacity=".12"/>
+  <rect x="28" y="22" width="100" height="70" rx="11" fill="#C6DCF5"/>
+  <path d="M30 28l42 32a10 10 0 0 0 12 0l42-32" fill="none" stroke="#8FBBEE" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(122 78) scale(1.1)">
+    <path id="card-outline" d="M0-19L18 11a3.5 3.5 0 0 1-3 5.2H-15a3.5 3.5 0 0 1-3-5.2Z" fill="#FFF" stroke="#FFF" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M0-19L18 11a3.5 3.5 0 0 1-3 5.2H-15a3.5 3.5 0 0 1-3-5.2Z" fill="#FFC94D"/>
+    <rect x="-2.2" y="-8" width="4.4" height="12" rx="2.2" fill="#0E3F7E"/>
+    <circle cx="0" cy="9.5" r="2.6" fill="#0E3F7E"/>
+  </g>
+</svg>

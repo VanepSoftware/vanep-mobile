@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
@@ -40,12 +40,6 @@ class VanRegisterPrompt extends StatelessWidget {
               fontSize: 20,
               fontWeight: FontWeight.w800,
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.vanCentralRegisterHint,
-            textAlign: TextAlign.center,
-            style: context.typography.cardSubtitle,
           ),
           const SizedBox(height: 18),
           VanepPrimaryButton(

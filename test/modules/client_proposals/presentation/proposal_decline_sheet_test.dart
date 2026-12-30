@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:vanep_mobile/modules/client_proposals/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_cubit.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/cubit/proposal_decline_state.dart';
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/proposal_decline_sheet.dart';
@@ -15,15 +15,12 @@ import '../../../core/ui/localized_harness.dart';
 import '../client_proposals_fixtures.dart';
 import '../client_proposals_mocks.dart';
 
-const nbsp = ' ';
-
 void main() {
   late MockProposalDeclineCubit cubit;
 
   setUp(() {
     cubit = MockProposalDeclineCubit();
-    when(() => cubit.send(reasonLabel: any(named: 'reasonLabel')))
-        .thenAnswer((_) async {});
+    when(cubit.send).thenAnswer((_) async {});
   });
 
   Future<void> pumpSheet(
@@ -43,29 +40,19 @@ void main() {
         Scaffold(
           body: BlocProvider<ProposalDeclineCubit>.value(
             value: cubit,
-            child: ProposalDeclineSheet(
-              request: testProposalForSiblings,
-              proposal: testVersion2,
-            ),
+            child: const ProposalDeclineSheet(),
           ),
         ),
       ),
     );
   }
 
-  testWidgets('shows the driver, the value, the children and the reasons', (
-    tester,
-  ) async {
+  testWidgets('shows the reasons and what declining does', (tester) async {
     await pumpSheet(tester, const ProposalDeclineState());
 
     expect(find.text('Recusar proposta'), findsOneWidget);
     expect(find.text('Voltar'), findsOneWidget);
     expect(find.text('Recusar'), findsOneWidget);
-    expect(find.text('Carlos Souza'), findsOneWidget);
-    expect(
-      find.text('R\$${nbsp}300/mês · 12x · Para Ana e Pedro'),
-      findsOneWidget,
-    );
     for (final reason in [
       'Valor acima do esperado',
       'Horários não atendem',
@@ -76,13 +63,13 @@ void main() {
       expect(find.text(reason), findsOneWidget);
     }
     expect(
-      find.text('A negociação com Carlos Souza é encerrada.'),
+      find.text('A negociação com o motorista é encerrada.'),
       findsOneWidget,
     );
 
     await tester.tap(find.text('Escolhi outra van'));
 
-    verify(() => cubit.selectReason(ProposalDeclineReason.choseAnotherVan))
+    verify(() => cubit.selectReason(ProposalDeclineReason.choseAnotherDriver))
         .called(1);
   });
 
@@ -91,85 +78,58 @@ void main() {
 
     await tester.tap(find.text('Recusar'));
 
-    verifyNever(() => cubit.send(reasonLabel: any(named: 'reasonLabel')));
+    verifyNever(cubit.send);
   });
 
-  testWidgets('the message fits with any reason in 500 characters', (
-    tester,
-  ) async {
+  testWidgets('the message takes 500 characters', (tester) async {
     await pumpSheet(
       tester,
-      const ProposalDeclineState(reason: ProposalDeclineReason.choseAnotherVan),
+      const ProposalDeclineState(
+        reason: ProposalDeclineReason.choseAnotherDriver,
+      ),
     );
 
     final field = tester.widget<TextField>(find.byType(TextField));
-    expect(field.maxLength, 500 - 'Não preciso mais do transporte'.length - 2);
+    expect(field.maxLength, 500);
 
     await tester.enterText(find.byType(TextField), 'Obrigada, Carlos.');
-    verify(() => cubit.changeMessage('Obrigada, Carlos.')).called(1);
+    verify(() => cubit.changeNote('Obrigada, Carlos.')).called(1);
   });
 
-  testWidgets('declines with the label of the reason after confirming', (
+  testWidgets('declines with a reason, without a second question', (
     tester,
   ) async {
     await pumpSheet(
       tester,
-      const ProposalDeclineState(reason: ProposalDeclineReason.choseAnotherVan),
-    );
-
-    await tester.tap(find.text('Recusar'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Recusar proposta?'), findsOneWidget);
-    expect(
-      find.text(
-        'Isso encerra a negociação com Carlos Souza e não pode ser desfeito.',
+      const ProposalDeclineState(
+        reason: ProposalDeclineReason.choseAnotherDriver,
       ),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Recusar').last);
-    await tester.pumpAndSettle();
-
-    verify(() => cubit.send(reasonLabel: 'Escolhi outra van')).called(1);
-  });
-
-  testWidgets('going back from the confirmation does not decline', (
-    tester,
-  ) async {
-    await pumpSheet(
-      tester,
-      const ProposalDeclineState(reason: ProposalDeclineReason.choseAnotherVan),
     );
 
     await tester.tap(find.text('Recusar'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Voltar').last);
-    await tester.pumpAndSettle();
 
-    verifyNever(() => cubit.send(reasonLabel: any(named: 'reasonLabel')));
+    verify(cubit.send).called(1);
   });
 
-  Future<List<ProposalDeclineOutcome?>> openSheet(
+  Future<List<bool?>> openSheet(
     WidgetTester tester,
-    Stream<ProposalDeclineState> changes,
-  ) async {
-    final outcomes = <ProposalDeclineOutcome?>[];
-    whenListen(cubit, changes, initialState: const ProposalDeclineState());
+    Stream<ProposalDeclineState> changes, {
+    ProposalDeclineState initialState = const ProposalDeclineState(),
+  }) async {
+    final outcomes = <bool?>[];
+    whenListen(cubit, changes, initialState: initialState);
     await tester.pumpWidget(
       localizedHarness(
         Scaffold(
           body: Builder(
             builder: (context) => TextButton(
               onPressed: () async => outcomes.add(
-                await showModalBottomSheet<ProposalDeclineOutcome>(
+                await showModalBottomSheet<bool>(
                   context: context,
                   isScrollControlled: true,
                   builder: (_) => BlocProvider<ProposalDeclineCubit>.value(
                     value: cubit,
-                    child: ProposalDeclineSheet(
-                      request: testProposalForSiblings,
-                      proposal: testVersion2,
-                    ),
+                    child: const ProposalDeclineSheet(),
                   ),
                 ),
               ),
@@ -180,11 +140,32 @@ void main() {
       ),
     );
     await tester.tap(find.text('abrir'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     return outcomes;
   }
 
-  testWidgets('a declined proposal closes the sheet as declined', (
+  testWidgets('the sheet cannot be left while declining', (tester) async {
+    await openSheet(
+      tester,
+      const Stream.empty(),
+      initialState: const ProposalDeclineState(
+        reason: ProposalDeclineReason.other,
+        isSending: true,
+      ),
+    );
+
+    await tester.tap(find.text('Voltar'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tapAt(const Offset(20, 5));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(ProposalDeclineSheet), findsOneWidget);
+  });
+
+  testWidgets('a declined proposal closes the sheet to be read again', (
     tester,
   ) async {
     final changes = StreamController<ProposalDeclineState>();
@@ -194,10 +175,10 @@ void main() {
     changes.add(ProposalDeclineState(declinedProposal: testVersion2));
     await tester.pumpAndSettle();
 
-    expect(outcomes, [ProposalDeclineOutcome.declined]);
+    expect(outcomes, [true]);
   });
 
-  testWidgets('a negotiation changed on the other side closes it as outdated', (
+  testWidgets('a negotiation changed on the other side closes it too', (
     tester,
   ) async {
     final changes = StreamController<ProposalDeclineState>();
@@ -211,7 +192,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(outcomes, [ProposalDeclineOutcome.outdated]);
+    expect(outcomes, [true]);
     expect(find.text('Chegou a versão 3.'), findsOneWidget);
   });
 

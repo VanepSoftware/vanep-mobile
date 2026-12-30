@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
@@ -79,7 +79,7 @@ class _AssistantRouteStopsPageState extends State<AssistantRouteStopsPage> {
                 if (link != null)
                   Text(
                     l10n.assistantStopsSubtitle(
-                      firstNameOf(link.van.driverName),
+                      link.van.driverName,
                       assistantVansShiftLabel(l10n, link.van.shift),
                       l10n.assistantHomeStopsCount(route.stopCountOf(leg)),
                     ),

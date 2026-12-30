@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
@@ -7,6 +7,7 @@ import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/close
 import 'package:vanep_mobile/modules/client_proposals/presentation/widgets/pending_proposal_card.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_withdrawal_reason.dart';
 
 import '../../../core/ui/localized_host.dart';
 import '../../negotiations/negotiations_fixtures.dart';
@@ -126,6 +127,22 @@ void main() {
       expect(find.textContaining('Nov'), findsNothing);
     });
 
+    testWidgets('a proposal the driver kept after an adjustment says so', (
+      tester,
+    ) async {
+      await pumpPending(
+        tester,
+        TestClientServiceRequest(
+          status: ServiceRequestStatus.answered,
+          currentProposal: TestProposalSummary(keptAt: testProposalsNow),
+        ),
+      );
+      expect(find.text('O motorista manteve a proposta'), findsOneWidget);
+
+      await pumpPending(tester, testProposalForSiblings);
+      expect(find.text('O motorista manteve a proposta'), findsNothing);
+    });
+
     testWidgets('opens the proposal and the chat', (tester) async {
       await pumpPending(tester, testProposalForSiblings);
 
@@ -198,9 +215,9 @@ void main() {
     tester,
   ) async {
     final outcomes = {
-      ServiceRequestStatus.converted: 'Aceita',
+      ServiceRequestStatus.converted: 'Contratado',
       ServiceRequestStatus.declined: 'Recusada pelo motorista',
-      ServiceRequestStatus.withdrawn: 'Encerrada por você',
+      ServiceRequestStatus.withdrawn: 'Encerrado por você',
       ServiceRequestStatus.expired: 'Expirada',
     };
 
@@ -225,4 +242,28 @@ void main() {
       expect(find.textContaining('R\$'), findsNothing);
     }
   });
+
+  testWidgets(
+    'a request withdrawn for another contract shows Encerrado and taps',
+    (tester) async {
+      var tapped = false;
+      await tester.pumpWidget(
+        localizedHost(
+          ClosedProposalCard(
+            request: TestClientServiceRequest(
+              status: ServiceRequestStatus.withdrawn,
+              withdrawalReason:
+                  ServiceRequestWithdrawalReason.contractedElsewhere,
+              items: [testItemFor(testPedro)],
+            ),
+            onTap: () => tapped = true,
+          ),
+        ),
+      );
+
+      expect(find.text('Encerrado'), findsOneWidget);
+      await tester.tap(find.byType(ClosedProposalCard));
+      expect(tapped, isTrue);
+    },
+  );
 }

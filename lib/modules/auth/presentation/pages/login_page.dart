@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -9,7 +9,6 @@ import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
 import 'package:vanep_mobile/core/ui/vanep_wordmark.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
-import 'package:vanep_mobile/modules/assistant/presentation/pages/assistant_invite_code_page.dart';
 import 'package:vanep_mobile/modules/auth/domain/failures/auth_failure.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/login_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/login_state.dart';
@@ -55,8 +54,17 @@ class _LoginPageState extends State<LoginPage> {
         body: SafeArea(
           child: BlocConsumer<LoginCubit, LoginState>(
             listenWhen: (previous, current) =>
-                previous.failure != current.failure && current.failure != null,
-            listener: presentLoginFailure,
+                (previous.failure != current.failure &&
+                    current.failure != null) ||
+                (previous.email.isEmpty &&
+                    current.email.isNotEmpty &&
+                    _emailController.text.isEmpty),
+            listener: (context, state) {
+              if (_emailController.text.isEmpty && state.email.isNotEmpty) {
+                _emailController.text = state.email;
+              }
+              presentLoginFailure(context, state);
+            },
             builder: (context, state) => LoginForm(
               state: state,
               emailController: _emailController,
@@ -69,9 +77,19 @@ class _LoginPageState extends State<LoginPage> {
   }
 }
 
+bool isInlineLoginFailure(AuthFailure failure) {
+  return switch (failure) {
+    InvalidCredentialsAuthFailure() ||
+    AccountLockedAuthFailure() ||
+    AccountDisabledAuthFailure() ||
+    TooManyRequestsAuthFailure() => true,
+    _ => false,
+  };
+}
+
 void presentLoginFailure(BuildContext context, LoginState state) {
   final failure = state.failure;
-  if (failure == null) return;
+  if (failure == null || isInlineLoginFailure(failure)) return;
   context.read<LoginCubit>().clearFailure();
   if (failure is RegistrationRequiredAuthFailure) {
     openAccountTypeChoice(
@@ -111,6 +129,10 @@ class LoginForm extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<LoginCubit>();
     final editable = !state.isSubmitting;
+    final failure = state.failure;
+    final inlineError = failure != null && isInlineLoginFailure(failure)
+        ? authFailureMessage(l10n, failure)
+        : null;
 
     return Center(
       child: SingleChildScrollView(
@@ -157,6 +179,7 @@ class LoginForm extends StatelessWidget {
                   controller: passwordController,
                   onChanged: cubit.updatePassword,
                   enabled: editable,
+                  errorText: inlineError,
                   obscureText: true,
                   textInputAction: TextInputAction.done,
                   autofillHints: const [AutofillHints.password],
@@ -196,50 +219,18 @@ class LoginForm extends StatelessWidget {
                   onPressed: editable ? cubit.signInWithGoogle : null,
                 ),
                 const SizedBox(height: 28),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      l10n.loginNoAccount,
-                      style: context.typography.cardSubtitle.copyWith(
-                        fontSize: 15,
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: editable
-                          ? () => openAccountTypeChoice(context)
-                          : null,
-                      style: TextButton.styleFrom(
-                        foregroundColor: context.palette.action,
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                      ),
-                      child: Text(
-                        l10n.signupCreateAccount,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
+                Text(
+                  l10n.loginNoAccount,
+                  textAlign: TextAlign.center,
+                  style: context.typography.cardSubtitle.copyWith(fontSize: 15),
                 ),
-                const SizedBox(height: 8),
-                TextButton.icon(
+                const SizedBox(height: 10),
+                VanepSecondaryButton(
+                  label: l10n.signupCreateAccount,
+                  emphasized: true,
                   onPressed: editable
-                      ? () => openAssistantInvite(context)
+                      ? () => openAccountTypeChoice(context)
                       : null,
-                  icon: const Icon(Icons.support_agent_outlined, size: 18),
-                  label: Text(
-                    l10n.assistantEnterWithInvite,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  style: TextButton.styleFrom(
-                    foregroundColor: context.palette.textSecondary,
-                  ),
                 ),
               ],
             ),

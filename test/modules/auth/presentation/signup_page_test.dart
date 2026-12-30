@@ -1,6 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -19,9 +19,11 @@ import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verifica
 import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verification_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_state.dart';
+import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_steps.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/start_session.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/email_code_verification_page.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/signup_page.dart';
+import 'package:vanep_mobile/modules/auth/presentation/widgets/account_text_field.dart';
 
 import '../../../core/legal/legal_mocks.dart';
 import '../account_fixtures.dart';
@@ -30,6 +32,8 @@ import 'auth_test_harness.dart';
 
 void main() {
   late MockSignupCubit cubit;
+
+  setUpAll(() => registerFallbackValue(SignupStep.access));
 
   setUp(() {
     cubit = MockSignupCubit();
@@ -140,12 +144,57 @@ void main() {
 
     expect(find.text('Cadastro de motorista'), findsOneWidget);
     expect(find.text('Etapa 3 de 4'), findsOneWidget);
+    expect(find.text('Nome de exibição'), findsOneWidget);
+    expect(
+      find.text('É assim que as famílias veem você no app'),
+      findsOneWidget,
+    );
     expect(find.text('Valor base (R\$)'), findsNothing);
     expect(find.text('CNPJ (opcional)'), findsOneWidget);
     expect(
       find.text(
         'Seu ou da empresa. Se você dirige a van de outra pessoa, '
         'pode deixar em branco.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('typing the display name reaches the cubit', (tester) async {
+    givenState(
+      const SignupState(form: SignupForm(type: UserType.driver), stepIndex: 2),
+    );
+    when(() => cubit.updateDisplayName(any())).thenReturn(null);
+    useTallScreen(tester);
+
+    await tester.pumpWidget(authTestApp(signupPage()));
+    await tester.enterText(
+      find.descendant(
+        of: find.widgetWithText(AccountTextField, 'Nome de exibição'),
+        matching: find.byType(TextField),
+      ),
+      'Trans Vans',
+    );
+
+    verify(() => cubit.updateDisplayName('Trans Vans')).called(1);
+  });
+
+  testWidgets('a missing display name shows its error', (tester) async {
+    givenState(
+      const SignupState(
+        form: SignupForm(type: UserType.driver),
+        stepIndex: 2,
+        issues: {AccountField.displayName: AccountFieldIssue.required},
+      ),
+    );
+    useTallScreen(tester);
+
+    await tester.pumpWidget(authTestApp(signupPage()));
+
+    expect(
+      find.descendant(
+        of: find.widgetWithText(AccountTextField, 'Nome de exibição'),
+        matching: find.text('Preencha este campo.'),
       ),
       findsOneWidget,
     );
@@ -181,6 +230,7 @@ void main() {
     );
     expect(explanation.didExceedMaxLines, isFalse);
   });
+
   testWidgets('client form has no driver fields', (tester) async {
     givenState(
       const SignupState(form: SignupForm(type: UserType.client), stepIndex: 1),
@@ -203,18 +253,28 @@ void main() {
     verify(() => cubit.updateName('Ana')).called(1);
   });
 
-  testWidgets('the last step shows the summary and the terms', (tester) async {
+  testWidgets('the last step shows the review sections and the terms', (
+    tester,
+  ) async {
     givenState(SignupState(form: validClientSignupForm, stepIndex: 2));
     when(() => cubit.updateAcceptTerms(any())).thenReturn(null);
+    when(() => cubit.jumpToStep(any())).thenReturn(null);
     useTallScreen(tester);
 
     await tester.pumpWidget(authTestApp(signupPage()));
     await tester.tap(find.byType(Checkbox));
 
     expect(find.text('Revise e confirme'), findsOneWidget);
+    expect(find.text('Dados de acesso'), findsOneWidget);
+    expect(find.text('Dados pessoais'), findsOneWidget);
+    expect(find.text('Sexo'), findsOneWidget);
+    expect(find.text('Feminino'), findsOneWidget);
     expect(find.text('Ana Cliente'), findsOneWidget);
-    expect(find.text('Sou pai/responsável'), findsOneWidget);
+    expect(find.text('Alterar'), findsNWidgets(2));
     verify(() => cubit.updateAcceptTerms(false)).called(1);
+
+    await tester.tap(find.text('Alterar').first);
+    verify(() => cubit.jumpToStep(SignupStep.access)).called(1);
   });
 
   testWidgets('the terms link opens the document without accepting', (

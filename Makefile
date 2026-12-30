@@ -40,9 +40,11 @@ lint_fix:
 	@echo "🛠️ auto-fix (dart fix --apply)..."
 	fvm dart fix --apply
 
+# Um arquivo só com todos os testes: compila uma vez, como na CI (scripts/ci-bundle-tests.sh).
 test:
 	@echo "🧪 test..."
-	fvm flutter test
+	bash scripts/ci-bundle-tests.sh
+	fvm flutter test test/_ci_bundle_test.dart
 
 coverage:
 	@echo "🧮 coverage..."

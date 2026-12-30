@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/domain/cnpj.dart';
+import 'package:vanep_mobile/core/domain/digits.dart';
+import 'package:vanep_mobile/core/domain/driver_display_name.dart';
 import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
@@ -75,6 +77,9 @@ class ProfessionalDataEditForm extends StatefulWidget {
 }
 
 class _ProfessionalDataEditFormState extends State<ProfessionalDataEditForm> {
+  late final _displayName = TextEditingController(
+    text: widget.data.displayName,
+  );
   late final _bio = TextEditingController(text: widget.data.bio ?? '');
   late final _experience = TextEditingController(
     text: widget.data.experienceYears?.toString() ?? '',
@@ -90,6 +95,7 @@ class _ProfessionalDataEditFormState extends State<ProfessionalDataEditForm> {
 
   @override
   void dispose() {
+    _displayName.dispose();
     _bio.dispose();
     _experience.dispose();
     _wait.dispose();
@@ -102,10 +108,11 @@ class _ProfessionalDataEditFormState extends State<ProfessionalDataEditForm> {
     return value.isEmpty || (int.tryParse(value) ?? -1) >= 0;
   }
 
-  String get _cnpjDigits => extractCnpjDigits(_cnpj.text);
+  String get _cnpjDigits => extractDigits(_cnpj.text);
 
   bool get _valid {
-    return _validNumber(_experience.text) &&
+    return _displayName.text.trim().isNotEmpty &&
+        _validNumber(_experience.text) &&
         _validNumber(_wait.text) &&
         isBlankOrCompleteCnpj(_cnpjDigits);
   }
@@ -117,6 +124,7 @@ class _ProfessionalDataEditFormState extends State<ProfessionalDataEditForm> {
     widget.onSave(
       DriverProfessionalData(
         token: widget.data.token,
+        displayName: _displayName.text.trim(),
         bio: bio.isEmpty ? null : bio,
         cnpj: _cnpjDigits.isEmpty ? null : _cnpjDigits,
         experienceYears: int.tryParse(_experience.text.trim()),
@@ -165,101 +173,125 @@ class _ProfessionalDataEditFormState extends State<ProfessionalDataEditForm> {
     String? numberError(String text) => _submitted && !_validNumber(text)
         ? l10n.professionalEditNumberInvalid
         : null;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+    return Column(
       children: [
-        VanepTextField(
-          label: l10n.professionalEditBio,
-          controller: _bio,
-          onChanged: (_) {},
-          enabled: enabled,
-          minLines: 3,
-          maxLines: 6,
-          maxLength: 500,
-        ),
-        const SizedBox(height: 16),
-        VanepTextField(
-          label: l10n.professionalEditExperience,
-          controller: _experience,
-          onChanged: (_) {},
-          enabled: enabled,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          errorText: numberError(_experience.text),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: _TimeField(
-                label: l10n.professionalEditWorkStart,
-                value: _start,
-                emptyLabel: l10n.professionalEditPickTime,
-                onTap: enabled
-                    ? () => _pickTime(_start, (value) => _start = value)
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+            children: [
+              VanepTextField(
+                label: l10n.driverDisplayNameLabel,
+                controller: _displayName,
+                onChanged: (_) => setState(() {}),
+                enabled: enabled,
+                isRequired: true,
+                hintText: l10n.driverDisplayNameHint,
+                supportText: l10n.driverDisplayNameSupport,
+                inputFormatters: [
+                  LengthLimitingTextInputFormatter(driverDisplayNameMaxLength),
+                ],
+                errorText: _submitted && _displayName.text.trim().isEmpty
+                    ? l10n.driverDisplayNameRequired
                     : null,
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _TimeField(
-                label: l10n.professionalEditWorkEnd,
-                value: _end,
-                emptyLabel: l10n.professionalEditPickTime,
-                onTap: enabled
-                    ? () => _pickTime(_end, (value) => _end = value)
+              const SizedBox(height: 16),
+              VanepTextField(
+                label: l10n.professionalEditBio,
+                controller: _bio,
+                onChanged: (_) {},
+                enabled: enabled,
+                minLines: 3,
+                maxLines: 6,
+                maxLength: 500,
+              ),
+              const SizedBox(height: 16),
+              VanepTextField(
+                label: l10n.professionalEditExperience,
+                controller: _experience,
+                onChanged: (_) {},
+                enabled: enabled,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                errorText: numberError(_experience.text),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: _TimeField(
+                      label: l10n.professionalEditWorkStart,
+                      value: _start,
+                      emptyLabel: l10n.professionalEditPickTime,
+                      onTap: enabled
+                          ? () => _pickTime(_start, (value) => _start = value)
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _TimeField(
+                      label: l10n.professionalEditWorkEnd,
+                      value: _end,
+                      emptyLabel: l10n.professionalEditPickTime,
+                      onTap: enabled
+                          ? () => _pickTime(_end, (value) => _end = value)
+                          : null,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n.professionalEditWorkDays,
+                style: context.typography.sectionTitle,
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final day in weekDays)
+                    FilterChip(
+                      label: Text(dayLabels[day]!),
+                      selected: _days.contains(day),
+                      onSelected: enabled
+                          ? (selected) => setState(
+                              () =>
+                                  selected ? _days.add(day) : _days.remove(day),
+                            )
+                          : null,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              VanepTextField(
+                label: l10n.professionalEditWaitTime,
+                controller: _wait,
+                onChanged: (_) {},
+                enabled: enabled,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                errorText: numberError(_wait.text),
+              ),
+              const SizedBox(height: 16),
+              VanepTextField(
+                label: l10n.professionalEditCnpj,
+                controller: _cnpj,
+                onChanged: (_) {},
+                enabled: enabled,
+                keyboardType: TextInputType.number,
+                errorText: _submitted && !isBlankOrCompleteCnpj(_cnpjDigits)
+                    ? l10n.professionalEditCnpjInvalid
                     : null,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: 16),
-        Text(
-          l10n.professionalEditWorkDays,
-          style: context.typography.sectionTitle,
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final day in weekDays)
-              FilterChip(
-                label: Text(dayLabels[day]!),
-                selected: _days.contains(day),
-                onSelected: enabled
-                    ? (selected) => setState(
-                        () => selected ? _days.add(day) : _days.remove(day),
-                      )
-                    : null,
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        VanepTextField(
-          label: l10n.professionalEditWaitTime,
-          controller: _wait,
-          onChanged: (_) {},
-          enabled: enabled,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          errorText: numberError(_wait.text),
-        ),
-        const SizedBox(height: 16),
-        VanepTextField(
-          label: l10n.professionalEditCnpj,
-          controller: _cnpj,
-          onChanged: (_) {},
-          enabled: enabled,
-          keyboardType: TextInputType.number,
-          errorText: _submitted && !isBlankOrCompleteCnpj(_cnpjDigits)
-              ? l10n.professionalEditCnpjInvalid
-              : null,
-        ),
-        const SizedBox(height: 24),
-        VanepPrimaryButton(
-          label: l10n.professionalEditSave,
-          isLoading: widget.isSaving,
-          onPressed: enabled ? _submit : null,
+        VanepBottomBar(
+          child: VanepPrimaryButton(
+            label: l10n.professionalEditSave,
+            isLoading: widget.isSaving,
+            onPressed: enabled ? _submit : null,
+          ),
         ),
       ],
     );

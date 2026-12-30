@@ -12,6 +12,7 @@ String negotiationPath(String endpoint, String token, [String? action]) {
 Map<String, Object?> listQuery({
   required Set<ServiceRequestStatus> statuses,
   String? conversationToken,
+  bool? awaitingSignature,
   required int page,
 }) {
   final sortedStatuses = [...statuses]
@@ -20,25 +21,9 @@ Map<String, Object?> listQuery({
     if (sortedStatuses.isNotEmpty)
       'status': sortedStatuses.map((status) => status.apiName).join(','),
     'conversationToken': ?conversationToken,
+    'awaitingSignature': ?awaitingSignature,
     'page': page,
   };
-}
-
-Map<String, Object?> requireJsonObject(Object? payload) {
-  if (payload is! Map<String, dynamic>) {
-    throw FormatException('Unreadable negotiation payload.', payload);
-  }
-  return Map<String, Object?>.from(payload);
-}
-
-List<T> readEachJsonObject<T>(
-  Object? payload,
-  T Function(Map<String, Object?> json) read,
-) {
-  if (payload is! List) {
-    throw FormatException('Unreadable negotiation list.', payload);
-  }
-  return [for (final entry in payload) read(requireJsonObject(entry))];
 }
 
 T readOne<T>(

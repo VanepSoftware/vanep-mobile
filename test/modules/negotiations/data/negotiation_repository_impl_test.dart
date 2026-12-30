@@ -11,6 +11,7 @@ import 'package:vanep_mobile/modules/negotiations/domain/value_objects/child_dat
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/negotiation_page.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_draft.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/service_request_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/request_decline_reason.dart';
 
 import '../negotiation_json_fixtures.dart';
 import '../negotiations_mocks.dart';
@@ -31,33 +32,55 @@ void main() {
       );
     });
 
-    test('404 is not found', () async {
+    test('not found code is not found', () async {
       expect(
-        await failureOf(dioFailure(404)),
+        await failureOf(
+          dioFailure(404, body: {'code': 'service_request.not_found'}),
+        ),
         const NegotiationNotFoundFailure(),
       );
     });
 
-    test('409 is a conflict with the detail of the back', () async {
+    test('conflict code carries detail and code', () async {
       expect(
         await failureOf(
-          dioFailure(409, body: {'detail': 'A versão 2 chegou.'}),
+          dioFailure(
+            409,
+            body: {
+              'code': 'proposal.sent_conflict',
+              'detail': 'A versão 2 chegou.',
+            },
+          ),
         ),
-        const NegotiationConflictFailure(detail: 'A versão 2 chegou.'),
+        const NegotiationConflictFailure(
+          detail: 'A versão 2 chegou.',
+          code: 'proposal.sent_conflict',
+        ),
       );
     });
 
-    test('422 is a rejection with the detail of the back', () async {
+    test('rejected code carries detail and code', () async {
       expect(
-        await failureOf(dioFailure(422, body: {'detail': 'Limite de 5.'})),
-        const NegotiationRejectedFailure(detail: 'Limite de 5.'),
+        await failureOf(
+          dioFailure(
+            422,
+            body: {
+              'code': 'service_request.open_limit',
+              'detail': 'Limite de 5.',
+            },
+          ),
+        ),
+        const NegotiationRejectedFailure(
+          detail: 'Limite de 5.',
+          code: 'service_request.open_limit',
+        ),
       );
     });
 
-    test('400 is invalid data', () async {
+    test('validation code is invalid data carrying code', () async {
       expect(
-        await failureOf(dioFailure(400)),
-        const NegotiationInvalidFailure(),
+        await failureOf(dioFailure(400, body: {'code': 'validation.failed'})),
+        const NegotiationInvalidFailure(code: 'validation.failed'),
       );
     });
 
@@ -124,6 +147,22 @@ void main() {
       );
     });
 
+    test('keeping with nothing left to answer is a conflict', () async {
+      final failure = await failureOf(
+        dioFailure(409, body: {'code': 'proposal.adjustment.none_pending'}),
+      );
+
+      expect(failure, isA<NegotiationConflictFailure>());
+    });
+
+    test('a van that is gone is solved by choosing another', () async {
+      final failure = await failureOf(
+        dioFailure(404, body: {'code': 'proposal.vehicle.not_found'}),
+      );
+
+      expect(failure, isA<NegotiationRejectedFailure>());
+    });
+
     test('400 keeps the code of the missing consent', () async {
       expect(
         await failureOf(
@@ -151,6 +190,29 @@ void main() {
         const NegotiationUnexpectedFailure(),
       );
     });
+
+    test(
+      'maps unknown code, request.error and empty body to unexpected',
+      () async {
+        expect(
+          await failureOf(
+            dioFailure(
+              409,
+              body: {'code': 'unknown.code', 'detail': 'Conflito.'},
+            ),
+          ),
+          const NegotiationUnexpectedFailure(),
+        );
+        expect(
+          await failureOf(dioFailure(410, body: {'code': 'request.error'})),
+          const NegotiationUnexpectedFailure(),
+        );
+        expect(
+          await failureOf(dioFailure(404)),
+          const NegotiationUnexpectedFailure(),
+        );
+      },
+    );
   });
 
   test('the client repository returns what the datasource read', () async {
@@ -169,8 +231,12 @@ void main() {
       (_) async =>
           NegotiationPage(items: [request], isLast: true, totalElements: 1),
     );
-    when(() => remote.acceptProposal(any(), any()))
-        .thenThrow(dioFailure(409, body: {'detail': 'O cadastro mudou.'}));
+    when(() => remote.acceptProposal(any(), any())).thenThrow(
+      dioFailure(
+        409,
+        body: {'code': 'proposal.accept.stale', 'detail': 'O cadastro mudou.'},
+      ),
+    );
 
     final page = await repository.listMyServiceRequests(
       statuses: {ServiceRequestStatus.open},
@@ -191,8 +257,22 @@ void main() {
     ).called(1);
     expect(
       accepted.errorOrNull,
-      const NegotiationConflictFailure(detail: 'O cadastro mudou.'),
+      const NegotiationConflictFailure(
+        detail: 'O cadastro mudou.',
+        code: 'proposal.accept.stale',
+      ),
     );
+  });
+
+  test('opening a request reports the failure without throwing', () async {
+    final remote = MockDriverNegotiationRemoteDataSource();
+    final repository = DriverNegotiationRepositoryImpl(remote: remote);
+    when(() => remote.openServiceRequest(any())).thenThrow(dioFailure(null));
+
+    final opened = await repository.openServiceRequest('request-1');
+
+    expect(opened.errorOrNull, const NegotiationNetworkFailure());
+    verify(() => remote.openServiceRequest('request-1')).called(1);
   });
 
   test('the driver repository returns what the datasource read', () async {
@@ -201,7 +281,8 @@ void main() {
     final proposal = ProposalDto.fromJson(proposalJson(dependentName: null));
     when(() => remote.sendProposal(any())).thenAnswer((_) async => proposal);
     when(
-      () => remote.declineServiceRequest(any(), reason: any(named: 'reason')),
+      () =>
+          remote.declineServiceRequest(any(), any(), note: any(named: 'note')),
     ).thenThrow(dioFailure(null));
 
     final sent = await repository.sendProposal(
@@ -209,12 +290,18 @@ void main() {
     );
     final declined = await repository.declineServiceRequest(
       'request-1',
-      reason: 'Sem vaga.',
+      RequestDeclineReason.noSeats,
+      note: 'Lotou.',
     );
 
     expect(sent.valueOrNull, proposal);
     expect(declined.errorOrNull, const NegotiationNetworkFailure());
-    verify(() => remote.declineServiceRequest('request-1', reason: 'Sem vaga.'))
-        .called(1);
+    verify(
+      () => remote.declineServiceRequest(
+        'request-1',
+        RequestDeclineReason.noSeats,
+        note: 'Lotou.',
+      ),
+    ).called(1);
   });
 }

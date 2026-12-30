@@ -1,10 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:vanep_mobile/core/domain/digits.dart';
 import 'package:vanep_mobile/modules/auth/domain/failures/account_failure.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/resend_email_verification_code.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/sign_in_with_password.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/verify_email_code.dart';
-import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_form.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/code_resend_cooldown.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verification_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/start_session.dart';
@@ -38,7 +40,11 @@ class EmailCodeVerificationCubit extends Cubit<EmailCodeVerificationState> {
     final code = digits.length > verificationCodeLength
         ? digits.substring(0, verificationCodeLength)
         : digits;
+    final changed = code != state.code;
     emit(state.copyWith(code: code, clearFeedback: true));
+    if (changed && code.length == verificationCodeLength && state.isEditing) {
+      unawaited(verify());
+    }
   }
 
   Future<void> verify() async {

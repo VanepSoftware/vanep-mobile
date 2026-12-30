@@ -1,9 +1,11 @@
+import 'package:vanep_mobile/core/domain/postal_address.dart';
 import 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/pending_credential.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_field.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_adjustment_policy.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_cancellation_policy.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_status.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/value_objects/proposal_decline_reason.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal_adjustment.dart';
 
 export 'package:vanep_mobile/core/domain/schedule/schedule_slot.dart';
 
@@ -40,11 +42,15 @@ abstract class Proposal {
 
   ProposalCancellationPolicy get cancellationPolicy;
 
+  // Only the driver receives the van; the family sees it in the signed
+  // contract.
   ProposalVehicle? get vehicle;
 
   String? get message;
 
-  String? get declineReason;
+  ProposalDeclineReason? get declineReason;
+
+  String? get declineNote;
 
   DateTime? get acceptedAt;
 
@@ -58,6 +64,8 @@ abstract class Proposal {
 
   List<ProposalAdjustment> get adjustments;
 
+  int? get driverWaitToleranceMinutes;
+
   DateTime get createdAt;
 
   DateTime get updatedAt;
@@ -69,6 +77,22 @@ abstract class ProposalItem {
   String? get dependentName;
 
   String get dependentFirstName;
+
+  // Only the driver receives the age.
+  int? get dependentAge;
+
+  String? get schoolName;
+
+  PostalAddress? get schoolAddress;
+
+  String? get pickupNeighborhood;
+
+  String? get pickupCityName;
+
+  String? get pickupStateUf;
+
+  // Only the client receives the full pickup address.
+  PostalAddress? get pickupAddress;
 
   List<ScheduleSlot> get slots;
 }
@@ -87,14 +111,4 @@ abstract class ProposalVehicle {
   String get color;
 
   int get capacity;
-}
-
-abstract class ProposalAdjustment {
-  ProposalAdjustmentField get field;
-
-  String? get suggestedValue;
-
-  String? get note;
-
-  DateTime get createdAt;
 }

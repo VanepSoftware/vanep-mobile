@@ -1,7 +1,8 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -17,6 +18,7 @@ class MockRepository extends Mock implements ProfessionalDataRepository {}
 
 const stored = DriverProfessionalData(
   token: 'driver-1',
+  displayName: 'Trans Vans',
   bio: 'Van escolar há anos',
   cnpj: '12345678000190',
   experienceYears: 8,
@@ -34,6 +36,7 @@ void main() {
     test('reads the API response, cutting the seconds off the times', () {
       final data = professionalDataFromJson({
         'token': 'driver-1',
+        'displayName': 'Trans Vans',
         'bio': 'Van escolar há anos',
         'cnpj': '12345678000190',
         'experienceYears': 8,
@@ -47,8 +50,18 @@ void main() {
       expect(data, stored);
     });
 
+    test('falls back to the legal name when the API has no display name', () {
+      final data = professionalDataFromJson({
+        'token': 'driver-1',
+        'name': 'Carlos Souza',
+      });
+
+      expect(data.displayName, 'Carlos Souza');
+    });
+
     test('the PUT carries every field, so none is erased', () {
       expect(professionalDataToJson(stored), {
+        'displayName': 'Trans Vans',
         'bio': 'Van escolar há anos',
         'cnpj': '12345678000190',
         'experienceYears': 8,
@@ -60,9 +73,13 @@ void main() {
       });
       expect(
         professionalDataToJson(
-          const DriverProfessionalData(token: 'd', available: false),
+          const DriverProfessionalData(
+            token: 'd',
+            displayName: 'Tio Carlos',
+            available: false,
+          ),
         ).keys,
-        hasLength(8),
+        hasLength(9),
       );
     });
   });
@@ -80,9 +97,9 @@ void main() {
 
     blocTest<ProfessionalDataEditCubit, ProfessionalDataEditState>(
       'loads the data',
-      setUp: () => when(
-        () => repository.find('driver-1'),
-      ).thenAnswer((_) async => const Ok(stored)),
+      setUp: () =>
+          when(() => repository.find('driver-1'))
+              .thenAnswer((_) async => const Ok(stored)),
       build: build,
       act: (cubit) => cubit.load(),
       expect: () => [
@@ -96,9 +113,8 @@ void main() {
 
     blocTest<ProfessionalDataEditCubit, ProfessionalDataEditState>(
       'fails when the data cannot be read',
-      setUp: () => when(
-        () => repository.find('driver-1'),
-      ).thenAnswer((_) async => const Err(ProfessionalDataFailure.network)),
+      setUp: () => when(() => repository.find('driver-1'))
+          .thenAnswer((_) async => const Err(ProfessionalDataFailure.network)),
       build: build,
       act: (cubit) => cubit.load(),
       skip: 1,
@@ -111,9 +127,9 @@ void main() {
 
     blocTest<ProfessionalDataEditCubit, ProfessionalDataEditState>(
       'saving marks it saved',
-      setUp: () => when(
-        () => repository.save(any()),
-      ).thenAnswer((_) async => const Ok(stored)),
+      setUp: () =>
+          when(() => repository.save(any()))
+              .thenAnswer((_) async => const Ok(stored)),
       build: build,
       act: (cubit) => cubit.save(stored),
       verify: (cubit) => expect(cubit.state.saved, isTrue),
@@ -121,9 +137,8 @@ void main() {
 
     blocTest<ProfessionalDataEditCubit, ProfessionalDataEditState>(
       'a rejected save keeps the data and tells the driver',
-      setUp: () => when(
-        () => repository.save(any()),
-      ).thenAnswer((_) async => const Err(ProfessionalDataFailure.rejected)),
+      setUp: () => when(() => repository.save(any()))
+          .thenAnswer((_) async => const Err(ProfessionalDataFailure.rejected)),
       build: build,
       act: (cubit) => cubit.save(stored),
       verify: (cubit) {
@@ -144,16 +159,17 @@ void main() {
         findProfessionalData: FindProfessionalData(repository),
         saveProfessionalData: SaveProfessionalData(repository),
       );
-      when(
-        () => repository.find('driver-1'),
-      ).thenAnswer((_) async => const Ok(stored));
-      when(
-        () => repository.save(any()),
-      ).thenAnswer((_) async => const Ok(stored));
+      when(() => repository.find('driver-1'))
+          .thenAnswer((_) async => const Ok(stored));
+      when(() => repository.save(any()))
+          .thenAnswer((_) async => const Ok(stored));
     });
 
-    Future<void> pump(WidgetTester tester) async {
-      tester.view.physicalSize = const Size(1200, 4000);
+    Future<void> pump(
+      WidgetTester tester, {
+      Size size = const Size(1200, 4000),
+    }) async {
+      tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1.5;
       addTearDown(tester.view.reset);
       await cubit.load();
@@ -184,6 +200,7 @@ void main() {
           verify(() => repository.save(captureAny())).captured.single
               as DriverProfessionalData;
       expect(sent.experienceYears, 12);
+      expect(sent.displayName, 'Trans Vans');
       expect(sent.bio, stored.bio);
       expect(sent.cnpj, stored.cnpj);
       expect(sent.workStartTime, '06:30');
@@ -192,11 +209,56 @@ void main() {
       expect(sent.available, isTrue);
     });
 
+    testWidgets('keeps Salvar fixed at the bottom of a short screen', (
+      tester,
+    ) async {
+      await pump(tester, size: const Size(585, 1000));
+
+      final save = find.text('Salvar');
+      expect(save.hitTestable(), findsOneWidget);
+      expect(
+        find.ancestor(of: save, matching: find.byType(VanepBottomBar)),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('does not ask the driver for a price', (tester) async {
       await pump(tester);
 
       expect(find.textContaining('a partir de'), findsNothing);
       expect(find.text('Anos de experiência'), findsOneWidget);
+    });
+
+    testWidgets('sends the new display name without the spaces around it', (
+      tester,
+    ) async {
+      await pump(tester);
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Trans Vans'),
+        '  Tio Gustavo ',
+      );
+      await tester.tap(find.text('Salvar'));
+      await tester.pump();
+
+      final sent =
+          verify(() => repository.save(captureAny())).captured.single
+              as DriverProfessionalData;
+      expect(sent.displayName, 'Tio Gustavo');
+    });
+
+    testWidgets('does not save a blank display name', (tester) async {
+      await pump(tester);
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Trans Vans'),
+        '   ',
+      );
+      await tester.tap(find.text('Salvar'));
+      await tester.pump();
+
+      verifyNever(() => repository.save(any()));
+      expect(find.text('Informe o nome de exibição'), findsOneWidget);
     });
 
     testWidgets('does not send a CNPJ without 14 digits', (tester) async {

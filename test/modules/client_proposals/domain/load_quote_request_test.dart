@@ -75,6 +75,20 @@ void main() {
     },
   );
 
+  test('each student keeps only its own contracted slots', () async {
+    final slots = testBiaContractedSlots(endsOn: DateTime(2027, 12, 17));
+    when(() => findReadiness([testBia.token, testDavi.token])).thenAnswer(
+      (_) async => Ok(
+        ContractReadiness(ready: true, gaps: const [], contractedSlots: slots),
+      ),
+    );
+
+    final students = (await loadQuoteStudents()).valueOrNull!;
+
+    expect(students.students.first.contractedSlots, slots);
+    expect(students.students.last.contractedSlots, isEmpty);
+  });
+
   test('reads the driver, the students and the open requests', () async {
     final setup = (await loadQuoteRequest(testQuoteDriver.token)).valueOrNull!;
 

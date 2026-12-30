@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
@@ -38,7 +38,7 @@ class AssistantVanChips extends StatelessWidget {
           VanepChoice(
             value: link.van.token,
             label: [
-              firstNameOf(link.van.driverName),
+              link.van.driverName,
               assistantVansShiftLabel(l10n, link.van.shift),
             ].where((part) => part.isNotEmpty).join(vanSubtitleSeparator),
           ),
@@ -321,7 +321,7 @@ class AssistantPausedCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final typography = context.typography;
     final palette = context.palette;
-    final driver = firstNameOf(link.van.driverName);
+    final driver = link.van.driverName;
     final pausedAt = link.statusChangedAt;
 
     return Column(

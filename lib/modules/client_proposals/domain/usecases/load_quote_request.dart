@@ -47,6 +47,7 @@ class LoadQuoteStudents {
               dependent: dependent,
               week: weekResults[index].valueOrNull!,
               gaps: readiness.gapsOfDependent(dependent.token),
+              contractedSlots: readiness.contractedSlotsOf(dependent.token),
             ),
         ],
         clientGaps: clientGapsOf(readiness),

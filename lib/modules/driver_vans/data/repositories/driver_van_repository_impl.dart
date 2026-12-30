@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 
 import 'package:vanep_mobile/core/media/photo_failure.dart';
 import 'package:vanep_mobile/core/media/picked_photo.dart';
+import 'package:vanep_mobile/core/network/api_error_codes.dart';
+import 'package:vanep_mobile/core/network/api_problem.dart';
 import 'package:vanep_mobile/core/network/file_uploader.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/driver_vans/domain/entities/driver_van.dart';
@@ -51,11 +53,16 @@ class DriverVanRepositoryImpl implements DriverVanRepository {
   }
 }
 
+const Map<String, DriverVanFailure> _failuresByCode = {
+  ApiErrorCodes.vehiclePlateDuplicate: DriverVanFailure.duplicatePlate,
+  ApiErrorCodes.vehicleAlreadyActive: DriverVanFailure.duplicatePlate,
+  ApiErrorCodes.validationFailed: DriverVanFailure.invalidData,
+  ApiErrorCodes.requestBodyUnreadable: DriverVanFailure.invalidData,
+  ApiErrorCodes.requestParameterInvalid: DriverVanFailure.invalidData,
+};
+
 DriverVanFailure driverVanFailureFrom(DioException error) {
-  return switch (error.response?.statusCode) {
-    null => DriverVanFailure.network,
-    409 => DriverVanFailure.duplicatePlate,
-    400 => DriverVanFailure.invalidData,
-    _ => DriverVanFailure.unexpected,
-  };
+  final problem = ApiProblem.fromDioException(error);
+  if (problem.isNetworkFailure) return DriverVanFailure.network;
+  return problem.resolveByCode(_failuresByCode) ?? DriverVanFailure.unexpected;
 }
