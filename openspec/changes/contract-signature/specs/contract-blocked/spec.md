@@ -1,6 +1,6 @@
 ## Purpose
 
-Exibe uma tela exclusiva e focada no problema quando o contrato `AWAITING_SIGNATURES` não pode seguir para assinatura: falha de envio por e-mail inválido de quem lê ou da outra parte, falha técnica de envio, falha na geração do contrato ou assinatura temporariamente indisponível (design D12b). Segue o mesmo padrão visual da tela de cancelado (`VanepOutcomeHeader`, `VanepNoticeBanner`, `VanepTimeline`, `VanepMenuCard`, `VanepBottomBar`), sem repetir o resumo do contrato nem citar provedor externo.
+Exibe uma tela exclusiva e focada no problema quando o contrato `AWAITING_SIGNATURES` não pode seguir para assinatura: falha de envio por e-mail inválido de quem lê ou da outra parte, falha técnica de envio, falha na geração do contrato ou assinatura ainda não liberada para o motorista (design D12b). Segue o mesmo padrão visual da tela de cancelado (`VanepOutcomeHeader`, `VanepNoticeBanner`, `VanepTimeline`, `VanepMenuCard`, `VanepBottomBar`), sem repetir o resumo do contrato nem citar provedor externo.
 
 ## ADDED Requirements
 
@@ -32,7 +32,7 @@ A tela exclusiva SHALL mostrar:
 
 - cabeçalho sobre `surface` com botão fechar (`CloseButton`) e botão atualizar (`refresh`);
 - `VanepOutcomeHeader` com tom `warning`, título e subtítulo do caso;
-- `VanepNoticeBanner` nos 4 primeiros casos (em `signingUnavailable`, nenhum banner);
+- `VanepNoticeBanner` com o tom, o título e a mensagem do caso;
 - seção com `VanepTimeline` de ícones (horário só nos passos concluídos; sem subtítulos nos demais passos);
 - `VanepMenuCard` com uma linha limpa "Ver contrato", sem subtítulo;
 - botão destrutivo "Recusar contrato" apenas quando `canViewerRefuse` é verdadeiro e o caso é de `sendFailed`;
@@ -50,10 +50,10 @@ A tela SHALL NOT exibir card de resumo do contrato, card de prazo nem citar prov
 - **WHEN** responsável ou motorista vê `otherPartyPending`
 - **THEN** ambos veem "Envio para assinatura pausado", banner azul "Aguarde a liberação da assinatura", "Ver contrato", "Recusar contrato", e rodapé "Atualizar status" + "Suporte Vanep"
 
-#### Scenario: Assinatura indisponível no momento
+#### Scenario: Assinatura ainda não liberada
 
 - **WHEN** qualquer parte vê `signingUnavailable`
-- **THEN** a tela mostra "Assinatura indisponível no momento" com subtítulo de manutenção temporária, sem banner, sem "Ver dados pessoais" e sem "Recusar contrato"
+- **THEN** a tela mostra "Assinatura ainda não liberada" com o banner azul "Você não precisa fazer nada agora" e "Avisaremos quando o contrato estiver pronto para assinar.", sem "Ver dados pessoais" e sem "Recusar contrato"
 
 ### Requirement: Ações da tela exclusiva
 

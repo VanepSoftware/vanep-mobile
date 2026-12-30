@@ -146,7 +146,7 @@ ContractPageView blockedPageViewOf(
         title: l10n.contractBlockedUnavailableTitle,
       ),
       ContractBannerView(
-        tone: VanepNoticeTone.attention,
+        tone: VanepNoticeTone.info,
         title: l10n.contractBlockedUnavailableBannerTitle,
         message: l10n.contractBlockedUnavailableBannerMessage,
       ),
