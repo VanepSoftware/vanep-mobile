@@ -120,6 +120,17 @@ void main() {
       expect(cubit.state.canSave, isFalse);
     });
 
+    test('editing the field with an error allows saving again', () {
+      final cubit = buildCubit(dependent: pedro)
+        ..changeName('')
+        ..validateField(DependentField.name);
+      expect(cubit.state.canSave, isFalse);
+
+      cubit.changeName('Pedro Lima');
+
+      expect(cubit.state.canSave, isTrue);
+    });
+
     test('changing a field back to the saved value disables saving again', () {
       final cubit = buildCubit(dependent: pedro)..changeName('Pedro O.');
       expect(cubit.state.canSave, isTrue);
@@ -188,6 +199,7 @@ void main() {
           cubit.state.errorOf(DependentField.document),
           const LocalDependentFieldError(DependentDraftError.documentInvalid),
         );
+        expect(cubit.state.canSave, isFalse);
         verifyNever(
           () => repository.updateDependent(
             token: any(named: 'token'),

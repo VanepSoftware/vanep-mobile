@@ -1,7 +1,10 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:vanep_mobile/core/ui/vanep_steps_card.dart';
+import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_wizard_step.dart';
+import 'package:vanep_mobile/modules/dependents/presentation/formatters/dependent_labels.dart';
 
 const Map<ContractReadinessField, DependentWizardStep>
 dependentReadinessChecklist = {
@@ -34,6 +37,24 @@ List<DependentReadinessItem> dependentReadinessItems(
 
 int countDoneReadinessItems(List<DependentReadinessItem> items) {
   return items.where((item) => item.isDone).length;
+}
+
+List<VanepStep> dependentReadinessSteps(
+  AppLocalizations l10n,
+  List<DependentReadinessItem> items,
+) {
+  final nextIndex = items.indexWhere((item) => !item.isDone);
+  return [
+    for (final (index, item) in items.indexed)
+      VanepStep(
+        title: dependentReadinessItemLabel(l10n, item.step),
+        state: item.isDone
+            ? VanepStepState.done
+            : index == nextIndex
+            ? VanepStepState.current
+            : VanepStepState.pending,
+      ),
+  ];
 }
 
 List<DependentWizardStep> dependentWizardStepsFor(

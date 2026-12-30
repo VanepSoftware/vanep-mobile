@@ -300,8 +300,6 @@
   "dependentsSubtitle": "Gerencie quem viaja na van",
   "dependentsEmpty": "Dependentes são as pessoas que viajam na van, como seus filhos. Adicione o primeiro para pedir um orçamento.",
   "dependentsAdd": "Adicionar dependente",
-  "dependentsRetry": "Tentar novamente",
-  "dependentsLoadError": "Não foi possível carregar seus dependentes.",
   "dependentsAgeYears": "{count, plural, =0{menos de 1 ano} =1{1 ano} other{{count} anos}}",
   "@dependentsAgeYears": {
     "placeholders": {
@@ -730,7 +728,6 @@
   "placeDistanceKilometers": "{kilometers} km",
   "placeSuggestionDistanceAndRegion": "{distance} · {region}",
   "dependentSchoolDaysWeek": "Semana",
-  "dependentSchoolDaysLoadError": "Não foi possível carregar os dias e turnos.",
   "dependentSchoolDayHasClass": "{day}: tem aula",
   "dependentSchoolDayOff": "Sem aula",
   "dependentSchoolDayShift": "Turno de {day}: {shift}",
@@ -1356,7 +1353,7 @@
   },
   "clientVansCancelContractTitle": "Cancelar contrato",
   "clientVanDriverPhoneTitle": "Telefone do motorista",
-  "dependentNoLinkedVan": "Este dependente ainda não está vinculado a uma van.",
+  "dependentWithoutVan": "Sem van",
   "clientVansNoConversationYet": "Ainda não há uma conversa iniciada com este motorista.",
   "clientVansSheetTitle": "{count, plural, =1{Sua van} other{Suas vans}}",
   "clientVansSwitchVan": "{van}. Escolher outra van.",

@@ -83,25 +83,22 @@ class DependentListRow extends StatelessWidget {
 }
 
 class DependentListRowSkeleton extends StatelessWidget {
-  const DependentListRowSkeleton({super.key});
+  const DependentListRowSkeleton({required this.nameWidth, super.key});
+
+  final double nameWidth;
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         children: [
-          Bone.circle(size: 40),
-          SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Bone.text(words: 1, fontSize: 15),
-                SizedBox(height: 4),
-                Bone.text(words: 3, fontSize: 13),
-              ],
-            ),
+          const Bone.circle(size: 40),
+          const SizedBox(width: 14),
+          Bone(
+            width: nameWidth,
+            height: 14,
+            borderRadius: BorderRadius.circular(7),
           ),
         ],
       ),

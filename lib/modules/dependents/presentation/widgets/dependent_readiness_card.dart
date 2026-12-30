@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
+import 'package:vanep_mobile/core/ui/vanep_steps_card.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
-import 'package:vanep_mobile/modules/dependents/presentation/formatters/dependent_labels.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/formatters/dependent_readiness_items.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
@@ -66,52 +66,15 @@ class DependentReadinessCard extends StatelessWidget {
               fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 4),
-          for (final item in items) DependentReadinessItemRow(item: item),
+          const SizedBox(height: 6),
+          VanepStepTrack(
+            steps: dependentReadinessSteps(l10n, items),
+            style: VanepStepStyle.warning(context.palette),
+          ),
           const SizedBox(height: 12),
           VanepPrimaryButton(
             label: l10n.dependentReadinessAction,
             onPressed: onComplete,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class DependentReadinessItemRow extends StatelessWidget {
-  const DependentReadinessItemRow({required this.item, super.key});
-
-  final DependentReadinessItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final isDone = item.isDone;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          Icon(
-            isDone ? Icons.check_circle : Icons.radio_button_unchecked,
-            size: 22,
-            color: isDone
-                ? context.palette.success
-                : context.palette.warningText,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              dependentReadinessItemLabel(l10n, item.step),
-              style: context.typography.body.copyWith(
-                fontSize: 14,
-                fontWeight: isDone ? FontWeight.w400 : FontWeight.w700,
-                color: isDone
-                    ? context.palette.textSecondary
-                    : context.palette.textPrimary,
-              ),
-            ),
           ),
         ],
       ),

@@ -404,8 +404,6 @@
   "dependentsSubtitle": "Manage who rides the van",
   "dependentsEmpty": "Dependents are the people who ride the van, like your children. Add the first one to request a quote.",
   "dependentsAdd": "Add dependent",
-  "dependentsRetry": "Try again",
-  "dependentsLoadError": "Could not load your dependents.",
   "dependentsAgeYears": "{count, plural, =0{under 1 year} =1{1 year} other{{count} years}}",
   "@dependentsAgeYears": {
     "placeholders": {
@@ -1498,7 +1496,6 @@
     }
   },
   "dependentSchoolDaysWeek": "Week",
-  "dependentSchoolDaysLoadError": "Could not load the school days.",
   "dependentSchoolDayHasClass": "{day}: has class",
   "@dependentSchoolDayHasClass": {
     "placeholders": {
@@ -2522,7 +2519,7 @@
   },
   "clientVansCancelContractTitle": "Cancel contract",
   "clientVanDriverPhoneTitle": "Driver phone",
-  "dependentNoLinkedVan": "This dependent is not linked to a van yet.",
+  "dependentWithoutVan": "No van",
   "clientVansNoConversationYet": "There is no conversation started with this driver yet.",
   "clientVansSheetTitle": "{count, plural, =1{Your van} other{Your vans}}",
   "@clientVansSheetTitle": {

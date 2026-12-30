@@ -188,27 +188,41 @@ class DependentUseProfileAddressCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final action = context.palette.action;
 
     return VanepCard(
+      color: context.palette.infoSurface,
+      borderColor: context.palette.actionBorder,
+      padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
       onTap: onTap,
-      child: Row(
-        children: [
-          Icon(Icons.home_outlined, color: context.palette.action),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.dependentPickupUseProfileAddress,
-                  style: context.typography.cardTitle,
-                ),
-                const SizedBox(height: 2),
-                Text(summary, style: context.typography.cardSubtitle),
-              ],
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            Align(
+              alignment: Alignment.topCenter,
+              child: Icon(Icons.home, color: action),
             ),
-          ),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.dependentPickupUseProfileAddress,
+                    style: context.typography.cardTitle.copyWith(
+                      fontSize: 15,
+                      color: action,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(summary, style: context.typography.cardSubtitle),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Icon(Icons.chevron_right, color: action),
+          ],
+        ),
       ),
     );
   }
