@@ -25,6 +25,7 @@ class VanepTextField extends StatefulWidget {
     this.maxLines = 1,
     this.obscureText = false,
     this.readOnly = false,
+    this.autofocus = false,
     this.isLoading = false,
     this.loadingLabel,
     this.labelTrailing,
@@ -53,6 +54,7 @@ class VanepTextField extends StatefulWidget {
   final int maxLines;
   final bool obscureText;
   final bool readOnly;
+  final bool autofocus;
   final bool isLoading;
   final String? loadingLabel;
   final Widget? labelTrailing;
@@ -93,6 +95,7 @@ class _VanepTextFieldState extends State<VanepTextField> {
           maxLines: widget.maxLines,
           obscureText: _textHidden,
           readOnly: widget.readOnly,
+          autofocus: widget.autofocus,
           onTap: widget.onTap,
           onChanged: widget.onChanged,
           onSubmitted: widget.onSubmitted,

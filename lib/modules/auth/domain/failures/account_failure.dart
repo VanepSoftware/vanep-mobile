@@ -22,6 +22,24 @@ class InvalidCodeAccountFailure extends AccountFailure {
   const InvalidCodeAccountFailure();
 }
 
+class SignupCodeCooldownAccountFailure extends AccountFailure {
+  const SignupCodeCooldownAccountFailure(this.retryAfter);
+
+  final DateTime retryAfter;
+
+  @override
+  List<Object?> get props => [retryAfter];
+}
+
+class SignupCodeLimitAccountFailure extends AccountFailure {
+  const SignupCodeLimitAccountFailure(this.retryAfter);
+
+  final DateTime retryAfter;
+
+  @override
+  List<Object?> get props => [retryAfter];
+}
+
 class InvalidSignupTicketAccountFailure extends AccountFailure {
   const InvalidSignupTicketAccountFailure();
 }

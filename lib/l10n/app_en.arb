@@ -100,7 +100,7 @@
   "legalTermsOfUse": "Terms of Use",
   "legalPrivacyPolicy": "Privacy Policy",
   "legalPageOpenFailure": "Couldn't open the page. Try again.",
-  "emailCodeSentTo": "We sent a 6-digit code to {email}.",
+  "emailCodeSentTo": "We sent a 6-digit code to\n{email}",
   "@emailCodeSentTo": {
     "placeholders": {
       "email": {
@@ -120,6 +120,19 @@
   "verificationCodeLabel": "Code",
   "verificationCodeHint": "000000",
   "emailVerificationRetry": "Try again",
+  "signupRestoredTitle": "Your sign-up was saved",
+  "signupRestoredMessage": "Type the password again to pick up where you left off.",
+  "signupWrongEmailQuestion": "Wrong email?",
+  "signupCorrectEmail": "Correct it",
+  "signupCodeLimitTitle": "Code limit reached",
+  "signupCodeLimitMessage": "Ask for a new code {when}.",
+  "@signupCodeLimitMessage": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "resendCode": "Resend code",
   "resendCodeIn": "Resend code in {seconds}s",
   "@resendCodeIn": {

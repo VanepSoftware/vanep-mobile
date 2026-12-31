@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'package:vanep_mobile/modules/auth/domain/failures/account_failure.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/account_field.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/google_signup_ticket.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_code.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_form.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_steps.dart';
@@ -11,7 +12,7 @@ enum SignupStatus {
   editing,
   checking,
   submitting,
-  completed,
+  awaitingCode,
   signedIn,
   registeredWithoutSession,
 }
@@ -34,6 +35,11 @@ class SignupState extends Equatable {
     this.status = SignupStatus.editing,
     this.issues = const {},
     this.failure,
+    this.signupCode,
+    this.replacesCode = false,
+    this.returnsToReview = false,
+    this.focusedField,
+    this.isRestored = false,
   });
 
   final SignupForm form;
@@ -43,11 +49,24 @@ class SignupState extends Equatable {
   final Map<AccountField, AccountFieldIssue> issues;
   final AccountFailure? failure;
 
+  final SignupCode? signupCode;
+
+  /// [signupCode] was just sent in the place of another one.
+  final bool replacesCode;
+
+  /// The person left the review to fix something, so the step leads back to it.
+  final bool returnsToReview;
+
+  final AccountField? focusedField;
+
+  /// Filled in from the phone, still without the password.
+  final bool isRestored;
+
   bool get isSubmitting => status == SignupStatus.submitting;
 
   bool get isBusy => isSubmitting || status == SignupStatus.checking;
 
-  bool get isCompleted => status == SignupStatus.completed;
+  bool get isAwaitingCode => status == SignupStatus.awaitingCode;
 
   bool get isGoogleSignup => googleTicket != null;
 
@@ -56,9 +75,16 @@ class SignupState extends Equatable {
 
   SignupStep get currentStep => steps[stepIndex];
 
+  AccountField? get firstFieldToFix =>
+      currentStep.fields.where(issues.containsKey).firstOrNull;
+
   bool get isFirstStep => stepIndex == 0;
 
-  bool get isLastStep => stepIndex == steps.length - 1;
+  bool get canLeave => isFirstStep && (!returnsToReview || isRestored);
+
+  int get reviewIndex => steps.length - 1;
+
+  bool get isLastStep => stepIndex == reviewIndex;
 
   SignupState copyWith({
     SignupForm? form,
@@ -67,6 +93,12 @@ class SignupState extends Equatable {
     Map<AccountField, AccountFieldIssue>? issues,
     AccountFailure? failure,
     bool clearFailure = false,
+    SignupCode? signupCode,
+    bool? replacesCode,
+    bool? returnsToReview,
+    AccountField? focusedField,
+    bool clearFocusedField = false,
+    bool? isRestored,
   }) {
     return SignupState(
       form: form ?? this.form,
@@ -75,6 +107,13 @@ class SignupState extends Equatable {
       status: status ?? this.status,
       issues: issues ?? this.issues,
       failure: clearFailure ? null : (failure ?? this.failure),
+      signupCode: signupCode ?? this.signupCode,
+      replacesCode: replacesCode ?? this.replacesCode,
+      returnsToReview: returnsToReview ?? this.returnsToReview,
+      focusedField: clearFocusedField
+          ? null
+          : (focusedField ?? this.focusedField),
+      isRestored: isRestored ?? this.isRestored,
     );
   }
 
@@ -86,5 +125,10 @@ class SignupState extends Equatable {
     status,
     issues,
     failure,
+    signupCode,
+    replacesCode,
+    returnsToReview,
+    focusedField,
+    isRestored,
   ];
 }
