@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -21,6 +23,7 @@ import 'package:vanep_mobile/core/places/places_container.dart';
 import 'package:vanep_mobile/core/phone/phone_container.dart';
 import 'package:vanep_mobile/core/share/share_container.dart';
 import 'package:vanep_mobile/modules/auth/auth_container.dart';
+import 'package:vanep_mobile/modules/auth/domain/repositories/signup_draft_repository.dart';
 import 'package:vanep_mobile/modules/auth/data/datasources/auth_local_datasource.dart';
 import 'package:vanep_mobile/modules/assistant/assistant_container.dart';
 import 'package:vanep_mobile/modules/client_home/client_home_container.dart';
@@ -79,6 +82,7 @@ Future<void> main() async {
     settingsBox: await Hive.openBox<String>(SettingsLocalDataSource.boxName),
   );
   registerAuthDependencies(getIt, secureStorage: const FlutterSecureStorage());
+  unawaited(getIt<SignupDraftRepository>().removeExpiredDraft());
   final foregroundChanges = watchAppForeground();
   registerFeatureFlagsDependencies(getIt, foregroundChanges: foregroundChanges);
   registerPushNavigationDependencies(getIt);

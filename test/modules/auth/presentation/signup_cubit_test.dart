@@ -11,6 +11,7 @@ import 'package:vanep_mobile/modules/auth/domain/failures/auth_failure.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/account_field.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/google_signup_ticket.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_code.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_draft.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_form.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verification_state.dart';
@@ -25,6 +26,9 @@ import 'auth_presentation_mocks.dart';
 
 void main() {
   late MockRequestSignupCode requestSignupCode;
+  late MockFindSignupDraft findSignupDraft;
+  late MockSaveSignupDraft saveSignupDraft;
+  late MockRemoveSignupDraft removeSignupDraft;
   late MockCheckSignupDuplicates checkSignupDuplicates;
   late MockCompleteGoogleSignup completeGoogleSignup;
   late MockSignInWithGoogle signInWithGoogle;
@@ -39,6 +43,11 @@ void main() {
 
   setUp(() {
     requestSignupCode = MockRequestSignupCode();
+    findSignupDraft = MockFindSignupDraft();
+    saveSignupDraft = MockSaveSignupDraft();
+    removeSignupDraft = MockRemoveSignupDraft();
+    when(() => saveSignupDraft(any())).thenAnswer((_) async {});
+    when(removeSignupDraft.call).thenAnswer((_) async {});
     checkSignupDuplicates = MockCheckSignupDuplicates();
     when(() => checkSignupDuplicates(any(), any()))
         .thenAnswer((_) async => const Ok(null));
@@ -49,6 +58,9 @@ void main() {
 
   SignupCubit buildCubit({GoogleSignupTicket? googleTicket}) => SignupCubit(
     requestSignupCode: requestSignupCode,
+    findSignupDraft: findSignupDraft,
+    saveSignupDraft: saveSignupDraft,
+    removeSignupDraft: removeSignupDraft,
     clock: () => signupNow,
     checkSignupDuplicates: checkSignupDuplicates,
     completeGoogleSignup: completeGoogleSignup,
@@ -606,6 +618,92 @@ void main() {
       await cubit.submit();
 
       expect(cubit.state.signupCode, sentSignupCode);
+    });
+  });
+
+  group('sign-up kept on the phone', () {
+    final review = SignupState(form: validClientSignupForm, stepIndex: 2);
+
+    void stubDraft(SignupDraft? draft) {
+      when(() => findSignupDraft(any())).thenAnswer((_) async => draft);
+    }
+
+    test('is saved with the code that was sent', () async {
+      stubCode(Ok(sentSignupCode));
+      final cubit = buildCubit()..emit(review);
+      addTearDown(cubit.close);
+
+      await cubit.submit();
+
+      verify(() => saveSignupDraft(signupDraft)).called(1);
+    });
+
+    test('is saved again when the code changes', () {
+      final cubit = buildCubit()..emit(review);
+      addTearDown(cubit.close);
+
+      cubit.updateSignupCode(sentSignupCode);
+
+      verify(() => saveSignupDraft(signupDraft)).called(1);
+    });
+
+    test('comes back filled in, asks the password and leads to the '
+        'review', () async {
+      stubDraft(signupDraft);
+      final cubit = buildCubit();
+      addTearDown(cubit.close);
+
+      await cubit.restoreDraft();
+
+      expect(cubit.state.form, signupDraft.form);
+      expect(cubit.state.signupCode, sentSignupCode);
+      expect(cubit.state.isRestored, isTrue);
+      expect(cubit.state.currentStep, SignupStep.access);
+      expect(cubit.state.canLeave, isTrue);
+
+      cubit
+        ..updatePassword('Secret@1')
+        ..updatePasswordConfirmation('Secret@1');
+      await cubit.nextStep();
+
+      expect(cubit.state.currentStep, SignupStep.confirmation);
+      expect(cubit.state.isRestored, isFalse);
+    });
+
+    test('does not write over what the person already typed', () async {
+      stubDraft(signupDraft);
+      final cubit = buildCubit();
+      addTearDown(cubit.close);
+
+      final restoring = cubit.restoreDraft();
+      cubit.updateName('Bia');
+      await restoring;
+
+      expect(cubit.state.form.name, 'Bia');
+      expect(cubit.state.isRestored, isFalse);
+    });
+
+    test('is not looked for in a Google sign-up', () async {
+      final cubit = buildCubit(googleTicket: googleTicket);
+      addTearDown(cubit.close);
+
+      await cubit.restoreDraft();
+
+      verifyNever(() => findSignupDraft(any()));
+    });
+
+    test('is removed when the person gives up on it', () {
+      buildCubit()
+        ..emit(review.copyWith(signupCode: sentSignupCode))
+        ..discardDraft();
+
+      verify(removeSignupDraft.call).called(1);
+    });
+
+    test('of another type survives a sign-up that asked for no code', () {
+      buildCubit().discardDraft();
+
+      verifyNever(removeSignupDraft.call);
     });
   });
 

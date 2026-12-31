@@ -82,6 +82,8 @@
   "verificationCodeLabel": "Código",
   "verificationCodeHint": "000000",
   "emailVerificationRetry": "Tentar novamente",
+  "signupRestoredTitle": "Seu cadastro ficou salvo",
+  "signupRestoredMessage": "Digite a senha de novo para continuar de onde parou.",
   "signupWrongEmailQuestion": "Errou o e-mail?",
   "signupCorrectEmail": "Corrigir",
   "signupCodeLimitTitle": "Limite de envios atingido",

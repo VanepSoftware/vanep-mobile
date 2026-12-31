@@ -39,6 +39,7 @@ class SignupState extends Equatable {
     this.replacesCode = false,
     this.returnsToReview = false,
     this.focusedField,
+    this.isRestored = false,
   });
 
   final SignupForm form;
@@ -58,6 +59,9 @@ class SignupState extends Equatable {
 
   final AccountField? focusedField;
 
+  /// Filled in from the phone, still without the password.
+  final bool isRestored;
+
   bool get isSubmitting => status == SignupStatus.submitting;
 
   bool get isBusy => isSubmitting || status == SignupStatus.checking;
@@ -73,7 +77,7 @@ class SignupState extends Equatable {
 
   bool get isFirstStep => stepIndex == 0;
 
-  bool get canLeave => isFirstStep && !returnsToReview;
+  bool get canLeave => isFirstStep && (!returnsToReview || isRestored);
 
   int get reviewIndex => steps.length - 1;
 
@@ -91,6 +95,7 @@ class SignupState extends Equatable {
     bool? returnsToReview,
     AccountField? focusedField,
     bool clearFocusedField = false,
+    bool? isRestored,
   }) {
     return SignupState(
       form: form ?? this.form,
@@ -105,6 +110,7 @@ class SignupState extends Equatable {
       focusedField: clearFocusedField
           ? null
           : (focusedField ?? this.focusedField),
+      isRestored: isRestored ?? this.isRestored,
     );
   }
 
@@ -120,5 +126,6 @@ class SignupState extends Equatable {
     replacesCode,
     returnsToReview,
     focusedField,
+    isRestored,
   ];
 }

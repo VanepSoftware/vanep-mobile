@@ -10,6 +10,7 @@ import 'package:vanep_mobile/core/formatters/gender_label.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/core/ui/vanep_gender_select.dart';
 import 'package:vanep_mobile/core/ui/vanep_legal_consent_text.dart';
+import 'package:vanep_mobile/core/ui/vanep_notice_banner.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -67,7 +68,7 @@ class SignupPage extends StatelessWidget {
         return PopScope(
           canPop: state.canLeave,
           onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) cubit.previousStep();
+            didPop ? cubit.discardDraft() : cubit.previousStep();
           },
           child: Scaffold(
             backgroundColor: context.palette.card,
@@ -76,10 +77,11 @@ class SignupPage extends StatelessWidget {
               children: [
                 Expanded(
                   child: ListView(
-                    key: ValueKey(state.currentStep),
+                    key: ValueKey((state.currentStep, state.isRestored)),
                     padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                     children: [
                       SignupStepHeader(state: state),
+                      if (state.isRestored) const SignupRestoredNotice(),
                       SignupStepFields(state: state),
                     ],
                   ),
@@ -201,6 +203,23 @@ class SignupStepHeader extends StatelessWidget {
           subtitle: signupStepSubtitle(l10n, state.currentStep),
         ),
       ],
+    );
+  }
+}
+
+class SignupRestoredNotice extends StatelessWidget {
+  const SignupRestoredNotice({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: VanepNoticeBanner(
+        tone: VanepNoticeTone.info,
+        title: l10n.signupRestoredTitle,
+        message: l10n.signupRestoredMessage,
+      ),
     );
   }
 }

@@ -406,6 +406,58 @@ void main() {
     });
   });
 
+  testWidgets('a sign-up kept on the phone comes back with a notice', (
+    tester,
+  ) async {
+    const empty = SignupState(form: SignupForm(type: UserType.client));
+    givenState(
+      empty,
+      changes: Stream.value(
+        SignupState(
+          form: signupDraft.form,
+          signupCode: sentSignupCode,
+          returnsToReview: true,
+          isRestored: true,
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(authTestApp(signupPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Seu cadastro ficou salvo'), findsOneWidget);
+    expect(
+      find.text('Digite a senha de novo para continuar de onde parou.'),
+      findsOneWidget,
+    );
+    expect(find.text('Ana Cliente'), findsOneWidget);
+    expect(find.text('ana@vanep.com.br'), findsOneWidget);
+  });
+
+  testWidgets('leaving the sign-up gives up on what was kept', (tester) async {
+    givenState(const SignupState(form: SignupForm(type: UserType.client)));
+    when(() => cubit.discardDraft()).thenReturn(null);
+    await tester.pumpWidget(
+      authTestApp(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => signupPage())),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SignupPage), findsNothing);
+    verify(() => cubit.discardDraft()).called(1);
+  });
+
   testWidgets('correcting the e-mail starts at that field', (tester) async {
     givenState(
       SignupState(

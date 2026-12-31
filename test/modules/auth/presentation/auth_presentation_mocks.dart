@@ -9,7 +9,10 @@ import 'package:vanep_mobile/modules/auth/domain/usecases/patch_user_profile.dar
 import 'package:vanep_mobile/modules/auth/domain/usecases/refresh_user_profile.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/request_email_change.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/request_password_reset.dart';
+import 'package:vanep_mobile/modules/auth/domain/usecases/find_signup_draft.dart';
+import 'package:vanep_mobile/modules/auth/domain/usecases/remove_signup_draft.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/request_signup_code.dart';
+import 'package:vanep_mobile/modules/auth/domain/usecases/save_signup_draft.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/resend_email_verification_code.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/reset_password_with_code.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/sign_in_with_google.dart';
@@ -61,6 +64,12 @@ class MockLoginCubit extends MockCubit<LoginState> implements LoginCubit {}
 class MockSignUp extends Mock implements SignUp {}
 
 class MockRequestSignupCode extends Mock implements RequestSignupCode {}
+
+class MockFindSignupDraft extends Mock implements FindSignupDraft {}
+
+class MockSaveSignupDraft extends Mock implements SaveSignupDraft {}
+
+class MockRemoveSignupDraft extends Mock implements RemoveSignupDraft {}
 
 class MockCheckSignupDuplicates extends Mock implements CheckSignupDuplicates {}
 

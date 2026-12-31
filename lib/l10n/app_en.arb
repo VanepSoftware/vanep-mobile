@@ -120,6 +120,8 @@
   "verificationCodeLabel": "Code",
   "verificationCodeHint": "000000",
   "emailVerificationRetry": "Try again",
+  "signupRestoredTitle": "Your sign-up was saved",
+  "signupRestoredMessage": "Type the password again to pick up where you left off.",
   "signupWrongEmailQuestion": "Wrong email?",
   "signupCorrectEmail": "Correct it",
   "signupCodeLimitTitle": "Code limit reached",

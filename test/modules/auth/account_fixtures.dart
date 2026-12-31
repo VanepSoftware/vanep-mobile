@@ -1,6 +1,7 @@
 import 'package:vanep_mobile/core/domain/gender.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/google_signup_ticket.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_code.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_draft.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_form.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
 
@@ -26,6 +27,11 @@ final sentSignupCode = SignupCode(
   expiresAt: signupNow.add(const Duration(minutes: 30)),
   resendAt: signupNow.add(const Duration(minutes: 1)),
   wasSentNow: true,
+);
+
+final signupDraft = SignupDraft(
+  form: validClientSignupForm,
+  code: sentSignupCode,
 );
 
 final validDriverSignupForm = validClientSignupForm.copyWith(

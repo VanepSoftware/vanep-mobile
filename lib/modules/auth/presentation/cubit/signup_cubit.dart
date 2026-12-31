@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/domain/gender.dart';
@@ -5,10 +7,14 @@ import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/auth/domain/failures/account_failure.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/check_signup_duplicates.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/complete_google_signup.dart';
+import 'package:vanep_mobile/modules/auth/domain/usecases/find_signup_draft.dart';
+import 'package:vanep_mobile/modules/auth/domain/usecases/remove_signup_draft.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/request_signup_code.dart';
+import 'package:vanep_mobile/modules/auth/domain/usecases/save_signup_draft.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/sign_in_with_google.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/account_field.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_code.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_draft.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_form.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/google_signup_ticket.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verification_state.dart';
@@ -23,6 +29,9 @@ class SignupCubit extends Cubit<SignupState> {
     required this._completeGoogleSignup,
     required this._signInWithGoogle,
     required this._startSession,
+    required this._findSignupDraft,
+    required this._saveSignupDraft,
+    required this._removeSignupDraft,
     required SignupEntry entry,
     this._clock = DateTime.now,
   }) : super(
@@ -37,7 +46,34 @@ class SignupCubit extends Cubit<SignupState> {
   final CompleteGoogleSignup _completeGoogleSignup;
   final SignInWithGoogle _signInWithGoogle;
   final StartSession _startSession;
+  final FindSignupDraft _findSignupDraft;
+  final SaveSignupDraft _saveSignupDraft;
+  final RemoveSignupDraft _removeSignupDraft;
   final DateTime Function() _clock;
+
+  /// Brings back a sign-up that the phone interrupted, unless the person has
+  /// already started another one.
+  Future<void> restoreDraft() async {
+    if (state.isGoogleSignup) return;
+    final untouched = state;
+    final draft = await _findSignupDraft(state.form.type);
+    if (isClosed || draft == null || state != untouched) return;
+    emit(
+      state.copyWith(
+        form: draft.form,
+        signupCode: draft.code,
+        returnsToReview: true,
+        isRestored: true,
+      ),
+    );
+  }
+
+  void keepDraft(SignupCode code) =>
+      unawaited(_saveSignupDraft(SignupDraft(form: state.form, code: code)));
+
+  void discardDraft() {
+    if (state.signupCode != null) unawaited(_removeSignupDraft());
+  }
 
   void updateName(String value) =>
       updateForm(state.form.copyWith(name: value), AccountField.name);
@@ -128,6 +164,7 @@ class SignupCubit extends Cubit<SignupState> {
         issues: otherIssues,
         returnsToReview: state.returnsToReview && nextIndex < state.reviewIndex,
         clearFocusedField: true,
+        isRestored: false,
       ),
     );
   }
@@ -198,26 +235,28 @@ class SignupCubit extends Cubit<SignupState> {
           clearFailure: true,
         ),
       );
+      keepDraft(previous);
       return;
     }
     emit(state.copyWith(status: SignupStatus.submitting, clearFailure: true));
     final result = await _requestSignupCode(state.form, previous: previous);
     if (isClosed) return;
-    result.fold(
-      showFailure,
-      (code) => emit(
+    result.fold(showFailure, (code) {
+      emit(
         state.copyWith(
           status: SignupStatus.awaitingCode,
           signupCode: code,
           replacesCode: previous != null && code.wasSentNow,
         ),
-      ),
-    );
+      );
+      keepDraft(code);
+    });
   }
 
   void updateSignupCode(SignupCode code) {
     if (isClosed) return;
     emit(state.copyWith(signupCode: code));
+    keepDraft(code);
   }
 
   void returnFromCode(SignupCodeExit? exit) {
