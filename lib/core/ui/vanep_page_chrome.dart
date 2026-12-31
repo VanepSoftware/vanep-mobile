@@ -134,7 +134,10 @@ class VanepIconBadge extends StatelessWidget {
         palette.action,
       ),
       VanepIconBadgeTone.solid => (palette.action, palette.onAction),
-      VanepIconBadgeTone.neutral => (palette.surface, palette.textSecondary),
+      VanepIconBadgeTone.neutral => (
+        palette.iconSurface,
+        palette.textSecondary,
+      ),
     };
     return Container(
       width: size,

@@ -185,7 +185,7 @@ class VehiclePhoto extends StatelessWidget {
               tooltip: l10n.clientVanOpenPhotos,
               style: IconButton.styleFrom(
                 fixedSize: const Size.square(44),
-                backgroundColor: Colors.white,
+                backgroundColor: VanepColors.onBrand,
                 foregroundColor: VanepColors.brandNavy,
               ),
               icon: const Icon(Icons.photo_library_outlined, size: 22),

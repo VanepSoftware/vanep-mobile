@@ -28,11 +28,7 @@ void main() {
     testWidgets(
       'blocks when the store is unavailable and the minimum is higher',
       (tester) async {
-        await _pump(
-          tester,
-          installed: '1.0.0',
-          minAppVersion: '1.0.1',
-        );
+        await _pump(tester, installed: '1.0.0', minAppVersion: '1.0.1');
 
         expect(find.text('Atualização necessária'), findsOneWidget);
         expect(find.text('Atualizar agora'), findsOneWidget);

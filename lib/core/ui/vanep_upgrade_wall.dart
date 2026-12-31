@@ -3,6 +3,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:vanep_mobile/core/app_update/min_app_version.dart';
 import 'package:vanep_mobile/core/app_update/play_store.dart';
+import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 
 /// Blocks the app when the installed version is below [minAppVersion].
@@ -76,7 +77,10 @@ class _VanepUpgradeWallState extends State<VanepUpgradeWall> {
         children: [
           widget.child,
           if (_blocked && l10n != null) ...[
-            const ModalBarrier(dismissible: false, color: Colors.black54),
+            const ModalBarrier(
+              dismissible: false,
+              color: VanepColors.modalBarrier,
+            ),
             Center(
               child: AlertDialog(
                 shape: RoundedRectangleBorder(

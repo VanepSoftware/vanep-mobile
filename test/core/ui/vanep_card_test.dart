@@ -2,12 +2,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
+import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 
-Widget cardHarness({bool highlighted = false, VoidCallback? onTap}) {
+Widget cardHarness({
+  bool highlighted = false,
+  bool isError = false,
+  ThemeData? theme,
+  VoidCallback? onTap,
+}) {
   return MaterialApp(
+    theme: theme,
     home: Scaffold(
       body: VanepCard(
         highlighted: highlighted,
+        isError: isError,
         onTap: onTap,
         child: const Text('conteudo'),
       ),
@@ -55,5 +63,16 @@ void main() {
     await tester.tap(find.text('conteudo'));
 
     expect(taps, 1);
+  });
+
+  testWidgets('uses palette danger tokens when isError is true in dark mode', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      cardHarness(isError: true, theme: VanepTheme.dark()),
+    );
+
+    expect(cardMaterial(tester).color, VanepPalette.dark.dangerSurface);
+    expect(cardShape(tester).side.color, VanepPalette.dark.dangerBorder);
   });
 }

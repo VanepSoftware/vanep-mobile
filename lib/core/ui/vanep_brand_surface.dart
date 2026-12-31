@@ -2,14 +2,15 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
+import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
 
 const vanepBrandSurfaceRadius = 16.0;
 
 /// The navy card of every home, as the canvas draws it (`.navy`):
-/// `radial-gradient(120% 90% at 100% 0%, rgba(90,160,255,.26) 0%,
-/// rgba(90,160,255,0) 55%), #022856`.
+/// light `#022856` with `rgba(90,160,255,.26)` sheen, dark `#0E3B73` with
+/// `rgba(120,180,255,.24)` sheen.
 BoxDecoration vanepBrandSurfaceDecoration({
+  VanepPalette palette = VanepPalette.light,
   BorderRadius borderRadius = const BorderRadius.all(
     Radius.circular(vanepBrandSurfaceRadius),
   ),
@@ -21,10 +22,10 @@ BoxDecoration vanepBrandSurfaceDecoration({
     radius: 1,
     colors: [
       Color.alphaBlend(
-        VanepColors.brandSheen.withValues(alpha: 0.26),
-        VanepColors.brandNavy,
+        palette.brandCardSheen.withValues(alpha: 0.25),
+        palette.brandCard,
       ),
-      VanepColors.brandNavy,
+      palette.brandCard,
     ],
     stops: const [0, 0.55],
     transform: const _EllipseFromCorner(widthFactor: 1.2, heightFactor: 0.9),

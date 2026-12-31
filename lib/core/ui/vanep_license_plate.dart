@@ -14,7 +14,7 @@ class VanepLicensePlate extends StatelessWidget {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: VanepColors.plateSurface,
         borderRadius: BorderRadius.circular(5),
         border: Border.all(color: VanepColors.plateInk, width: 1.5),
       ),

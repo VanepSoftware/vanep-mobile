@@ -88,7 +88,7 @@ class DriverUnderReviewCompanion extends StatelessWidget {
             DriverListRow(
               leading: DriverIconBubble(
                 icon: Icons.badge_outlined,
-                backgroundColor: context.palette.surface,
+                backgroundColor: context.palette.iconSurface,
                 iconColor: context.palette.textPrimary,
               ),
               title: l10n.driverHomeAdvanceAssistantTitle,
@@ -148,7 +148,7 @@ class DriverBeforeDepartureCompanion extends StatelessWidget {
             child: DriverListRow(
               leading: DriverIconBubble(
                 icon: Icons.wb_sunny_outlined,
-                backgroundColor: context.palette.surface,
+                backgroundColor: context.palette.iconSurface,
                 iconColor: context.palette.textSecondary,
               ),
               title: l10n.driverHomeNextShift(

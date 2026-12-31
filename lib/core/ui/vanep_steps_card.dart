@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
+import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_brand_surface.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 
@@ -51,7 +52,7 @@ class VanepStepsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final done = steps.where((step) => step.state == VanepStepState.done);
     return DecoratedBox(
-      decoration: vanepBrandSurfaceDecoration(),
+      decoration: vanepBrandSurfaceDecoration(palette: context.palette),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -83,7 +84,7 @@ class VanepStepsCard extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: steps.isEmpty ? 0 : done.length / steps.length,
                 minHeight: 6,
-                backgroundColor: const Color(0x29FFFFFF),
+                backgroundColor: VanepColors.onBrandProgressTrack,
                 valueColor: const AlwaysStoppedAnimation(
                   VanepColors.brandMeter,
                 ),
@@ -108,7 +109,7 @@ class VanepStepsCard extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: VanepColors.onBrand,
                   foregroundColor: VanepColors.brandNavy,
-                  disabledBackgroundColor: const Color(0xB3FFFFFF),
+                  disabledBackgroundColor: VanepColors.onBrandDisabled,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -162,7 +163,9 @@ class VanepStepRow extends StatelessWidget {
         : Center(
             child: Container(
               width: 2,
-              color: walked ? VanepColors.brandMeter : const Color(0x33FFFFFF),
+              color: walked
+                  ? VanepColors.brandMeter
+                  : VanepColors.onBrandBorderStrong,
             ),
           ),
   );
@@ -218,7 +221,7 @@ class VanepStepRow extends StatelessWidget {
                           fontSize: 15,
                           fontWeight: done ? FontWeight.w600 : FontWeight.w700,
                           color: done
-                              ? const Color(0xBFFFFFFF)
+                              ? VanepColors.onBrandDone
                               : VanepColors.onBrand,
                         ),
                       ),
@@ -229,7 +232,7 @@ class VanepStepRow extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
-                            color: Color(0xB8FFFFFF),
+                            color: VanepColors.onBrandHint,
                           ),
                         ),
                       ],
@@ -269,7 +272,9 @@ class VanepStepMarker extends StatelessWidget {
       border: done
           ? null
           : Border.all(
-              color: current ? VanepColors.brandMeter : const Color(0x59FFFFFF),
+              color: current
+                  ? VanepColors.brandMeter
+                  : VanepColors.onBrandOutline,
               width: 2,
             ),
       // The current step is marked by a halo, like VanepCurrentDot, not by
@@ -290,7 +295,9 @@ class VanepStepMarker extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: current ? VanepColors.brandMeter : const Color(0xCCFFFFFF),
+              color: current
+                  ? VanepColors.brandMeter
+                  : VanepColors.onBrandStepPending,
             ),
           ),
   );

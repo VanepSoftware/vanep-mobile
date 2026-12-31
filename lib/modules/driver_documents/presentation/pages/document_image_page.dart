@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 
 class DocumentImagePage extends StatefulWidget {
@@ -34,7 +35,7 @@ class DocumentImagePageState extends State<DocumentImagePage> {
   Widget build(BuildContext context) {
     final images = widget.images;
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: VanepColors.mediaBackdrop,
       appBar: VanepAppBar(title: widget.title),
       body: PageView.builder(
         controller: controller,
@@ -85,8 +86,10 @@ class ZoomableImageState extends State<ZoomableImage> {
         child: Image(
           image: widget.image,
           fit: BoxFit.contain,
-          errorBuilder: (context, error, stack) =>
-              const Icon(Icons.broken_image_outlined, color: Colors.white54),
+          errorBuilder: (context, error, stack) => const Icon(
+            Icons.broken_image_outlined,
+            color: VanepColors.onMediaMuted,
+          ),
         ),
       ),
     );
