@@ -14,6 +14,7 @@ import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_school_cubit.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_school_state.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/formatters/dependent_labels.dart';
+import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_contract_lock.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_editor_frame.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependents_list_card.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
@@ -22,31 +23,45 @@ Future<Dependent?> openDependentSchool(
   BuildContext context, {
   required Dependent dependent,
 }) {
+  final isLocked = findContractInProgress(context, dependent) != null;
   return Navigator.of(context).push<Dependent>(
     MaterialPageRoute<Dependent>(
-      builder: (_) => DependentSchoolPage(dependent: dependent),
+      builder: (_) =>
+          DependentSchoolPage(dependent: dependent, isLocked: isLocked),
     ),
   );
 }
 
 class DependentSchoolPage extends StatelessWidget {
-  const DependentSchoolPage({required this.dependent, super.key});
+  const DependentSchoolPage({
+    required this.dependent,
+    required this.isLocked,
+    super.key,
+  });
 
   final Dependent dependent;
+  final bool isLocked;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final onLockedTap = isLocked
+        ? () => showContractChangeNotice(
+            context,
+            text: l10n.dependentContractLocksSchool,
+          )
+        : null;
 
     return BlocProvider(
       create: (_) => getIt<DependentSchoolCubit>(param1: dependent),
       child: DependentEditorFrame(
         title: l10n.dependentRowSchool,
         caption: dependentFirstName(dependent.name),
-        body: const DependentSchoolBody(),
+        body: DependentSchoolBody(onLockedTap: onLockedTap),
         bottomBar:
             DependentEditorSaveBar<DependentSchoolCubit, DependentSchoolState>(
               label: l10n.dependentEditorSave,
+              onLockedTap: onLockedTap,
               onSaved: (state) => Navigator.of(context).pop(state.saved),
             ),
       ),
@@ -55,7 +70,9 @@ class DependentSchoolPage extends StatelessWidget {
 }
 
 class DependentSchoolBody extends StatefulWidget {
-  const DependentSchoolBody({super.key});
+  const DependentSchoolBody({this.onLockedTap, super.key});
+
+  final VoidCallback? onLockedTap;
 
   @override
   State<DependentSchoolBody> createState() => DependentSchoolBodyState();
@@ -69,6 +86,12 @@ class DependentSchoolBodyState extends State<DependentSchoolBody> {
   void dispose() {
     searchController.dispose();
     super.dispose();
+  }
+
+  void selectSchool(PlaceSuggestion school) {
+    final onLockedTap = widget.onLockedTap;
+    if (onLockedTap != null) return onLockedTap();
+    context.read<DependentSchoolCubit>().selectSuggestion(school);
   }
 
   void search(String value) {
@@ -125,7 +148,7 @@ class DependentSchoolBodyState extends State<DependentSchoolBody> {
             DependentSchoolResults(
               state: state,
               query: query,
-              onSelected: context.read<DependentSchoolCubit>().selectSuggestion,
+              onSelected: selectSchool,
             ),
           ],
         );

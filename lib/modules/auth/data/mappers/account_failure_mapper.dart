@@ -13,6 +13,16 @@ AccountFailure mapAccountFailure(DioException error) {
     return const TooManyRequestsAccountFailure();
   }
 
+  final retryAfter = problem.readDateTimeExtra('retryAfter');
+  if (retryAfter != null) {
+    if (problem.hasCode(ApiErrorCodes.authSignupCodeCooldown)) {
+      return SignupCodeCooldownAccountFailure(retryAfter);
+    }
+    if (problem.hasCode(ApiErrorCodes.authSignupCodeDailyLimit)) {
+      return SignupCodeLimitAccountFailure(retryAfter);
+    }
+  }
+
   if (error.response?.data is! Map) {
     return UnexpectedAccountFailure('http_${problem.status}');
   }
@@ -29,6 +39,9 @@ AccountFailure mapAccountFailure(DioException error) {
     ApiErrorCodes.authErrorInvalidCode => const InvalidCodeAccountFailure(),
     ApiErrorCodes.authErrorInvalidSignupTicket =>
       const InvalidSignupTicketAccountFailure(),
+    ApiErrorCodes.authSignupCodeCooldown ||
+    ApiErrorCodes.authSignupCodeDailyLimit =>
+      const TooManyRequestsAccountFailure(),
     final code => UnexpectedAccountFailure(code ?? 'http_${problem.status}'),
   };
 }

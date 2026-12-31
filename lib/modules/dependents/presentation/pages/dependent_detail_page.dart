@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:vanep_mobile/core/di/service_locator.dart';
+import 'package:vanep_mobile/core/ui/vanep_auto_refresh.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_confirm_dialog.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
@@ -11,6 +12,7 @@ import 'package:vanep_mobile/core/ui/vanep_section.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/client_van_actions.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
+import 'package:vanep_mobile/modules/conversations/domain/usecases/watch_negotiation_changes.dart';
 import 'package:vanep_mobile/modules/conversations/presentation/cubit/conversations_inbox_cubit.dart';
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_detail_cubit.dart';
@@ -23,6 +25,7 @@ import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_pic
 import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_school_days_page.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_school_page.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_wizard_page.dart';
+import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_contract_lock.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_header_card.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_readiness_card.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_school_week_bar.dart';
@@ -82,7 +85,11 @@ class DependentDetailPage extends StatelessWidget {
     return BlocProvider(
       create: (_) =>
           getIt<DependentDetailCubit>(param1: token)..loadSchoolWeek(),
-      child: DependentDetailView(token: token, vanActions: vanActions),
+      child: VanepAutoRefresh(
+        changes: getIt<WatchNegotiationChanges>()(),
+        onRefresh: (context) => findClientVansCubit(context)?.loadVans(),
+        child: DependentDetailView(token: token, vanActions: vanActions),
+      ),
     );
   }
 }
@@ -160,7 +167,8 @@ class DependentDetailView extends StatelessWidget {
                 label: l10n.dependentRemove,
                 icon: Icons.person_remove_outlined,
                 isDestructive: true,
-                onPressed: () => confirmRemoval(context, dependent),
+                onPressed: () =>
+                    removeDependent(context, dependent, vanActions: vanActions),
               ),
             ], 20),
           ),
@@ -295,12 +303,33 @@ Future<void> completeProfile(BuildContext context, Dependent dependent) async {
   final detail = context.read<DependentDetailCubit>();
   final gaps = context.read<DependentsCubit>().state.gapsOf(dependent.token);
   if (gaps == null) return;
+  final isLocked = findContractInProgress(context, dependent) != null;
+  final editableGaps = isLocked
+      ? gaps.intersection(gapsEditableUnderContract)
+      : gaps;
+  if (editableGaps.isEmpty) {
+    return showContractChangeNotice(
+      context,
+      text: AppLocalizations.of(context)!.dependentContractLocksCompletion,
+    );
+  }
   await openDependentCompletionWizard(
     context,
     dependent: dependent,
-    gaps: gaps,
+    gaps: editableGaps,
   );
   await detail.loadSchoolWeek();
+}
+
+Future<void> removeDependent(
+  BuildContext context,
+  Dependent dependent, {
+  required ClientVanActions? vanActions,
+}) async {
+  final contract = findContractInProgress(context, dependent);
+  if (contract == null) return confirmRemoval(context, dependent);
+  final opensContract = await showContractRemovalNotice(context, dependent);
+  if (opensContract) vanActions?.onOpenContract(contract.token);
 }
 
 Future<void> confirmRemoval(BuildContext context, Dependent dependent) async {

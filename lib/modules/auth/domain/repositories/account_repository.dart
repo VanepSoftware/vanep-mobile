@@ -1,9 +1,16 @@
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/auth/domain/failures/account_failure.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_code.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_form.dart';
 
 abstract class AccountRepository {
-  Future<Result<AccountFailure, void>> signUp(SignupForm form);
+  /// Sends the code that [signUp] needs to the e-mail of [form].
+  Future<Result<AccountFailure, SignupCode>> requestSignupCode(SignupForm form);
+
+  Future<Result<AccountFailure, void>> signUp(
+    SignupForm form, {
+    required String code,
+  });
 
   /// Fails with an [AccountValidationFailure] listing every field already
   /// taken by another account.

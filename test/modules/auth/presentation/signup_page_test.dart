@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -289,6 +291,75 @@ void main() {
     verify(() => cubit.submit()).called(1);
   });
 
+  group('a field that stops the sign-up scrolls into view', () {
+    final termsError = find.text('É necessário aceitar os termos de uso.');
+
+    final withoutTerms = SignupState(
+      form: validClientSignupForm.copyWith(acceptTerms: false),
+      stepIndex: 2,
+    );
+    final refused = withoutTerms.copyWith(
+      issues: const {AccountField.acceptTerms: AccountFieldIssue.notAccepted},
+    );
+
+    testWidgets('the terms, when the first tap refuses them', (tester) async {
+      final changes = StreamController<SignupState>();
+      addTearDown(changes.close);
+      givenState(withoutTerms, changes: changes.stream);
+      when(() => cubit.submit()).thenAnswer((_) async {
+        when(() => cubit.state).thenReturn(refused);
+        changes.add(refused);
+      });
+      await tester.pumpWidget(authTestApp(signupPage()));
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Criar conta'));
+      await tester.pumpAndSettle();
+
+      expect(termsError.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('again, for whoever scrolled away', (tester) async {
+      givenState(refused);
+      when(() => cubit.submit()).thenAnswer((_) async {});
+      await tester.pumpWidget(authTestApp(signupPage()));
+      expect(termsError.hitTestable(), findsNothing);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Criar conta'));
+      await tester.pumpAndSettle();
+      expect(termsError.hitTestable(), findsOneWidget);
+
+      await tester.drag(find.byType(ListView), const Offset(0, 2000));
+      await tester.pumpAndSettle();
+      expect(termsError.hitTestable(), findsNothing);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Criar conta'));
+      await tester.pumpAndSettle();
+      expect(termsError.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('the topmost one, on the other steps', (tester) async {
+      givenState(
+        const SignupState(
+          form: SignupForm(type: UserType.client),
+          issues: {
+            AccountField.passwordConfirmation: AccountFieldIssue.mismatch,
+            AccountField.name: AccountFieldIssue.required,
+          },
+        ),
+      );
+      when(() => cubit.nextStep()).thenAnswer((_) async {});
+      await tester.pumpWidget(authTestApp(signupPage()));
+      await tester.drag(find.byType(ListView), const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(find.text('Nome').hitTestable(), findsNothing);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Continuar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nome').hitTestable(), findsOneWidget);
+    });
+  });
+
   testWidgets('a failure without fields is shown as feedback', (tester) async {
     final state = SignupState(form: validClientSignupForm);
     givenState(
@@ -308,58 +379,186 @@ void main() {
     verify(() => cubit.clearFailure()).called(1);
   });
 
-  testWidgets('a created account continues to code verification', (
+  group('asking for the code', () {
+    late MockEmailCodeVerificationCubit codeCubit;
+    late List<EmailCodeVerificationRequest> requests;
+
+    final review = SignupState(form: validClientSignupForm, stepIndex: 2);
+
+    setUpAll(() => registerFallbackValue(const CorrectEmailExit()));
+
+    setUp(() {
+      codeCubit = MockEmailCodeVerificationCubit();
+      whenListen(
+        codeCubit,
+        const Stream<EmailCodeVerificationState>.empty(),
+        initialState: EmailCodeVerificationState(
+          email: 'ana@vanep.com.br',
+          password: 'Secret@1',
+          signupCode: sentSignupCode,
+        ),
+      );
+      when(() => codeCubit.startResendCooldown()).thenReturn(null);
+      requests = [];
+      getIt.registerFactoryParam<
+        EmailCodeVerificationCubit,
+        EmailCodeVerificationRequest,
+        StartSession
+      >((request, _) {
+        requests.add(request);
+        return codeCubit;
+      });
+      addTearDown(getIt.reset);
+      when(() => cubit.returnFromCode(any())).thenReturn(null);
+    });
+
+    Future<void> openCode(
+      WidgetTester tester, {
+      bool replacesCode = false,
+    }) async {
+      final authCubit = MockAuthCubit();
+      whenListen(
+        authCubit,
+        const Stream<AuthState>.empty(),
+        initialState: const AuthUnauthenticated(),
+      );
+      givenState(
+        review,
+        changes: Stream.value(
+          review.copyWith(
+            status: SignupStatus.awaitingCode,
+            signupCode: sentSignupCode,
+            replacesCode: replacesCode,
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        BlocProvider<AuthCubit>.value(
+          value: authCubit,
+          child: authTestApp(signupPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('opens the code screen over the sign-up', (tester) async {
+      await openCode(tester);
+
+      expect(find.byType(EmailCodeVerificationPage), findsOneWidget);
+      expect(find.text('Enviamos um novo código.'), findsNothing);
+      expect(requests, [
+        EmailCodeVerificationRequest(
+          email: 'ana@vanep.com.br',
+          password: 'Secret@1',
+          codeAlreadySent: true,
+          pendingSignup: PendingSignup(
+            form: validClientSignupForm,
+            code: sentSignupCode,
+          ),
+        ),
+      ]);
+      verify(() => codeCubit.startResendCooldown()).called(1);
+    });
+
+    testWidgets('says when the code replaces another one', (tester) async {
+      await openCode(tester, replacesCode: true);
+
+      expect(find.text('Enviamos um novo código.'), findsOneWidget);
+    });
+
+    testWidgets('Corrigir comes back to the sign-up', (tester) async {
+      await openCode(tester);
+
+      await tester.tap(find.byType(CorrectEmailButton));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignupPage), findsOneWidget);
+      verify(() => cubit.returnFromCode(const CorrectEmailExit())).called(1);
+    });
+  });
+
+  testWidgets('a sign-up kept on the phone comes back with a notice', (
     tester,
   ) async {
-    final verificationCubit = MockEmailCodeVerificationCubit();
-    whenListen(
-      verificationCubit,
-      const Stream<EmailCodeVerificationState>.empty(),
-      initialState: const EmailCodeVerificationState(
-        email: 'ana@vanep.com.br',
-        password: 'secret1',
-      ),
-    );
-    when(() => verificationCubit.startResendCooldown()).thenReturn(null);
-    final requests = <EmailCodeVerificationRequest>[];
-    getIt.registerFactoryParam<
-      EmailCodeVerificationCubit,
-      EmailCodeVerificationRequest,
-      StartSession
-    >((request, _) {
-      requests.add(request);
-      return verificationCubit;
-    });
-    addTearDown(getIt.reset);
-    final authCubit = MockAuthCubit();
-    whenListen(
-      authCubit,
-      const Stream<AuthState>.empty(),
-      initialState: const AuthUnauthenticated(),
-    );
-    final state = SignupState(form: validClientSignupForm);
+    const empty = SignupState(form: SignupForm(type: UserType.client));
     givenState(
-      state,
-      changes: Stream.value(state.copyWith(status: SignupStatus.completed)),
+      empty,
+      changes: Stream.value(
+        SignupState(
+          form: signupDraft.form,
+          signupCode: sentSignupCode,
+          returnsToReview: true,
+          isRestored: true,
+        ),
+      ),
     );
 
-    await tester.pumpWidget(
-      BlocProvider<AuthCubit>.value(
-        value: authCubit,
-        child: authTestApp(signupPage()),
-      ),
-    );
+    await tester.pumpWidget(authTestApp(signupPage()));
     await tester.pumpAndSettle();
 
-    expect(find.byType(EmailCodeVerificationPage), findsOneWidget);
-    expect(requests, [
-      const EmailCodeVerificationRequest(
-        email: 'ana@vanep.com.br',
-        password: 'Secret@1',
-        codeAlreadySent: true,
+    expect(find.text('Seu cadastro ficou salvo'), findsOneWidget);
+    expect(
+      find.text('Digite a senha de novo para continuar de onde parou.'),
+      findsOneWidget,
+    );
+    expect(find.text('Ana Cliente'), findsOneWidget);
+    expect(find.text('ana@vanep.com.br'), findsOneWidget);
+  });
+
+  testWidgets('leaving the sign-up gives up on what was kept', (tester) async {
+    givenState(const SignupState(form: SignupForm(type: UserType.client)));
+    when(() => cubit.discardDraft()).thenReturn(null);
+    await tester.pumpWidget(
+      authTestApp(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => signupPage())),
+            child: const Text('open'),
+          ),
+        ),
       ),
-    ]);
-    verify(() => verificationCubit.startResendCooldown()).called(1);
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SignupPage), findsNothing);
+    verify(() => cubit.discardDraft()).called(1);
+  });
+
+  testWidgets('correcting the e-mail starts at that field', (tester) async {
+    givenState(
+      SignupState(
+        form: validClientSignupForm,
+        returnsToReview: true,
+        focusedField: AccountField.email,
+      ),
+    );
+
+    await tester.pumpWidget(authTestApp(signupPage()));
+    await tester.pump();
+
+    final focused = tester
+        .widgetList<EditableText>(find.byType(EditableText))
+        .singleWhere((field) => field.focusNode.hasFocus);
+    expect(focused.controller.text, 'ana@vanep.com.br');
+  });
+
+  testWidgets('back returns to the review the person came from', (
+    tester,
+  ) async {
+    givenState(SignupState(form: validClientSignupForm, returnsToReview: true));
+    when(() => cubit.previousStep()).thenReturn(null);
+
+    await tester.pumpWidget(authTestApp(signupPage()));
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+
+    verify(() => cubit.previousStep()).called(1);
+    expect(find.byType(SignupPage), findsOneWidget);
   });
 
   testWidgets('Google sign-up starts with the personal details', (

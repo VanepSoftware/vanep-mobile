@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import 'package:vanep_mobile/core/domain/gender.dart';
 import 'package:vanep_mobile/core/environment/environment.dart';
+import 'package:vanep_mobile/modules/auth/data/dtos/signup_code_response_dto.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_form.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
 
@@ -11,10 +12,22 @@ class AccountRemoteDataSource {
   final Dio dio;
   final Environment environment;
 
-  Future<void> signUp(SignupForm form) async {
+  Future<SignupCodeResponseDto> requestSignupCode(SignupForm form) async {
+    final response = await dio.post<Map<String, Object?>>(
+      environment.signupEmailCodeEndpoint,
+      data: {
+        'email': form.email.trim(),
+        'document': form.documentDigits,
+        if (form.phoneDigits.isNotEmpty) 'phone': form.phoneDigits,
+      },
+    );
+    return SignupCodeResponseDto.fromJson(response.data!);
+  }
+
+  Future<void> signUp(SignupForm form, {required String code}) async {
     await dio.post<void>(
       signupEndpointFor(form.type),
-      data: {...credentialsJsonOf(form), ...profileJsonOf(form)},
+      data: {...credentialsJsonOf(form), ...profileJsonOf(form), 'code': code},
     );
   }
 

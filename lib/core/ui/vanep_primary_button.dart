@@ -14,6 +14,7 @@ class VanepPrimaryButton extends StatelessWidget {
     this.leading,
     this.neutralWhenDisabled = false,
     this.isDestructive = false,
+    this.isLocked = false,
     this.compact = false,
     super.key,
   });
@@ -31,17 +32,24 @@ class VanepPrimaryButton extends StatelessWidget {
   final bool neutralWhenDisabled;
   // The red button of an action that cannot be undone.
   final bool isDestructive;
+  // Gray with a lock, but it still answers taps to explain why.
+  final bool isLocked;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final leadingIcon = isLocked ? Icons.lock_outline : this.leadingIcon;
     final background = onBrand
         ? VanepColors.onBrand
         : isDestructive
         ? context.palette.danger
+        : isLocked
+        ? context.palette.disabledSurface
         : context.palette.action;
     final foreground = onBrand
         ? VanepColors.brandNavy
+        : isLocked
+        ? context.palette.disabledText
         : context.palette.onAction;
 
     return SizedBox(

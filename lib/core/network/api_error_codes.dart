@@ -29,6 +29,8 @@ abstract final class ApiErrorCodes {
   static const authSignupEmailDuplicate = 'auth.signup.email.duplicate';
   static const authSignupDocumentDuplicate = 'auth.signup.document.duplicate';
   static const authSignupPhoneDuplicate = 'auth.signup.phone.duplicate';
+  static const authSignupCodeCooldown = 'auth.signup.code.cooldown';
+  static const authSignupCodeDailyLimit = 'auth.signup.code.daily_limit';
 
   // Perfil do usuário
   static const userAccountNotFound = 'user.account.not_found';

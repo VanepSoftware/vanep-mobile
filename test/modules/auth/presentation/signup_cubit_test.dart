@@ -10,8 +10,11 @@ import 'package:vanep_mobile/modules/auth/domain/failures/account_failure.dart';
 import 'package:vanep_mobile/modules/auth/domain/failures/auth_failure.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/account_field.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/google_signup_ticket.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_code.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_draft.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_form.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
+import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verification_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_steps.dart';
@@ -22,7 +25,10 @@ import '../auth_mocks.dart';
 import 'auth_presentation_mocks.dart';
 
 void main() {
-  late MockSignUp signUp;
+  late MockRequestSignupCode requestSignupCode;
+  late MockFindSignupDraft findSignupDraft;
+  late MockSaveSignupDraft saveSignupDraft;
+  late MockRemoveSignupDraft removeSignupDraft;
   late MockCheckSignupDuplicates checkSignupDuplicates;
   late MockCompleteGoogleSignup completeGoogleSignup;
   late MockSignInWithGoogle signInWithGoogle;
@@ -36,7 +42,12 @@ void main() {
   });
 
   setUp(() {
-    signUp = MockSignUp();
+    requestSignupCode = MockRequestSignupCode();
+    findSignupDraft = MockFindSignupDraft();
+    saveSignupDraft = MockSaveSignupDraft();
+    removeSignupDraft = MockRemoveSignupDraft();
+    when(() => saveSignupDraft(any())).thenAnswer((_) async {});
+    when(removeSignupDraft.call).thenAnswer((_) async {});
     checkSignupDuplicates = MockCheckSignupDuplicates();
     when(() => checkSignupDuplicates(any(), any()))
         .thenAnswer((_) async => const Ok(null));
@@ -46,7 +57,11 @@ void main() {
   });
 
   SignupCubit buildCubit({GoogleSignupTicket? googleTicket}) => SignupCubit(
-    signUp: signUp,
+    requestSignupCode: requestSignupCode,
+    findSignupDraft: findSignupDraft,
+    saveSignupDraft: saveSignupDraft,
+    removeSignupDraft: removeSignupDraft,
+    clock: () => signupNow,
     checkSignupDuplicates: checkSignupDuplicates,
     completeGoogleSignup: completeGoogleSignup,
     signInWithGoogle: signInWithGoogle,
@@ -54,8 +69,9 @@ void main() {
     entry: SignupEntry(type: UserType.client, googleTicket: googleTicket),
   );
 
-  void stubSignUp(Result<AccountFailure, void> result) {
-    when(() => signUp(any())).thenAnswer((_) async => result);
+  void stubCode(Result<AccountFailure, SignupCode> result) {
+    when(() => requestSignupCode(any(), previous: any(named: 'previous')))
+        .thenAnswer((_) async => result);
   }
 
   test('starts with an empty form of the chosen type', () {
@@ -119,21 +135,25 @@ void main() {
   );
 
   blocTest<SignupCubit, SignupState>(
-    'submit completes when the account is created',
-    setUp: () => stubSignUp(const Ok(null)),
+    'submit asks for the code of the e-mail',
+    setUp: () => stubCode(Ok(sentSignupCode)),
     build: buildCubit,
     seed: () => filled,
     act: (cubit) => cubit.submit(),
     expect: () => [
       filled.copyWith(status: SignupStatus.submitting),
-      filled.copyWith(status: SignupStatus.completed),
+      filled.copyWith(
+        status: SignupStatus.awaitingCode,
+        signupCode: sentSignupCode,
+      ),
     ],
-    verify: (_) => verify(() => signUp(validClientSignupForm)).called(1),
+    verify: (_) =>
+        verify(() => requestSignupCode(validClientSignupForm)).called(1),
   );
 
   blocTest<SignupCubit, SignupState>(
     'field issues from validation or duplicates go to the fields',
-    setUp: () => stubSignUp(
+    setUp: () => stubCode(
       const Err(
         AccountValidationFailure({
           AccountField.email: AccountFieldIssue.duplicate,
@@ -147,13 +167,14 @@ void main() {
       filled.copyWith(status: SignupStatus.submitting),
       filled.copyWith(
         issues: const {AccountField.email: AccountFieldIssue.duplicate},
+        returnsToReview: true,
       ),
     ],
   );
 
   blocTest<SignupCubit, SignupState>(
     'failures without fields become feedback',
-    setUp: () => stubSignUp(const Err(NetworkAccountFailure())),
+    setUp: () => stubCode(const Err(NetworkAccountFailure())),
     build: buildCubit,
     seed: () => filled,
     act: (cubit) => cubit.submit(),
@@ -165,7 +186,7 @@ void main() {
 
   blocTest<SignupCubit, SignupState>(
     'a validation failure without known fields becomes feedback',
-    setUp: () => stubSignUp(const Err(AccountValidationFailure({}))),
+    setUp: () => stubCode(const Err(AccountValidationFailure({}))),
     build: buildCubit,
     seed: () => filled,
     act: (cubit) => cubit.submit(),
@@ -228,7 +249,9 @@ void main() {
             form: validClientSignupForm,
           ),
         ).called(1);
-        verifyNever(() => signUp(any()));
+        verifyNever(
+          () => requestSignupCode(any(), previous: any(named: 'previous')),
+        );
         expect(startedSessions, [session]);
       },
     );
@@ -409,7 +432,9 @@ void main() {
       build: buildCubit,
       seed: () => SignupState(form: validClientSignupForm, stepIndex: 2),
       act: (cubit) => cubit.jumpToStep(SignupStep.access),
-      expect: () => [SignupState(form: validClientSignupForm, stepIndex: 0)],
+      expect: () => [
+        SignupState(form: validClientSignupForm, returnsToReview: true),
+      ],
     );
 
     blocTest<SignupCubit, SignupState>(
@@ -422,7 +447,7 @@ void main() {
 
     blocTest<SignupCubit, SignupState>(
       'a rejected field sends the user back to its step',
-      setUp: () => stubSignUp(
+      setUp: () => stubCode(
         const Err(
           AccountValidationFailure({
             AccountField.document: AccountFieldIssue.duplicate,
@@ -442,9 +467,244 @@ void main() {
           form: validClientSignupForm,
           stepIndex: 1,
           issues: const {AccountField.document: AccountFieldIssue.duplicate},
+          returnsToReview: true,
         ),
       ],
     );
+  });
+
+  group('back at the form', () {
+    final review = SignupState(form: validClientSignupForm, stepIndex: 2);
+    final waiting = review.copyWith(
+      status: SignupStatus.awaitingCode,
+      signupCode: sentSignupCode,
+    );
+
+    blocTest<SignupCubit, SignupState>(
+      'returning from the code leaves the review as it was',
+      build: buildCubit,
+      seed: () => waiting,
+      act: (cubit) => cubit.returnFromCode(null),
+      expect: () => [review.copyWith(signupCode: sentSignupCode)],
+    );
+
+    blocTest<SignupCubit, SignupState>(
+      'correcting the e-mail opens the access step at that field',
+      build: buildCubit,
+      seed: () => waiting,
+      act: (cubit) => cubit.returnFromCode(const CorrectEmailExit()),
+      expect: () => [
+        SignupState(
+          form: validClientSignupForm,
+          signupCode: sentSignupCode,
+          returnsToReview: true,
+          focusedField: AccountField.email,
+        ),
+      ],
+    );
+
+    blocTest<SignupCubit, SignupState>(
+      'fields refused with the code open their step',
+      build: buildCubit,
+      seed: () => waiting,
+      act: (cubit) => cubit.returnFromCode(
+        const RejectedFieldsExit({
+          AccountField.document: AccountFieldIssue.duplicate,
+        }),
+      ),
+      expect: () => [
+        SignupState(
+          form: validClientSignupForm,
+          stepIndex: 1,
+          signupCode: sentSignupCode,
+          returnsToReview: true,
+          issues: const {AccountField.document: AccountFieldIssue.duplicate},
+        ),
+      ],
+    );
+
+    test('Continuar and back lead to the review again', () async {
+      final cubit = buildCubit()..emit(review);
+      addTearDown(cubit.close);
+
+      cubit.jumpToStep(SignupStep.access);
+      expect(cubit.state.canLeave, isFalse);
+      await cubit.nextStep();
+      expect(cubit.state.currentStep, SignupStep.confirmation);
+      expect(cubit.state.returnsToReview, isFalse);
+
+      cubit
+        ..jumpToStep(SignupStep.access)
+        ..previousStep();
+      expect(cubit.state.currentStep, SignupStep.confirmation);
+    });
+
+    test('Continuar stops at another step with something to fix', () async {
+      final cubit = buildCubit()
+        ..emit(
+          SignupState(
+            form: validClientSignupForm,
+            returnsToReview: true,
+            issues: const {AccountField.phone: AccountFieldIssue.duplicate},
+          ),
+        );
+      addTearDown(cubit.close);
+
+      await cubit.nextStep();
+
+      expect(cubit.state.currentStep, SignupStep.personal);
+      expect(cubit.state.returnsToReview, isTrue);
+    });
+
+    test('data known to be taken is not sent again', () async {
+      final cubit = buildCubit()
+        ..emit(
+          review.copyWith(
+            issues: const {AccountField.phone: AccountFieldIssue.duplicate},
+          ),
+        );
+      addTearDown(cubit.close);
+
+      await cubit.submit();
+
+      expect(cubit.state.currentStep, SignupStep.personal);
+      verifyNever(
+        () => requestSignupCode(any(), previous: any(named: 'previous')),
+      );
+    });
+
+    blocTest<SignupCubit, SignupState>(
+      'the same e-mail uses the code already sent',
+      build: buildCubit,
+      seed: () => review.copyWith(signupCode: sentSignupCode),
+      act: (cubit) => cubit.submit(),
+      expect: () => [waiting],
+      verify: (_) => verifyNever(
+        () => requestSignupCode(any(), previous: any(named: 'previous')),
+      ),
+    );
+
+    test('another e-mail gets a new code and says so', () async {
+      final newCode = SignupCode(
+        email: 'bia@vanep.com.br',
+        expiresAt: sentSignupCode.expiresAt,
+        resendAt: sentSignupCode.resendAt,
+        wasSentNow: true,
+      );
+      stubCode(Ok(newCode));
+      final cubit = buildCubit()
+        ..emit(review.copyWith(signupCode: sentSignupCode))
+        ..updateEmail('bia@vanep.com.br');
+      addTearDown(cubit.close);
+
+      await cubit.submit();
+
+      expect(cubit.state.signupCode, newCode);
+      expect(cubit.state.replacesCode, isTrue);
+      verify(() => requestSignupCode(any(), previous: sentSignupCode))
+          .called(1);
+    });
+
+    test('an expired code is asked for again', () async {
+      final expired = SignupCode(
+        email: 'ana@vanep.com.br',
+        expiresAt: signupNow,
+        resendAt: signupNow,
+      );
+      stubCode(Ok(sentSignupCode));
+      final cubit = buildCubit()..emit(review.copyWith(signupCode: expired));
+      addTearDown(cubit.close);
+
+      await cubit.submit();
+
+      expect(cubit.state.signupCode, sentSignupCode);
+    });
+  });
+
+  group('sign-up kept on the phone', () {
+    final review = SignupState(form: validClientSignupForm, stepIndex: 2);
+
+    void stubDraft(SignupDraft? draft) {
+      when(() => findSignupDraft(any())).thenAnswer((_) async => draft);
+    }
+
+    test('is saved with the code that was sent', () async {
+      stubCode(Ok(sentSignupCode));
+      final cubit = buildCubit()..emit(review);
+      addTearDown(cubit.close);
+
+      await cubit.submit();
+
+      verify(() => saveSignupDraft(signupDraft)).called(1);
+    });
+
+    test('is saved again when the code changes', () {
+      final cubit = buildCubit()..emit(review);
+      addTearDown(cubit.close);
+
+      cubit.updateSignupCode(sentSignupCode);
+
+      verify(() => saveSignupDraft(signupDraft)).called(1);
+    });
+
+    test('comes back filled in, asks the password and leads to the '
+        'review', () async {
+      stubDraft(signupDraft);
+      final cubit = buildCubit();
+      addTearDown(cubit.close);
+
+      await cubit.restoreDraft();
+
+      expect(cubit.state.form, signupDraft.form);
+      expect(cubit.state.signupCode, sentSignupCode);
+      expect(cubit.state.isRestored, isTrue);
+      expect(cubit.state.currentStep, SignupStep.access);
+      expect(cubit.state.canLeave, isTrue);
+
+      cubit
+        ..updatePassword('Secret@1')
+        ..updatePasswordConfirmation('Secret@1');
+      await cubit.nextStep();
+
+      expect(cubit.state.currentStep, SignupStep.confirmation);
+      expect(cubit.state.isRestored, isFalse);
+    });
+
+    test('does not write over what the person already typed', () async {
+      stubDraft(signupDraft);
+      final cubit = buildCubit();
+      addTearDown(cubit.close);
+
+      final restoring = cubit.restoreDraft();
+      cubit.updateName('Bia');
+      await restoring;
+
+      expect(cubit.state.form.name, 'Bia');
+      expect(cubit.state.isRestored, isFalse);
+    });
+
+    test('is not looked for in a Google sign-up', () async {
+      final cubit = buildCubit(googleTicket: googleTicket);
+      addTearDown(cubit.close);
+
+      await cubit.restoreDraft();
+
+      verifyNever(() => findSignupDraft(any()));
+    });
+
+    test('is removed when the person gives up on it', () {
+      buildCubit()
+        ..emit(review.copyWith(signupCode: sentSignupCode))
+        ..discardDraft();
+
+      verify(removeSignupDraft.call).called(1);
+    });
+
+    test('of another type survives a sign-up that asked for no code', () {
+      buildCubit().discardDraft();
+
+      verifyNever(removeSignupDraft.call);
+    });
   });
 
   group('leaving the screen during Google sign-up', () {
@@ -519,15 +779,17 @@ void main() {
   });
 
   group('leaving the screen during password sign-up', () {
-    late Completer<Result<AccountFailure, void>> answer;
+    late Completer<Result<AccountFailure, SignupCode>> answer;
 
     setUp(() {
       answer = Completer();
-      when(() => signUp(any())).thenAnswer((_) => answer.future);
+      when(() => requestSignupCode(any())).thenAnswer((_) => answer.future);
     });
 
+    SignupCubit filledCubit() => buildCubit()..emit(filled);
+
     test('a failure that arrives after leaving is ignored', () async {
-      final cubit = buildCubit();
+      final cubit = filledCubit();
 
       final pending = cubit.submit();
       await cubit.close();
@@ -537,11 +799,11 @@ void main() {
     });
 
     test('a success that arrives after leaving is ignored', () async {
-      final cubit = buildCubit();
+      final cubit = filledCubit();
 
       final pending = cubit.submit();
       await cubit.close();
-      answer.complete(const Ok(null));
+      answer.complete(Ok(sentSignupCode));
 
       await expectLater(pending, completes);
     });

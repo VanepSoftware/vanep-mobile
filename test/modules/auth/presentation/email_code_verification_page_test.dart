@@ -4,10 +4,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/modules/auth/domain/failures/account_failure.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/account_field.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_code.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verification_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verification_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/email_code_verification_page.dart';
 
+import '../account_fixtures.dart';
 import 'auth_presentation_mocks.dart';
 import 'auth_test_harness.dart';
 
@@ -49,7 +52,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '123456');
 
     expect(
-      find.text('Enviamos um código de 6 dígitos para ana@vanep.com.br.'),
+      find.text('Enviamos um código de 6 dígitos para\nana@vanep.com.br'),
       findsOneWidget,
     );
     verify(() => cubit.updateCode('123456')).called(1);
@@ -115,9 +118,7 @@ void main() {
     givenState(
       initial.copyWith(
         code: '482910',
-        feedback: const AccountFailureCodeFeedback(
-          InvalidCodeAccountFailure(),
-        ),
+        feedback: const AccountFailureCodeFeedback(InvalidCodeAccountFailure()),
       ),
     );
 
@@ -193,9 +194,9 @@ void main() {
         Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute<void>(builder: (_) => page())),
+              onPressed: () =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => page())),
               child: const Text('abrir'),
             ),
           ),
@@ -210,5 +211,141 @@ void main() {
       find.text('E-mail confirmado! Entre para continuar.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('an existing account has no e-mail to correct', (tester) async {
+    givenState(initial);
+
+    await tester.pumpWidget(authTestApp(page()));
+
+    expect(find.byType(CorrectEmailButton), findsNothing);
+  });
+
+  group('during the sign-up', () {
+    late List<SignupCodeExit?> exits;
+
+    final signup = initial.copyWith(signupCode: sentSignupCode);
+
+    setUp(() => exits = []);
+
+    Future<void> openPage(WidgetTester tester, {bool settles = true}) async {
+      await tester.pumpWidget(
+        authTestApp(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => exits.add(
+                await Navigator.of(context).push(
+                  MaterialPageRoute<SignupCodeExit>(builder: (_) => page()),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      if (settles) await tester.pumpAndSettle();
+    }
+
+    testWidgets('Corrigir goes back to the form', (tester) async {
+      givenState(signup);
+      await openPage(tester);
+
+      await tester.tap(find.byType(CorrectEmailButton));
+      await tester.pumpAndSettle();
+
+      expect(exits, [const CorrectEmailExit()]);
+    });
+
+    testWidgets('going back just closes the code', (tester) async {
+      givenState(signup);
+      await openPage(tester);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(exits, [null]);
+    });
+
+    testWidgets('nobody leaves while the account is being created', (
+      tester,
+    ) async {
+      givenState(
+        signup.copyWith(status: EmailCodeVerificationStatus.verifying),
+      );
+      await openPage(tester, settles: false);
+
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(exits, isEmpty);
+      expect(find.byType(EmailCodeVerificationPage), findsOneWidget);
+    });
+
+    testWidgets('refused fields go back to the form', (tester) async {
+      const issues = {AccountField.document: AccountFieldIssue.duplicate};
+      givenState(
+        signup,
+        changes: Stream.value(
+          signup.copyWith(
+            status: EmailCodeVerificationStatus.rejected,
+            feedback: const AccountFailureCodeFeedback(
+              AccountValidationFailure(issues),
+            ),
+          ),
+        ),
+      );
+
+      await openPage(tester);
+
+      expect(exits, [const RejectedFieldsExit(issues)]);
+    });
+
+    testWidgets('the daily limit takes the place of the resend', (
+      tester,
+    ) async {
+      final now = DateTime.now();
+      final tomorrow = DateTime(now.year, now.month, now.day + 1, 14, 30);
+      givenState(
+        initial.copyWith(
+          signupCode: SignupCode(
+            email: 'ana@vanep.com.br',
+            expiresAt: now,
+            resendAt: tomorrow,
+            isLimited: true,
+          ),
+          resendSecondsLeft: 3600,
+        ),
+      );
+
+      await tester.pumpWidget(authTestApp(page()));
+
+      expect(find.text('Limite de envios atingido'), findsOneWidget);
+      expect(find.text('Peça um novo código amanhã às 14:30.'), findsOneWidget);
+      expect(find.byType(ResendCodeButton), findsNothing);
+      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isTrue);
+    });
+
+    testWidgets('a new code reaches whoever opened the screen', (tester) async {
+      final codes = <SignupCode>[];
+      givenState(initial, changes: Stream.value(signup));
+
+      await tester.pumpWidget(
+        authTestApp(
+          BlocProvider<EmailCodeVerificationCubit>.value(
+            value: cubit,
+            child: SignupCodeListener(
+              onChanged: codes.add,
+              child: const EmailCodeVerificationPage(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(codes, [sentSignupCode]);
+    });
   });
 }

@@ -27,6 +27,8 @@ enum VanepIllustrationAsset {
   contractCancelled('contract_cancelled'),
   contractNone('contract_none'),
   contractClosed('contract_closed'),
+  contractInProgress('contract_in_progress'),
+  contractLocked('contract_locked'),
   signatureUnavailable('signature_unavailable'),
   emailProblem('email_problem'),
   emailVerificationCode('email_verification_code', aspectRatio: 176 / 140),
