@@ -113,6 +113,23 @@ void main() {
     });
   });
 
+  test('a phone clock that is ahead still waits for the next code', () async {
+    stubAnswer(
+      Err(
+        SignupCodeCooldownAccountFailure(
+          signupNow.subtract(const Duration(minutes: 1)),
+        ),
+      ),
+    );
+
+    final result = await requestSignupCode(validClientSignupForm);
+
+    expect(
+      result.valueOrNull?.resendAt,
+      signupNow.add(const Duration(minutes: 1)),
+    );
+  });
+
   test('the daily limit says when the next code can be asked for', () async {
     final tomorrow = signupNow.add(const Duration(hours: 20));
     stubAnswer(Err(SignupCodeLimitAccountFailure(tomorrow)));

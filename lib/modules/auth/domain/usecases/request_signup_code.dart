@@ -25,8 +25,12 @@ class RequestSignupCode {
       Err(error: SignupCodeCooldownAccountFailure(:final retryAfter)) => Ok(
         SignupCode(
           email: form.email.trim(),
-          expiresAt: expiryOfEarlierCode(form, previous, retryAfter),
-          resendAt: withinMaxWait(retryAfter),
+          expiresAt: expiryOfEarlierCode(
+            form,
+            previous,
+            resendTimeOnThisPhone(retryAfter),
+          ),
+          resendAt: resendTimeOnThisPhone(retryAfter),
         ),
       ),
       Err(error: SignupCodeLimitAccountFailure(:final retryAfter)) => Ok(
@@ -51,9 +55,12 @@ class RequestSignupCode {
         : fallback;
   }
 
-  // The API answers with an instant, and the phone clock may be behind it.
-  DateTime withinMaxWait(DateTime retryAfter) {
-    final latest = clock().add(maxResendWait);
-    return retryAfter.isAfter(latest) ? latest : retryAfter;
+  // The API answers with an instant of its own clock. Out of the next minute, it
+  // means that the clock of the phone is wrong.
+  DateTime resendTimeOnThisPhone(DateTime retryAfter) {
+    final now = clock();
+    final latest = now.add(maxResendWait);
+    final isPlausible = retryAfter.isAfter(now) && retryAfter.isBefore(latest);
+    return isPlausible ? retryAfter : latest;
   }
 }
