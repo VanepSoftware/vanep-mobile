@@ -1,14 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/domain/school_shift.dart';
 import 'package:vanep_mobile/core/result/result.dart';
+import 'package:vanep_mobile/core/ui/vanep_load_failed_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/modules/dependents/domain/failures/dependent_failure.dart';
 import 'package:vanep_mobile/modules/dependents/domain/value_objects/school_week.dart';
 import 'package:vanep_mobile/core/domain/weekday.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_school_days_page.dart';
 
+import '../../../core/ui/localized_harness.dart';
 import '../dependents_fixtures.dart';
 import '../dependents_mocks.dart';
 import 'dependents_page_harness.dart';
@@ -50,7 +53,9 @@ void main() {
   }
 
   VanepPrimaryButton saveButton(WidgetTester tester) {
-    return tester.widget<VanepPrimaryButton>(find.byType(VanepPrimaryButton));
+    return tester.widget<VanepPrimaryButton>(
+      find.widgetWithText(VanepPrimaryButton, 'Salvar'),
+    );
   }
 
   testWidgets('shows seven days from Monday with the counter', (tester) async {
@@ -146,6 +151,14 @@ void main() {
     expect(find.byType(DependentSchoolDaysPage), findsNothing);
   });
 
+  testWidgets('the week title shows while the days load', (tester) async {
+    await tester.pumpWidget(
+      localizedHarness(const Scaffold(body: DependentSchoolDaysSkeleton())),
+    );
+
+    expect(find.text('Semana'), findsOneWidget);
+  });
+
   testWidgets('a failed load offers to try again', (tester) async {
     final results = <Result<DependentFailure, SchoolWeek>>[
       const Err(DependentNetworkFailure()),
@@ -155,11 +168,9 @@ void main() {
         .thenAnswer((_) async => results.removeAt(0));
     await openEditor(tester);
 
-    expect(
-      find.text('Não foi possível carregar os dias e turnos.'),
-      findsOneWidget,
-    );
+    expect(find.byType(VanepLoadFailedView), findsOneWidget);
     expect(find.text('Segunda'), findsNothing);
+    expect(saveButton(tester).onPressed, isNull);
 
     await tester.tap(find.text('Tentar novamente'));
     await tester.pumpAndSettle();

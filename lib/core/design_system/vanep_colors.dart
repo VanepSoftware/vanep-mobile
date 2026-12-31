@@ -17,6 +17,7 @@ class VanepColors {
   static const Color brandSheen = Color(0xFF5AA0FF);
   static const Color onBrand = Color(0xFFFFFFFF);
   static const Color brandMeter = Color(0xFF8EC5FF);
+  static const Color brandMeterHalo = Color(0x478EC5FF);
   static const Color onBrandMuted = Color(0xFFB9CBE0);
   static const Color onBrandLabel = Color(0xFFC5D4E6);
   static const Color onBrandSurface = Color(0x14FFFFFF);

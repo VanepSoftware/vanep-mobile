@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/domain/gender.dart';
 import 'package:vanep_mobile/core/ui/vanep_gender_select.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
+import 'package:vanep_mobile/core/ui/vanep_section.dart';
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
 import 'package:vanep_mobile/modules/dependents/domain/value_objects/dependent_draft.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/pages/dependent_personal_data_page.dart';
@@ -33,11 +35,14 @@ void main() {
 
   tearDown(getIt.reset);
 
-  Future<void> openEditor(WidgetTester tester) {
+  Future<void> openEditor(
+    WidgetTester tester, {
+    TestDependent dependent = pedro,
+  }) {
     return pumpAndOpen(
       tester,
       dependentsHarness(MockDependentsCubit(), (context) async {
-        result = await openDependentPersonalData(context, dependent: pedro);
+        result = await openDependentPersonalData(context, dependent: dependent);
       }),
     );
   }
@@ -56,10 +61,90 @@ void main() {
     expect(find.text('Nome'), findsOneWidget);
     expect(find.text('Data de nascimento'), findsOneWidget);
     expect(find.byType(VanepGenderSelect), findsOneWidget);
-    expect(find.text('CPF (opcional)'), findsOneWidget);
+    expect(find.text('CPF'), findsOneWidget);
     expect(find.text('Pedro Oliveira'), findsOneWidget);
     expect(find.text('22/03/2015'), findsOneWidget);
     expect(find.text('529.982.247-25'), findsOneWidget);
+  });
+
+  testWidgets('the needed fields come apart from the optional ones', (
+    tester,
+  ) async {
+    await openEditor(tester);
+
+    Finder inSection(String title, String text) => find.descendant(
+      of: find.widgetWithText(VanepSection, title),
+      matching: find.text(text),
+    );
+    expect(inSection('Quem vai na van', 'Nome'), findsOneWidget);
+    expect(inSection('Quem vai na van', '*'), findsOneWidget);
+    expect(inSection('Quem vai na van', 'Data de nascimento'), findsOneWidget);
+    expect(
+      inSection('Quem vai na van', 'Necessária para pedir orçamento.'),
+      findsOneWidget,
+    );
+    expect(inSection('Informações opcionais', 'Sexo'), findsOneWidget);
+    expect(inSection('Informações opcionais', 'CPF'), findsOneWidget);
+    expect(inSection('Informações opcionais', '*'), findsNothing);
+  });
+
+  testWidgets('an empty name shows what to type', (tester) async {
+    await openEditor(tester);
+
+    final nameField = tester.widget<TextField>(fieldLabeled('Nome'));
+
+    expect(nameField.decoration!.hintText, 'Nome completo');
+  });
+
+  testWidgets('the keyboard starts each name with a capital letter', (
+    tester,
+  ) async {
+    await openEditor(tester);
+
+    expect(
+      tester.widget<TextField>(fieldLabeled('Nome')).textCapitalization,
+      TextCapitalization.words,
+    );
+  });
+
+  group('the calendar of the birth date', () {
+    DatePickerDialog openedCalendar(WidgetTester tester) =>
+        tester.widget<DatePickerDialog>(find.byType(DatePickerDialog));
+
+    testWidgets('starts on the years while there is no date', (tester) async {
+      await openEditor(
+        tester,
+        dependent: const TestDependent(token: 'dep-davi', name: 'Davi'),
+      );
+
+      await tester.tap(find.byTooltip('Escolher no calendário'));
+      await tester.pumpAndSettle();
+
+      expect(openedCalendar(tester).initialCalendarMode, DatePickerMode.year);
+    });
+
+    testWidgets('starts on the years while the date is incomplete', (
+      tester,
+    ) async {
+      await openEditor(tester);
+
+      await tester.enterText(fieldLabeled('Data de nascimento'), '2203');
+      await tester.tap(find.byTooltip('Escolher no calendário'));
+      await tester.pumpAndSettle();
+
+      expect(openedCalendar(tester).initialCalendarMode, DatePickerMode.year);
+    });
+
+    testWidgets('starts on the day already informed', (tester) async {
+      await openEditor(tester);
+
+      await tester.tap(find.byTooltip('Escolher no calendário'));
+      await tester.pumpAndSettle();
+
+      final calendar = openedCalendar(tester);
+      expect(calendar.initialCalendarMode, DatePickerMode.day);
+      expect(calendar.initialDate, DateTime(2015, 3, 22));
+    });
   });
 
   testWidgets('saving is disabled while nothing changed', (tester) async {
@@ -78,7 +163,7 @@ void main() {
   ) async {
     await openEditor(tester);
 
-    await tester.enterText(fieldLabeled('CPF (opcional)'), '39053344705');
+    await tester.enterText(fieldLabeled('CPF'), '39053344705');
     await tester.enterText(fieldLabeled('Data de nascimento'), '01022016');
     await tester.pump();
 
@@ -91,7 +176,7 @@ void main() {
   ) async {
     await openEditor(tester);
 
-    await tester.enterText(fieldLabeled('CPF (opcional)'), '11111111111');
+    await tester.enterText(fieldLabeled('CPF'), '11111111111');
     await tester.pump();
     await tester.tap(find.text('Salvar'));
     await tester.pump();
@@ -114,7 +199,7 @@ void main() {
     await openEditor(tester);
 
     await tester.enterText(fieldLabeled('Nome'), '');
-    await tester.tap(fieldLabeled('CPF (opcional)'));
+    await tester.tap(fieldLabeled('CPF'));
     await tester.pump();
 
     expect(find.text('Informe o nome do dependente.'), findsOneWidget);

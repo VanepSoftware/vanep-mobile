@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:vanep_mobile/core/ui/vanep_error_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
+import 'package:vanep_mobile/core/ui/vanep_load_failed_view.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_skeleton.dart';
@@ -70,8 +70,8 @@ class DependentsBody extends StatelessWidget {
           VanepSkeleton(
             child: DependentsListCard(
               rows: [
-                for (var row = 0; row < 3; row++)
-                  const DependentListRowSkeleton(),
+                for (final nameWidth in const [120.0, 140.0, 104.0])
+                  DependentListRowSkeleton(nameWidth: nameWidth),
               ],
             ),
           ),
@@ -79,16 +79,14 @@ class DependentsBody extends StatelessWidget {
       );
     }
     if (state.hasLoadFailed) {
-      return ListView(
+      return Padding(
         padding: padding,
-        children: [
-          header,
-          VanepErrorView(
-            message: l10n.dependentsLoadError,
-            retryLabel: l10n.dependentsRetry,
-            onRetry: cubit.loadDependents,
-          ),
-        ],
+        child: Column(
+          children: [
+            header,
+            Expanded(child: VanepLoadFailedView(onRetry: cubit.loadDependents)),
+          ],
+        ),
       );
     }
     return RefreshIndicator(
@@ -200,7 +198,11 @@ class DependentsEmptyState extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 24),
-        VanepPrimaryButton(label: l10n.dependentsAdd, onPressed: onAdd),
+        VanepPrimaryButton(
+          label: l10n.dependentsAdd,
+          leadingIcon: Icons.person_add_alt_1_outlined,
+          onPressed: onAdd,
+        ),
       ],
     );
   }

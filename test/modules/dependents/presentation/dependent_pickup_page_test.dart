@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/core/ui/vanep_map_placeholder.dart';
+import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
 import 'package:vanep_mobile/modules/dependents/domain/value_objects/dependent_draft.dart';
@@ -119,6 +122,15 @@ void main() {
 
     expect(find.text('Usar o endereço do meu perfil'), findsOneWidget);
     expect(find.textContaining('QND 12, 10'), findsOneWidget);
+    final card = find.byType(DependentUseProfileAddressCard);
+    Finder inCard(Finder matching) =>
+        find.descendant(of: card, matching: matching);
+    expect(inCard(find.byIcon(Icons.home)), findsOneWidget);
+    expect(inCard(find.byIcon(Icons.chevron_right)), findsOneWidget);
+    expect(
+      tester.widget<VanepCard>(inCard(find.byType(VanepCard))).color,
+      VanepPalette.light.infoSurface,
+    );
 
     await tester.tap(find.text('Usar o endereço do meu perfil'));
     await tester.pumpAndSettle();

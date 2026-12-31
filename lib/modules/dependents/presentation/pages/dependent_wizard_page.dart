@@ -6,7 +6,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:vanep_mobile/core/di/service_locator.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/client_vans/presentation/client_van_actions.dart';
+import 'package:vanep_mobile/modules/client_vans/presentation/cubit/client_vans_cubit.dart';
 import 'package:vanep_mobile/modules/contract_readiness/domain/entities/contract_readiness.dart';
+import 'package:vanep_mobile/modules/conversations/presentation/cubit/conversations_inbox_cubit.dart';
 import 'package:vanep_mobile/modules/dependents/domain/entities/dependent.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_personal_data_cubit.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_personal_data_state.dart';
@@ -56,10 +58,20 @@ Future<void> pushDependentWizard(
   ClientVanActions? vanActions,
 }) {
   final dependents = context.read<DependentsCubit>();
+  final clientVans = context.read<ClientVansCubit?>();
+  final conversationsInbox = context.read<ConversationsInboxCubit?>();
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => BlocProvider.value(
-        value: dependents,
+      builder: (_) => MultiBlocProvider(
+        providers: [
+          BlocProvider<DependentsCubit>.value(value: dependents),
+          if (clientVans != null)
+            BlocProvider<ClientVansCubit>.value(value: clientVans),
+          if (conversationsInbox != null)
+            BlocProvider<ConversationsInboxCubit>.value(
+              value: conversationsInbox,
+            ),
+        ],
         child: DependentWizardPage(
           createWizard: createWizard,
           vanActions: vanActions,
@@ -95,6 +107,8 @@ class DependentWizardView extends StatelessWidget {
 
   void finish(BuildContext context, DependentWizardState state) {
     final dependents = context.read<DependentsCubit>();
+    final clientVans = context.read<ClientVansCubit?>();
+    final conversationsInbox = context.read<ConversationsInboxCubit?>();
     final dependent = state.dependent;
     final navigator = Navigator.of(context);
     if (dependent == null) {
@@ -108,6 +122,8 @@ class DependentWizardView extends StatelessWidget {
           builder: (_) => buildDependentDetail(
             dependents,
             dependent.token,
+            clientVansCubit: clientVans,
+            conversationsInboxCubit: conversationsInbox,
             vanActions: vanActions,
           ),
         ),

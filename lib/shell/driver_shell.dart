@@ -20,6 +20,7 @@ import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/pus
 import 'package:vanep_mobile/modules/push_notifications/presentation/widgets/push_navigation_listener.dart';
 import 'package:vanep_mobile/shell/driver_home_navigation.dart';
 import 'package:vanep_mobile/shell/driver_bottom_nav.dart';
+import 'package:vanep_mobile/shell/push_proposal_opening.dart';
 import 'package:vanep_mobile/shell/shell_account_drawer.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
@@ -46,6 +47,9 @@ class DriverShell extends StatefulWidget {
     required this.openConversationChat,
     required this.proposalsActions,
     required this.openPushChat,
+    required this.findProposal,
+    required this.openNegotiation,
+    required this.openContract,
     super.key,
   });
 
@@ -77,8 +81,15 @@ class DriverShell extends StatefulWidget {
 
   final DriverProposalsTabActions proposalsActions;
 
-  final Future<void> Function(BuildContext context, ChatPushTarget target)
-  openPushChat;
+  final OpenPushChat openPushChat;
+
+  final FindPushProposal findProposal;
+
+  final Future<void> Function(BuildContext context, String requestToken)
+  openNegotiation;
+
+  final Future<void> Function(BuildContext context, String contractToken)
+  openContract;
 
   @override
   State<DriverShell> createState() => DriverShellState();
@@ -88,6 +99,8 @@ class DriverShellState extends State<DriverShell> {
   final scaffoldKey = GlobalKey<ScaffoldState>();
 
   int selectedIndex = 0;
+
+  int receivedTargets = 0;
 
   Future<void> openProfessionalDataThenRefreshCentral(
     BuildContext drawerContext,
@@ -158,15 +171,27 @@ class DriverShellState extends State<DriverShell> {
     BuildContext context,
     PushNavigationTarget target,
   ) async {
-    // Every target opens from the shell's root, so a link to the chat that is
-    // already open does not stack it again.
+    // Every target opens from the shell's root, so a link to the screen that
+    // is already open (a chat, a negotiation) does not stack it again.
     Navigator.of(context).popUntil((route) => route.isFirst);
+    final targetNumber = ++receivedTargets;
+    bool isReplaced() => targetNumber != receivedTargets;
     switch (target) {
       case ChatPushTarget():
-        await widget.openPushChat(context, target);
-      case ProposalPushTarget() ||
-          ContractPushTarget() ||
-          ServiceRequestPushTarget():
+        await widget.openPushChat(context, target, isReplaced);
+      case ServiceRequestPushTarget(:final requestToken):
+        await widget.openNegotiation(context, requestToken);
+      case ProposalPushTarget(:final proposalToken?):
+        await openNegotiationOfProposal(
+          context,
+          proposalToken,
+          findProposal: widget.findProposal,
+          openNegotiation: widget.openNegotiation,
+          isReplaced: isReplaced,
+        );
+      case ContractPushTarget(:final contractToken?):
+        await widget.openContract(context, contractToken);
+      case ProposalPushTarget() || ContractPushTarget():
         selectShellTab(driverShellProposalsTabIndex);
       case DriverStatusPushTarget() ||
           DriverDocumentsPushTarget() ||

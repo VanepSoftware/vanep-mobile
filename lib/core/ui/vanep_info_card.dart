@@ -39,17 +39,9 @@ class VanepInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return VanepCard(
+    return VanepDividedCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
-      child: Column(
-        children: [
-          for (final (index, item) in items.indexed) ...[
-            if (index > 0)
-              Divider(height: 1, thickness: 1, color: context.palette.divider),
-            VanepInfoLine(item: item),
-          ],
-        ],
-      ),
+      children: [for (final item in items) VanepInfoLine(item: item)],
     );
   }
 }
