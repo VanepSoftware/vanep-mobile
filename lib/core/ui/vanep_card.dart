@@ -29,7 +29,7 @@ class VanepCard extends StatelessWidget {
       color:
           color ??
           (isError
-              ? Theme.of(context).colorScheme.errorContainer
+              ? context.palette.dangerSurface
               : highlighted
               ? context.palette.actionSurface
               : context.palette.card),
@@ -39,7 +39,7 @@ class VanepCard extends StatelessWidget {
           color:
               borderColor ??
               (isError
-                  ? Theme.of(context).colorScheme.error
+                  ? context.palette.dangerBorder
                   : highlighted
                   ? context.palette.action
                   : context.palette.cardBorder),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
+import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_brand_surface.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 
@@ -52,7 +53,7 @@ class VanepStepsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final done = steps.where((step) => step.state == VanepStepState.done);
     return DecoratedBox(
-      decoration: vanepBrandSurfaceDecoration(),
+      decoration: vanepBrandSurfaceDecoration(palette: context.palette),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -84,7 +85,7 @@ class VanepStepsCard extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: steps.isEmpty ? 0 : done.length / steps.length,
                 minHeight: 6,
-                backgroundColor: const Color(0x29FFFFFF),
+                backgroundColor: VanepColors.onBrandProgressTrack,
                 valueColor: const AlwaysStoppedAnimation(
                   VanepColors.brandMeter,
                 ),
@@ -99,7 +100,7 @@ class VanepStepsCard extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: VanepColors.onBrand,
                   foregroundColor: VanepColors.brandNavy,
-                  disabledBackgroundColor: const Color(0xB3FFFFFF),
+                  disabledBackgroundColor: VanepColors.onBrandDisabled,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -171,16 +172,16 @@ class VanepStepStyle {
   static const VanepStepStyle brand = VanepStepStyle(
     done: VanepColors.brandMeter,
     doneCheck: VanepColors.brandNavyDeep,
-    doneTitle: Color(0xBFFFFFFF),
+    doneTitle: VanepColors.onBrandDone,
     doneTitleWeight: FontWeight.w600,
     current: VanepColors.brandMeter,
     currentNumber: VanepColors.brandMeter,
-    currentHalo: Color(0x478EC5FF),
-    pending: Color(0x59FFFFFF),
-    pendingNumber: Color(0xCCFFFFFF),
-    pendingLine: Color(0x33FFFFFF),
+    currentHalo: VanepColors.brandMeterHalo,
+    pending: VanepColors.onBrandOutline,
+    pendingNumber: VanepColors.onBrandStepPending,
+    pendingLine: VanepColors.onBrandBorderStrong,
     title: VanepColors.onBrand,
-    hint: Color(0xB8FFFFFF),
+    hint: VanepColors.onBrandHint,
     markerSize: 28,
     minHeight: 52,
   );

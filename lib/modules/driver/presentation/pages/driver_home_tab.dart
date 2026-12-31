@@ -286,14 +286,22 @@ class DriverHomeNoticeBanner extends StatelessWidget {
     child: Semantics(
       liveRegion: true,
       child: Material(
-        color: Theme.of(context).colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        color: context.palette.warningSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: context.palette.warningBorder),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(text),
+              Text(
+                text,
+                style: context.typography.body.copyWith(
+                  color: context.palette.warningInk,
+                ),
+              ),
               if (onRetry != null)
                 TextButton(
                   onPressed: onRetry,

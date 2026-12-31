@@ -785,7 +785,7 @@ class _VanCard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                       color: image == null
                           ? context.palette.textPrimary
-                          : Colors.white,
+                          : VanepColors.onBrand,
                     ),
                   ),
                 ),

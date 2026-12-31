@@ -2,6 +2,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
+import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
 enum VanepIllustrationAsset {
@@ -76,20 +77,17 @@ class VanepIllustration extends StatelessWidget {
       excludeFromSemantics: true,
       colorMapper: outline == null
           ? null
-          : IllustrationColors(
-              outline: outline,
-              isDark: Theme.of(context).brightness == Brightness.dark,
-            ),
+          : IllustrationColors(outline: outline, palette: context.palette),
     );
   }
 }
 
 @immutable
 class IllustrationColors extends ColorMapper {
-  const IllustrationColors({required this.outline, required this.isDark});
+  const IllustrationColors({required this.outline, required this.palette});
 
   final Color outline;
-  final bool isDark;
+  final VanepPalette palette;
 
   static const outlineId = 'card-outline';
 
@@ -101,10 +99,13 @@ class IllustrationColors extends ColorMapper {
     Color color,
   ) {
     if (id == outlineId) return outline;
-    if (!isDark) return color;
-    if (elementName == 'ellipse') return const Color(0xFF000000);
-    if (color == VanepColors.brandNavy) return const Color(0xFF3B6EA8);
-    if (color == VanepColors.plateInk) return const Color(0xFF3A4D64);
+    if (elementName == 'ellipse') {
+      return color == VanepColors.brandNavy
+          ? palette.illustrationShadow
+          : color;
+    }
+    if (color == VanepColors.brandNavy) return palette.illustrationNavy;
+    if (color == VanepColors.plateInk) return palette.illustrationInk;
     return color;
   }
 
@@ -112,8 +113,8 @@ class IllustrationColors extends ColorMapper {
   bool operator ==(Object other) =>
       other is IllustrationColors &&
       other.outline == outline &&
-      other.isDark == isDark;
+      other.palette == palette;
 
   @override
-  int get hashCode => Object.hash(outline, isDark);
+  int get hashCode => Object.hash(outline, palette);
 }

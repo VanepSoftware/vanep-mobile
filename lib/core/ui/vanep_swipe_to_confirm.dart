@@ -83,9 +83,7 @@ class _VanepSwipeToConfirmState extends State<VanepSwipeToConfirm> {
               decoration: BoxDecoration(
                 color: palette.successSurface,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: palette.success.withValues(alpha: 0.25),
-                ),
+                border: Border.all(color: palette.successBorder),
               ),
               child: Stack(
                 alignment: Alignment.centerLeft,
@@ -103,7 +101,7 @@ class _VanepSwipeToConfirmState extends State<VanepSwipeToConfirm> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.typography.button.copyWith(
-                          color: palette.success,
+                          color: palette.successText,
                         ),
                       ),
                     ),

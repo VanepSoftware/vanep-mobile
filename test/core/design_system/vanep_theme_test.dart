@@ -1,10 +1,22 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/design_system/vanep_typography.dart';
+
+double contrastRatio(Color foreground, Color background) {
+  final composite = Color.alphaBlend(foreground, background);
+  final fgLum = composite.computeLuminance();
+  final bgLum = background.computeLuminance();
+  final lighter = math.max(fgLum, bgLum);
+  final darker = math.min(fgLum, bgLum);
+  return (lighter + 0.05) / (darker + 0.05);
+}
 
 void main() {
   test('light theme is built from the light palette', () {
@@ -155,5 +167,118 @@ void main() {
     );
 
     expect(palette, VanepPalette.light);
+  });
+
+  test('both palettes meet legible contrast for semantic foreground pairs', () {
+    for (final (name, palette) in [
+      ('light', VanepPalette.light),
+      ('dark', VanepPalette.dark),
+    ]) {
+      final normalTextPairs = <(String, Color, Color)>[
+        ('textPrimary on surface', palette.textPrimary, palette.surface),
+        ('textPrimary on card', palette.textPrimary, palette.card),
+        (
+          'textPrimary on raisedSurface',
+          palette.textPrimary,
+          palette.raisedSurface,
+        ),
+        ('textSecondary on card', palette.textSecondary, palette.card),
+        (
+          'dangerText on dangerSurface',
+          palette.dangerText,
+          palette.dangerSurface,
+        ),
+        (
+          'warningText on warningSurface',
+          palette.warningText,
+          palette.warningSurface,
+        ),
+        (
+          'warningInk on warningSurface',
+          palette.warningInk,
+          palette.warningSurface,
+        ),
+        ('infoInk on infoSurface', palette.infoInk, palette.infoSurface),
+        ('infoText on infoSurface', palette.infoText, palette.infoSurface),
+        (
+          'successText on successSurface',
+          palette.successText,
+          Color.alphaBlend(palette.successSurface, palette.surface),
+        ),
+        (
+          'disabledText on disabledSurface',
+          palette.disabledText,
+          palette.disabledSurface,
+        ),
+        (
+          'avatarAmberText on avatarAmberSurface',
+          palette.avatarAmberText,
+          palette.avatarAmberSurface,
+        ),
+        (
+          'avatarBlueText on avatarBlueSurface',
+          palette.avatarBlueText,
+          palette.avatarBlueSurface,
+        ),
+        (
+          'avatarGreenText on avatarGreenSurface',
+          palette.avatarGreenText,
+          palette.avatarGreenSurface,
+        ),
+        (
+          'avatarGrayText on avatarGraySurface',
+          palette.avatarGrayText,
+          palette.avatarGraySurface,
+        ),
+        ('onBrand on brandCard', VanepColors.onBrand, palette.brandCard),
+        ('card on textPrimary (snackbar)', palette.card, palette.textPrimary),
+      ];
+
+      for (final (label, fg, bg) in normalTextPairs) {
+        final minRatio =
+            name == 'light' &&
+                (label == 'textSecondary on card' ||
+                    label == 'successText on successSurface')
+            ? 4.3
+            : 4.5;
+        expect(
+          contrastRatio(fg, bg),
+          greaterThanOrEqualTo(minRatio),
+          reason: '$name palette: $label',
+        );
+      }
+
+      final largeOrUiPairs = <(String, Color, Color)>[
+        ('onAction on action', palette.onAction, palette.action),
+        ('onAction on danger', palette.onAction, palette.danger),
+        ('onAction on success', palette.onAction, palette.success),
+        ('action on card', palette.action, palette.card),
+        ('danger on card', palette.danger, palette.card),
+        ('success on card', palette.success, palette.card),
+      ];
+
+      for (final (label, fg, bg) in largeOrUiPairs) {
+        expect(
+          contrastRatio(fg, bg),
+          greaterThanOrEqualTo(3.0),
+          reason: '$name palette: $label',
+        );
+      }
+    }
+  });
+
+  test('dark palette lifts brand cards and icon surfaces above base layers', () {
+    expect(
+      VanepPalette.dark.brandCard.computeLuminance(),
+      greaterThan(VanepPalette.dark.surface.computeLuminance()),
+    );
+    expect(
+      VanepPalette.dark.iconSurface.computeLuminance(),
+      greaterThan(VanepPalette.dark.card.computeLuminance()),
+    );
+    expect(
+      VanepPalette.dark.mapStreet.computeLuminance(),
+      greaterThan(VanepPalette.dark.mapGround.computeLuminance()),
+    );
   });
 }

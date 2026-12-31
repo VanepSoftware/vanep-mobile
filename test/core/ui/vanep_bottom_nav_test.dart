@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vanep_mobile/core/ui/vanep_bottom_nav.dart';
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
+import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 
 const testNavItems = [
   VanepNavItem(
@@ -192,5 +193,26 @@ void main() {
     final label = tester.widget<Text>(find.text(crowdedNavItems[2].label));
     expect(label.overflow, TextOverflow.ellipsis);
     expect(label.maxLines, 1);
+  });
+
+  testWidgets('uses the dark actionSurface pill opacity in dark mode', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VanepTheme.dark(),
+        home: Scaffold(
+          bottomNavigationBar: VanepBottomNav(
+            items: testNavItems,
+            currentIndex: 1,
+            onDestinationSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final selected = itemSurface(tester, Icons.person);
+    expect(selected.color, VanepPalette.dark.actionSurface);
   });
 }

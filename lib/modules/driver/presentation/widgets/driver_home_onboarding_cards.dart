@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_steps_card.dart';
@@ -210,9 +211,9 @@ class DriverRejectedCard extends StatelessWidget {
                 color: context.palette.danger,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.error_outline,
-                color: Colors.white,
+                color: context.palette.onAction,
                 size: 24,
               ),
             ),
@@ -368,10 +369,10 @@ class DriverTimelineDot extends StatelessWidget {
             : null,
       ),
       child: switch (kind) {
-        DriverTimelineDotKind.done => const Icon(
+        DriverTimelineDotKind.done => Icon(
           Icons.check,
           size: 14,
-          color: Colors.white,
+          color: context.palette.onAction,
         ),
         DriverTimelineDotKind.current => Container(
           width: 8,
@@ -488,7 +489,7 @@ class DriverBuildingRouteCard extends StatelessWidget {
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.72,
-                color: Color(0xFF8EC5FF),
+                color: VanepColors.brandMeter,
               ),
             ),
           ),
@@ -498,7 +499,7 @@ class DriverBuildingRouteCard extends StatelessWidget {
             style: const TextStyle(
               fontSize: 21,
               fontWeight: FontWeight.w800,
-              color: Colors.white,
+              color: VanepColors.onBrand,
               height: 1.2,
               letterSpacing: -0.3,
             ),
@@ -529,7 +530,7 @@ class DriverBuildingRouteCard extends StatelessWidget {
             height: 48,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
+                backgroundColor: VanepColors.onBrand,
                 foregroundColor: DriverHomeTokens.brand,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -557,9 +558,9 @@ class DriverBuildingRouteCard extends StatelessWidget {
             height: 48,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                backgroundColor: const Color(0x14FFFFFF),
-                foregroundColor: Colors.white,
-                side: const BorderSide(color: Color(0x29FFFFFF)),
+                backgroundColor: VanepColors.onBrandSurface,
+                foregroundColor: VanepColors.onBrand,
+                side: const BorderSide(color: VanepColors.onBrandProgressTrack),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -568,14 +569,14 @@ class DriverBuildingRouteCard extends StatelessWidget {
               icon: const Icon(
                 Icons.share_outlined,
                 size: 18,
-                color: Colors.white,
+                color: VanepColors.onBrand,
               ),
               label: Text(
                 l10n.driverHomeShareParentGroupLink,
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: VanepColors.onBrand,
                 ),
               ),
             ),
@@ -604,9 +605,9 @@ class DriverBuildingStepTile extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: const Color(0x14FFFFFF),
+      color: VanepColors.onBrandSurface,
       borderRadius: BorderRadius.circular(DriverHomeTokens.radiusMd),
-      border: Border.all(color: const Color(0x24FFFFFF)),
+      border: Border.all(color: VanepColors.onBrandBorder),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -616,18 +617,21 @@ class DriverBuildingStepTile extends StatelessWidget {
           height: 26,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active ? const Color(0xFF8EC5FF) : Colors.transparent,
+            color: active ? VanepColors.brandMeter : Colors.transparent,
             shape: BoxShape.circle,
             border: active
                 ? null
-                : Border.all(color: const Color(0x66FFFFFF), width: 1.5),
+                : Border.all(
+                    color: VanepColors.onBrandOutlineStrong,
+                    width: 1.5,
+                  ),
           ),
           child: Text(
             number,
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w800,
-              color: active ? DriverHomeTokens.brand : Colors.white,
+              color: active ? DriverHomeTokens.brand : VanepColors.onBrand,
             ),
           ),
         ),
@@ -641,7 +645,7 @@ class DriverBuildingStepTile extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: VanepColors.onBrand,
                 ),
               ),
               const SizedBox(height: 2),
@@ -650,7 +654,7 @@ class DriverBuildingStepTile extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: Color(0xBAFFFFFF),
+                  color: VanepColors.onBrandSubtle,
                 ),
               ),
             ],

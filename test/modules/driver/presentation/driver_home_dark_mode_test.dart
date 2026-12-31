@@ -74,6 +74,18 @@ void main() {
           reason: '"${text.data}" uses a light theme ink',
         );
       }
+
+      for (final container in tester.widgetList<Container>(
+        find.descendant(
+          of: find.byType(DriverHomeShortcuts),
+          matching: find.byType(Container),
+        ),
+      )) {
+        final decoration = container.decoration;
+        if (decoration is BoxDecoration && decoration.color != null) {
+          expect(decoration.color, VanepPalette.dark.iconSurface);
+        }
+      }
     });
   }
 }

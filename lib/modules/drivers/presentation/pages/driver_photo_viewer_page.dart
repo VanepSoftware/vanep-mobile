@@ -92,7 +92,7 @@ class _DriverPhotoViewerPageState extends State<DriverPhotoViewerPage> {
     final mutedOnPhoto = VanepColors.onBrand.withValues(alpha: 0.72);
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: VanepColors.mediaBackdrop,
       body: SafeArea(
         child: Column(
           children: [

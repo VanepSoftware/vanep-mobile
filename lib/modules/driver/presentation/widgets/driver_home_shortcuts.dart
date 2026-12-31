@@ -138,7 +138,7 @@ class DriverShortcutTileButton extends StatelessWidget {
               height: 44,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: context.palette.surface,
+                color: context.palette.iconSurface,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(icon, size: 22, color: context.palette.textPrimary),

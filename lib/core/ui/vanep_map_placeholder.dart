@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
@@ -100,7 +99,7 @@ class VanepMapPin extends StatelessWidget {
           ),
         ],
       ),
-      child: Icon(icon, size: 22, color: VanepColors.onBrand),
+      child: Icon(icon, size: 22, color: context.palette.onAction),
     );
   }
 }
@@ -176,17 +175,17 @@ class VanepMapStreetsPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final width = size.width;
     final height = size.height;
-    canvas.drawRect(Offset.zero & size, Paint()..color = palette.skeletonBase);
+    canvas.drawRect(Offset.zero & size, Paint()..color = palette.mapGround);
     canvas.drawRect(
       Rect.fromLTWH(width * 0.62, height * 0.08, width * 0.22, height * 0.3),
       Paint()..color = palette.avatarBlueSurface,
     );
-    final street = Paint()..color = palette.card;
+    final street = Paint()..color = palette.mapStreet;
     canvas
       ..drawRect(Rect.fromLTWH(width * 0.3, 0, width * 0.07, height), street)
       ..drawRect(Rect.fromLTWH(0, height * 0.56, width, height * 0.07), street);
     final avenue = Paint()
-      ..color = palette.card
+      ..color = palette.mapStreet
       ..strokeWidth = 10;
     canvas.drawLine(
       Offset(width * 0.45, height),

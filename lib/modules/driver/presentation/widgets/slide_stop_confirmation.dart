@@ -58,11 +58,9 @@ class SlideStopConfirmationState extends State<SlideStopConfirmation> {
             height: trackHeight,
             padding: const EdgeInsets.all(padding),
             decoration: BoxDecoration(
-              color: context.palette.avatarGreenSurface,
+              color: context.palette.successSurface,
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: context.palette.success.withValues(alpha: 0.3),
-              ),
+              border: Border.all(color: context.palette.successBorder),
             ),
             child: Stack(
               alignment: Alignment.center,
@@ -75,7 +73,7 @@ class SlideStopConfirmationState extends State<SlideStopConfirmation> {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: context.palette.avatarGreenText,
+                      color: context.palette.successText,
                     ),
                   ),
                 ),
@@ -107,18 +105,22 @@ class SlideStopConfirmationState extends State<SlideStopConfirmation> {
                         shape: BoxShape.circle,
                         color: enabled
                             ? context.palette.success
-                            : Theme.of(context).disabledColor,
-                        boxShadow: const [
+                            : context.palette.disabledSurface,
+                        boxShadow: [
                           BoxShadow(
-                            color: Color(0x38187A4C),
+                            color: context.palette.success.withValues(
+                              alpha: 0.28,
+                            ),
                             blurRadius: 10,
-                            offset: Offset(0, 2),
+                            offset: const Offset(0, 2),
                           ),
                         ],
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.keyboard_double_arrow_right,
-                        color: Colors.white,
+                        color: enabled
+                            ? context.palette.onAction
+                            : context.palette.disabledText,
                         size: 22,
                       ),
                     ),

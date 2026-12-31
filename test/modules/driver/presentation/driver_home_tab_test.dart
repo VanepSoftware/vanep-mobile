@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vanep_mobile/core/design_system/vanep_palette.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/driver/domain/entities/driver_home_data.dart';
@@ -108,7 +109,6 @@ void main() {
     expect(find.text('Corrigir e reenviar'), findsOneWidget);
     final card = tester.widget<VanepCard>(find.byType(VanepCard));
     expect(card.isError, isTrue);
-    final context = tester.element(find.byType(VanepCard));
     final material = tester.widget<Material>(
       find
           .descendant(
@@ -117,7 +117,7 @@ void main() {
           )
           .first,
     );
-    expect(material.color, Theme.of(context).colorScheme.errorContainer);
+    expect(material.color, VanepPalette.light.dangerSurface);
   });
 
   testWidgets(

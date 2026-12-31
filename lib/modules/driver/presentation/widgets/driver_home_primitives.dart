@@ -23,6 +23,7 @@ class DriverNavyCard extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(20),
     decoration: vanepBrandSurfaceDecoration(
+      palette: context.palette,
       borderRadius: BorderRadius.circular(DriverHomeTokens.radiusLg),
     ),
     child: child,
@@ -271,9 +272,9 @@ class DriverStartRouteSlideButtonState
             height: trackHeight,
             padding: const EdgeInsets.all(padding),
             decoration: BoxDecoration(
-              color: const Color(0x1FFFFFFF),
+              color: VanepColors.onBrandTrack,
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: const Color(0x33FFFFFF)),
+              border: Border.all(color: VanepColors.onBrandBorderStrong),
             ),
             child: Stack(
               alignment: Alignment.center,
@@ -286,7 +287,7 @@ class DriverStartRouteSlideButtonState
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: VanepColors.onBrand,
                     ),
                   ),
                 ),
@@ -296,11 +297,11 @@ class DriverStartRouteSlideButtonState
                     width: thumbSize,
                     height: thumbSize,
                     decoration: const BoxDecoration(
-                      color: Colors.white,
+                      color: VanepColors.onBrand,
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: Color(0x38022856),
+                          color: VanepColors.onBrandShadow,
                           blurRadius: 10,
                           offset: Offset(0, 2),
                         ),

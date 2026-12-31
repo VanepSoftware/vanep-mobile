@@ -32,7 +32,7 @@ class LiveVanCard extends StatelessWidget {
     final present = van.presentRiders.map((rider) => rider.name).toList();
 
     return DecoratedBox(
-      decoration: vanepBrandSurfaceDecoration(),
+      decoration: vanepBrandSurfaceDecoration(palette: context.palette),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

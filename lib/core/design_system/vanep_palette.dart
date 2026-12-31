@@ -7,6 +7,9 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
     required this.surface,
     required this.card,
     required this.raisedSurface,
+    required this.iconSurface,
+    required this.brandCard,
+    required this.brandCardSheen,
     required this.textPrimary,
     required this.textSecondary,
     required this.textMuted,
@@ -36,6 +39,8 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
     required this.onAction,
     required this.success,
     required this.successSurface,
+    required this.successBorder,
+    required this.successText,
     required this.inputBorder,
     required this.cardBorder,
     required this.placeholder,
@@ -56,11 +61,19 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
     required this.deckFar,
     required this.deckDot,
     required this.shadow,
+    required this.mapGround,
+    required this.mapStreet,
+    required this.illustrationShadow,
+    required this.illustrationNavy,
+    required this.illustrationInk,
   });
 
   final Color surface;
   final Color card;
   final Color raisedSurface;
+  final Color iconSurface;
+  final Color brandCard;
+  final Color brandCardSheen;
   final Color textPrimary;
   final Color textSecondary;
   final Color textMuted;
@@ -90,6 +103,8 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
   final Color onAction;
   final Color success;
   final Color successSurface;
+  final Color successBorder;
+  final Color successText;
   final Color inputBorder;
   final Color cardBorder;
   final Color placeholder;
@@ -111,11 +126,19 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
   final Color deckFar;
   final Color deckDot;
   final Color shadow;
+  final Color mapGround;
+  final Color mapStreet;
+  final Color illustrationShadow;
+  final Color illustrationNavy;
+  final Color illustrationInk;
 
   static const VanepPalette light = VanepPalette(
     surface: Color(0xFFF4F6F8),
     card: Color(0xFFFFFFFF),
     raisedSurface: Color(0xFFFFFFFF),
+    iconSurface: Color(0xFFF1F4F7),
+    brandCard: Color(0xFF022856),
+    brandCardSheen: Color(0xFF5AA0FF),
     textPrimary: Color(0xFF0B2038),
     textSecondary: Color(0xFF6B7A8C),
     textMuted: Color(0xFF9AA7B4),
@@ -145,6 +168,8 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
     onAction: Color(0xFFFFFFFF),
     success: Color(0xFF1E8E5A),
     successSurface: Color(0x1A1E8E5A),
+    successBorder: Color(0xFFC6E6D3),
+    successText: Color(0xFF187A4C),
     inputBorder: Color(0xFFDFE3E7),
     cardBorder: Color(0xFFE4E5E7),
     placeholder: Color(0xFF9AA0A6),
@@ -165,61 +190,76 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
     deckFar: Color(0xFFE1EDFA),
     deckDot: Color(0xFFBCC7D2),
     shadow: Color(0xFF0B2038),
+    mapGround: Color(0xFFE6EAEF),
+    mapStreet: Color(0xFFFFFFFF),
+    illustrationShadow: Color(0xFF022856),
+    illustrationNavy: Color(0xFF022856),
+    illustrationInk: Color(0xFF0B2038),
   );
 
   static const VanepPalette dark = VanepPalette(
     surface: Color(0xFF0B1420),
     card: Color(0xFF152232),
     raisedSurface: Color(0xFF2E3F55),
+    iconSurface: Color(0xFF22303F),
+    brandCard: Color(0xFF0E3B73),
+    brandCardSheen: Color(0xFF78B4FF),
     textPrimary: Color(0xFFE8EEF5),
     textSecondary: Color(0xFF9DAABA),
-    textMuted: Color(0xFF6F7F91),
+    textMuted: Color(0xFF7F90A3),
     divider: Color(0xFF243346),
     avatarPlaceholder: Color(0xFF22303F),
-    danger: Color(0xFFE5776B),
+    danger: Color(0xFFDC685C),
     dangerSurface: Color(0xFF2A1715),
-    dangerBorder: Color(0xFF5A2A25),
-    dangerText: Color(0xFFF0948A),
+    dangerBorder: Color(0xFF5A302B),
+    dangerText: Color(0xFFF0A69C),
     warning: Color(0xFFE0A84A),
-    warningSurface: Color(0xFF2E2412),
+    warningSurface: Color(0xFF2E2410),
     warningSurfaceSoft: Color(0xFF241D10),
-    warningBorder: Color(0xFF5A4520),
-    warningText: Color(0xFFF0C873),
-    warningInk: Color(0xFFF6DDA6),
+    warningBorder: Color(0xFF5C4718),
+    warningText: Color(0xFFF0C36A),
+    warningInk: Color(0xFFF6E3B8),
     infoSurface: Color(0xFF14263B),
     infoBorder: Color(0xFF2D5585),
     infoInk: Color(0xFFD6E6F8),
     infoText: Color(0xFFA9C1DC),
-    disabledSurface: Color(0xFF2A333D),
+    disabledSurface: Color(0xFF2B3C51),
     disabledText: Color(0xFF9DAABA),
     action: Color(0xFF3D8BE8),
-    actionSurface: Color(0x263D8BE8),
+    actionSurface: Color(0x333D8BE8),
     actionHalo: Color(0x473D8BE8),
     actionTint: Color(0xFF14263B),
     actionBorder: Color(0xFF2D5585),
     onAction: Color(0xFFFFFFFF),
-    success: Color(0xFF3DBE82),
-    successSurface: Color(0x263DBE82),
-    inputBorder: Color(0xFF2C3B4D),
+    success: Color(0xFF26A56A),
+    successSurface: Color(0xFF17352A),
+    successBorder: Color(0xFF24513D),
+    successText: Color(0xFF6FD19C),
+    inputBorder: Color(0xFF33465C),
     cardBorder: Color(0xFF223144),
-    placeholder: Color(0xFF66768A),
-    avatarAmberSurface: Color(0xFF3A2E14),
-    avatarAmberText: Color(0xFFF0C873),
-    avatarBlueSurface: Color(0xFF1C3354),
+    placeholder: Color(0xFF8B9AAB),
+    avatarAmberSurface: Color(0xFF3A2D12),
+    avatarAmberText: Color(0xFFF0C36A),
+    avatarBlueSurface: Color(0xFF1C3350),
     avatarBlueText: Color(0xFFB9D3F2),
-    avatarGreenSurface: Color(0xFF163828),
-    avatarGreenText: Color(0xFF8FDDB5),
-    avatarGraySurface: Color(0xFF243140),
-    avatarGrayText: Color(0xFFB5C1CE),
-    scheduleEmpty: Color(0xFF243140),
+    avatarGreenSurface: Color(0xFF17352A),
+    avatarGreenText: Color(0xFF6FD19C),
+    avatarGraySurface: Color(0xFF243346),
+    avatarGrayText: Color(0xFFB7C3D0),
+    scheduleEmpty: Color(0xFF2B3C51),
     schedulePartTime: Color(0xFF3D8BE8),
-    scheduleFullTime: Color(0xFF8EC5FF),
+    scheduleFullTime: Color(0xFFB9D3F2),
     skeletonBase: Color(0xFF1C2A3A),
     skeletonHighlight: Color(0xFF26364A),
     deckNear: Color(0xFF24456D),
     deckFar: Color(0xFF182F4B),
     deckDot: Color(0xFF3A4D64),
     shadow: Color(0xFF000000),
+    mapGround: Color(0xFF101C2A),
+    mapStreet: Color(0xFF4B5F78),
+    illustrationShadow: Color(0xFF000000),
+    illustrationNavy: Color(0xFF3B6EA8),
+    illustrationInk: Color(0xFF3A4D64),
   );
 
   @override
@@ -232,6 +272,9 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
       surface: Color.lerp(surface, other.surface, t)!,
       card: Color.lerp(card, other.card, t)!,
       raisedSurface: Color.lerp(raisedSurface, other.raisedSurface, t)!,
+      iconSurface: Color.lerp(iconSurface, other.iconSurface, t)!,
+      brandCard: Color.lerp(brandCard, other.brandCard, t)!,
+      brandCardSheen: Color.lerp(brandCardSheen, other.brandCardSheen, t)!,
       textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       textMuted: Color.lerp(textMuted, other.textMuted, t)!,
@@ -269,6 +312,8 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
       onAction: Color.lerp(onAction, other.onAction, t)!,
       success: Color.lerp(success, other.success, t)!,
       successSurface: Color.lerp(successSurface, other.successSurface, t)!,
+      successBorder: Color.lerp(successBorder, other.successBorder, t)!,
+      successText: Color.lerp(successText, other.successText, t)!,
       inputBorder: Color.lerp(inputBorder, other.inputBorder, t)!,
       cardBorder: Color.lerp(cardBorder, other.cardBorder, t)!,
       placeholder: Color.lerp(placeholder, other.placeholder, t)!,
@@ -317,6 +362,19 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
       deckFar: Color.lerp(deckFar, other.deckFar, t)!,
       deckDot: Color.lerp(deckDot, other.deckDot, t)!,
       shadow: Color.lerp(shadow, other.shadow, t)!,
+      mapGround: Color.lerp(mapGround, other.mapGround, t)!,
+      mapStreet: Color.lerp(mapStreet, other.mapStreet, t)!,
+      illustrationShadow: Color.lerp(
+        illustrationShadow,
+        other.illustrationShadow,
+        t,
+      )!,
+      illustrationNavy: Color.lerp(
+        illustrationNavy,
+        other.illustrationNavy,
+        t,
+      )!,
+      illustrationInk: Color.lerp(illustrationInk, other.illustrationInk, t)!,
     );
   }
 
@@ -325,6 +383,9 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
     surface,
     card,
     raisedSurface,
+    iconSurface,
+    brandCard,
+    brandCardSheen,
     textPrimary,
     textSecondary,
     textMuted,
@@ -354,6 +415,8 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
     onAction,
     success,
     successSurface,
+    successBorder,
+    successText,
     inputBorder,
     cardBorder,
     placeholder,
@@ -374,5 +437,10 @@ class VanepPalette extends ThemeExtension<VanepPalette> with Equatable {
     deckFar,
     deckDot,
     shadow,
+    mapGround,
+    mapStreet,
+    illustrationShadow,
+    illustrationNavy,
+    illustrationInk,
   ];
 }

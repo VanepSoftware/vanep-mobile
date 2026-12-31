@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme.dart';
 import 'package:vanep_mobile/core/ui/vanep_card.dart';
 import 'package:vanep_mobile/core/ui/vanep_person_avatar.dart';
@@ -113,8 +112,6 @@ class DayMilestoneRow extends StatelessWidget {
   }
 }
 
-const arrivalSurface = Color(0x141E8E5A);
-
 class ArrivalCard extends StatelessWidget {
   const ArrivalCard({required this.section, super.key});
 
@@ -127,11 +124,9 @@ class ArrivalCard extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: arrivalSurface,
+        color: context.palette.successSurface,
         borderRadius: BorderRadius.circular(VanepTheme.cardRadius),
-        border: Border.all(
-          color: context.palette.success.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: context.palette.successBorder),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -142,7 +137,7 @@ class ArrivalCard extends StatelessWidget {
                 HomeIconBubble(
                   icon: Icons.school_outlined,
                   background: context.palette.success,
-                  foreground: VanepColors.onBrand,
+                  foreground: context.palette.onAction,
                   size: 48,
                 ),
                 const SizedBox(width: 14),
@@ -157,7 +152,7 @@ class ArrivalCard extends StatelessWidget {
                             )
                             .toUpperCase(),
                         style: context.typography.cardSubtitle.copyWith(
-                          color: context.palette.success,
+                          color: context.palette.successText,
                           fontWeight: FontWeight.w700,
                           fontSize: 12,
                           letterSpacing: 0.8,
@@ -269,7 +264,7 @@ class DayTimelineCard extends StatelessWidget {
                         ? context.palette.warning
                         : event.kind == DayEventKind.routeStarted
                         ? context.palette.action
-                        : VanepColors.onBrand,
+                        : context.palette.onAction,
                   ),
                   const SizedBox(width: 10),
                   Expanded(

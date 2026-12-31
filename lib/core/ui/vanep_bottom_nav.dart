@@ -2,10 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:salomon_bottom_bar/salomon_bottom_bar.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
-/// Matches [context.palette.actionSurface] (`0x14` alpha) so the selected pill
-/// keeps the same tint the cards and badges use.
-const double _selectedPillOpacity = 0.08;
-
 /// The bar lays its destinations out with `spaceBetween`, so the outer two sit
 /// flush against whatever room they are given. Insetting the row pulls them in
 /// towards the centre instead of letting them hug the screen edges.
@@ -58,7 +54,7 @@ class VanepBottomNav extends StatelessWidget {
           backgroundColor: context.palette.card,
           selectedItemColor: context.palette.action,
           unselectedItemColor: context.palette.textSecondary,
-          selectedColorOpacity: _selectedPillOpacity,
+          selectedColorOpacity: context.palette.actionSurface.a,
           margin: _rowMargin,
           itemPadding: _itemPadding,
           items: [

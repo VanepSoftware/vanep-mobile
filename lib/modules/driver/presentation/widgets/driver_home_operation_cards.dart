@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vanep_mobile/core/design_system/vanep_colors.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 import 'package:vanep_mobile/core/ui/vanep_primary_button.dart';
 import 'package:vanep_mobile/core/ui/vanep_secondary_button.dart';
@@ -53,7 +54,7 @@ class DriverBeforeDepartureCard extends StatelessWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.72,
-                      color: Color(0xFF8EC5FF),
+                      color: VanepColors.brandMeter,
                     ),
                   ),
                 ),
@@ -71,7 +72,7 @@ class DriverBeforeDepartureCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF8EC5FF),
+                      color: VanepColors.brandMeter,
                     ),
                   ),
                 ),
@@ -84,7 +85,7 @@ class DriverBeforeDepartureCard extends StatelessWidget {
             style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,
-              color: Colors.white,
+              color: VanepColors.onBrand,
               letterSpacing: -0.3,
             ),
           ),
@@ -97,15 +98,15 @@ class DriverBeforeDepartureCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: const Color(0x14FFFFFF),
+              color: VanepColors.onBrandSurface,
               borderRadius: BorderRadius.circular(DriverHomeTokens.radiusMd),
-              border: Border.all(color: const Color(0x24FFFFFF)),
+              border: Border.all(color: VanepColors.onBrandBorder),
             ),
             child: Row(
               children: [
                 const Icon(
                   Icons.my_location_outlined,
-                  color: Color(0xFF8EC5FF),
+                  color: VanepColors.brandMeter,
                   size: 22,
                 ),
                 const SizedBox(width: 12),
@@ -118,7 +119,7 @@ class DriverBeforeDepartureCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                          color: VanepColors.onBrand,
                         ),
                       ),
                       Text(
@@ -126,7 +127,7 @@ class DriverBeforeDepartureCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          color: Color(0xB3FFFFFF),
+                          color: VanepColors.onBrandDisabled,
                         ),
                       ),
                     ],
@@ -136,7 +137,7 @@ class DriverBeforeDepartureCard extends StatelessWidget {
                   value: sharingLocation,
                   onChanged: onLocationSharingChanged,
                   activeThumbColor: DriverHomeTokens.brand,
-                  activeTrackColor: const Color(0xFF8EC5FF),
+                  activeTrackColor: VanepColors.brandMeter,
                 ),
               ],
             ),
@@ -170,9 +171,9 @@ class DriverNavyStatBox extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
     decoration: BoxDecoration(
-      color: const Color(0x17FFFFFF),
+      color: VanepColors.onBrandSurfaceStrong,
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: const Color(0x24FFFFFF)),
+      border: Border.all(color: VanepColors.onBrandBorder),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -182,7 +183,7 @@ class DriverNavyStatBox extends StatelessWidget {
           style: const TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w800,
-            color: Colors.white,
+            color: VanepColors.onBrand,
             height: 1.05,
           ),
         ),
@@ -192,7 +193,7 @@ class DriverNavyStatBox extends StatelessWidget {
           style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w500,
-            color: Color(0xB8FFFFFF),
+            color: VanepColors.onBrandHint,
           ),
         ),
       ],
@@ -234,7 +235,7 @@ class DriverInProgressCard extends StatelessWidget {
                     width: 8,
                     height: 8,
                     decoration: const BoxDecoration(
-                      color: Color(0xFF8EC5FF),
+                      color: VanepColors.brandMeter,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -249,7 +250,7 @@ class DriverInProgressCard extends StatelessWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.72,
-                      color: Color(0xFF8EC5FF),
+                      color: VanepColors.brandMeter,
                     ),
                   ),
                 ],
@@ -259,7 +260,7 @@ class DriverInProgressCard extends StatelessWidget {
                   const Icon(
                     Icons.my_location_outlined,
                     size: 16,
-                    color: Color(0xD9FFFFFF),
+                    color: VanepColors.onBrandSecondary,
                   ),
                   const SizedBox(width: 6),
                   Text(
@@ -267,7 +268,7 @@ class DriverInProgressCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xD9FFFFFF),
+                      color: VanepColors.onBrandSecondary,
                     ),
                   ),
                 ],
@@ -284,7 +285,7 @@ class DriverInProgressCard extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF8EC5FF),
+                  color: VanepColors.brandMeter,
                 ),
               ),
             ),
@@ -445,9 +446,7 @@ class DriverShiftCompletedCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.palette.successSurface,
         borderRadius: BorderRadius.circular(DriverHomeTokens.radiusLg),
-        border: Border.all(
-          color: context.palette.success.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: context.palette.successBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -461,9 +460,9 @@ class DriverShiftCompletedCard extends StatelessWidget {
                   color: context.palette.success,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.done_all,
-                  color: Colors.white,
+                  color: context.palette.onAction,
                   size: 24,
                 ),
               ),
@@ -479,7 +478,7 @@ class DriverShiftCompletedCard extends StatelessWidget {
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.72,
-                          color: context.palette.avatarGreenText,
+                          color: context.palette.successText,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -627,9 +626,9 @@ class DriverBlockedCard extends StatelessWidget {
                   color: context.palette.danger,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.credit_card_off_outlined,
-                  color: Colors.white,
+                  color: context.palette.onAction,
                   size: 24,
                 ),
               ),

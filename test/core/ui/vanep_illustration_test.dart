@@ -48,7 +48,10 @@ void main() {
   testWidgets('the outline follows what is behind the drawing', (tester) async {
     expect(
       colorMapperOf(await pumpDrawing(tester, theme: VanepTheme.light())),
-      IllustrationColors(outline: VanepPalette.light.card, isDark: false),
+      IllustrationColors(
+        outline: VanepPalette.light.card,
+        palette: VanepPalette.light,
+      ),
     );
     expect(
       colorMapperOf(
@@ -58,7 +61,10 @@ void main() {
           backdrop: VanepIllustrationBackdrop.page,
         ),
       ),
-      IllustrationColors(outline: VanepPalette.dark.surface, isDark: true),
+      IllustrationColors(
+        outline: VanepPalette.dark.surface,
+        palette: VanepPalette.dark,
+      ),
     );
     expect(
       colorMapperOf(
@@ -73,24 +79,24 @@ void main() {
   });
 
   test('only the dark theme lightens the navy', () {
-    Color navyIn({required bool isDark}) => IllustrationColors(
-      outline: Colors.white,
-      isDark: isDark,
+    Color navyIn(VanepPalette palette) => IllustrationColors(
+      outline: palette.card,
+      palette: palette,
     ).substitute(null, 'path', 'fill', VanepColors.brandNavy);
 
-    expect(navyIn(isDark: false), VanepColors.brandNavy);
+    expect(navyIn(VanepPalette.light), VanepColors.brandNavy);
     expect(
-      navyIn(isDark: true).computeLuminance(),
+      navyIn(VanepPalette.dark).computeLuminance(),
       greaterThan(VanepPalette.dark.card.computeLuminance()),
     );
   });
 
   test('the outline takes the color of the backdrop in both themes', () {
-    for (final isDark in [true, false]) {
+    for (final palette in [VanepPalette.dark, VanepPalette.light]) {
       expect(
         IllustrationColors(
           outline: VanepPalette.light.surface,
-          isDark: isDark,
+          palette: palette,
         ).substitute(
           IllustrationColors.outlineId,
           'path',
