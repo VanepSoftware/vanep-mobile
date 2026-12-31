@@ -4,8 +4,12 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 
-Widget localizedHarness(Widget home) {
+Widget localizedHarness(
+  Widget home, {
+  List<NavigatorObserver> navigatorObservers = const [],
+}) {
   return MaterialApp(
+    navigatorObservers: navigatorObservers,
     localizationsDelegates: const [
       AppLocalizations.delegate,
       GlobalMaterialLocalizations.delegate,

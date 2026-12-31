@@ -17,6 +17,7 @@ import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_sch
 import 'package:vanep_mobile/modules/dependents/presentation/cubit/dependent_school_days_state.dart';
 import 'package:vanep_mobile/core/formatters/weekday_label.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/formatters/dependent_labels.dart';
+import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_contract_lock.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependent_editor_frame.dart';
 import 'package:vanep_mobile/modules/dependents/presentation/widgets/dependents_list_card.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
@@ -25,21 +26,34 @@ Future<SchoolWeek?> openDependentSchoolDays(
   BuildContext context, {
   required Dependent dependent,
 }) {
+  final isLocked = findContractInProgress(context, dependent) != null;
   return Navigator.of(context).push<SchoolWeek>(
     MaterialPageRoute<SchoolWeek>(
-      builder: (_) => DependentSchoolDaysPage(dependent: dependent),
+      builder: (_) =>
+          DependentSchoolDaysPage(dependent: dependent, isLocked: isLocked),
     ),
   );
 }
 
 class DependentSchoolDaysPage extends StatelessWidget {
-  const DependentSchoolDaysPage({required this.dependent, super.key});
+  const DependentSchoolDaysPage({
+    required this.dependent,
+    required this.isLocked,
+    super.key,
+  });
 
   final Dependent dependent;
+  final bool isLocked;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final onLockedTap = isLocked
+        ? () => showContractChangeNotice(
+            context,
+            text: l10n.dependentContractLocksSchoolDays,
+          )
+        : null;
 
     return BlocProvider(
       create: (_) =>
@@ -47,13 +61,14 @@ class DependentSchoolDaysPage extends StatelessWidget {
       child: DependentEditorFrame(
         title: l10n.dependentRowSchoolDays,
         caption: dependentFirstName(dependent.name),
-        body: const DependentSchoolDaysBody(),
+        body: DependentSchoolDaysBody(onLockedTap: onLockedTap),
         bottomBar:
             DependentEditorSaveBar<
               DependentSchoolDaysCubit,
               DependentSchoolDaysState
             >(
               label: l10n.dependentEditorSave,
+              onLockedTap: onLockedTap,
               onSaved: (state) => Navigator.of(context).pop(state.week),
             ),
       ),
@@ -62,7 +77,9 @@ class DependentSchoolDaysPage extends StatelessWidget {
 }
 
 class DependentSchoolDaysBody extends StatelessWidget {
-  const DependentSchoolDaysBody({super.key});
+  const DependentSchoolDaysBody({this.onLockedTap, super.key});
+
+  final VoidCallback? onLockedTap;
 
   @override
   Widget build(BuildContext context) {
@@ -86,18 +103,21 @@ class DependentSchoolDaysBody extends StatelessWidget {
         return VanepSection(
           title: l10n.dependentSchoolDaysWeek,
           note: l10n.dependentSchoolDayCount(state.week.dayCount),
-          child: DependentsListCard(
-            rows: [
-              for (final day in Weekday.values)
-                DependentSchoolDayRow(
-                  day: day,
-                  shift: state.week.shiftOf(day),
-                  enabled: !state.isSaving,
-                  onToggle: (isOn) =>
-                      isOn ? cubit.turnOn(day) : cubit.turnOff(day),
-                  onShiftChanged: (shift) => cubit.changeShift(day, shift),
-                ),
-            ],
+          child: DependentLockedArea(
+            onLockedTap: onLockedTap,
+            child: DependentsListCard(
+              rows: [
+                for (final day in Weekday.values)
+                  DependentSchoolDayRow(
+                    day: day,
+                    shift: state.week.shiftOf(day),
+                    enabled: !state.isSaving,
+                    onToggle: (isOn) =>
+                        isOn ? cubit.turnOn(day) : cubit.turnOff(day),
+                    onShiftChanged: (shift) => cubit.changeShift(day, shift),
+                  ),
+              ],
+            ),
           ),
         );
       },
