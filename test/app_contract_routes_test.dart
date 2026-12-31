@@ -297,8 +297,7 @@ void main() {
         UserType.driver,
         Builder(
           builder: (context) => TextButton(
-            onPressed: () =>
-                openContract(context, 'c1', viewer: ContractViewer.driver),
+            onPressed: () => openDriverContract(context, 'c1'),
             child: const Text('Abrir'),
           ),
         ),
@@ -307,6 +306,10 @@ void main() {
     await tester.tap(find.text('Abrir'));
     await tester.pumpAndSettle();
 
+    expect(
+      tester.widget<ContractDetailPage>(find.byType(ContractDetailPage)).viewer,
+      ContractViewer.driver,
+    );
     await tester.tap(find.text('Recusar contrato'));
     await tester.pumpAndSettle();
 

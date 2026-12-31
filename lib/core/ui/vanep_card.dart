@@ -56,3 +56,31 @@ class VanepCard extends StatelessWidget {
     );
   }
 }
+
+// Rows of one card, told apart by a line from edge to edge.
+class VanepDividedCard extends StatelessWidget {
+  const VanepDividedCard({
+    required this.children,
+    this.padding = EdgeInsets.zero,
+    super.key,
+  });
+
+  final List<Widget> children;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return VanepCard(
+      padding: padding,
+      child: Column(
+        children: [
+          for (final (index, child) in children.indexed) ...[
+            if (index > 0)
+              Divider(height: 1, thickness: 1, color: context.palette.divider),
+            child,
+          ],
+        ],
+      ),
+    );
+  }
+}

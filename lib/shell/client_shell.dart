@@ -24,6 +24,7 @@ import 'package:vanep_mobile/modules/dependents/presentation/pages/dependents_pa
 import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
 import 'package:vanep_mobile/modules/push_notifications/presentation/widgets/push_navigation_listener.dart';
 import 'package:vanep_mobile/shell/client_bottom_nav.dart';
+import 'package:vanep_mobile/shell/push_proposal_opening.dart';
 import 'package:vanep_mobile/shell/shell_account_drawer.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
@@ -48,7 +49,8 @@ class ClientShell extends StatefulWidget {
     required this.openProposalDetail,
     required this.openNegotiationChat,
     required this.openPushChat,
-    required this.openPushProposal,
+    required this.findProposal,
+    required this.openNegotiation,
     required this.openContract,
     required this.openPersonalData,
     required this.openVanepSupport,
@@ -81,11 +83,12 @@ class ClientShell extends StatefulWidget {
   )
   openNegotiationChat;
 
-  final Future<void> Function(BuildContext context, ChatPushTarget target)
-  openPushChat;
+  final OpenPushChat openPushChat;
 
-  final Future<void> Function(BuildContext context, String proposalToken)
-  openPushProposal;
+  final FindPushProposal findProposal;
+
+  final Future<void> Function(BuildContext context, String requestToken)
+  openNegotiation;
 
   final Future<void> Function(BuildContext context, String contractToken)
   openContract;
@@ -101,6 +104,8 @@ class ClientShellState extends State<ClientShell> {
   final scaffoldKey = GlobalKey<ScaffoldState>();
 
   int selectedIndex = 0;
+
+  int receivedTargets = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -163,13 +168,25 @@ class ClientShellState extends State<ClientShell> {
     // Every target opens from the shell's root, so a link to the screen that
     // is already open (a chat, the proposals) does not stack it again.
     Navigator.of(context).popUntil((route) => route.isFirst);
+    final targetNumber = ++receivedTargets;
+    bool isReplaced() => targetNumber != receivedTargets;
     switch (target) {
       case ChatPushTarget():
-        await widget.openPushChat(context, target);
+        await widget.openPushChat(context, target, isReplaced);
+      case ServiceRequestPushTarget(:final requestToken):
+        await widget.openNegotiation(context, requestToken);
       case ProposalPushTarget(:final proposalToken?):
-        await widget.openPushProposal(context, proposalToken);
-      case ProposalPushTarget() || ServiceRequestPushTarget():
+        await openNegotiationOfProposal(
+          context,
+          proposalToken,
+          findProposal: widget.findProposal,
+          openNegotiation: widget.openNegotiation,
+          isReplaced: isReplaced,
+        );
+      case ProposalPushTarget():
         await widget.openClientProposals(context);
+      case ContractPushTarget(:final contractToken?):
+        await widget.openContract(context, contractToken);
       case ContractPushTarget():
         selectShellTab(clientShellVansTabIndex);
       case FamilyInvitePushTarget():

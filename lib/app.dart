@@ -21,6 +21,7 @@ import 'package:vanep_mobile/core/network/api_image_loader.dart';
 import 'package:vanep_mobile/core/network/api_image_provider.dart';
 import 'package:vanep_mobile/core/phone/phone_call_launcher.dart';
 import 'package:vanep_mobile/core/places/place_autocomplete_controller.dart';
+import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/core/share/file_sharer.dart';
 import 'package:vanep_mobile/core/share/text_sharer.dart';
 import 'package:vanep_mobile/core/ui/vanep_auto_refresh.dart';
@@ -154,8 +155,9 @@ import 'package:vanep_mobile/modules/family_invite/presentation/pages/family_inv
 import 'package:vanep_mobile/modules/feature_flags/presentation/cubit/feature_flags_cubit.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/proposal.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/entities/service_request.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/failures/negotiation_failure.dart';
 import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_client_proposal.dart';
-import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_client_service_request.dart';
+import 'package:vanep_mobile/modules/negotiations/domain/usecases/find_driver_proposal.dart';
 import 'package:vanep_mobile/modules/profile/presentation/cubit/profile_summary_cubit.dart';
 import 'package:vanep_mobile/modules/push_notifications/domain/value_objects/push_navigation_target.dart';
 import 'package:vanep_mobile/modules/push_notifications/presentation/cubit/push_navigation_cubit.dart';
@@ -336,22 +338,24 @@ class AuthGate extends StatelessWidget {
                   proposalsActions: DriverProposalsTabActions(
                     onOpenNegotiation: (requestToken) =>
                         openDriverNegotiation(context, requestToken),
-                    onOpenContract: (token) => openContract(
-                      context,
-                      token,
-                      viewer: ContractViewer.driver,
-                    ),
+                    onOpenContract: (token) =>
+                        openDriverContract(context, token),
                     onOpenContractGroup: (group) => openContractGroup(
                       context,
                       group,
                       viewer: ContractViewer.driver,
                     ),
                   ),
-                  openPushChat: (context, target) => openPushChatTarget(
-                    context,
-                    target,
-                    viewerSide: ConversationParticipant.driver,
-                  ),
+                  openPushChat: (context, target, isReplaced) =>
+                      openPushChatTarget(
+                        context,
+                        target,
+                        viewerSide: ConversationParticipant.driver,
+                        isReplaced: isReplaced,
+                      ),
+                  findProposal: findDriverPushProposal,
+                  openNegotiation: openDriverNegotiation,
+                  openContract: openDriverContract,
                 ),
               ),
             ),
@@ -407,7 +411,8 @@ class AuthGate extends StatelessWidget {
                       ),
                   openClientProposals: openClientProposals,
                   openClientContracts: openClientContracts,
-                  openPushProposal: openPushProposal,
+                  findProposal: findClientPushProposal,
+                  openNegotiation: openClientNegotiation,
                   openFamilyInvite: openFamilyInvite,
                   openProposalDetail: openProposalDetail,
                   openNegotiationChat: openClientNegotiationChat,
@@ -418,11 +423,13 @@ class AuthGate extends StatelessWidget {
                     context,
                     title: AppLocalizations.of(context)!.contractTalkToSupport,
                   ),
-                  openPushChat: (context, target) => openPushChatTarget(
-                    context,
-                    target,
-                    viewerSide: ConversationParticipant.client,
-                  ),
+                  openPushChat: (context, target, isReplaced) =>
+                      openPushChatTarget(
+                        context,
+                        target,
+                        viewerSide: ConversationParticipant.client,
+                        isReplaced: isReplaced,
+                      ),
                 ),
               ),
             ),
@@ -571,7 +578,7 @@ Future<void> openPersonalDataPage(BuildContext context, Widget page) {
 
 Route<void> proposalDetailRoute(
   BuildContext context,
-  ClientServiceRequest request, {
+  String requestToken, {
   String? proposalToken,
   bool opensAccept = false,
 }) {
@@ -581,7 +588,7 @@ Route<void> proposalDetailRoute(
     builder: (_) => BlocProvider<ProposalDetailCubit>(
       create: (_) {
         final cubit = getIt<ProposalDetailCubit>(
-          param1: request.token,
+          param1: requestToken,
           param2: proposalToken,
         );
         opensAccept ? cubit.loadAndRequestAccept() : cubit.load();
@@ -617,29 +624,33 @@ Future<void> openProposalDetail(
   BuildContext context,
   ClientServiceRequest request,
 ) {
-  return Navigator.of(context).push(
-    proposalDetailRoute(
-      context,
-      request,
-      proposalToken: request.currentProposal?.token,
-    ),
+  return openClientNegotiation(
+    context,
+    request.token,
+    proposalToken: request.currentProposal?.token,
   );
 }
 
-/// Falls back to the list when the proposal cannot be read.
-Future<void> openPushProposal(
+Future<void> openClientNegotiation(
   BuildContext context,
+  String requestToken, {
+  String? proposalToken,
+}) {
+  return Navigator.of(context).push(
+    proposalDetailRoute(context, requestToken, proposalToken: proposalToken),
+  );
+}
+
+Future<Result<NegotiationFailure, Proposal>> findClientPushProposal(
   String proposalToken,
-) async {
-  final proposal = (await getIt<FindClientProposal>()(proposalToken))
-      .valueOrNull;
-  final request = proposal == null
-      ? null
-      : (await getIt<FindClientServiceRequest>()(proposal.serviceRequestToken))
-            .valueOrNull;
-  if (!context.mounted) return;
-  if (request == null) return openClientProposals(context);
-  return openProposalDetail(context, request);
+) {
+  return getIt<FindClientProposal>()(proposalToken);
+}
+
+Future<Result<NegotiationFailure, Proposal>> findDriverPushProposal(
+  String proposalToken,
+) {
+  return getIt<FindDriverProposal>()(proposalToken);
 }
 
 Future<void> openProposalAcceptance(
@@ -650,7 +661,7 @@ Future<void> openProposalAcceptance(
   await Navigator.of(context).push(
     proposalDetailRoute(
       context,
-      request,
+      request.token,
       proposalToken: proposal.token,
       opensAccept: true,
     ),
@@ -828,6 +839,10 @@ Future<void> openContract(
 }) {
   return Navigator.of(context)
       .push(contractDetailRoute(context, contractToken, viewer: viewer));
+}
+
+Future<void> openDriverContract(BuildContext context, String contractToken) {
+  return openContract(context, contractToken, viewer: ContractViewer.driver);
 }
 
 Route<void> contractDetailRoute(
@@ -1329,6 +1344,7 @@ Future<void> openPushChatTarget(
   BuildContext context,
   ChatPushTarget target, {
   required ConversationParticipant viewerSide,
+  required bool Function() isReplaced,
 }) async {
   final conversation = target.counterpartName.isEmpty
       ? await findMyConversation(
@@ -1336,7 +1352,7 @@ Future<void> openPushChatTarget(
           target.conversationToken,
         )
       : null;
-  if (!context.mounted) return;
+  if (!context.mounted || isReplaced()) return;
   await openConversationChat(
     context,
     conversationToken: target.conversationToken,
@@ -1414,7 +1430,7 @@ DriverNegotiationActions driverNegotiationActions(BuildContext context) {
     onKeep: (request, proposal, keepLabel) =>
         showKeepProposal(context, request, proposal, keepLabel: keepLabel),
     onOpenContract: (contractToken) =>
-        openContract(context, contractToken, viewer: ContractViewer.driver),
+        openDriverContract(context, contractToken),
     onOpenNegotiation: (requestToken) =>
         openDriverNegotiation(context, requestToken),
     onOpenNegotiations: () => openDriverNegotiations(context),
