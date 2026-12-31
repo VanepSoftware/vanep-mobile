@@ -75,6 +75,9 @@ class SignupState extends Equatable {
 
   SignupStep get currentStep => steps[stepIndex];
 
+  AccountField? get firstFieldToFix =>
+      currentStep.fields.where(issues.containsKey).firstOrNull;
+
   bool get isFirstStep => stepIndex == 0;
 
   bool get canLeave => isFirstStep && (!returnsToReview || isRestored);

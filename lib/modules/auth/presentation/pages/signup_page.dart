@@ -28,6 +28,7 @@ import 'package:vanep_mobile/modules/auth/presentation/mappers/account_failure_l
 import 'package:vanep_mobile/modules/auth/presentation/widgets/account_text_field.dart';
 import 'package:vanep_mobile/core/ui/vanep_page_chrome.dart';
 import 'package:vanep_mobile/modules/auth/presentation/widgets/password_requirements_checklist.dart';
+import 'package:vanep_mobile/modules/auth/presentation/widgets/scroll_to_field.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/email_code_verification_page.dart';
 
 import 'package:vanep_mobile/core/domain/driver_display_name.dart';
@@ -92,7 +93,7 @@ class SignupPage extends StatelessWidget {
                         ? l10n.signupCreateAccount
                         : l10n.signupContinue,
                     isLoading: state.isBusy,
-                    onPressed: state.isLastStep ? cubit.submit : cubit.nextStep,
+                    onPressed: () => advanceSignup(context),
                   ),
                 ),
               ],
@@ -101,6 +102,18 @@ class SignupPage extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+/// Goes on, or shows the field that does not let it: on a long step it may be
+/// out of sight, and the button would seem broken.
+Future<void> advanceSignup(BuildContext context) async {
+  final cubit = context.read<SignupCubit>();
+  await (cubit.state.isLastStep ? cubit.submit() : cubit.nextStep());
+  await WidgetsBinding.instance.endOfFrame;
+  if (!context.mounted) return;
+  if (cubit.state.firstFieldToFix case final field?) {
+    await scrollToField(context, field);
   }
 }
 
@@ -291,6 +304,7 @@ class SignupCredentialFields extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: withSpacing([
           AccountTextField(
+            key: accountFieldKey(AccountField.name),
             label: l10n.signupFieldName,
             initialValue: state.form.name,
             onChanged: cubit.updateName,
@@ -301,6 +315,7 @@ class SignupCredentialFields extends StatelessWidget {
             autofillHints: const [AutofillHints.name],
           ),
           AccountTextField(
+            key: accountFieldKey(AccountField.email),
             label: l10n.loginEmailLabel,
             initialValue: state.form.email,
             onChanged: cubit.updateEmail,
@@ -315,6 +330,7 @@ class SignupCredentialFields extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AccountTextField(
+                key: accountFieldKey(AccountField.password),
                 label: l10n.loginPasswordLabel,
                 initialValue: state.form.password,
                 onChanged: cubit.updatePassword,
@@ -332,6 +348,7 @@ class SignupCredentialFields extends StatelessWidget {
             ],
           ),
           AccountTextField(
+            key: accountFieldKey(AccountField.passwordConfirmation),
             label: l10n.signupFieldPasswordConfirmation,
             initialValue: state.form.passwordConfirmation,
             onChanged: cubit.updatePasswordConfirmation,
@@ -363,6 +380,7 @@ class SignupPersonalFields extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: withSpacing([
         AccountTextField(
+          key: accountFieldKey(AccountField.document),
           label: l10n.signupFieldDocument,
           initialValue: form.document,
           onChanged: cubit.updateDocument,
@@ -377,6 +395,7 @@ class SignupPersonalFields extends StatelessWidget {
           inputFormatters: const [CpfInputFormatter()],
         ),
         AccountTextField(
+          key: accountFieldKey(AccountField.phone),
           label: l10n.signupFieldPhone,
           initialValue: form.phone,
           onChanged: cubit.updatePhone,
@@ -392,10 +411,12 @@ class SignupPersonalFields extends StatelessWidget {
           inputFormatters: const [ProfilePhoneInputFormatter()],
         ),
         SignupBirthDateField(
+          key: accountFieldKey(AccountField.birthDate),
           value: form.birthDate,
           onChanged: cubit.updateBirthDate,
         ),
         VanepGenderSelect(
+          key: accountFieldKey(AccountField.gender),
           label: l10n.signupFieldGender,
           value: form.gender,
           onChanged: cubit.updateGender,
@@ -422,6 +443,7 @@ class SignupProfessionalFields extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: withSpacing([
         AccountTextField(
+          key: accountFieldKey(AccountField.displayName),
           label: l10n.driverDisplayNameLabel,
           initialValue: form.displayName,
           onChanged: cubit.updateDisplayName,
@@ -434,6 +456,7 @@ class SignupProfessionalFields extends StatelessWidget {
           ],
         ),
         AccountTextField(
+          key: accountFieldKey(AccountField.experienceYears),
           label: l10n.signupFieldExperienceYears,
           initialValue: form.experienceYears,
           onChanged: cubit.updateExperienceYears,
@@ -444,6 +467,7 @@ class SignupProfessionalFields extends StatelessWidget {
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         ),
         AccountTextField(
+          key: accountFieldKey(AccountField.cnpj),
           label: l10n.signupFieldCnpj,
           initialValue: form.cnpj,
           onChanged: cubit.updateCnpj,
@@ -546,6 +570,7 @@ class SignupConfirmation extends StatelessWidget {
         ],
         const SizedBox(height: 16),
         SignupTermsField(
+          key: accountFieldKey(AccountField.acceptTerms),
           accepted: form.acceptTerms,
           onChanged: cubit.updateAcceptTerms,
           errorText: accountFieldIssueMessageOrNull(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -287,6 +289,75 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Criar conta'));
 
     verify(() => cubit.submit()).called(1);
+  });
+
+  group('a field that stops the sign-up scrolls into view', () {
+    final termsError = find.text('É necessário aceitar os termos de uso.');
+
+    final withoutTerms = SignupState(
+      form: validClientSignupForm.copyWith(acceptTerms: false),
+      stepIndex: 2,
+    );
+    final refused = withoutTerms.copyWith(
+      issues: const {AccountField.acceptTerms: AccountFieldIssue.notAccepted},
+    );
+
+    testWidgets('the terms, when the first tap refuses them', (tester) async {
+      final changes = StreamController<SignupState>();
+      addTearDown(changes.close);
+      givenState(withoutTerms, changes: changes.stream);
+      when(() => cubit.submit()).thenAnswer((_) async {
+        when(() => cubit.state).thenReturn(refused);
+        changes.add(refused);
+      });
+      await tester.pumpWidget(authTestApp(signupPage()));
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Criar conta'));
+      await tester.pumpAndSettle();
+
+      expect(termsError.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('again, for whoever scrolled away', (tester) async {
+      givenState(refused);
+      when(() => cubit.submit()).thenAnswer((_) async {});
+      await tester.pumpWidget(authTestApp(signupPage()));
+      expect(termsError.hitTestable(), findsNothing);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Criar conta'));
+      await tester.pumpAndSettle();
+      expect(termsError.hitTestable(), findsOneWidget);
+
+      await tester.drag(find.byType(ListView), const Offset(0, 2000));
+      await tester.pumpAndSettle();
+      expect(termsError.hitTestable(), findsNothing);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Criar conta'));
+      await tester.pumpAndSettle();
+      expect(termsError.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('the topmost one, on the other steps', (tester) async {
+      givenState(
+        const SignupState(
+          form: SignupForm(type: UserType.client),
+          issues: {
+            AccountField.passwordConfirmation: AccountFieldIssue.mismatch,
+            AccountField.name: AccountFieldIssue.required,
+          },
+        ),
+      );
+      when(() => cubit.nextStep()).thenAnswer((_) async {});
+      await tester.pumpWidget(authTestApp(signupPage()));
+      await tester.drag(find.byType(ListView), const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(find.text('Nome').hitTestable(), findsNothing);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Continuar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nome').hitTestable(), findsOneWidget);
+    });
   });
 
   testWidgets('a failure without fields is shown as feedback', (tester) async {
