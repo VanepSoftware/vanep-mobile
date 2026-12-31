@@ -308,58 +308,134 @@ void main() {
     verify(() => cubit.clearFailure()).called(1);
   });
 
-  testWidgets('a created account continues to code verification', (
+  group('asking for the code', () {
+    late MockEmailCodeVerificationCubit codeCubit;
+    late List<EmailCodeVerificationRequest> requests;
+
+    final review = SignupState(form: validClientSignupForm, stepIndex: 2);
+
+    setUpAll(() => registerFallbackValue(const CorrectEmailExit()));
+
+    setUp(() {
+      codeCubit = MockEmailCodeVerificationCubit();
+      whenListen(
+        codeCubit,
+        const Stream<EmailCodeVerificationState>.empty(),
+        initialState: EmailCodeVerificationState(
+          email: 'ana@vanep.com.br',
+          password: 'Secret@1',
+          signupCode: sentSignupCode,
+        ),
+      );
+      when(() => codeCubit.startResendCooldown()).thenReturn(null);
+      requests = [];
+      getIt.registerFactoryParam<
+        EmailCodeVerificationCubit,
+        EmailCodeVerificationRequest,
+        StartSession
+      >((request, _) {
+        requests.add(request);
+        return codeCubit;
+      });
+      addTearDown(getIt.reset);
+      when(() => cubit.returnFromCode(any())).thenReturn(null);
+    });
+
+    Future<void> openCode(
+      WidgetTester tester, {
+      bool replacesCode = false,
+    }) async {
+      final authCubit = MockAuthCubit();
+      whenListen(
+        authCubit,
+        const Stream<AuthState>.empty(),
+        initialState: const AuthUnauthenticated(),
+      );
+      givenState(
+        review,
+        changes: Stream.value(
+          review.copyWith(
+            status: SignupStatus.awaitingCode,
+            signupCode: sentSignupCode,
+            replacesCode: replacesCode,
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        BlocProvider<AuthCubit>.value(
+          value: authCubit,
+          child: authTestApp(signupPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('opens the code screen over the sign-up', (tester) async {
+      await openCode(tester);
+
+      expect(find.byType(EmailCodeVerificationPage), findsOneWidget);
+      expect(find.text('Enviamos um novo código.'), findsNothing);
+      expect(requests, [
+        EmailCodeVerificationRequest(
+          email: 'ana@vanep.com.br',
+          password: 'Secret@1',
+          codeAlreadySent: true,
+          pendingSignup: PendingSignup(
+            form: validClientSignupForm,
+            code: sentSignupCode,
+          ),
+        ),
+      ]);
+      verify(() => codeCubit.startResendCooldown()).called(1);
+    });
+
+    testWidgets('says when the code replaces another one', (tester) async {
+      await openCode(tester, replacesCode: true);
+
+      expect(find.text('Enviamos um novo código.'), findsOneWidget);
+    });
+
+    testWidgets('Corrigir comes back to the sign-up', (tester) async {
+      await openCode(tester);
+
+      await tester.tap(find.byType(CorrectEmailButton));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignupPage), findsOneWidget);
+      verify(() => cubit.returnFromCode(const CorrectEmailExit())).called(1);
+    });
+  });
+
+  testWidgets('correcting the e-mail starts at that field', (tester) async {
+    givenState(
+      SignupState(
+        form: validClientSignupForm,
+        returnsToReview: true,
+        focusedField: AccountField.email,
+      ),
+    );
+
+    await tester.pumpWidget(authTestApp(signupPage()));
+    await tester.pump();
+
+    final focused = tester
+        .widgetList<EditableText>(find.byType(EditableText))
+        .singleWhere((field) => field.focusNode.hasFocus);
+    expect(focused.controller.text, 'ana@vanep.com.br');
+  });
+
+  testWidgets('back returns to the review the person came from', (
     tester,
   ) async {
-    final verificationCubit = MockEmailCodeVerificationCubit();
-    whenListen(
-      verificationCubit,
-      const Stream<EmailCodeVerificationState>.empty(),
-      initialState: const EmailCodeVerificationState(
-        email: 'ana@vanep.com.br',
-        password: 'secret1',
-      ),
-    );
-    when(() => verificationCubit.startResendCooldown()).thenReturn(null);
-    final requests = <EmailCodeVerificationRequest>[];
-    getIt.registerFactoryParam<
-      EmailCodeVerificationCubit,
-      EmailCodeVerificationRequest,
-      StartSession
-    >((request, _) {
-      requests.add(request);
-      return verificationCubit;
-    });
-    addTearDown(getIt.reset);
-    final authCubit = MockAuthCubit();
-    whenListen(
-      authCubit,
-      const Stream<AuthState>.empty(),
-      initialState: const AuthUnauthenticated(),
-    );
-    final state = SignupState(form: validClientSignupForm);
-    givenState(
-      state,
-      changes: Stream.value(state.copyWith(status: SignupStatus.completed)),
-    );
+    givenState(SignupState(form: validClientSignupForm, returnsToReview: true));
+    when(() => cubit.previousStep()).thenReturn(null);
 
-    await tester.pumpWidget(
-      BlocProvider<AuthCubit>.value(
-        value: authCubit,
-        child: authTestApp(signupPage()),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(authTestApp(signupPage()));
+    await tester.binding.handlePopRoute();
+    await tester.pump();
 
-    expect(find.byType(EmailCodeVerificationPage), findsOneWidget);
-    expect(requests, [
-      const EmailCodeVerificationRequest(
-        email: 'ana@vanep.com.br',
-        password: 'Secret@1',
-        codeAlreadySent: true,
-      ),
-    ]);
-    verify(() => verificationCubit.startResendCooldown()).called(1);
+    verify(() => cubit.previousStep()).called(1);
+    expect(find.byType(SignupPage), findsOneWidget);
   });
 
   testWidgets('Google sign-up starts with the personal details', (

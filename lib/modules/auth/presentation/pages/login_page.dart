@@ -10,6 +10,7 @@ import 'package:vanep_mobile/core/ui/vanep_text_field.dart';
 import 'package:vanep_mobile/core/ui/vanep_wordmark.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/auth/domain/failures/auth_failure.dart';
+import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verification_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/login_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/login_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/mappers/auth_failure_l10n.dart';
@@ -102,9 +103,11 @@ void presentLoginFailure(BuildContext context, LoginState state) {
   if (failure is EmailNotVerifiedAuthFailure) {
     openEmailCodeVerification(
       context,
-      email: state.email,
-      password: state.password,
-      codeAlreadySent: false,
+      EmailCodeVerificationRequest(
+        email: state.email.trim(),
+        password: state.password,
+        codeAlreadySent: false,
+      ),
     );
     return;
   }

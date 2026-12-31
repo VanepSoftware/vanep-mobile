@@ -200,6 +200,30 @@ void main() {
     },
   );
 
+  test('the waits for a sign-up code say until when', () {
+    const retryAfter = '2026-12-31T13:00:40Z';
+    AccountFailure failureOf(String code, {String? retryAfter}) =>
+        mapAccountFailure(
+          accountApiError(429, {
+            ...problemDetail(429, code),
+            'retryAfter': ?retryAfter,
+          }),
+        );
+
+    expect(
+      failureOf('auth.signup.code.cooldown', retryAfter: retryAfter),
+      SignupCodeCooldownAccountFailure(DateTime.utc(2026, 12, 31, 13, 0, 40)),
+    );
+    expect(
+      failureOf('auth.signup.code.daily_limit', retryAfter: retryAfter),
+      SignupCodeLimitAccountFailure(DateTime.utc(2026, 12, 31, 13, 0, 40)),
+    );
+    expect(
+      failureOf('auth.signup.code.cooldown'),
+      const TooManyRequestsAccountFailure(),
+    );
+  });
+
   test('an unknown code on a 429 is unexpected, not rate limited', () {
     expect(
       mapAccountFailure(

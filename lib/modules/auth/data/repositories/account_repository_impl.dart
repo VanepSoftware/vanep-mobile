@@ -3,18 +3,34 @@ import 'package:dio/dio.dart';
 import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/auth/domain/failures/account_failure.dart';
 import 'package:vanep_mobile/modules/auth/domain/repositories/account_repository.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_code.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_form.dart';
 import 'package:vanep_mobile/modules/auth/data/datasources/account_remote_datasource.dart';
 import 'package:vanep_mobile/modules/auth/data/mappers/account_failure_mapper.dart';
 
 class AccountRepositoryImpl implements AccountRepository {
-  AccountRepositoryImpl({required this.remote});
+  AccountRepositoryImpl({required this.remote, this.clock = DateTime.now});
 
   final AccountRemoteDataSource remote;
+  final DateTime Function() clock;
 
   @override
-  Future<Result<AccountFailure, void>> signUp(SignupForm form) {
-    return runAccountRequest(() => remote.signUp(form));
+  Future<Result<AccountFailure, SignupCode>> requestSignupCode(
+    SignupForm form,
+  ) {
+    final email = form.email.trim();
+    return runAccountRequest(() async {
+      final response = await remote.requestSignupCode(form);
+      return response.toSignupCode(email: email, now: clock());
+    });
+  }
+
+  @override
+  Future<Result<AccountFailure, void>> signUp(
+    SignupForm form, {
+    required String code,
+  }) {
+    return runAccountRequest(() => remote.signUp(form, code: code));
   }
 
   @override
@@ -78,12 +94,11 @@ class AccountRepositoryImpl implements AccountRepository {
   }
 }
 
-Future<Result<AccountFailure, void>> runAccountRequest(
-  Future<void> Function() request,
+Future<Result<AccountFailure, T>> runAccountRequest<T>(
+  Future<T> Function() request,
 ) async {
   try {
-    await request();
-    return const Ok(null);
+    return Ok(await request());
   } on DioException catch (error) {
     return Err(mapAccountFailure(error));
   }

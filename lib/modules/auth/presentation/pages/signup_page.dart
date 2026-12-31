@@ -18,6 +18,7 @@ import 'package:vanep_mobile/modules/auth/domain/value_objects/account_field.dar
 import 'package:vanep_mobile/modules/auth/domain/value_objects/google_signup_ticket.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_cubit.dart';
+import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verification_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_steps.dart';
@@ -64,7 +65,7 @@ class SignupPage extends StatelessWidget {
       builder: (context, state) {
         final cubit = context.read<SignupCubit>();
         return PopScope(
-          canPop: state.isFirstStep,
+          canPop: state.canLeave,
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop) cubit.previousStep();
           },
@@ -117,15 +118,22 @@ void presentSignupOutcome(BuildContext context, SignupState state) {
     Navigator.of(context).popUntil((route) => route.isFirst);
     return;
   }
-  if (state.isCompleted) {
-    openEmailCodeVerification(
-      context,
-      email: state.form.email,
-      password: state.form.password,
-      codeAlreadySent: true,
-      replaceCurrent: true,
-    );
+  final code = state.signupCode;
+  if (state.isAwaitingCode && code != null) {
+    if (state.replacesCode) VanepFeedback.showInfo(context, l10n.codeResent);
+    openSignupCode(context, PendingSignup(form: state.form, code: code));
   }
+}
+
+/// The sign-up stays under the code screen, filled in for whoever comes back.
+Future<void> openSignupCode(BuildContext context, PendingSignup signup) async {
+  final cubit = context.read<SignupCubit>();
+  final exit = await openEmailCodeVerification(
+    context,
+    EmailCodeVerificationRequest.ofSignup(signup),
+    onSignupCodeChanged: cubit.updateSignupCode,
+  );
+  cubit.returnFromCode(exit);
 }
 
 String signupTitle(AppLocalizations l10n, UserType type) {
@@ -278,6 +286,7 @@ class SignupCredentialFields extends StatelessWidget {
             initialValue: state.form.email,
             onChanged: cubit.updateEmail,
             errorText: issueOf(AccountField.email),
+            autofocus: state.focusedField == AccountField.email,
             hintText: l10n.loginEmailHint,
             prefixIcon: Icons.mail_outline,
             keyboardType: TextInputType.emailAddress,

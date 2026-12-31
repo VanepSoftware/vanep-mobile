@@ -35,6 +35,7 @@ import 'package:vanep_mobile/modules/auth/domain/usecases/patch_user_profile.dar
 import 'package:vanep_mobile/modules/auth/domain/usecases/refresh_user_profile.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/request_email_change.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/request_password_reset.dart';
+import 'package:vanep_mobile/modules/auth/domain/usecases/request_signup_code.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/resend_email_verification_code.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/reset_password_with_code.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/sign_in_with_google.dart';
@@ -79,6 +80,9 @@ void registerAuthDependencies(
         ),
       ),
     )
+    ..registerFactory<RequestSignupCode>(
+      () => RequestSignupCode(getIt<AccountRepository>()),
+    )
     ..registerFactory<SignUp>(() => SignUp(getIt<AccountRepository>()))
     ..registerFactory<CheckSignupDuplicates>(
       () => CheckSignupDuplicates(getIt<AccountRepository>()),
@@ -94,16 +98,8 @@ void registerAuthDependencies(
       EmailCodeVerificationRequest,
       StartSession
     >(
-      (request, startSession) => EmailCodeVerificationCubit(
-        verifyEmailCode: getIt<VerifyEmailCode>(),
-        resendCode: getIt<ResendEmailVerificationCode>(),
-        signInWithPassword: getIt<SignInWithPassword>(),
-        startSession: startSession,
-        cooldown: CodeResendCooldown(),
-        email: request.email,
-        password: request.password,
-        codeAlreadySent: request.codeAlreadySent,
-      ),
+      (request, startSession) =>
+          buildEmailCodeVerificationCubit(getIt, request, startSession),
     )
     ..registerFactory<RequestPasswordReset>(
       () => RequestPasswordReset(getIt<AccountRepository>()),
@@ -124,7 +120,7 @@ void registerAuthDependencies(
     )
     ..registerFactoryParam<SignupCubit, SignupEntry, StartSession>(
       (entry, startSession) => SignupCubit(
-        signUp: getIt<SignUp>(),
+        requestSignupCode: getIt<RequestSignupCode>(),
         checkSignupDuplicates: getIt<CheckSignupDuplicates>(),
         completeGoogleSignup: getIt<CompleteGoogleSignup>(),
         signInWithGoogle: getIt<SignInWithGoogle>(),
@@ -231,6 +227,35 @@ void registerAuthDependencies(
         sessionExpired: getIt<AuthRepository>().onSessionExpired,
       ),
     );
+}
+
+EmailCodeVerificationCubit buildEmailCodeVerificationCubit(
+  GetIt getIt,
+  EmailCodeVerificationRequest request,
+  StartSession startSession,
+) {
+  final signup = request.pendingSignup;
+  return EmailCodeVerificationCubit(
+    confirmCode: signup == null
+        ? (code) => getIt<VerifyEmailCode>()(email: request.email, code: code)
+        : (code) => getIt<SignUp>()(signup.form, code: code),
+    sendCode: signup == null
+        ? (_) async {
+            final result = await getIt<ResendEmailVerificationCode>()(
+              request.email,
+            );
+            return result.fold(Err.new, (_) => const Ok(null));
+          }
+        : (previous) =>
+              getIt<RequestSignupCode>()(signup.form, previous: previous),
+    signInWithPassword: getIt<SignInWithPassword>(),
+    startSession: startSession,
+    cooldown: CodeResendCooldown(),
+    email: request.email,
+    password: request.password,
+    codeAlreadySent: request.codeAlreadySent,
+    signupCode: signup?.code,
+  );
 }
 
 AccessTokenSource buildSessionAccessTokenSource(GetIt getIt) {

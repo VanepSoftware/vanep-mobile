@@ -5,23 +5,26 @@ import 'package:vanep_mobile/core/result/result.dart';
 import 'package:vanep_mobile/modules/auth/domain/failures/account_failure.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/check_signup_duplicates.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/complete_google_signup.dart';
+import 'package:vanep_mobile/modules/auth/domain/usecases/request_signup_code.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/sign_in_with_google.dart';
-import 'package:vanep_mobile/modules/auth/domain/usecases/sign_up.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/account_field.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_code.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_form.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/google_signup_ticket.dart';
+import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verification_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/signup_steps.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/start_session.dart';
 
 class SignupCubit extends Cubit<SignupState> {
   SignupCubit({
-    required this._signUp,
+    required this._requestSignupCode,
     required this._checkSignupDuplicates,
     required this._completeGoogleSignup,
     required this._signInWithGoogle,
     required this._startSession,
     required SignupEntry entry,
+    this._clock = DateTime.now,
   }) : super(
          SignupState(
            form: SignupForm(type: entry.type),
@@ -29,11 +32,12 @@ class SignupCubit extends Cubit<SignupState> {
          ),
        );
 
-  final SignUp _signUp;
+  final RequestSignupCode _requestSignupCode;
   final CheckSignupDuplicates _checkSignupDuplicates;
   final CompleteGoogleSignup _completeGoogleSignup;
   final SignInWithGoogle _signInWithGoogle;
   final StartSession _startSession;
+  final DateTime Function() _clock;
 
   void updateName(String value) =>
       updateForm(state.form.copyWith(name: value), AccountField.name);
@@ -112,11 +116,18 @@ class SignupCubit extends Cubit<SignupState> {
       );
       return;
     }
+    final otherIssues = issuesOutsideStep(state.issues, state.currentStep);
+    final nextIndex = state.returnsToReview
+        ? firstStepIndexWithIssues(state.steps, otherIssues) ??
+              state.reviewIndex
+        : state.stepIndex + 1;
     emit(
       state.copyWith(
         status: SignupStatus.editing,
-        stepIndex: state.stepIndex + 1,
-        issues: issuesOutsideStep(state.issues, state.currentStep),
+        stepIndex: nextIndex,
+        issues: otherIssues,
+        returnsToReview: state.returnsToReview && nextIndex < state.reviewIndex,
+        clearFocusedField: true,
       ),
     );
   }
@@ -137,35 +148,95 @@ class SignupCubit extends Cubit<SignupState> {
   }
 
   void previousStep() {
-    if (state.isFirstStep || state.isBusy) return;
-    emit(state.copyWith(stepIndex: state.stepIndex - 1));
+    if (state.canLeave || state.isBusy) return;
+    emit(
+      state.copyWith(
+        stepIndex: state.returnsToReview
+            ? state.reviewIndex
+            : state.stepIndex - 1,
+        returnsToReview: false,
+        clearFocusedField: true,
+      ),
+    );
   }
 
   void jumpToStep(SignupStep step) {
     if (state.isBusy) return;
     final index = state.steps.indexOf(step);
     if (index < 0 || index == state.stepIndex) return;
-    emit(state.copyWith(stepIndex: index));
+    emit(
+      state.copyWith(
+        stepIndex: index,
+        returnsToReview: index < state.reviewIndex,
+        clearFocusedField: true,
+      ),
+    );
   }
 
   Future<void> submit() async {
-    if (state.isBusy) return;
-    emit(state.copyWith(status: SignupStatus.submitting, clearFailure: true));
+    if (state.isBusy || state.isAwaitingCode) return;
     final googleTicket = state.googleTicket;
-    if (googleTicket == null) {
-      await submitPasswordSignup();
-    } else {
-      await submitGoogleSignup(googleTicket);
-    }
+    if (googleTicket == null) return askForCode();
+    emit(state.copyWith(status: SignupStatus.submitting, clearFailure: true));
+    await submitGoogleSignup(googleTicket);
   }
 
-  Future<void> submitPasswordSignup() async {
-    final result = await _signUp(state.form);
+  /// Leads to the code screen. A code that still works for this e-mail is
+  /// used again, so going back and forth sends nothing.
+  Future<void> askForCode() async {
+    final issues = {
+      ...issuesFoundByApi(state.issues),
+      ...state.form.validate(),
+    };
+    if (issues.isNotEmpty) return showFailure(AccountValidationFailure(issues));
+    final previous = state.signupCode;
+    if (previous != null && previous.isUsableFor(state.form.email, _clock())) {
+      emit(
+        state.copyWith(
+          status: SignupStatus.awaitingCode,
+          replacesCode: false,
+          clearFailure: true,
+        ),
+      );
+      return;
+    }
+    emit(state.copyWith(status: SignupStatus.submitting, clearFailure: true));
+    final result = await _requestSignupCode(state.form, previous: previous);
     if (isClosed) return;
     result.fold(
       showFailure,
-      (_) => emit(state.copyWith(status: SignupStatus.completed)),
+      (code) => emit(
+        state.copyWith(
+          status: SignupStatus.awaitingCode,
+          signupCode: code,
+          replacesCode: previous != null && code.wasSentNow,
+        ),
+      ),
     );
+  }
+
+  void updateSignupCode(SignupCode code) {
+    if (isClosed) return;
+    emit(state.copyWith(signupCode: code));
+  }
+
+  void returnFromCode(SignupCodeExit? exit) {
+    if (isClosed) return;
+    switch (exit) {
+      case null:
+        emit(state.copyWith(status: SignupStatus.editing));
+      case CorrectEmailExit():
+        emit(
+          state.copyWith(
+            status: SignupStatus.editing,
+            stepIndex: state.steps.indexOf(SignupStep.access),
+            returnsToReview: true,
+            focusedField: AccountField.email,
+          ),
+        );
+      case RejectedFieldsExit(:final issues):
+        showFailure(AccountValidationFailure(issues));
+    }
   }
 
   Future<void> submitGoogleSignup(GoogleSignupTicket googleTicket) async {
@@ -199,13 +270,15 @@ class SignupCubit extends Cubit<SignupState> {
 
   void showFailure(AccountFailure failure) {
     if (failure is AccountValidationFailure && failure.issues.isNotEmpty) {
+      final stepIndex =
+          firstStepIndexWithIssues(state.steps, failure.issues) ??
+          state.stepIndex;
       emit(
         state.copyWith(
           status: SignupStatus.editing,
           issues: failure.issues,
-          stepIndex:
-              firstStepIndexWithIssues(state.steps, failure.issues) ??
-              state.stepIndex,
+          stepIndex: stepIndex,
+          returnsToReview: stepIndex < state.reviewIndex,
         ),
       );
       return;

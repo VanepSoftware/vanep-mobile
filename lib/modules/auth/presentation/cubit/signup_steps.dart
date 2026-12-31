@@ -66,3 +66,15 @@ int? firstStepIndexWithIssues(
   }
   return null;
 }
+
+/// What only the API knows. The form cannot find these again on its own.
+Map<AccountField, AccountFieldIssue> issuesFoundByApi(
+  Map<AccountField, AccountFieldIssue> issues,
+) {
+  return {
+    for (final entry in issues.entries)
+      if (entry.value == AccountFieldIssue.duplicate ||
+          entry.value == AccountFieldIssue.rejected)
+        entry.key: entry.value,
+  };
+}

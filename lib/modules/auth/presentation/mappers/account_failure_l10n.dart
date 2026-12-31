@@ -8,7 +8,9 @@ String accountFailureMessage(AppLocalizations l10n, AccountFailure failure) {
     AccountValidationFailure() => l10n.accountErrorCheckFields,
     InvalidCodeAccountFailure() => l10n.accountErrorInvalidCode,
     InvalidSignupTicketAccountFailure() => l10n.accountErrorInvalidSignupTicket,
-    TooManyRequestsAccountFailure() => l10n.authErrorTooManyRequests,
+    TooManyRequestsAccountFailure() ||
+    SignupCodeCooldownAccountFailure() ||
+    SignupCodeLimitAccountFailure() => l10n.authErrorTooManyRequests,
     NetworkAccountFailure() => l10n.accountErrorNetwork,
     UnexpectedAccountFailure() => l10n.accountErrorUnexpected,
   };

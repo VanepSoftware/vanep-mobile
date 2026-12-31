@@ -3,12 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vanep_mobile/modules/auth/data/repositories/account_repository_impl.dart';
 import 'package:vanep_mobile/modules/auth/domain/failures/account_failure.dart';
+import 'package:vanep_mobile/modules/auth/data/dtos/signup_code_response_dto.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/account_field.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_code.dart';
 
 import '../../account_fixtures.dart';
 import '../auth_data_mocks.dart';
 
 void main() {
+  final now = DateTime(2026, 12, 31, 10);
   late MockAccountRemoteDataSource remote;
   late AccountRepositoryImpl repository;
 
@@ -16,20 +19,24 @@ void main() {
 
   setUp(() {
     remote = MockAccountRemoteDataSource();
-    repository = AccountRepositoryImpl(remote: remote);
+    repository = AccountRepositoryImpl(remote: remote, clock: () => now);
   });
 
   test('signUp succeeds when the API accepts the form', () async {
-    when(() => remote.signUp(any())).thenAnswer((_) async {});
+    when(() => remote.signUp(any(), code: any(named: 'code')))
+        .thenAnswer((_) async {});
 
-    final result = await repository.signUp(validClientSignupForm);
+    final result = await repository.signUp(
+      validClientSignupForm,
+      code: '123456',
+    );
 
     expect(result.isOk, isTrue);
   });
 
   test('signUp maps the API envelope to a failure', () async {
     final options = RequestOptions(path: '/api/auth/signup/client');
-    when(() => remote.signUp(any())).thenThrow(
+    when(() => remote.signUp(any(), code: any(named: 'code'))).thenThrow(
       DioException(
         requestOptions: options,
         response: Response<Object?>(
@@ -45,13 +52,39 @@ void main() {
       ),
     );
 
-    final result = await repository.signUp(validClientSignupForm);
+    final result = await repository.signUp(
+      validClientSignupForm,
+      code: '123456',
+    );
 
     expect(
       result.errorOrNull,
       const AccountValidationFailure({
         AccountField.email: AccountFieldIssue.duplicate,
       }),
+    );
+  });
+
+  test('requestSignupCode counts the times from now', () async {
+    when(() => remote.requestSignupCode(any())).thenAnswer(
+      (_) async => const SignupCodeResponseDto(
+        expiresInSeconds: 1800,
+        resendInSeconds: 60,
+      ),
+    );
+
+    final result = await repository.requestSignupCode(
+      validClientSignupForm.copyWith(email: ' ana@vanep.com.br '),
+    );
+
+    expect(
+      result.valueOrNull,
+      SignupCode(
+        email: 'ana@vanep.com.br',
+        expiresAt: DateTime(2026, 12, 31, 10, 30),
+        resendAt: DateTime(2026, 12, 31, 10, 1),
+        wasSentNow: true,
+      ),
     );
   });
 

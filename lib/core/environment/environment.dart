@@ -97,6 +97,9 @@ class Environment {
   String get signupAssistantEndpoint =>
       '$authBaseUrl/api/auth/signup/assistant';
 
+  String get signupEmailCodeEndpoint =>
+      '$authBaseUrl/api/auth/signup/email-code';
+
   String get signupCompleteEndpoint => '$authBaseUrl/api/auth/signup/complete';
 
   String get signupCheckEndpoint => '$authBaseUrl/api/auth/signup/check';

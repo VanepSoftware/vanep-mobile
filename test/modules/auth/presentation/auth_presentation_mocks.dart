@@ -9,6 +9,7 @@ import 'package:vanep_mobile/modules/auth/domain/usecases/patch_user_profile.dar
 import 'package:vanep_mobile/modules/auth/domain/usecases/refresh_user_profile.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/request_email_change.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/request_password_reset.dart';
+import 'package:vanep_mobile/modules/auth/domain/usecases/request_signup_code.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/resend_email_verification_code.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/reset_password_with_code.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/sign_in_with_google.dart';
@@ -58,6 +59,8 @@ class MockSignInWithPassword extends Mock implements SignInWithPassword {}
 class MockLoginCubit extends MockCubit<LoginState> implements LoginCubit {}
 
 class MockSignUp extends Mock implements SignUp {}
+
+class MockRequestSignupCode extends Mock implements RequestSignupCode {}
 
 class MockCheckSignupDuplicates extends Mock implements CheckSignupDuplicates {}
 

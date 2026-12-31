@@ -14,6 +14,7 @@ class AccountTextField extends StatefulWidget {
     this.prefixIcon,
     this.enabled = true,
     this.obscureText = false,
+    this.autofocus = false,
     this.keyboardType,
     this.textInputAction = TextInputAction.next,
     this.autofillHints,
@@ -30,6 +31,7 @@ class AccountTextField extends StatefulWidget {
   final IconData? prefixIcon;
   final bool enabled;
   final bool obscureText;
+  final bool autofocus;
   final TextInputType? keyboardType;
   final TextInputAction textInputAction;
   final Iterable<String>? autofillHints;
@@ -62,6 +64,7 @@ class _AccountTextFieldState extends State<AccountTextField> {
       prefixIcon: widget.prefixIcon,
       enabled: widget.enabled,
       obscureText: widget.obscureText,
+      autofocus: widget.autofocus,
       keyboardType: widget.keyboardType,
       textInputAction: widget.textInputAction,
       autofillHints: widget.autofillHints,
