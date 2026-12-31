@@ -4,4 +4,4 @@
 - [x] 1.3 Keep the sign-up on the phone without the password, with tests
 - [x] 1.4 Run `make lint` and `make test`
 - [x] 1.5 Manual validation in the iOS simulator, in light and dark (Google sign-in left to the author)
-- [ ] 1.6 Open PR
+- [x] 1.6 Open PR
