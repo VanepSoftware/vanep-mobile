@@ -204,6 +204,40 @@ void main() {
     expect(typed, ['antiga', 'Nova@1234', 'Nova@1234']);
   });
 
+  testWidgets('next goes to the confirmation hidden below the save button', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(360, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app());
+    await tester.tap(find.text('Alterar senha'));
+    await tester.pumpAndSettle();
+
+    for (var field = 0; field < 3; field++) {
+      await tester.enterText(find.byType(TextField).at(field), 'outra');
+    }
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TextField).at(1));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    await tester.pumpAndSettle();
+    final confirmation = find.byType(TextField).at(2);
+    expect(
+      tester.getTopLeft(confirmation).dy,
+      greaterThan(tester.getTopLeft(find.text('Salvar')).dy),
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+
+    tester.testTextInput.enterText('Nova@1234');
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(confirmation).controller!.text,
+      'Nova@1234',
+    );
+  });
+
   testWidgets('a changed password goes back to Privacidade with a notice', (
     tester,
   ) async {

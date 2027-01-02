@@ -24,6 +24,8 @@
   whether the password was changed.
 - **"Next" on the keyboard skips the eye of a password field**, in every screen
   that has one. It used to stop there instead of on the next field.
+- **The fields are one focus group**: with the keyboard open "Salvar" sits above
+  the last field, and "next" would jump to it.
 - **The legal pages use `LegalPageOpener`**, the same as the sign-up.
 
 ## Risks

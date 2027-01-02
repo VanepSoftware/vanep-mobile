@@ -54,7 +54,11 @@ class ChangePasswordPage extends StatelessWidget {
             appBar: const VanepAppBar(),
             body: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-              child: ChangePasswordForm(state: state, email: email),
+              // With the keyboard open the save button sits above the last
+              // field, and "next" would jump to it.
+              child: FocusTraversalGroup(
+                child: ChangePasswordForm(state: state, email: email),
+              ),
             ),
             bottomNavigationBar: VanepBottomBar(
               child: VanepPrimaryButton(
