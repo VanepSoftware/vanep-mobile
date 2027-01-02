@@ -26,7 +26,7 @@ void main() {
       ProfileMenuId.personalData,
       ProfileMenuId.paymentMethods,
       ProfileMenuId.settings,
-      ProfileMenuId.privacySecurity,
+      ProfileMenuId.privacy,
       ProfileMenuId.signOut,
     ]);
     expect(enabled[ProfileMenuId.personalData], isTrue);
@@ -47,7 +47,7 @@ void main() {
       ProfileMenuId.personalData,
       ProfileMenuId.professionalData,
       ProfileMenuId.settings,
-      ProfileMenuId.privacySecurity,
+      ProfileMenuId.privacy,
       ProfileMenuId.signOut,
     ]);
     expect(enabled[ProfileMenuId.personalData], isTrue);
@@ -68,18 +68,17 @@ void main() {
       ProfileMenuId.personalData,
       ProfileMenuId.assistantInvite,
       ProfileMenuId.settings,
-      ProfileMenuId.privacySecurity,
+      ProfileMenuId.privacy,
       ProfileMenuId.signOut,
     ]);
     expect(enabledById(menu)[ProfileMenuId.assistantInvite], isTrue);
   });
 
-  test('settings is enabled for every user type', () {
+  test('settings and privacy are enabled for every user type', () {
     for (final type in [...UserType.values, null]) {
-      expect(
-        enabledById(buildProfileMenu(type))[ProfileMenuId.settings],
-        isTrue,
-      );
+      final enabled = enabledById(buildProfileMenu(type));
+      expect(enabled[ProfileMenuId.settings], isTrue);
+      expect(enabled[ProfileMenuId.privacy], isTrue);
     }
   });
 
@@ -89,7 +88,7 @@ void main() {
       expect(menuIds(menu), [
         ProfileMenuId.personalData,
         ProfileMenuId.settings,
-        ProfileMenuId.privacySecurity,
+        ProfileMenuId.privacy,
         ProfileMenuId.signOut,
       ]);
     }

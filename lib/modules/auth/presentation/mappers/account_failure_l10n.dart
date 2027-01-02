@@ -58,6 +58,7 @@ String accountFieldIssueMessage(
       AccountFieldIssue.missingSpecialCharacter,
     ) => l10n.accountIssuePasswordWeak,
     (_, AccountFieldIssue.mismatch) => l10n.accountIssuePasswordMismatch,
+    (_, AccountFieldIssue.incorrect) => l10n.accountIssuePasswordIncorrect,
     (_, AccountFieldIssue.notAccepted) => l10n.accountIssueTermsNotAccepted,
     (AccountField.document, AccountFieldIssue.duplicate) =>
       l10n.accountIssueDocumentDuplicate,

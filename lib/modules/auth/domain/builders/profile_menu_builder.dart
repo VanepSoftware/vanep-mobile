@@ -38,7 +38,7 @@ const _enabledSignOut = ProfileMenuEntry(
 
 const _settingsSection = ProfileMenuSection([
   ProfileMenuEntry(id: ProfileMenuId.settings, enabled: true),
-  ProfileMenuEntry(id: ProfileMenuId.privacySecurity, enabled: false),
+  ProfileMenuEntry(id: ProfileMenuId.privacy, enabled: true),
 ], title: ProfileMenuSectionTitle.preferences);
 
 const _signOutSection = ProfileMenuSection([_enabledSignOut]);

@@ -118,6 +118,8 @@ class Environment {
   String get userProfileEmailChangeEndpoint =>
       '$authBaseUrl/api/user/me/email-change';
 
+  String get userPasswordEndpoint => '$authBaseUrl/api/user/me/password';
+
   String get userPersonalAddressEndpoint => '$authBaseUrl/api/user/me/address';
 
   String cepLookupEndpoint(String cep) =>

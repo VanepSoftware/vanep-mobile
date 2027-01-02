@@ -77,7 +77,7 @@ String profileMenuLabel(ProfileMenuId id, AppLocalizations l10n) {
     ProfileMenuId.professionalData => l10n.profileProfessionalData,
     ProfileMenuId.assistantInvite => l10n.profileAssistantInvite,
     ProfileMenuId.settings => l10n.profileSettings,
-    ProfileMenuId.privacySecurity => l10n.profilePrivacySecurity,
+    ProfileMenuId.privacy => l10n.profilePrivacy,
     ProfileMenuId.signOut => l10n.signOutButton,
   };
 }
@@ -89,7 +89,7 @@ IconData profileMenuIcon(ProfileMenuId id) {
     ProfileMenuId.professionalData => Icons.work_outline,
     ProfileMenuId.assistantInvite => Icons.airport_shuttle_outlined,
     ProfileMenuId.settings => Icons.settings_outlined,
-    ProfileMenuId.privacySecurity => Icons.shield_outlined,
+    ProfileMenuId.privacy => Icons.shield_outlined,
     ProfileMenuId.signOut => Icons.logout,
   };
 }

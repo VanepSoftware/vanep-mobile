@@ -6,12 +6,18 @@ import 'package:vanep_mobile/modules/auth/domain/repositories/account_repository
 import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_code.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/signup_form.dart';
 import 'package:vanep_mobile/modules/auth/data/datasources/account_remote_datasource.dart';
+import 'package:vanep_mobile/modules/auth/data/datasources/user_profile_remote_datasource.dart';
 import 'package:vanep_mobile/modules/auth/data/mappers/account_failure_mapper.dart';
 
 class AccountRepositoryImpl implements AccountRepository {
-  AccountRepositoryImpl({required this.remote, this.clock = DateTime.now});
+  AccountRepositoryImpl({
+    required this.remote,
+    required this.profileRemote,
+    this.clock = DateTime.now,
+  });
 
   final AccountRemoteDataSource remote;
+  final UserProfileRemoteDataSource profileRemote;
   final DateTime Function() clock;
 
   @override
@@ -88,6 +94,19 @@ class AccountRepositoryImpl implements AccountRepository {
       () => remote.resetPassword(
         email: email,
         code: code,
+        newPassword: newPassword,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<AccountFailure, void>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) {
+    return runAccountRequest(
+      () => profileRemote.changePassword(
+        currentPassword: currentPassword,
         newPassword: newPassword,
       ),
     );

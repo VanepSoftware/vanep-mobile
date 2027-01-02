@@ -36,11 +36,16 @@ AccountFailure mapAccountFailure(DioException error) {
     ApiErrorCodes.authSignupPhoneDuplicate => AccountValidationFailure(
       duplicateFieldsOf(problem.code, problem.errors),
     ),
+    ApiErrorCodes.authPasswordCurrentIncorrect =>
+      const AccountValidationFailure({
+        AccountField.currentPassword: AccountFieldIssue.incorrect,
+      }),
     ApiErrorCodes.authErrorInvalidCode => const InvalidCodeAccountFailure(),
     ApiErrorCodes.authErrorInvalidSignupTicket =>
       const InvalidSignupTicketAccountFailure(),
     ApiErrorCodes.authSignupCodeCooldown ||
-    ApiErrorCodes.authSignupCodeDailyLimit =>
+    ApiErrorCodes.authSignupCodeDailyLimit ||
+    ApiErrorCodes.authPasswordChangeLocked =>
       const TooManyRequestsAccountFailure(),
     final code => UnexpectedAccountFailure(code ?? 'http_${problem.status}'),
   };

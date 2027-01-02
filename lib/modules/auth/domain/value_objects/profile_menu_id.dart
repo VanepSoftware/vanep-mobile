@@ -4,6 +4,6 @@ enum ProfileMenuId {
   professionalData,
   assistantInvite,
   settings,
-  privacySecurity,
+  privacy,
   signOut,
 }

@@ -30,4 +30,14 @@ class UserProfileRemoteDataSource {
       data: {'email': email},
     );
   }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await dio.post<void>(
+      environment.userPasswordEndpoint,
+      data: {'currentPassword': currentPassword, 'newPassword': newPassword},
+    );
+  }
 }

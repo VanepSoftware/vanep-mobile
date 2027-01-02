@@ -28,4 +28,7 @@ abstract class UserProfile {
   DateTime? get emailChangeAvailableAt;
 
   List<OnboardingStep> get pendingOnboardingSteps;
+
+  /// False for an account that only signs in with Google.
+  bool get hasPassword;
 }

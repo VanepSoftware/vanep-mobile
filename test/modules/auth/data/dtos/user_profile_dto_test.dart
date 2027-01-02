@@ -34,6 +34,15 @@ void main() {
     expect(profile.type, UserType.driver);
   });
 
+  test('fromJson reads whether the account has a password', () {
+    bool hasPassword(Map<String, Object?> json) =>
+        UserProfileDto.fromJson({'token': 'user-token-1', ...json}).hasPassword;
+
+    expect(hasPassword({'hasPassword': true}), isTrue);
+    expect(hasPassword({'hasPassword': false}), isFalse);
+    expect(hasPassword({}), isFalse);
+  });
+
   test('fromJson leaves type and gender null when missing or unknown', () {
     expect(
       UserProfileDto.fromJson({
@@ -119,6 +128,7 @@ void main() {
       'nameChangeAvailableAt': null,
       'phoneChangeAvailableAt': null,
       'emailChangeAvailableAt': null,
+      'hasPassword': false,
     });
   });
 }

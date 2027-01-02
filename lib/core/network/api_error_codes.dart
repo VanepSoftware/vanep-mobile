@@ -26,6 +26,8 @@ abstract final class ApiErrorCodes {
   static const authErrorInvalidCode = 'auth.error.invalid_code';
   static const authErrorInvalidSignupTicket =
       'auth.error.invalid_signup_ticket';
+  static const authPasswordCurrentIncorrect = 'auth.password.current.incorrect';
+  static const authPasswordChangeLocked = 'auth.password.change.locked';
   static const authSignupEmailDuplicate = 'auth.signup.email.duplicate';
   static const authSignupDocumentDuplicate = 'auth.signup.document.duplicate';
   static const authSignupPhoneDuplicate = 'auth.signup.phone.duplicate';

@@ -100,4 +100,23 @@ void main() {
       ),
     ).called(1);
   });
+
+  test('changePassword posts the current and the new password', () async {
+    when(() => dio.post<void>(any(), data: any(named: 'data'))).thenAnswer(
+      (_) async =>
+          Response<void>(requestOptions: RequestOptions(), statusCode: 204),
+    );
+
+    await remote.changePassword(
+      currentPassword: 'antiga',
+      newPassword: 'Nova@1234',
+    );
+
+    verify(
+      () => dio.post<void>(
+        'http://10.0.2.2:8080/api/user/me/password',
+        data: {'currentPassword': 'antiga', 'newPassword': 'Nova@1234'},
+      ),
+    ).called(1);
+  });
 }

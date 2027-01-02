@@ -30,6 +30,7 @@ abstract class UserProfileDto with _$UserProfileDto implements UserProfile {
     )
     @Default(<OnboardingStep>[])
     List<OnboardingStep> pendingOnboardingSteps,
+    @Default(false) bool hasPassword,
   }) = _UserProfileDto;
 
   factory UserProfileDto.fromJson(Map<String, Object?> json) =>

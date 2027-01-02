@@ -19,6 +19,7 @@ class FakeUserProfile implements UserProfile {
     this.phoneChangeAvailableAt,
     this.emailChangeAvailableAt,
     this.pendingOnboardingSteps = const [],
+    this.hasPassword = true,
   });
 
   @override
@@ -48,6 +49,8 @@ class FakeUserProfile implements UserProfile {
 
   @override
   final List<OnboardingStep> pendingOnboardingSteps;
+  @override
+  final bool hasPassword;
 }
 
 class FakeAuthSession implements AuthSession {

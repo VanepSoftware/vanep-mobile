@@ -1,6 +1,7 @@
 enum AccountField {
   name,
   email,
+  currentPassword,
   password,
   passwordConfirmation,
   document,
@@ -17,6 +18,7 @@ enum AccountField {
     return switch (raw) {
       'name' => AccountField.name,
       'email' => AccountField.email,
+      'currentPassword' => AccountField.currentPassword,
       'password' || 'newPassword' => AccountField.password,
       'document' => AccountField.document,
       'phone' => AccountField.phone,
@@ -40,6 +42,7 @@ enum AccountFieldIssue {
   missingUppercase,
   missingSpecialCharacter,
   mismatch,
+  incorrect,
   notAccepted,
   duplicate,
   rejected,

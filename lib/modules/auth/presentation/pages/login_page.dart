@@ -198,9 +198,9 @@ class LoginForm extends StatelessWidget {
                 Center(
                   child: TextButton(
                     onPressed: editable
-                        ? () => openPasswordReset(
+                        ? () => resetForgottenPassword(
                             context,
-                            initialEmail: state.email,
+                            email: state.email,
                           )
                         : null,
                     style: TextButton.styleFrom(
@@ -262,4 +262,16 @@ class LoginDivider extends StatelessWidget {
       ],
     );
   }
+}
+
+Future<void> resetForgottenPassword(
+  BuildContext context, {
+  required String email,
+}) async {
+  final isReset = await openPasswordReset(context, initialEmail: email);
+  if (!isReset || !context.mounted) return;
+  VanepFeedback.showInfo(
+    context,
+    AppLocalizations.of(context)!.passwordResetDone,
+  );
 }

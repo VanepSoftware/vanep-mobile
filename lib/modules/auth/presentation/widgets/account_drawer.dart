@@ -11,6 +11,7 @@ import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/personal_data_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/personal_data_page.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/personal_data_slots.dart';
+import 'package:vanep_mobile/modules/auth/presentation/pages/privacy_page.dart';
 import 'package:vanep_mobile/modules/auth/presentation/widgets/profile_header.dart';
 import 'package:vanep_mobile/modules/auth/presentation/widgets/profile_menu_card.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
@@ -170,8 +171,9 @@ Future<void> handleProfileMenuSelection(
       await openProfessionalData?.call(context);
     case ProfileMenuId.assistantInvite:
       await openAssistantVans?.call(context);
+    case ProfileMenuId.privacy:
+      await openPrivacyPage(context);
     case ProfileMenuId.paymentMethods:
-    case ProfileMenuId.privacySecurity:
       break;
   }
 }

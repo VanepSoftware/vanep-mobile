@@ -1,5 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vanep_mobile/modules/auth/domain/usecases/change_password.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/check_signup_duplicates.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/complete_google_signup.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/delete_my_personal_address.dart';
@@ -23,6 +24,8 @@ import 'package:vanep_mobile/modules/auth/domain/usecases/upsert_my_personal_add
 import 'package:vanep_mobile/modules/auth/domain/usecases/verify_email_code.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_state.dart';
+import 'package:vanep_mobile/modules/auth/presentation/cubit/change_password_cubit.dart';
+import 'package:vanep_mobile/modules/auth/presentation/cubit/change_password_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verification_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verification_state.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/login_cubit.dart';
@@ -94,3 +97,8 @@ class MockResetPasswordWithCode extends Mock implements ResetPasswordWithCode {}
 
 class MockPasswordResetCubit extends MockCubit<PasswordResetState>
     implements PasswordResetCubit {}
+
+class MockChangePassword extends Mock implements ChangePassword {}
+
+class MockChangePasswordCubit extends MockCubit<ChangePasswordState>
+    implements ChangePasswordCubit {}

@@ -266,6 +266,15 @@ void main() {
 
     expect(find.byType(PasswordResetPage), findsOneWidget);
     expect(initialEmails, ['ana@vanep.com.br']);
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pop(true);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PasswordResetPage), findsNothing);
+    expect(
+      find.text('Senha redefinida! Entre com a nova senha.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('an assistant signs up with the same form as everyone else', (
