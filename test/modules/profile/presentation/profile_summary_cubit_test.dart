@@ -193,7 +193,7 @@ void main() {
     });
   });
 
-  test('state exposes rating for client and driver; city only for driver', () {
+  test('state exposes rating and city only for driver', () {
     const driverState = ProfileSummaryState(
       status: ProfileSummaryStatus.loaded,
       summary: testDriverSummaryDto,
@@ -211,7 +211,7 @@ void main() {
     expect(driverState.city, 'São Paulo');
     expect(driverState.assistantStatus, isNull);
 
-    expect(clientState.rating, 4.5);
+    expect(clientState.rating, isNull);
     expect(clientState.city, isNull);
     expect(clientState.assistantStatus, isNull);
 

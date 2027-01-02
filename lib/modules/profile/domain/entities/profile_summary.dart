@@ -12,8 +12,6 @@ sealed class ProfileSummary {
 }
 
 abstract class ClientProfileSummary extends ProfileSummary {
-  double? get rating;
-
   bool? get active;
 }
 

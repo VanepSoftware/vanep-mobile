@@ -8,7 +8,7 @@ import 'package:vanep_mobile/modules/profile/domain/value_objects/driver_approva
 import '../../profile_fixtures.dart';
 
 void main() {
-  test('fromJson maps client summary fields', () {
+  test('fromJson maps client summary fields and ignores a rating', () {
     final dto = ClientProfileSummaryDto.fromJson({
       'token': 'client-summary-1',
       'photo': 'https://cdn.example.com/photo.jpg',

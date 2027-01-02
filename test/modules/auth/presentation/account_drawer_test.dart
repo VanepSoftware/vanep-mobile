@@ -158,16 +158,28 @@ void main() {
     expect(find.text('Endereços'), findsNothing);
   });
 
-  testWidgets('skeletons the summary fields while the summary loads', (
+  testWidgets('skeletons only the photo of a client while the summary loads', (
     tester,
   ) async {
     await tester.pumpWidget(
       drawerHarness(cubit, const ClientProfile(), isSummaryLoading: true),
     );
 
-    // Name and e-mail come from the session, so they stay readable.
     expect(find.text('Alex Morgan'), findsOneWidget);
     expect(find.text('alex.morgan@example.com'), findsOneWidget);
+    expect(find.byType(VanepSkeleton), findsOneWidget);
+  });
+
+  testWidgets('skeletons the summary fields while the summary loads', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      drawerHarness(cubit, const FakeUserProfile(), isSummaryLoading: true),
+    );
+
+    // Name and e-mail come from the session, so they stay readable.
+    expect(find.text('Ana Motorista'), findsOneWidget);
+    expect(find.text('ana@vanep.com.br'), findsOneWidget);
     // Photo and rating come from the summary request, so they are shaded.
     expect(find.byType(VanepSkeleton), findsNWidgets(2));
     expect(find.byIcon(Icons.photo_camera_outlined), findsNothing);
@@ -179,7 +191,7 @@ void main() {
     await tester.pumpWidget(
       drawerHarness(
         cubit,
-        const ClientProfile(),
+        const FakeUserProfile(),
         rating: 4.8,
         isSummaryLoading: false,
       ),
@@ -374,22 +386,11 @@ void main() {
     expect(label.style?.color, VanepColors.ratingStar);
   });
 
-  testWidgets('client header shows rating when provided', (tester) async {
-    await tester.pumpWidget(
-      drawerHarness(cubit, const ClientProfile(), rating: 4.5),
-    );
-
-    expect(find.text('4.5'), findsOneWidget);
-    expect(find.byIcon(Icons.star), findsOneWidget);
-  });
-
-  testWidgets('client header does not show rating when omitted', (
-    tester,
-  ) async {
+  testWidgets('client header has no rating', (tester) async {
     await tester.pumpWidget(drawerHarness(cubit, const ClientProfile()));
 
+    expect(find.text('alex.morgan@example.com'), findsOneWidget);
     expect(find.byIcon(Icons.star), findsNothing);
-    expect(find.text('4.5'), findsNothing);
   });
 
   testWidgets(

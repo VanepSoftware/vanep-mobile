@@ -7,6 +7,7 @@ import 'package:vanep_mobile/l10n/app_localizations.dart';
 import 'package:vanep_mobile/modules/auth/domain/builders/profile_menu_builder.dart';
 import 'package:vanep_mobile/modules/auth/domain/entities/user_profile.dart';
 import 'package:vanep_mobile/modules/auth/domain/value_objects/profile_menu_id.dart';
+import 'package:vanep_mobile/modules/auth/domain/value_objects/user_type.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/personal_data_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/pages/personal_data_page.dart';
@@ -116,6 +117,7 @@ class AccountProfileView extends StatelessWidget {
           statusLabel: statusLabel,
           statusColor: statusColor,
           isSummaryLoading: isSummaryLoading,
+          hasSummaryLine: profile.type != UserType.client,
         ),
         const SizedBox(height: 24),
         for (var index = 0; index < sections.length; index++) ...[

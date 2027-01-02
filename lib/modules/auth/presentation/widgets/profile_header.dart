@@ -16,6 +16,7 @@ class ProfileHeader extends StatelessWidget {
     this.statusLabel,
     this.statusColor,
     this.isSummaryLoading = false,
+    this.hasSummaryLine = true,
     super.key,
   });
 
@@ -31,12 +32,16 @@ class ProfileHeader extends StatelessWidget {
   /// (photo, rating, city, status) render as skeletons until it settles.
   final bool isSummaryLoading;
 
+  /// False for a client, who has no rating, city or status under the e-mail.
+  final bool hasSummaryLine;
+
   @override
   Widget build(BuildContext context) {
     final hasRatingOrCity =
         rating != null || (city != null && city!.isNotEmpty);
     final hasStatus = statusLabel != null && statusLabel!.isNotEmpty;
-    final showMetaSkeleton = isSummaryLoading && !hasRatingOrCity && !hasStatus;
+    final showMetaSkeleton =
+        hasSummaryLine && isSummaryLoading && !hasRatingOrCity && !hasStatus;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
