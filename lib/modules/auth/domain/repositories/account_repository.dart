@@ -39,4 +39,9 @@ abstract class AccountRepository {
     required String code,
     required String newPassword,
   });
+
+  Future<Result<AccountFailure, void>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
 }

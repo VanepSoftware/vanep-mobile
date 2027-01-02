@@ -207,13 +207,19 @@ class TextVisibilityToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return IconButton(
-      onPressed: onPressed,
-      tooltip: textHidden ? l10n?.showPassword : l10n?.hidePassword,
-      color: context.palette.textSecondary,
-      icon: Icon(
-        textHidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-        size: 20,
+    // "Next" on the keyboard would stop here instead of on the next field.
+    return FocusTraversalGroup(
+      descendantsAreTraversable: false,
+      child: IconButton(
+        onPressed: onPressed,
+        tooltip: textHidden ? l10n?.showPassword : l10n?.hidePassword,
+        color: context.palette.textSecondary,
+        icon: Icon(
+          textHidden
+              ? Icons.visibility_outlined
+              : Icons.visibility_off_outlined,
+          size: 20,
+        ),
       ),
     );
   }

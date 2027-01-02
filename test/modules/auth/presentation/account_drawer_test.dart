@@ -33,6 +33,9 @@ class ClientProfile implements UserProfile {
   const ClientProfile();
 
   @override
+  bool get hasPassword => true;
+
+  @override
   List<OnboardingStep> get pendingOnboardingSteps => const [];
 
   @override
@@ -141,7 +144,7 @@ void main() {
 
     await tester.scrollUntilVisible(find.text('Preferências'), 200);
     expect(find.text('Configurações'), findsOneWidget);
-    expect(find.text('Privacidade e segurança'), findsOneWidget);
+    expect(find.text('Privacidade'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Sair'), 200);
     expect(find.text('Sair'), findsOneWidget);
   });

@@ -89,7 +89,7 @@ void main() {
     expect(find.text('Digite a nova senha'), findsOneWidget);
   });
 
-  testWidgets('a completed reset returns to login with a notice', (
+  testWidgets('a completed reset closes and tells who opened it', (
     tester,
   ) async {
     givenState(
@@ -99,14 +99,15 @@ void main() {
       ),
     );
 
+    bool? result;
     await tester.pumpWidget(
       authTestApp(
         Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () => Navigator.of(
+              onPressed: () async => result = await Navigator.of(
                 context,
-              ).push(MaterialPageRoute<void>(builder: (_) => page())),
+              ).push(MaterialPageRoute<bool>(builder: (_) => page())),
               child: const Text('abrir'),
             ),
           ),
@@ -117,9 +118,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('abrir'), findsOneWidget);
-    expect(
-      find.text('Senha redefinida! Entre com a nova senha.'),
-      findsOneWidget,
-    );
+    expect(result, isTrue);
   });
 }

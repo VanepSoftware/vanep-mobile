@@ -18,18 +18,20 @@ import 'package:vanep_mobile/modules/auth/presentation/widgets/verification_code
 import 'package:vanep_mobile/modules/auth/presentation/pages/email_code_verification_page.dart';
 import 'package:vanep_mobile/core/design_system/vanep_theme_context.dart';
 
-Future<void> openPasswordReset(
+/// Completes with true when the password was reset.
+Future<bool> openPasswordReset(
   BuildContext context, {
   required String initialEmail,
-}) {
-  return Navigator.of(context).push(
-    MaterialPageRoute<void>(
+}) async {
+  final isReset = await Navigator.of(context).push(
+    MaterialPageRoute<bool>(
       builder: (_) => BlocProvider(
         create: (_) => getIt<PasswordResetCubit>(param1: initialEmail.trim()),
         child: const PasswordResetPage(),
       ),
     ),
   );
+  return isReset ?? false;
 }
 
 class PasswordResetPage extends StatelessWidget {
@@ -77,8 +79,7 @@ void presentPasswordResetOutcome(
       break;
   }
   if (state.status == PasswordResetStatus.completed) {
-    VanepFeedback.showInfo(context, l10n.passwordResetDone);
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    Navigator.of(context).pop(true);
   }
 }
 

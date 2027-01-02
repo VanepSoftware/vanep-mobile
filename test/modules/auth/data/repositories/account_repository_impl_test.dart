@@ -13,13 +13,19 @@ import '../auth_data_mocks.dart';
 void main() {
   final now = DateTime(2026, 12, 31, 10);
   late MockAccountRemoteDataSource remote;
+  late MockUserProfileRemoteDataSource profileRemote;
   late AccountRepositoryImpl repository;
 
   setUpAll(registerAuthDataFallbacks);
 
   setUp(() {
     remote = MockAccountRemoteDataSource();
-    repository = AccountRepositoryImpl(remote: remote, clock: () => now);
+    profileRemote = MockUserProfileRemoteDataSource();
+    repository = AccountRepositoryImpl(
+      remote: remote,
+      profileRemote: profileRemote,
+      clock: () => now,
+    );
   });
 
   test('signUp succeeds when the API accepts the form', () async {
@@ -236,5 +242,67 @@ void main() {
     );
 
     expect(result.errorOrNull, const InvalidCodeAccountFailure());
+  });
+
+  group('changePassword', () {
+    void stubAnswer(Future<void> Function() answer) => when(
+      () => profileRemote.changePassword(
+        currentPassword: any(named: 'currentPassword'),
+        newPassword: any(named: 'newPassword'),
+      ),
+    ).thenAnswer((_) => answer());
+
+    Future<AccountFailure?> failureOf(int status, String code) async {
+      final options = RequestOptions(path: '/api/user/me/password');
+      stubAnswer(
+        () async => throw DioException(
+          requestOptions: options,
+          response: Response<Object?>(
+            requestOptions: options,
+            statusCode: status,
+            data: {'status': status, 'code': code, 'detail': 'x'},
+          ),
+        ),
+      );
+      final result = await repository.changePassword(
+        currentPassword: 'antiga',
+        newPassword: 'Nova@1234',
+      );
+      return result.errorOrNull;
+    }
+
+    test('sends the request as the signed-in person', () async {
+      stubAnswer(() async {});
+
+      final result = await repository.changePassword(
+        currentPassword: 'antiga',
+        newPassword: 'Nova@1234',
+      );
+
+      expect(result.isOk, isTrue);
+      verify(
+        () => profileRemote.changePassword(
+          currentPassword: 'antiga',
+          newPassword: 'Nova@1234',
+        ),
+      ).called(1);
+      verifyZeroInteractions(remote);
+    });
+
+    test('a wrong current password is an issue of its field', () async {
+      expect(
+        await failureOf(400, 'auth.password.current.incorrect'),
+        const AccountValidationFailure({
+          AccountField.currentPassword: AccountFieldIssue.incorrect,
+        }),
+      );
+    });
+
+    test('the lock after wrong passwords asks to wait', () async {
+      expect(
+        await failureOf(429, 'auth.password.change.locked'),
+        const TooManyRequestsAccountFailure(),
+      );
+    });
   });
 }

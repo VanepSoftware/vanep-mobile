@@ -30,6 +30,7 @@ import 'package:vanep_mobile/modules/auth/domain/repositories/account_repository
 import 'package:vanep_mobile/modules/auth/domain/repositories/signup_draft_repository.dart';
 import 'package:vanep_mobile/modules/auth/domain/repositories/auth_repository.dart';
 import 'package:vanep_mobile/modules/auth/domain/repositories/personal_address_repository.dart';
+import 'package:vanep_mobile/modules/auth/domain/usecases/change_password.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/complete_google_signup.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/delete_my_personal_address.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/find_my_personal_address.dart';
@@ -52,6 +53,7 @@ import 'package:vanep_mobile/modules/auth/domain/usecases/sign_up.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/upsert_my_personal_address.dart';
 import 'package:vanep_mobile/modules/auth/domain/usecases/verify_email_code.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/auth_cubit.dart';
+import 'package:vanep_mobile/modules/auth/presentation/cubit/change_password_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/code_resend_cooldown.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verification_cubit.dart';
 import 'package:vanep_mobile/modules/auth/presentation/cubit/email_code_verification_state.dart';
@@ -78,14 +80,6 @@ void registerAuthDependencies(
       OAuthRemoteDataSource(dio: oauthDio, environment: environment),
     )
     ..registerSingleton<AuthLocalDataSource>(AuthLocalDataSource(secureStorage))
-    ..registerSingleton<AccountRepository>(
-      AccountRepositoryImpl(
-        remote: AccountRemoteDataSource(
-          dio: oauthDio,
-          environment: environment,
-        ),
-      ),
-    )
     ..registerSingleton<SignupDraftRepository>(
       SignupDraftRepositoryImpl(SignupDraftLocalDataSource(secureStorage)),
     )
@@ -135,6 +129,12 @@ void registerAuthDependencies(
         initialEmail: initialEmail,
       ),
     )
+    ..registerFactory<ChangePassword>(
+      () => ChangePassword(getIt<AccountRepository>()),
+    )
+    ..registerFactory<ChangePasswordCubit>(
+      () => ChangePasswordCubit(changePassword: getIt<ChangePassword>()),
+    )
     ..registerFactory<CompleteGoogleSignup>(
       () => CompleteGoogleSignup(getIt<AccountRepository>()),
     )
@@ -164,6 +164,15 @@ void registerAuthDependencies(
       UserProfileRemoteDataSource(
         dio: getIt<Dio>(instanceName: authenticatedDioName),
         environment: environment,
+      ),
+    )
+    ..registerSingleton<AccountRepository>(
+      AccountRepositoryImpl(
+        remote: AccountRemoteDataSource(
+          dio: oauthDio,
+          environment: environment,
+        ),
+        profileRemote: getIt<UserProfileRemoteDataSource>(),
       ),
     )
     ..registerSingleton<AuthRepository>(

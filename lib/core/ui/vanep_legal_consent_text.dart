@@ -8,6 +8,15 @@ import 'package:vanep_mobile/core/legal/legal_page_opener.dart';
 import 'package:vanep_mobile/core/ui/vanep_feedback.dart';
 import 'package:vanep_mobile/l10n/app_localizations.dart';
 
+Future<void> openLegalPageOrWarn(BuildContext context, LegalPage page) async {
+  final opened = await getIt<LegalPageOpener>().openLegalPage(page);
+  if (opened || !context.mounted) return;
+  VanepFeedback.showError(
+    context,
+    AppLocalizations.of(context)!.legalPageOpenFailure,
+  );
+}
+
 /// Consent sentence of the sign-up forms. Taps outside the links are left to
 /// the surrounding checkbox row.
 class VanepLegalConsentText extends StatefulWidget {
@@ -22,7 +31,8 @@ class VanepLegalConsentText extends StatefulWidget {
 class VanepLegalConsentTextState extends State<VanepLegalConsentText> {
   late final Map<LegalPage, TapGestureRecognizer> recognizers = {
     for (final page in LegalPage.values)
-      page: TapGestureRecognizer()..onTap = () => openLegalPage(page),
+      page: TapGestureRecognizer()
+        ..onTap = () => openLegalPageOrWarn(context, page),
   };
 
   @override
@@ -31,15 +41,6 @@ class VanepLegalConsentTextState extends State<VanepLegalConsentText> {
       recognizer.dispose();
     }
     super.dispose();
-  }
-
-  Future<void> openLegalPage(LegalPage page) async {
-    final opened = await getIt<LegalPageOpener>().openLegalPage(page);
-    if (opened || !mounted) return;
-    VanepFeedback.showError(
-      context,
-      AppLocalizations.of(context)!.legalPageOpenFailure,
-    );
   }
 
   @override
