@@ -14,7 +14,6 @@ const testNestedUserDto = UserProfileDto(
 const testClientSummaryDto = ClientProfileSummaryDto(
   token: 'client-summary-1',
   photoUrl: 'https://cdn.example.com/photo.jpg',
-  rating: 4.5,
   active: true,
   user: UserProfileDto(
     token: 'user-token-1',

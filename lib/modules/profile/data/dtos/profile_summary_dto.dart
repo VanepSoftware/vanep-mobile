@@ -45,7 +45,6 @@ abstract class ClientProfileSummaryDto
   const factory ClientProfileSummaryDto({
     required String token,
     @JsonKey(name: 'photo') String? photoUrl,
-    double? rating,
     bool? active,
     UserProfileDto? user,
   }) = _ClientProfileSummaryDto;

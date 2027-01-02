@@ -24,7 +24,6 @@ class ProfileSummaryState extends Equatable {
   String? get photoUrl => summary?.photoUrl;
 
   double? get rating => switch (summary) {
-    final ClientProfileSummary client => client.rating,
     final DriverProfileSummary driver => driver.rating,
     _ => null,
   };

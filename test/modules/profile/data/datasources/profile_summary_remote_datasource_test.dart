@@ -38,7 +38,6 @@ void main() {
         data: {
           'token': 'client-summary-1',
           'photo': 'https://cdn.example.com/photo.jpg',
-          'rating': 4.5,
           'active': true,
           'user': {'token': 'user-token-1', 'name': 'Alex', 'type': 'CLIENT'},
         },
